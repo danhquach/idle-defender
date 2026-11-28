@@ -4592,7 +4592,9 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
     Cauterise's scorch. The second jump deals the same 50%, not half again. A jump has no crit roll of its
     own, pushes nobody back, lights or poisons nothing and starts no chain; its damage number is a plain
     white one. A jump that kills credits the shooter (XP, cash and the kill feat); a poisoned enemy it
-    kills bursts as any poisoned death does.
+    kills bursts as any poisoned death does. A Toxin Canister cloud's haze (ID-286) cuts only bullets: a
+    jump onto an enemy inside a cloud is not cut again (the hit's own haze is already in what it dealt),
+    and a jump sets off no cloud.
   - *Shock.* Each jump shocks its target by Shock Rounds' own rule at the card's level and Mk: not while
     held, not within 1 s of its last paralysis, half the time on the heavy kinds.
   - *Look.* A thin forked bolt from one enemy's chest to the next (two jumps are two separate segments),
