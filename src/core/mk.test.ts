@@ -34,6 +34,7 @@ const CARDS: MkCard[] = [
   'frag-grenades',
   'flashbang',
   'molotov',
+  'toxin-canister',
 ];
 
 /** The nodes of card `id` up to Mk `mk` (0 = the unlock only). */

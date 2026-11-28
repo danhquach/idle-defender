@@ -156,6 +156,23 @@ describe('the starting pick on the squad screen (ID-284)', () => {
     expect(root.querySelector<HTMLElement>('.hud-kit-list')!.hidden).toBe(true);
   });
 
+  it('four throwables unlocked (ID-286): the Toxin Canister last, with its Lv 1 effect and a pick that goes to the app', () => {
+    const { root, h, picks } = hud();
+    h.showResult(squadStart(camp(['frag-grenades', 'flashbang', 'molotov', 'toxin-canister'])));
+    buttons(root)[0]!.click();
+    expect(options(root).map((o) => o.querySelector('.hud-kit-option-name')!.textContent)).toEqual([
+      KIT_NONE,
+      'Frag Grenades',
+      'Flashbang',
+      'Molotov',
+      'Toxin Canister',
+    ]);
+    expect(options(root)[4]!.textContent).toContain('8 s');
+    expect(options(root)[4]!.textContent).toContain('4%');
+    options(root)[4]!.click();
+    expect(picks).toEqual([['throwable', 'toxin-canister']]);
+  });
+
   it('a choice goes to the app, the list closes and the keyboard returns to the button', () => {
     const { root, h, picks } = hud();
     h.showResult(squadStart(camp(['incendiary-rounds', 'shock-rounds'])));

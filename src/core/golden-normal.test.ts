@@ -43,23 +43,27 @@ const CASES: [number, number][] = [
  * the balance cache is keyed on Node's version too), so CI's Node 22 has its own entries below.
  */
 const GOLDEN: Record<string, string> = {
-  'h1-L1-won': '4ee18ea1:11963',
-  'h10-L9-won': 'ef1621d1:19861',
-  'h20-L18-lost': 'a0b25325:40770',
-  'h20-L40-won': 'dc332c3b:19974',
-  'h30-L27-lost': 'b3a5ad9a:52048',
-  'h30-L70-won': 'a3ae8f65:20098',
-  'h4-L4-won': '5d28da43:17014',
-  'h45-L40-lost': '78f81250:73246',
-  'h5-L5-won': '1cfda751:18606',
-  'h50-L150-won': 'd8b5f0b9:20162',
-  'h50-L45-lost': 'c25f1204:41775',
+  'h1-L1-won': '2dfa836f:11997',
+  'h10-L9-won': 'b2bb81ae:19821',
+  'h20-L18-lost': 'e2111dac:20805',
+  'h20-L40-won': 'd4cd781c:20223',
+  'h30-L27-lost': '1f752d4e:49290',
+  'h30-L70-won': 'd0ffcf3d:20132',
+  'h4-L4-won': '9bc20f7b:17048',
+  'h45-L40-lost': '37bef95a:73280',
+  'h5-L5-won': '5d25ba68:18678',
+  'h50-L150-won': 'c38f9bab:20103',
+  'h50-L45-lost': 'bb38556e:41809',
+  // ID-286: every entry re-recorded locally (Node 25): Toxin Canister joins every fight's offer pool (the
+  // pool is in the state's text; a played fight also reshuffles). With it left out of `SQUAD_CARDS` the
+  // ID-285 values below reproduce exactly (4ee18ea1:11963 for h1, 4ce48d19:13596 for the replay), so the
+  // card adds no state key and draws no RNG on its own.
   // ID-285: every entry re-recorded locally (Node 25): Toxin Rounds joins every fight's offer pool, so the
   // offers (and the RNG) shift; with it left out of the pool the ID-287 values below reproduce exactly
   // (e0c6024f:11933 for h1, a0092725:13581 for the replay).
   // ID-287: every entry but h1 re-recorded locally (Node 25): non-fighting jobs reload slower.
   // CI (Node 22) confirms them; where it differs there, its value goes in NODE_22.
-  'replay-won': '4ce48d19:13596',
+  'replay-won': 'e7b492dd:13613',
 };
 
 /**
@@ -67,9 +71,9 @@ const GOLDEN: Record<string, string> = {
  * (re-taken in ID-236), the same code path that matches main above byte for byte on Node 25.
  */
 const NODE_22: Record<string, string> = {
-  // ID-285: taken from the branch on CI after the offer reshuffle's re-record.
-  'h20-L18-lost': '61e5e726:40776',
-  'h20-L40-won': '89bc63f3:19978',
+  // ID-286: taken from the branch on CI after the pool change (the ID-285 entries were stale).
+  'h20-L18-lost': '54af7d36:20809',
+  'h20-L40-won': '7b7b6488:20227',
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

@@ -107,6 +107,7 @@ describe('levels (ID-097)', () => {
         'scavenged-ammo',
         'shock-rounds',
         'speed-loaders',
+        'toxin-canister',
         'toxin-rounds',
       ].sort(),
     );
@@ -811,7 +812,7 @@ describe('one ammo slot: Incendiary or Shock Rounds (ID-097)', () => {
 });
 
 describe('one throwable slot: Frag Grenades, Flashbang or Molotov (ID-139)', () => {
-  const THROWN: readonly UpgradeId[] = ['frag-grenades', 'flashbang', 'molotov'];
+  const THROWN: readonly UpgradeId[] = ['frag-grenades', 'flashbang', 'molotov', 'toxin-canister'];
 
   /** `n` enemies standing out on the field (held still), for a crowd. */
   function crowd(s: HordeState, n: number, extra: Partial<Enemy> = {}): Enemy[] {
@@ -826,10 +827,11 @@ describe('one throwable slot: Frag Grenades, Flashbang or Molotov (ID-139)', () 
     );
   }
 
-  it('the slot holds exactly these three cards', () => {
+  it('the slot holds exactly these four cards', () => {
     expect(THROWABLE_CARDS).toEqual(THROWN);
     expect(UPGRADES.flashbang).toMatchObject({ rarity: 'rare', levels: CARD_MAX_LEVEL });
     expect(UPGRADES.molotov).toMatchObject({ rarity: 'rare', levels: CARD_MAX_LEVEL });
+    expect(UPGRADES['toxin-canister']).toMatchObject({ rarity: 'rare', levels: CARD_MAX_LEVEL });
     expect(UPGRADES['frag-grenades'].levels).toBe(1);
   });
 
@@ -847,6 +849,13 @@ describe('one throwable slot: Frag Grenades, Flashbang or Molotov (ID-139)', () 
     s = picked(s, 'molotov');
     expect(s.taken).toEqual(['molotov']);
     expect(s.cardLevels).toEqual({ molotov: 1 });
+    // ID-286: the Toxin Canister replaces Molotov Lv 2 and is replaced in turn.
+    s = picked(picked(s, 'molotov'), 'toxin-canister');
+    expect(s.taken).toEqual(['toxin-canister']);
+    expect(s.cardLevels).toEqual({ 'toxin-canister': 1 });
+    expect(replaces(s, 'molotov')).toBe('toxin-canister');
+    s = picked(s, 'molotov');
+    expect(s.taken).toEqual(['molotov']);
     // An ammo card is another slot: it neither replaces a throwable nor is replaced by one.
     const both = picked(s, 'shock-rounds');
     expect(both.taken).toEqual(['molotov', 'shock-rounds']);

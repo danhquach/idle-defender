@@ -1,7 +1,7 @@
 // ID-107: explosions. A fireball is a flip-book of generated frames (pop, fireball, smoke)
 // over the scorch; a flashbang's white pop is drawn as live shapes.
 import { describe, expect, it } from 'vitest';
-import { BLAST, blastLook, blastSeed, fireFrames, FIREBALL } from './explosion.ts';
+import { BLAST, blastLook, blastSeed, fireFrames, FIREBALL, TOXFIRE } from './explosion.ts';
 import { project } from './projection.ts';
 import { ART_IDS } from './sprites.ts';
 
@@ -144,6 +144,103 @@ describe('flashbang white pop (ID-107)', () => {
   it('with Reduce motion it holds one shape and only fades', () => {
     const [a, b] = [white(0.2, 1, true)!, white(0.7, 1, true)!];
     expect(b.air.map((d) => [d.x, d.y, d.r])).toEqual(a.air.map((d) => [d.x, d.y, d.r]));
+    expect(b.ring!.alpha).toBeLessThan(a.ring!.alpha);
+  });
+});
+
+describe('Toxin Canister fireball (ID-286)', () => {
+  const R = 70;
+  const fire = (u: number, still = false) =>
+    blastLook('toxfire', 800, 300, R, u, blastSeed(800, 300, 3), CAM, still);
+  const pop = (u: number) => blastLook('toxic', 800, 300, R, u, blastSeed(800, 300, 3), CAM)!;
+  const hue = (hex: string): number => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [
+      number,
+      number,
+      number,
+    ];
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  };
+
+  it('is a ring, a fireball disc, a flash and puffs, no scorch, gone at the end', () => {
+    const start = fire(0.05)!;
+    expect(start.scorch).toBeNull();
+    expect(start.ring!.colour).toBe(BLAST.toxfire.ring);
+    expect(start.air.find((d) => d.colour === TOXFIRE.ball.colour)).toBeDefined();
+    expect(start.air.find((d) => d.colour === BLAST.toxfire.flash[0])).toBeDefined();
+    const late = fire(0.7)!;
+    expect(late.ring).toBeNull();
+    expect(late.air.every((d) => d.colour === BLAST.toxfire.smoke)).toBe(true);
+    expect(fire(1)).toBeNull();
+    expect(fire(0.3)).toEqual(fire(0.3));
+  });
+
+  it('is bigger, brighter and longer than Toxin’s pop, so the two read apart', () => {
+    // The flash is dimmer than the pop's (0.55 against 0.6): the core carries the brightness.
+    expect(TOXFIRE.flash.r[1]).toBeGreaterThan(BLAST.flash.r[1]);
+    expect(TOXFIRE.ring.until).toBeGreaterThan(BLAST.ring.until);
+    expect(TOXFIRE.ring.width).toBeGreaterThan(BLAST.ring.width);
+    // At 0.2 of its life the pop is only puffs; the fireball still has its ring and disc.
+    expect(pop(0.2).ring).toBeNull();
+    expect(fire(0.2)!.ring).not.toBeNull();
+    expect(fire(0.2)!.air.some((d) => d.colour === TOXFIRE.ball.colour)).toBe(true);
+    const big = (d: { r: number }) => d.r;
+    expect(Math.max(...fire(0.05)!.air.map(big))).toBeGreaterThan(
+      Math.max(...pop(0.05).air.map(big)),
+    );
+  });
+
+  it('has an orange-centred hot core drawn last, over the flash and a strong violet ball, and a wide pale ring', () => {
+    const early = fire(0.08)!;
+    const core = early.air[early.air.length - 1]!;
+    expect(core.stops).toBe(TOXFIRE.core.stops);
+    expect(core.alpha).toBe(1);
+    // White-hot at the heart, an orange band for most of the disc, clear at the rim.
+    const stops = TOXFIRE.core.stops;
+    expect(stops[0]).toEqual([0, '#fff6d8']);
+    expect(stops.some(([at, c]) => at === 0.45 && c === '#ffa03a')).toBe(true);
+    expect(stops.some(([at, c]) => at === 0.8 && c === '#ff5a00')).toBe(true);
+    expect(stops[stops.length - 1]![1]).toBe('#ff5a0000');
+    // 0.35 R growing to 0.55 R, never under 6 px; over the flash and the ball.
+    expect(core.r).toBeGreaterThanOrEqual(0.35 * R - 1e-9);
+    expect(core.r).toBeLessThanOrEqual(0.55 * R + 1e-9);
+    const ball = early.air.find((d) => d.colour === TOXFIRE.ball.colour)!;
+    expect(ball.r).toBeGreaterThan(core.r);
+    expect(blastLook('toxfire', 800, 300, 5, 0.08, 1, CAM)!.air.at(-1)!.r).toBeGreaterThanOrEqual(
+      6,
+    );
+    // Full alpha to 0.12, fading linearly to 0 by 0.30, then gone.
+    expect(fire(0.12)!.air.at(-1)!.alpha).toBe(1);
+    expect(fire(0.21)!.air.at(-1)!.alpha).toBeCloseTo(0.5, 9);
+    expect(fire(0.3)!.air.some((d) => d.stops)).toBe(false);
+    expect(TOXFIRE.flash.alpha).toBe(0.55);
+    expect(TOXFIRE.ball.alpha).toBeGreaterThanOrEqual(0.85);
+    // The ring is thicker and near-white, out to 1.35 R.
+    expect(TOXFIRE.ring.width).toBeGreaterThanOrEqual(0.16);
+    expect(TOXFIRE.ring.r[1]).toBeGreaterThanOrEqual(1.35);
+    expect(BLAST.toxfire.ring).toBe('#f6e6ff');
+  });
+
+  it('is violet, far from Toxin’s green, and not a fire orange', () => {
+    for (const c of [
+      BLAST.toxfire.flash[1],
+      BLAST.toxfire.ring,
+      BLAST.toxfire.smoke,
+      TOXFIRE.ball.colour,
+    ]) {
+      expect(hue(c), c).toBeGreaterThanOrEqual(260);
+      expect(hue(c), c).toBeLessThanOrEqual(300);
+    }
+    expect(Math.abs(hue(BLAST.toxfire.ring) - hue(BLAST.toxic.ring))).toBeGreaterThan(100);
+  });
+
+  it('Reduce motion holds its pop and only fades it', () => {
+    const a = fire(0.02, true)!;
+    const b = fire(0.5, true)!;
+    expect(a.ring!.r).toBe(b.ring!.r);
     expect(b.ring!.alpha).toBeLessThan(a.ring!.alpha);
   });
 });

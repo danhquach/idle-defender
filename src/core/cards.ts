@@ -274,6 +274,12 @@ export const UPGRADES: Readonly<
     rarity: 'rare',
     levels: CARD_MAX_LEVEL,
   },
+  // ID-286: the fourth throwable; appended last.
+  'toxin-canister': {
+    category: 'behaviour',
+    rarity: 'rare',
+    levels: CARD_MAX_LEVEL,
+  },
 };
 
 /** The squad's one ammo slot (ID-097): it holds at most one of these. */
@@ -283,7 +289,12 @@ export const AMMO_CARDS: readonly UpgradeId[] = [
   'toxin-rounds',
 ];
 /** The squad's one throwable slot (ID-139): it holds at most one of these. */
-export const THROWABLE_CARDS: readonly UpgradeId[] = ['frag-grenades', 'flashbang', 'molotov'];
+export const THROWABLE_CARDS: readonly UpgradeId[] = [
+  'frag-grenades',
+  'flashbang',
+  'molotov',
+  'toxin-canister',
+];
 const SLOTS = [AMMO_CARDS, THROWABLE_CARDS] as const;
 
 /** The other card of `id`'s slot held while `id` isn't (picking `id` would replace it), or null. */
@@ -372,8 +383,11 @@ export function eligible(state: HordeState, id: UpgradeId): boolean {
   // Sandbags guard the outer wall, and Oil Bomb holds enemies off it (ID-132): offered once
   // enemies have reached it; before, they would crowd the offers the squad needs.
   if ((id === 'sandbags' || id === 'oil-bomb') && !outerWallHit(state)) return false;
-  // Flashbang and Molotov work on groups (ID-139): offered while one stands on the field.
-  if ((id === 'flashbang' || id === 'molotov') && !crowded(state)) return false;
+  // Flashbang, Molotov and Toxin Canister work on groups (ID-139, ID-286): offered while one
+  // stands on the field.
+  if ((id === 'flashbang' || id === 'molotov' || id === 'toxin-canister') && !crowded(state)) {
+    return false;
+  }
   return u.category !== 'power' || state.turrets.length > 0;
 }
 
@@ -470,6 +484,7 @@ export const TECH_CARDS: Readonly<Record<TechBranch, readonly UpgradeId[]>> = {
   frag: [],
   flashbang: [],
   molotov: [],
+  canister: [],
 };
 
 /**

@@ -1797,7 +1797,8 @@ spacing real hordes have (see the ID-077 note below).
   | Shock Rounds | behaviour | rare | A squad bullet hit paralyses the enemy for **0.2 s** (half for a Brute, Swollen or Horror): it stops moving and attacking, then carries on. No damage. A hit during a paralysis doesn't extend it, and after a paralysis ends the enemy can't be paralysed again for **1 s** | 0.3 s | 0.4 s |
   | Toxin Rounds (ID-285) | behaviour | rare | Ammo slot. A squad bullet hit poisons the enemy for **4 s**: **2%** of this wave's Shambler HP a second (`toxDps`, armour ignored, no white hit flash), fixed at the hit like Incendiary's burn. A new hit restarts the 4 s at the card's numbers then; it never stacks. An enemy that **dies while poisoned** bursts for **15%** of this wave's Shambler HP (`toxBurst`, armour ignored, like Frag Grenades) on every living enemy within **50 px**, and poisons them for 4 s at the dead one's rate. That poison carries **no burst** of its own, so a burst never chains. No synergy with the Oil Bomb or the Tar Moat: poison is not fire, so it lights neither | 3% | 4% |
   | Flashbang (ID-139; a skill before) | behaviour | rare | Throwable slot. Each survivor on the line carries **3** and gets one back every **10 s**, up to 3 (ID-178); the squad throws at most one every **1.5 s**, aimed as Frag Grenades is (within **600 px**, the most others within **100 px**, landing **0.6 s** later). It stuns (no moving, no attacking) every enemy within **100 px** for **3 s**. An enemy can't be stunned again until **3 s** after its stun ends, and isn't aimed at till then, so a group or a boss is never held for good. **Cost:** the squad's guns reach **15%** less while it is held (the glare). Its throws take no one's hands | 4 s | 5 s |
-  | Molotov (ID-139; a skill before) | behaviour | rare | Throwable slot. Each survivor on the line carries **3** and gets one back every **12 s**, up to 3 (ID-178); the squad throws at most one every **1.5 s**, aimed as Frag Grenades is (within **600 px**, the most others within **50 px**, landing **0.6 s** later). It leaves a fire of **50 px** burning **4 s**, each second **10%** of this wave's Shambler HP to every enemy inside (`fireDps`). A fire overlapping an unlit Oil Bomb slick lights it (ID-181). **Cost:** enemies inside a fire move **30%** faster. Its throws take no one's hands | 6 s | 8 s |
+  | Molotov (ID-139; a skill before) | behaviour | rare | Throwable slot. Each survivor on the line carries **3** and gets one back every **12 s**, up to 3 (ID-178); the squad throws at most one every **1.5 s**, aimed as Frag Grenades is (within **600 px**, the most others within **50 px**, landing **0.6 s** later). It leaves a fire of **50 px** burning **4 s**, each second **10%** of this wave's Shambler HP to every enemy inside (`fireDps`). A fire overlapping an unlit Oil Bomb slick lights it (ID-181), and one overlapping a Toxin Canister cloud sets it off (ID-286). **Cost:** enemies inside a fire move **30%** faster. Its throws take no one's hands | 6 s | 8 s |
+  | Toxin Canister (ID-286) | behaviour | rare | Throwable slot. Each survivor on the line carries **3** and gets one back every **12 s**, up to 3 (ID-178); the squad throws at most one every **1.5 s**, aimed as Frag Grenades is (within **600 px**, the most others within **70 px**, landing **0.6 s** later). It leaves a toxin cloud of radius **70 px** (the drawn circle is the hit circle, edge included) lasting **8 s**: every enemy inside loses **4%** of this wave's Shambler HP a second (armour ignored, a steady loss with no white flash); clouds never stack, so an enemy in two loses the stronger once. **Fire sets it off once:** an Incendiary Rounds hit on an enemy inside it, a Molotov fire, a lit Oil Bomb slick (a Napalm Mortar slick lands lit) or a lit Tar Moat overlapping it. It then bursts for **30%** of this wave's Shambler HP on every living enemy within 70 px, in the camp or out, armour ignored like Frag Grenades, and is used up (no chain: an explosion lights no other cloud, slick or moat; a Toxin Rounds burst or a Frag blast lights nothing). **Cost (haze):** squad bullets deal **10%** less to an enemy inside a cloud (a turret's and the wall gun's are untouched); an explosion ends the haze. Its throws take no one's hands | 10 s; 33% | 12 s; 36% |
   | Barbed Wire | barrier | rare | Coils strung across the field in the band **250–400 px** in front of the outermost layer, where most kills happen; enemies inside move **15%** slower and bleed **0.4%** of this wave's Shambler HP a second (ID-236); each row has **10** HP, more in a big wave, heals **0.3%** of its max a second, works again at **25%** once broken, and is rebuilt at each level-up (more below) | 25%; 0.8%; 20 HP; heals 0.6% | 35%; 1.2%; 30 HP; heals 1% |
   | Aim for the Head (ID-130) | stat | rare | Every squad hit, any weapon, has **+5%** crit chance, added to the gun's own (the Rifle's trait, crit affixes), the level's and the Gunner's | +10% | +15% |
   | Hollow Points (ID-130; id `hollow-point-rounds`, as `hollow-points` is Heavy Rounds) | stat | rare | Every squad crit deals **+25%** of the hit more, added to the ×2 (and to a crit damage affix's share): ×2.25 with nothing else | +50% (×2.5) | +75% (×2.75) |
@@ -1820,7 +1821,7 @@ spacing real hordes have (see the ID-077 note below).
   | Oil Bomb (ID-132) | behaviour | epic | Two mortars stand just behind the outermost built layer, one at each end of the wall (**36 px** back, **22 px** in from each end). Every **20 s** the one nearer the target fires a tar bomb at the enemy outside the camp with the most others within **90 px** (as Frag Grenades picks, within **600 px** of a mortar), aimed where it will be when the bomb lands **1.5 s** later. It leaves a tar slick of radius **90 px** for **10 s**: every enemy inside moves **60%** slower (multiplying with Barbed Wire, traps and the rest). **Synergy:** an Incendiary Rounds hit on an enemy in an unlit slick lights it, and so does a Molotov's fire overlapping it, whichever landed first (ID-181): it burns everyone inside for **20%** of this wave's Shambler HP a second, and burns out **3 s** later (gone, no slow). The first bomb comes as soon as the card is picked and an enemy is in reach. **Cost:** the slow shell and the long wait between bombs, and a lit slick burns out (PM, ID-132). Survivors don't fire it, so it is not a throwable and takes no one's hands |
   | Wall Machine Gun (ID-264, research) | behaviour | epic | In the pool only once Wall Machine Gun is researched (Tier 4, §11); no eligibility gate. One gun stands mid-wall on the outermost built layer. Every **2 s** it fires a burst of **6** rounds, spread **0**, pierce 0, at the nearest enemy outside the camp (by distance; the player's focus does not steer it), anywhere on the field up to the spawn edge. It deals `CARD.wallGun.share` (**27%**) of the horde's demand a second, `hordeHp ÷ hordeSeconds` for that horde, mode, squad size and theme (the sum of `hordeKindHp` over `hordeSeconds`), fixed when the fight starts (`gunDps`, no RNG): about 0.37 Shambler HP a second at Horde 4, 1.76 at Horde 9, 2.1 at Horde 15 and 2.4 at Horde 20, so it is a share of the squad's kill rate at every horde (measured: 19% of the horde's HP at Horde 4 and 16% at Horde 9 for the expected squad, the rest lost to overkill and armour). Its bullets always ignore `TECH_FX.pierce` (20%) of armour (its Armour-piercing parent, whether or not an ammo card is held); they carry a `turret:` owner, so no card effect, crit or gun class applies. **Cost:** the Scrap research price (§8 above; no cost in the fight, a flat buff, and the pick spends the epic slot). Survivors don't fire it, so it takes no one's hands |
   | Shock Net (ID-264, research) | behaviour | epic | In the pool only once Shock Net is researched; no eligibility gate; works without Barbed Wire. Every **6 s** (`CARD.net.every`), each enemy outside the camp in the wire band **250–400 px** in front of the outermost layer that the Flashbang's `flashable` test allows and that is past its own `nettedUntil` is stunned **2 s** (`stunnedUntil`). It reads the Flashbang's immunity but never writes it, and never writes `dazedUntil`, so the Flashbang's aim is unchanged except while the enemy is already stunned; Electric Wire is unchanged. `nettedUntil` is a timestamp on the enemy, absent until netted. **Dead in comfortable wins:** the expected squad's enemies are almost never in the band (0% of Horde 4 enemy-time, 4.5% at Horde 9), so it acts only when the squad is under pressure, as Barbed Wire does. **Cost:** the Scrap research price |
-  | Tar Moat (ID-264, research) | barrier | epic | In the pool only once Tar Moat is researched; no eligibility gate. One flat strip **60 px** deep along the outermost wall face; every enemy inside moves **40%** slower (multiplying with the rest). A full moat lights itself **2 s** after the first enemy steps in, or at once when a lit Oil Bomb slick or a Molotov fire overlaps it, or an Incendiary Rounds hit lands on an enemy inside. Lit, it burns every enemy inside for `CARD.moat.burn` (**10%**) of this wave's Shambler HP a second for **3 s** (`CARD.oil.burnFor`), then is gone and refills after `CARD.moat.refill` (**10 s**). **Dead in comfortable wins:** nothing reaches the wall's front when the squad wins easily (0.1% of Horde 9 enemy-time within 150 px), so it acts only under pressure. **Cost:** the Scrap research price |
+  | Tar Moat (ID-264, research) | barrier | epic | In the pool only once Tar Moat is researched; no eligibility gate. One flat strip **60 px** deep along the outermost wall face; every enemy inside moves **40%** slower (multiplying with the rest). A full moat lights itself **2 s** after the first enemy steps in, or at once when a lit Oil Bomb slick or a Molotov fire overlaps it, or an Incendiary Rounds hit lands on an enemy inside. A lit moat overlapping a Toxin Canister cloud sets it off (ID-286). Lit, it burns every enemy inside for `CARD.moat.burn` (**10%**) of this wave's Shambler HP a second for **3 s** (`CARD.oil.burnFor`), then is gone and refills after `CARD.moat.refill` (**10 s**). **Dead in comfortable wins:** nothing reaches the wall's front when the squad wins easily (0.1% of Horde 9 enemy-time within 150 px), so it acts only under pressure. **Cost:** the Scrap research price |
 
   **Steady across hordes (ID-124).** Frag Grenades' burst and Incendiary
   Rounds' burn were flat (20 damage; 1, 2, 3 DPS), more than a whole
@@ -1988,9 +1989,9 @@ spacing real hordes have (see the ID-077 note below).
   is at max). New hits use the new card from the next shot; burns, paralyses and
   poisons already on enemies run out as they were (a poison still bursts its enemy's death).
 
-  **One throwable slot (ID-139):** the squad holds at most one of Frag
-  Grenades, Flashbang and Molotov, so the fight never turns into a
-  throwing game; all three stay in the pool all horde. Picking the one held
+  **One throwable slot (ID-139, ID-286):** the squad holds at most one of Frag
+  Grenades, Flashbang, Molotov and Toxin Canister, so the fight never turns into a
+  throwing game; all four stay in the pool all horde. Picking the one held
   levels it up (Frag Grenades is unique: not offered again while held);
   picking another replaces it as the ammo slot does: the new card starts at
   level 1, the old card and its levels are gone, and the offer's red box
@@ -2011,7 +2012,7 @@ spacing real hordes have (see the ID-077 note below).
   **Throws are carried, not endless (ID-178):** each survivor carries up
   to **3** throws (`CARD.throws.carry`); a throw uses one, and one comes
   back each `every` s of the held card (Frag Grenades 8 s, Flashbang 10 s,
-  Molotov 12 s), up to 3. The survivor nearest the target who still carries
+  Molotov 12 s, Toxin Canister 12 s), up to 3. The survivor nearest the target who still carries
   one throws, and the squad throws at most one every **1.5 s**
   (`CARD.throws.gap`), so a full load bursts over a few seconds, then the
   squad must wait for throws to come back. The card text says so ("Each
@@ -2030,7 +2031,7 @@ spacing real hordes have (see the ID-077 note below).
   brings their own full load.
   Throws already in the air land as they were (a Flashbang's stun time and
   a Molotov's burn time go with the throw), and fires and stuns on the
-  field run out as they were. Flashbang and Molotov are offered only while
+  field run out as they were. Flashbang, Molotov and Toxin Canister (ID-286) are offered only while
   a group stands on the field (**12** enemies outside the camp,
   `CARD.crowd`), so they don't crowd early offers (ID-131); Frag Grenades
   keeps its epic rarity as its only gate.
@@ -2988,7 +2989,7 @@ patrols above (no plazas, car, orders or deaths). Numbers are starting points, t
 - **Save v27 (ID-263):** `tech` (the Research Center nodes researched), written once there is one,
   read tolerantly; see Research Center, §11. An older save loads with nothing researched.
 - **Save v28 (ID-284):** `kit` (the ammo card and throwable picked for the next horde), written once
-  one is picked; 15 more ids in `tech` (ID-285 adds Toxin's three with no version bump, so 18). See "Research Center: ammo and throwables", §11.
+  one is picked; 15 more ids in `tech` (ID-285 adds Toxin's three and ID-286 the Canister's three, with no version bump, so 21). See "Research Center: ammo and throwables", §11.
 - **Medicine (ID-220):** between hordes, a resting survivor's Roster card has **Treat · 1
   Medicine** (`TREAT`): one Medicine ends the whole rest, so they can fight the next horde at
   full HP; with none in stock it reads "No Medicine", greyed. Hidden for anyone not resting
@@ -4293,18 +4294,21 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
 | Toxin Rounds (`toxin-rounds`; ID-285) | Toxin · 1 | **500** | - | Can be the starting ammo card |
 | Toxin Mk II (`toxin-rounds-mk2`) | Toxin · 2 | **1,000** | the unlock | Poison **+15%** (2.3 / 3.45 / 4.6% of a Shambler's HP a second) and burst **+15%** (17.25%) |
 | Toxin Mk III (`toxin-rounds-mk3`) | Toxin · 3 | **2,500** | Mk II | Poison **+30%** (2.6 / 3.9 / 5.2%) and burst **+30%** (19.5%), in place of the +15% |
+| Toxin Canister (`toxin-canister`; ID-286) | Canister · 1 | **500** | - | Can be the starting throwable |
+| Canister Mk II (`toxin-canister-mk2`) | Canister · 2 | **1,000** | the unlock | Cloud **+15%** (4.6% of a Shambler's HP a second) and explosion **+15%** (34.5 / 37.95 / 41.4%) |
+| Canister Mk III (`toxin-canister-mk3`) | Canister · 3 | **2,500** | Mk II | Cloud **+30%** (5.2%), explosion **+30%** (39 / 42.9 / 46.8%) and **+2 s** cloud time (10 / 12 / 14 s), in place of the +15% |
 
-  A rare card's chain costs 4,000, Frag Grenades' (epic) 5,800; all 18 cost **25,800**, so the whole
-  tree is 51,600 (47,600 before ID-285, 25,800 before ID-284). One ammo chain and one throwable chain, what a squad can use at
+  A rare card's chain costs 4,000, Frag Grenades' (epic) 5,800; all 21 cost **29,800**, so the whole
+  tree is 55,600 (51,600 before ID-286, 47,600 before ID-285, 25,800 before ID-284). One ammo chain and one throwable chain, what a squad can use at
   once, are 8,000 to 9,800: about the Scrap of Tiers 1 to 3 (9,300). An unlock is in reach about
   Horde 31 to 35 at the reference player's income. The numbers are `TECH` and `TECH_FX.mk`; the
   highest Mk counts, never the sum.
-- **Where they show.** A second tab in the Research window, **"Ammo & throwables · n/18"**, next to
-  "Upgrades · n/14" (unchanged). The same chart and detail panel with six rows (the cards' names; Toxin is the third) and
+- **Where they show.** A second tab in the Research window, **"Ammo & throwables · n/21"**, next to
+  "Upgrades · n/14" (unchanged). The same chart and detail panel with seven rows (the cards' names; Toxin is the third, Canister the seventh, ID-286) and
   three columns headed **Unlock, Mk II, Mk III**, so each chain is one row read left to right with the
   existing straight green/grey lines. No fourth column: at 3 columns the chart needs no sideways scroll
-  on a phone, and 6 rows (5 before ID-285) is two more than the Upgrades tab has, inside the panel's own scroll
-  (on the phone shell the six rows are 38 px each and the one-line note is hidden, so the whole chart fits the 303 px screen; its content stays in the detail panel). A node's
+  on a phone, and 7 rows (5 before ID-285, 6 before ID-286) is three more than the Upgrades tab has, inside the panel's own scroll
+  (on the phone shell the seven rows are 42 px each and the one-line note is hidden; the 303 px screen shows five and half of the sixth, so the chart scrolls up and down with its tier row held at the top; its content stays in the detail panel). A node's
   face, states, refusals, dot and the buying rules are the Upgrades tab's. **Every confirm on this tab
   repeats the node's effect, the unlocks' too, and Hand-loads' confirm repeats its new effect.** One
   line over the chart says where an unlock is used: "Pick your starting ammo and throwable on the
@@ -4504,8 +4508,73 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
     the same-pass kill, two bursts, the boundary, the Swollen blast, a swap; Mk II / III), plus the
     kit, card-level, text, save, render, Research window and `e2e/research-kit.spec.ts` (the 6 × 3 chart,
     the picker, and Toxin Rounds as a level-up offer card at every size) checks above.
-- **Next.** Toxin Canister appends its own three nodes, adds a row to the tab and an entry to the
-  throwable slot's list; nothing else changes.
+- **Toxin Canister (ID-286): the sim, the words, the research, the look.** The fourth throwable, a rare
+  behaviour card in the slot (`THROWABLE_CARDS`, `SQUAD_PICKS` after Molotov), gated like Flashbang and
+  Molotov: offered only while a group stands (`crowded`, 12 enemies), so it never enters an early offer.
+  Its three nodes (500 / 1,000 / 2,500) append to `TECH_IDS`, a seventh row on the tab (branch
+  `canister`); no save version bump (both readers are list-driven; a v28 save written before it loads
+  unchanged); the tree is 55,600. The numbers are `CARD.canister` (card table, §8) and
+  `TECH_FX.mk.gas` / `gasBurst` / `gasSeconds`. Levels raise both the cloud's seconds (8 / 10 / 12) and the
+  explosion (30 / 33 / 36%); Mk II and III multiply the tick and the explosion by 1.15 / 1.3 and Mk III adds
+  2 s. The radius is read as **70 px radius** (Frag's 70 px is a radius; Molotov's fire is "50 px").
+  - *State.* `HordeState.clouds?: Cloud[]`, **absent until a canister lands** (a fight without the card has
+    no key: `golden-normal` and `tier4-identity` digest the whole state, and with the card left out of
+    `SQUAD_CARDS` the ID-285 digests reproduce exactly). A `Cloud` is `{ x, y, at, until, share, burst,
+    litAt? }` with the tick and the explosion fixed at the throw (level and Mk), so a card swap leaves a
+    cloud in the air or on the field as thrown. Cleared when the horde ends.
+  - *Throw.* `throwHeld` has its own canister branch (`gasSeconds`, `Grenade.burstDmg`, `dmg` = the tick's Mk
+    factor); `landItem` pushes the cloud and never stuns (`dazedUntil` untouched) or lights a fire. Aim, the
+    carry (3, one back every 12 s) and the 1.5 s gap are Frag's.
+  - *Order and the expiry rule.* `gas(s)` runs after `moatTick(s)`, so a slick or moat lit this step counts.
+    (1) Clouds past `until` go first (the same `due()`): a cloud lit by an Incendiary hit in its expiry step
+    **does not explode**. (2) A cloud is lit by a Molotov fire overlapping it (`radius + 50 px`), a lit
+    slick (`radius + slickRadius`; a Napalm Mortar slick lands lit), a lit moat (`moatPhase` 'lit' and the strip
+    overlapping on x), or an Incendiary hit on an enemy inside (marked in `cardHit`, in the bullet loop,
+    damage-free). An unlit slick, a full moat, a Toxin Rounds burst, a Frag blast and a canister's own
+    explosion light nothing: **no chain**. (3) Each lit cloud pushes a `Blast` (`skill: 'canister'`) and hits
+    every living enemy within 70 px (70 in, 71 out), in the camp or out, for its burst × `shamblerHp`
+    through `taken()`, armour ignored, `popOn` and not added to `burnt` (white flash), exactly Frag's pattern,
+    then is removed: each cloud explodes at most once. (4) The clouds left tick: an enemy inside any cloud
+    loses the strongest `share` × `shamblerHp` × STEP once (never stacking), armour ignored, added to `burnt`
+    as a Molotov fire's tick is. No RNG is drawn anywhere on the path.
+  - *Haze (the cost).* In `fly`, a squad bullet's damage × 0.9 against an enemy inside a cloud; a `turret:`
+    owner (the wall gun too) is untouched; the lookup is behind `s.clouds?.length`, so `fly` costs nothing
+    without the card.
+  - *Words.* The card text names the fire sources and the cost and is held to the offer card's measured size
+    (no synergy line: the body already says it, and the room is the card's). `effectAt` and the card text
+    share `canisterWords`.
+  - *Held strip.* `topSpace` now excludes the extra throwables as it does the extra ammo cards.
+  - *Pool and balance.* Ungated like Toxin Rounds apart from the crowd gate, so every unresearched fight's
+    offers reshuffle: `golden-normal` and `tier4-identity` are re-recorded (Node 25; Node 22 values are to be
+    taken from the branch on CI, their stale entries are removed). One full `test:balance` run passed at once,
+    with no bound moved: Nightmare 1's hold level won 5 of 20 at gun level 52 (floor 15%); throwables, Horde
+    9 first wins and the research kit (a fourth kit, Incendiary + Canister, loses no horde the bare squad wins)
+    all held. New scenes (`balance/throwables.test.ts`, 40 seeds, one throwable plus Incendiary picked at the
+    start): the pair wins none with no card, none with Incendiary, none with the canister alone, **29** with
+    both; the full line wins 3, 18, 24 and **40**. The canister is a combo card (alone it beats Incendiary on
+    the line, with it the line is won on every seed): the first lever, if it needs trimming, is `burst`, then
+    `haze`.
+  - *The look and the chart.* All violet (hue about 285°), the one hue nothing else uses: Toxin's
+    green is 135°, acid and the boss's poison about 75°, the wall gun's mint 160°, fire orange.
+    **The cloud** (`cloudLook` / `paintCloud` in `render.ts`, on the ground under every sprite so the enemies
+    inside stay in view): flat across its 70 px radius squashed by `TILT`, see-through (no filled disc: nine soft
+    puffs at about 22% that fade to clear at their rim, drifting slowly), no puddle art, a light edge over a dark under-line so the area reads on any
+    ground; faded in over 0.3 s and out over 0.6 s; the drawn radius is the hit radius; Reduce motion holds the
+    puffs still. One shared soft fade drawn scaled for every puff, no offscreen canvas. **The explosion** is the blast kind `'toxfire'`: a
+    violet fireball disc swelling under a bright flash, a thick lasting ring and rising puffs, bigger and
+    longer than Toxin's pop and nothing like a Molotov's orange flames. **The thrown item** is its own violet can
+    with a pale band and grey cap; **the card icon** `card-toxin-canister` is a drawn polygon (violet can, band,
+    droplet) built by `tools/art/build.py`. **Card words** drop Molotov (a held Molotov never pairs with it, one
+    slot) and name "Incendiary hits, lit Oil Bomb slicks, lit Tar Moats pop it for 30%".
+    **The Research chart:** desktop and iPad keep seven 72 px rows (521 px with the tier row, the dialog 660 px
+    tall: no dialog scroll at 16:10, 16:9, 21:9 or an iPad, measured at 1440 x 900, 1920 x 1080, 2560 x 1080,
+    1180 x 820 and 1024 x 768). The phone shell's rows are 42 px (34 px nodes, 8 px apart): the 303 px screen
+    shows five and half of the sixth, which is the cue that more is below; the tier row is sticky; a taller
+    phone fits all seven.
+  - *Tests.* `core/canister.test.ts` (the cloud's tick, 70 / 71 px, armour, no stacking, expiry and the expiry
+    step, every trigger and its negatives, the explosion, no chain, no RNG, haze and its exceptions, the throw
+    and its swap cases, Mk II / III on a played state), plus the kit, card-level, pool, text, save (hostile
+    ids), Research window and held-strip checks.
 
 ### Balance pass *(ID-102)*
 

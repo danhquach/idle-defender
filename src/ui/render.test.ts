@@ -88,6 +88,9 @@ import {
   molotovFade,
   molotovHeat,
   molotovLook,
+  CLOUD,
+  cloudFade,
+  cloudLook,
   STARS,
   thrownFall,
   FIREBALL_WIDTH,
@@ -5971,5 +5974,150 @@ describe('a poisoned enemy’s look (ID-285)', () => {
     for (const other of [COLOR.acid, BOSS_LOOK.poison, COLOR.wallGunTracer]) {
       expect(Math.abs(hue(TOXIN.tint) - hue(other)), other).toBeGreaterThanOrEqual(25);
     }
+  });
+});
+
+describe('Toxin Canister’s look (ID-286)', () => {
+  const cloud = { x: 800, y: 300, at: 2, until: 10 };
+  const hue = (hex: string): number => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [
+      number,
+      number,
+      number,
+    ];
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return Math.round(((h * 60 + 360) % 360) * 10) / 10;
+  };
+
+  it('fades in as it lands, holds, fades out as it ends, and is gone either side', () => {
+    expect(cloudFade(1, cloud)).toBe(0);
+    expect(cloudFade(2 + CLOUD.in / 2, cloud)).toBeCloseTo(0.5, 9);
+    expect(cloudFade(5, cloud)).toBe(1);
+    expect(cloudFade(10 - CLOUD.out / 2, cloud)).toBeCloseTo(0.5, 9);
+    expect(cloudFade(10, cloud)).toBe(0);
+    expect(cloudLook(cloud, 10, 10, CAM)).toBeNull();
+  });
+
+  it('is drawn as wide as it hits, flat by TILT, at any zoom', () => {
+    for (const zoom of [0.5, 1, 2]) {
+      const l = cloudLook(cloud, 5, 5, { ...CAM, zoom })!;
+      expect(l.rx).toBeCloseTo(CARD.canister.radius * zoom, 9);
+      expect(l.ry).toBeCloseTo(l.rx * TILT, 9);
+    }
+  });
+
+  it('keeps its puffs inside the edge, drifting with the clock and held still at clock 0', () => {
+    const [a, b] = [cloudLook(cloud, 5, 5, CAM)!, cloudLook(cloud, 5, 5.5, CAM)!];
+    expect(a.puffs).toHaveLength(CLOUD.puffs.count);
+    for (const p of [...a.puffs, ...b.puffs]) {
+      const inside = ((p.x - a.x) / a.rx) ** 2 + ((p.y - a.y) / a.ry) ** 2;
+      expect(inside).toBeLessThanOrEqual(1);
+    }
+    expect(b.puffs.some((p, i) => p.x !== a.puffs[i]!.x)).toBe(true);
+    expect(cloudLook(cloud, 5, 0, CAM)).toEqual(cloudLook(cloud, 9, 0, CAM));
+    expect(cloudLook(cloud, 5, 5, CAM)).toEqual(cloudLook(cloud, 5, 5, CAM));
+  });
+
+  it('draws 8 to 10 soft puffs of 0.18 to 0.32 of the radius (drawn wider, their rim a fade) that never line up', () => {
+    const l = cloudLook(cloud, 5, 5, CAM)!;
+    expect(l.puffs.length).toBeGreaterThanOrEqual(8);
+    expect(l.puffs.length).toBeLessThanOrEqual(10);
+    const R = CARD.canister.radius;
+    for (const p of l.puffs) {
+      const core = p.rx / CLOUD.puffs.wide;
+      expect(core).toBeGreaterThanOrEqual(0.18 * R * (1 - CLOUD.puffs.squash) - 1e-9);
+      expect(core).toBeLessThanOrEqual(0.32 * R * (1 + CLOUD.puffs.squash) + 1e-9);
+    }
+    // Squashes differ from puff to puff and drift with the clock.
+    const sq = (k: typeof l) => k.puffs.map((p) => p.rx / p.ry);
+    expect(new Set(sq(l).map((x) => x.toFixed(3))).size).toBeGreaterThan(3);
+    expect(sq(cloudLook(cloud, 5, 6, CAM)!)).not.toEqual(sq(l));
+    // One shared unit-radius fade per context, scaled to each puff by the transform: no gradient
+    // per puff or per cloud, and none per frame.
+    const r = recorder();
+    let grads = 0;
+    const scales: number[][] = [];
+    Object.assign(r.ctx, {
+      createRadialGradient: () => (grads++, { addColorStop: () => {} }),
+      scale: (...m: number[]) => scales.push(m),
+    });
+    const three = [0, 1, 2].map((i) => ({ ...cloud, x: 600 + i * 150, share: 0.04, burst: 0.3 }));
+    const scene = { ...blank(), time: 5, clouds: three };
+    drawScene(r.ctx, r.art, scene, CAM, VIEW);
+    expect(grads).toBe(1);
+    expect(scales.filter(([sx, sy]) => sx! > 1 && sy! < sx!)).toHaveLength(3 * CLOUD.puffs.count);
+    drawScene(r.ctx, r.art, scene, CAM, VIEW);
+    expect(grads, 'a second frame builds none').toBe(1);
+  });
+
+  it('is see-through: the fill and puffs stay faint, the edge reads', () => {
+    const l = cloudLook(cloud, 5, 5, CAM)!;
+    // No filled disc: only the soft puffs and the edge.
+    expect('fill' in l).toBe(false);
+    for (const p of l.puffs) expect(p.alpha).toBeLessThanOrEqual(0.3);
+    expect(l.edge).toBeGreaterThanOrEqual(0.6);
+  });
+
+  it('is a violet clearly apart from Toxin green, acid, the boss’s poison, the wall gun’s mint and fire', () => {
+    for (const c of [CLOUD.colour, CLOUD.edge.colour, CLOUD.puffs.colour, BLAST.toxfire.ring]) {
+      expect(hue(c), c).toBeGreaterThanOrEqual(260);
+      expect(hue(c), c).toBeLessThanOrEqual(300);
+    }
+    for (const other of [
+      TOXIN.tint,
+      COLOR.acid,
+      BOSS_LOOK.poison,
+      COLOR.wallGunTracer,
+      COLOR.flame,
+    ]) {
+      expect(Math.abs(hue(CLOUD.colour) - hue(other)), other).toBeGreaterThanOrEqual(60);
+    }
+  });
+
+  it('a cloud on the ground is one flat ellipse edge at the hit radius, and no art', () => {
+    const r = recorder();
+    const rx: number[] = [];
+    Object.assign(r.ctx, {
+      ellipse: (_x: number, _y: number, x: number) => rx.push(x),
+    });
+    const base = rx.length;
+    drawScene(
+      r.ctx,
+      r.art,
+      { ...blank(), time: 5, clouds: [{ ...cloud, share: 0.04, burst: 0.3 }] },
+      CAM,
+      VIEW,
+    );
+    expect(rx).toContain(CARD.canister.radius);
+    const plain = recorder();
+    const n: number[] = [];
+    Object.assign(plain.ctx, { ellipse: (_x: number, _y: number, x: number) => n.push(x) });
+    drawScene(plain.ctx, plain.art, { ...blank(), time: 5 }, CAM, VIEW);
+    expect(rx.length - base).toBeGreaterThan(n.length);
+    expect(r.drawn).toEqual(plain.drawn);
+  });
+
+  it('a thrown canister flies as its own look, not the Flashbang’s or the Molotov’s icon', () => {
+    const r = recorder();
+    const grenade = {
+      item: 'canister' as const,
+      seconds: 8,
+      by: 's1',
+      fromX: 420,
+      fromY: 360,
+      x: 900,
+      y: 300,
+      at: 0.8,
+      lands: 1.4,
+      burst: false,
+    };
+    let rects = 0;
+    Object.assign(r.ctx, { roundRect: () => rects++ });
+    drawScene(r.ctx, r.art, { ...blank(), time: 1.1, grenades: [grenade] }, CAM, VIEW);
+    expect(rects).toBe(1);
+    expect(r.drawn).not.toContain('icon-molotov');
+    expect(r.drawn).not.toContain(SCORCH_ART);
   });
 });

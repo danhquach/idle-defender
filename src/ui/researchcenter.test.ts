@@ -462,30 +462,30 @@ describe('the Ammo & throwables tab (ID-284)', () => {
   };
 
   it('is a second tab with its own count; the Upgrades tab still counts its 14', () => {
-    expect(tabLabel('kit', 2, 18)).toBe('Ammo & throwables · 2/18');
+    expect(tabLabel('kit', 2, 21)).toBe('Ammo & throwables · 2/21');
     expect(tabNodes('upgrades')).toHaveLength(14);
-    expect(tabNodes('kit')).toHaveLength(18);
+    expect(tabNodes('kit')).toHaveLength(21);
     const { rc, st } = mount(game(0));
     rc.open();
     const tabs = [...document.querySelectorAll('.camp-tab')].map((t) => t.textContent);
-    expect(tabs).toEqual(['Upgrades · 0/14', 'Ammo & throwables · 0/18']);
+    expect(tabs).toEqual(['Upgrades · 0/14', 'Ammo & throwables · 0/21']);
     st.game = game(0, ['razor-wire', 'incendiary-rounds', 'incendiary-rounds-mk2', 'molotov']);
     rc.refresh();
     expect([...document.querySelectorAll('.camp-tab')].map((t) => t.textContent)).toEqual([
       'Upgrades · 1/14',
-      'Ammo & throwables · 3/18',
+      'Ammo & throwables · 3/21',
     ]);
   });
 
-  it('draws 18 nodes in 6 rows (the cards) and 3 columns headed Unlock, Mk II, Mk III', () => {
+  it('draws 21 nodes in 7 rows (the cards) and 3 columns headed Unlock, Mk II, Mk III', () => {
     openKit(game(900));
     const nodes = [...document.querySelectorAll<HTMLElement>('#camp-panel-kit .research-node')];
-    expect(nodes.map((n) => n.dataset.id)).toHaveLength(18);
+    expect(nodes.map((n) => n.dataset.id)).toHaveLength(21);
     const rows = new Map<string, string[]>();
     for (const n of nodes) {
       rows.set(n.style.gridRow, [...(rows.get(n.style.gridRow) ?? []), n.style.gridColumn]);
     }
-    expect([...rows.keys()]).toEqual(['2', '3', '4', '5', '6', '7']);
+    expect([...rows.keys()]).toEqual(['2', '3', '4', '5', '6', '7', '8']);
     for (const cols of rows.values()) expect(cols).toEqual(['2', '3', '4']);
     const heads = [...document.querySelectorAll('#camp-panel-kit .research-tier')].map(
       (h) => h.textContent,
@@ -494,7 +494,19 @@ describe('the Ammo & throwables tab (ID-284)', () => {
     const rowNames = [...document.querySelectorAll('#camp-panel-kit .research-branch')].map(
       (h) => h.textContent,
     );
-    expect(rowNames).toEqual(['Incendiary', 'Shock', 'Toxin', 'Frag', 'Flashbang', 'Molotov']);
+    expect(rowNames).toEqual([
+      'Incendiary',
+      'Shock',
+      'Toxin',
+      'Frag',
+      'Flashbang',
+      'Molotov',
+      'Canister',
+    ]);
+    expect(
+      document.querySelector('#camp-panel-kit [data-id="toxin-canister"] .research-node-name')!
+        .textContent,
+    ).toBe('Toxin Canister');
     expect(
       document.querySelector('#camp-panel-kit [data-id="toxin-rounds"] .research-node-name')!
         .textContent,
@@ -517,12 +529,12 @@ describe('the Ammo & throwables tab (ID-284)', () => {
     );
   });
 
-  it('draws one line per prerequisite of its own nodes, in a 3 by 6 box', () => {
+  it('draws one line per prerequisite of its own nodes, in a 3 by 7 box', () => {
     openKit(game(900, ['incendiary-rounds']));
     const svg = document.querySelector('#camp-panel-kit .research-lines')!;
-    expect(svg.getAttribute('viewBox')).toBe('0 0 3 6');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 3 7');
     const lines = [...svg.querySelectorAll<SVGElement>('[data-from]')];
-    expect(lines).toHaveLength(12);
+    expect(lines).toHaveLength(14);
     for (const l of lines) {
       expect(l.tagName).toBe('line');
       expect(l.dataset.done, `${l.dataset.from}`).toBe(
@@ -553,7 +565,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       expect(researchQuestion(id, TECH[id].cost, 99999), id).toContain(TECH_EFFECT[id]);
       expect(TECH_EFFECT[id], id).not.toBe('');
     }
-    expect(TECH_TABS.kit).toHaveLength(6);
+    expect(TECH_TABS.kit).toHaveLength(7);
   });
 
   it('an unlock reads the same in the confirm, Mk II and Mk III with their numbers', () => {
@@ -573,6 +585,15 @@ describe('the Ammo & throwables tab (ID-284)', () => {
     );
     expect(researchQuestion('toxin-rounds-mk3', 2500, 4000)).toContain(
       '2.6 / 3.9 / 5.2%) and burst +30% (19.5%), in place of the +15%',
+    );
+    expect(researchQuestion('toxin-canister', 500, 2000)).toBe(
+      'Research Toxin Canister for 500 Scrap? Can be the squad’s starting throwable. You have 2,000.',
+    );
+    expect(researchQuestion('toxin-canister-mk2', 1000, 4000)).toContain(
+      'Cloud +15% (4.6% of a Shambler’s HP a second) and explosion +15% (34.5 / 37.95 / 41.4%)',
+    );
+    expect(researchQuestion('toxin-canister-mk3', 2500, 4000)).toContain(
+      '+2 s cloud time (10 / 12 / 14 s), in place of the +15%',
     );
     expect(researchQuestion('incendiary-rounds-mk2', 1000, 4000)).toContain('3.45 / 6.9 / 10.35%');
   });

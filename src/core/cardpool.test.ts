@@ -145,6 +145,7 @@ describe('rarity', () => {
       'extended-mags',
       'shock-rounds',
       'toxin-rounds',
+      'toxin-canister',
       'barbed-wire',
       'aim-for-the-head',
       'hollow-point-rounds',

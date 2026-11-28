@@ -64,6 +64,7 @@ import {
   type Post,
   type Burst,
   type Enemy,
+  type Cloud,
   type Fire,
   type Glob,
   type Incoming,
@@ -88,6 +89,7 @@ import {
   FIREBALL,
   fireFrames,
   paintDiscs,
+  roll,
   paintRing,
   type BlastKind,
   type BlastLook,
@@ -301,6 +303,9 @@ export const THROWN = {
   can: '#8a9097',
   canEdge: '#1d1f22',
   canShine: '#c9ced4',
+  /** A thrown Toxin Canister's body and band (ID-286). */
+  toxin: '#a64fe0',
+  toxinBand: '#e2b4ff',
   bombShadow: 18,
 } as const;
 
@@ -764,6 +769,7 @@ export type Scene = Pick<
       | 'tarBombs'
       | 'saves'
       | 'slicks'
+      | 'clouds'
       | 'globs'
       | 'pools'
       | 'leaving'
@@ -3688,6 +3694,11 @@ function explosions(
       add('toxic', b.x, b.y, b.radius ?? CARD.toxin.radius, FIREBALL_WIDTH.airstrike, u, b.at);
       continue;
     }
+    // A lit Toxin Canister (ID-286) goes up in its own violet fireball, apart from fire and Toxin's pop.
+    if (b.skill === 'canister') {
+      add('toxfire', b.x, b.y, b.radius ?? CARD.canister.radius, FIREBALL_WIDTH.airstrike, u, b.at);
+      continue;
+    }
     const flash = b.skill === 'flashbang';
     const r = flash ? (b.radius ?? CARD.flashbang.radius) : SKILLS.airstrike.radius;
     add(flash ? 'white' : 'fire', b.x, b.y, r, FIREBALL_WIDTH.airstrike, u, b.at);
@@ -3731,7 +3742,7 @@ function drawBlastAir(
   still: boolean,
 ): void {
   for (const e of all) {
-    if (e.kind === 'white' || e.kind === 'toxic') {
+    if (e.kind !== 'fire') {
       paintDiscs(ctx, e.look.air, BLAST[e.kind].flash[1]);
       continue;
     }
@@ -3777,7 +3788,7 @@ function drawThrown(
 /**
  * A thrown Flashbang or Molotov (ID-107, thrown by a survivor since ID-139) centred on screen
  * point `c`, `THROWN.item` across, turned `turn` turns: a molotov its icon's bottle, a
- * flashbang a grey canister.
+ * flashbang a grey canister, a toxin canister a violet one with a pale band.
  */
 function drawItem(
   ctx: CanvasRenderingContext2D,
@@ -3797,6 +3808,21 @@ function drawItem(
     const h = size;
     const w = (img.width / img.height) * h;
     ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  } else if (item === 'canister') {
+    // A toxin canister (ID-286): the card's look, a violet body with a pale band, grey cap and nozzle.
+    const [w, h] = [size * 0.5, size * 0.85];
+    ctx.lineWidth = Math.max(1, size * 0.08);
+    ctx.strokeStyle = THROWN.canEdge;
+    ctx.fillStyle = THROWN.toxin;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2 + h * 0.12, w, h * 0.88, w * 0.2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = THROWN.toxinBand;
+    ctx.fillRect(-w / 2, h * 0.14, w, h * 0.2);
+    ctx.fillStyle = THROWN.can;
+    ctx.fillRect(-w * 0.4, -h / 2, w * 0.8, h * 0.16);
+    ctx.strokeRect(-w * 0.4, -h / 2, w * 0.8, h * 0.16);
   } else {
     // A stun grenade: a short grey canister with a pale shine down one side.
     const [w, h] = [size * 0.45, size * 0.8];
@@ -4098,6 +4124,123 @@ export const MOLOTOV_FIRE = {
   ember: { rise: 1.2, r: 0.04, period: 1.1 },
   smoke: { puffs: 3, at: 0.9, rise: 0.9, r: 0.35, alpha: 0.2, period: 1.6 },
 } as const;
+
+/**
+ * A Toxin Canister's cloud on the ground (ID-286, PM rules of ID-041): flat across its hit radius
+ * (squashed by TILT), see-through, no puddle art, a visible edge (a dark under-line and a light
+ * one, so it reads on any ground without hiding an enemy), faded in over `in` and out over `out`
+ * seconds. Violet (hue about 285°): Toxin's green is 135°, acid and boss poison about 75°, the
+ * wall gun's mint 160°, fire orange. `puffs` flat patches drift slowly round it, held still by
+ * Reduce motion. Only small shapes, no offscreen canvas (a per-frame full-view one cost fps).
+ */
+export const CLOUD = {
+  in: 0.3,
+  out: 0.6,
+  colour: '#b05ce6',
+  edge: { colour: '#e6b8ff', under: '#2a0f40', alpha: 0.8, width: 2, underWidth: 4 },
+  // Each puff is a soft radial fade drawn `wide` times its core, so its outer half is the fade; its
+  // squash drifts within `squash` of 1 so the circles never line up.
+  puffs: { count: 9, r: 0.25, alpha: 0.22, period: 9, wide: 1.2, squash: 0.1, colour: '#c985f5' },
+} as const;
+
+/** How far cloud `c` is shown at `time`: 0 to 1 as it lands, 1, then down to 0 as it ends. */
+export function cloudFade(time: number, c: Pick<Cloud, 'at' | 'until'>): number {
+  return Math.max(0, Math.min((time - c.at) / CLOUD.in, (c.until - time) / CLOUD.out, 1));
+}
+
+/** What a cloud shows: its ground ellipse on screen (`rx` wide, `ry` = `rx` × TILT) and its puffs. */
+export interface CloudLook {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  edge: number;
+  puffs: { x: number; y: number; rx: number; ry: number; alpha: number }[];
+}
+
+/**
+ * Cloud `c` at `time` as `cam` sees it, its drawn radius the hit radius; null once gone.
+ * `clock` moves the puffs (0 holds them still).
+ */
+export function cloudLook(
+  c: Pick<Cloud, 'x' | 'y' | 'at' | 'until'>,
+  time: number,
+  clock: number,
+  cam: Camera,
+): CloudLook | null {
+  const fade = cloudFade(time, c);
+  if (fade <= 0) return null;
+  const o = project({ x: c.x, y: c.y }, cam);
+  const R = CARD.canister.radius * cam.zoom;
+  const seed = Math.round(c.x * 7 + c.y * 13 + c.at * 1000);
+  const P = CLOUD.puffs;
+  const puffs: CloudLook['puffs'] = [];
+  for (let i = 0; i < P.count; i++) {
+    const turn = roll(seed, i, 1) + (clock / P.period) * (i % 2 === 0 ? 1 : -1);
+    const a = turn * Math.PI * 2;
+    // sqrt spreads them evenly over the disc; kept inside so a puff never passes the edge.
+    const d = (0.1 + 0.5 * Math.sqrt(roll(seed, i, 2))) * R;
+    const r = P.r * R * (0.72 + 0.56 * roll(seed, i, 3)) * P.wide;
+    const sq = 1 + P.squash * Math.sin(turn * Math.PI * 2 + i * 2);
+    puffs.push({
+      x: o.sx + Math.cos(a) * d,
+      y: o.sy + Math.sin(a) * d * TILT,
+      rx: r * sq,
+      ry: (r / sq) * TILT,
+      alpha: P.alpha * fade,
+    });
+  }
+  return {
+    x: o.sx,
+    y: o.sy,
+    rx: R,
+    ry: R * TILT,
+    edge: CLOUD.edge.alpha * fade,
+    puffs,
+  };
+}
+
+/** The one soft-puff fade (unit radius) each context builds, once, for every puff of every cloud. */
+const PUFF_FADES = new WeakMap<CanvasRenderingContext2D, CanvasGradient>();
+function puffFade(ctx: CanvasRenderingContext2D): CanvasGradient {
+  let fade = PUFF_FADES.get(ctx);
+  if (!fade) {
+    fade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    fade.addColorStop(0, CLOUD.puffs.colour);
+    fade.addColorStop(0.45, CLOUD.puffs.colour);
+    fade.addColorStop(1, `${CLOUD.puffs.colour}00`);
+    PUFF_FADES.set(ctx, fade);
+  }
+  return fade;
+}
+
+/** Paints a cloud's look on the ground, under every sprite. */
+function paintCloud(ctx: CanvasRenderingContext2D, k: CloudLook, zoom: number): void {
+  const soft = puffFade(ctx);
+  ctx.fillStyle = soft;
+  for (const p of k.puffs) {
+    // A soft puff: solid at its heart, clear at its rim, squashed flat by the ground's tilt. The
+    // unit-radius fade is scaled to the puff by the transform, so none is built per puff.
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(p.rx, p.ry);
+    ctx.globalAlpha = p.alpha;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha = k.edge;
+  ctx.beginPath();
+  ctx.ellipse(k.x, k.y, k.rx, k.ry, 0, 0, Math.PI * 2);
+  ctx.lineWidth = Math.max(2, CLOUD.edge.underWidth * zoom);
+  ctx.strokeStyle = CLOUD.edge.under;
+  ctx.stroke();
+  ctx.lineWidth = Math.max(1, CLOUD.edge.width * zoom);
+  ctx.strokeStyle = CLOUD.edge.colour;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
 
 /** How far a molotov fire is lit at `time`: 0 to 1 as it lights, 1, then down to 0 as it dies. */
 export function molotovFade(time: number, f: Pick<Fire, 'at' | 'until'>): number {
@@ -5072,6 +5215,11 @@ export function drawScene(
       groundArt(ctx, art[BASE_ART.slick], k.x, k.y, slickRadius(k) * SLICK.art, cam);
     }
     ctx.globalAlpha = 1;
+  }
+  // Toxin Canister's clouds lie flat too (ID-286), under every sprite so enemies inside stay in view.
+  for (const c of scene.clouds ?? []) {
+    const look = cloudLook(c, scene.time, anim?.reduced ? 0 : scene.time, cam);
+    if (look) paintCloud(ctx, look, cam.zoom);
   }
   // Tar Moat's strip (ID-264) and Shock Net's pulse lie flat on the ground, under every sprite.
   if (!build) {

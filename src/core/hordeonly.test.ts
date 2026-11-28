@@ -222,6 +222,7 @@ describe('the squad in a horde (ID-066)', () => {
       'concussion-rounds',
       'shock-rounds',
       'toxin-rounds',
+      'toxin-canister',
       'incendiary-rounds',
       'frag-grenades',
       'barbed-wire',

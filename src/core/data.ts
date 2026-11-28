@@ -1630,6 +1630,25 @@ export const CARD = {
     panic: 0.3,
   },
   /**
+   * Toxin Canister (ID-286): each survivor carries 3, one back every `every` s, thrown as a Frag
+   * Grenade is, leaving a toxin cloud of `radius` px (the drawn circle is the hit circle) that
+   * lasts `seconds` at the card's level. Every enemy inside loses `share` of this wave's Shambler
+   * HP a second (armour ignored; clouds never stack). Fire (an Incendiary hit on an enemy inside,
+   * a Molotov fire, a lit Oil Bomb slick or a lit Tar Moat overlapping it) sets it off once: it is
+   * used up and bursts for `burst` at the card's level on every enemy within `radius`, armour
+   * ignored. Its cost: squad bullets deal `haze` of their damage to an enemy inside a cloud.
+   */
+  canister: {
+    every: 12,
+    range: 600,
+    flight: 0.6,
+    radius: 70,
+    share: 0.04,
+    seconds: [8, 10, 12],
+    burst: [0.3, 0.33, 0.36],
+    haze: 0.9,
+  },
+  /**
    * Field Repairs (a research card): every wall segment to full. Its cost (ID-137): the
    * squad's fire rate × `fireRate` for `seconds` of fight time after the pick.
    */
@@ -2523,6 +2542,10 @@ export const TECH_IDS = [
   'toxin-rounds',
   'toxin-rounds-mk2',
   'toxin-rounds-mk3',
+  // Toxin Canister (ID-286): appended last, as the order is save format.
+  'toxin-canister',
+  'toxin-canister-mk2',
+  'toxin-canister-mk3',
 ] as const;
 export type TechId = (typeof TECH_IDS)[number];
 export type TechBranch =
@@ -2535,7 +2558,8 @@ export type TechBranch =
   | 'toxin'
   | 'frag'
   | 'flashbang'
-  | 'molotov';
+  | 'molotov'
+  | 'canister';
 /** The chart's rows, top to bottom (their names are `TECH_BRANCH_NAME`, ui/text/names.ts). */
 export const TECH_BRANCHES: readonly TechBranch[] = [
   'wall',
@@ -2548,11 +2572,12 @@ export const TECH_BRANCHES: readonly TechBranch[] = [
   'frag',
   'flashbang',
   'molotov',
+  'canister',
 ];
 /** The Research window's tabs (ID-284) and the branches each one's chart shows as rows, in order. */
 export const TECH_TABS = {
   upgrades: ['wall', 'wire', 'ammo', 'mortars'],
-  kit: ['incendiary', 'shock', 'toxin', 'frag', 'flashbang', 'molotov'],
+  kit: ['incendiary', 'shock', 'toxin', 'frag', 'flashbang', 'molotov', 'canister'],
 } as const satisfies Record<string, readonly TechBranch[]>;
 export type TechTab = keyof typeof TECH_TABS;
 /** A node's numbers; its name and effect words are `TECH_NAME` / `TECH_EFFECT` (ui/text/names.ts). */
@@ -2740,6 +2765,24 @@ export const TECH: Readonly<Record<TechId, TechNode>> = {
     cost: 2500,
     needs: ['molotov-mk2'],
   },
+  'toxin-canister': {
+    branch: 'canister',
+    tier: 1,
+    cost: 500,
+    needs: [],
+  },
+  'toxin-canister-mk2': {
+    branch: 'canister',
+    tier: 2,
+    cost: 1000,
+    needs: ['toxin-canister'],
+  },
+  'toxin-canister-mk3': {
+    branch: 'canister',
+    tier: 3,
+    cost: 2500,
+    needs: ['toxin-canister-mk2'],
+  },
   'toxin-rounds': {
     branch: 'toxin',
     tier: 1,
@@ -2783,7 +2826,7 @@ export const TECH_FX = {
   slick: 1.25,
   /**
    * Mk II and Mk III (ID-284), the highest counts: a factor on Incendiary's burn, Shock's paralysis,
-   * Frag's burst, Molotov's fire damage, Toxin Rounds' poison (`toxin`) and its death burst (`toxinBurst`); Flashbang's extra stun seconds; Mk III's wider reach (a
+   * Frag's burst, Molotov's fire damage, Toxin Rounds' poison (`toxin`) and its death burst (`toxinBurst`), Toxin Canister's cloud tick (`gas`) and explosion (`gasBurst`; Mk III adds `gasSeconds` to its cloud); Flashbang's extra stun seconds; Mk III's wider reach (a
    * factor on Frag's burst, Flashbang's landing circle) and Molotov's extra fire seconds.
    */
   mk: {
@@ -2791,6 +2834,9 @@ export const TECH_FX = {
     shock: [1.15, 1.3],
     toxin: [1.15, 1.3],
     toxinBurst: [1.15, 1.3],
+    gas: [1.15, 1.3],
+    gasBurst: [1.15, 1.3],
+    gasSeconds: 2,
     frag: [1.15, 1.3],
     fire: [1.15, 1.3],
     stun: [0.5, 1],

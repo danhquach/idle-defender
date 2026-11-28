@@ -23,6 +23,28 @@ function oilText(tech: readonly TechId[]): string {
 const carryText = (every: number): string =>
   `${CARD.throws.carry} per survivor, one back every ${every} s.`;
 
+/**
+ * Toxin Canister's words (ID-286) at `seconds`, a cloud tick `share` and an explosion `burst` (the
+ * level's and the Mk's): the card text and `effectAt` both build on it, so they can't drift. It names
+ * its fire sources and its cost; held to the offer card's size (hud-offer.test.ts).
+ */
+const canisterWords = (
+  seconds: number,
+  share: number,
+  burst: number,
+): { pre: string; value: string; post: string } => {
+  const p = (x: number): string => `${Number((x * 100).toFixed(2))}%`;
+  return {
+    pre: `${carryText(CARD.canister.every)} `,
+    value: `${seconds} s`,
+    post: ` cloud: ${p(share)} of a Shambler’s HP a second in ${CARD.canister.radius} px. Incendiary hits, lit Oil Bomb slicks, lit Tar Moats pop it for ${p(burst)}; guns −${Math.round((1 - CARD.canister.haze) * 100)}% inside`,
+  };
+};
+const canisterText = (seconds: number, share: number, burst: number): string => {
+  const w = canisterWords(seconds, share, burst);
+  return w.pre + w.value + w.post;
+};
+
 /** Each card's name. */
 export const CARD_NAME: Readonly<Record<UpgradeId, string>> = {
   sharpshooter: 'Sharpshooter',
@@ -41,6 +63,7 @@ export const CARD_NAME: Readonly<Record<UpgradeId, string>> = {
   'frag-grenades': 'Frag Grenades',
   flashbang: 'Flashbang',
   molotov: 'Molotov',
+  'toxin-canister': 'Toxin Canister',
   'barbed-wire': 'Barbed Wire',
   'aim-for-the-head': 'Aim for the Head',
   'hollow-point-rounds': 'Hollow Points',
@@ -83,6 +106,11 @@ export const CARD_TEXT: Readonly<Record<UpgradeId, string>> = {
   'frag-grenades': `${carryText(CARD.frag.every)} Hits the thickest group for ${Math.round(CARD.frag.share * 100)}% of a Shambler’s HP; the thrower stops firing for ${CARD.frag.pause} s`,
   // The gain and its cost: "… for 3 s; −15% gun range for the whole squad while held".
   flashbang: `${carryText(CARD.flashbang.every)} Stuns enemies within ${CARD.flashbang.radius} px for ${CARD.flashbang.seconds[0]} s; ${glareText}`,
+  'toxin-canister': canisterText(
+    CARD.canister.seconds[0]!,
+    CARD.canister.share,
+    CARD.canister.burst[0]!,
+  ),
   molotov: `${carryText(CARD.molotov.every)} Burns for ${CARD.molotov.seconds[0]} s at ${Math.round(CARD.molotov.burn * 100)}% of a Shambler’s HP a second; enemies ${Math.round(CARD.molotov.panic * 100)}% faster in it`,
   'barbed-wire': 'Wire strung out in the field slows and cuts enemies crossing it; heals slowly',
   'aim-for-the-head': 'Squad hits crit more often',
@@ -242,6 +270,13 @@ export function effectAt(
         value: `${lv(CARD.molotov.seconds) + extra} s`,
         post: ` at ${pct2(CARD.molotov.burn * mkFactor(tech, 'molotov', TECH_FX.mk.fire))} of a Shambler’s HP a second; enemies ${pct(CARD.molotov.panic)} faster in it`,
       };
+    }
+    case 'toxin-canister': {
+      const mk = mkTech(tech, 'toxin-canister');
+      const extra = mk === 2 ? TECH_FX.mk.gasSeconds : 0;
+      const share = CARD.canister.share * mkFactor(tech, 'toxin-canister', TECH_FX.mk.gas);
+      const burst = lv(CARD.canister.burst) * mkFactor(tech, 'toxin-canister', TECH_FX.mk.gasBurst);
+      return canisterWords(lv(CARD.canister.seconds) + extra, share, burst);
     }
     case 'barbed-wire':
       return {

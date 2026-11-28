@@ -9055,18 +9055,40 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     display: none;
   }
 
-  /* Ammo & throwables (ID-284, ID-285): six 38 px rows of one-line nodes (a 13 px name over a 13 px
-     face, 1 + 1 padding, 2 border: 30 px, 4 px clear above and below, so two nodes stay 8 px apart,
-     the phone's touch spacing).
-     Measured at 862 x 303: the chart starts 56 px down (28 px header, 24 px status band, 4 px of
-     padding) and its tier row is 16 px: 56 + 16 + 6 x 38 = 300 of the 303 px. Six 40 px rows came
-     to 312 and the last row ran off the screen. There is no room for the one-line note either, so
-     it is hidden on this shell; what it says is in the detail panel ("Can be the squad's starting
-     ammo card") and in Help. Its pills are the two Research tabs, 112 px wide so
-     "Ammo & throwables · 0/18" breaks to two lines, not an ellipsis. */
+  /* Ammo & throwables (ID-284 to ID-286): seven 42 px rows of one-line nodes (a 13 px name over a
+     13 px face, 1 + 1 padding, 2 border: 30 px, 4 px clear above and below, so two nodes stay 8 px
+     apart, the phone's touch spacing). Seven rows do not fit the 303 px screen: measured at
+     862 x 303 the body is 250 px tall and the chart's tier row is 16 px, so 16 + 5 x 42 + half of
+     the sixth (its node 17 of 34 px in view) fills it, and the chart scrolls up and down inside
+     the body. The tier row sticks to
+     the body's top edge (4 px up, past its padding; over the panel's own colour, above the nodes), and the sixth row is cut off by the
+     body's foot, which says there is more below; a taller phone fits all seven and does not
+     scroll. The kit pane's scroll box (`research-scroll`; the Upgrades pane keeps its sideways scroll and its fade cue) is not a scroller here, or the sticky row would
+     stick to it and not to the body; the chart is 48 px + three shared columns, so it never
+     needs one. There is no room for the one-line note either, so it is hidden on this shell;
+     what it says is in the detail panel ("Can be the squad's starting ammo card") and in Help.
+     Its pills are the two Research tabs, 112 px wide so "Ammo & throwables · 0/21" breaks to two
+     lines, not an ellipsis. */
+  .camp-scrim #camp-panel-kit .research-scroll {
+    overflow: visible;
+  }
+
   .camp-scrim .research-chart[data-tab='kit'] {
     grid-template-columns: 48px repeat(3, minmax(0, 1fr));
-    grid-template-rows: auto repeat(6, 38px);
+    grid-template-rows: auto repeat(7, 42px);
+  }
+
+  .camp-scrim .research-chart[data-tab='kit'] .research-tier,
+  .camp-scrim .research-chart[data-tab='kit']::before {
+    position: sticky;
+    top: calc(0px - var(--space-4));
+    z-index: 2;
+    background: var(--color-panel-solid);
+  }
+
+  .camp-scrim .research-chart[data-tab='kit']::before {
+    content: '';
+    grid-area: 1 / 1;
   }
 
   .camp-scrim .research-chart[data-tab='kit'] .research-node {
@@ -11942,16 +11964,16 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   width: min(900px, 100%);
 }
 
-/* Ammo & throwables (ID-284, ID-285): six rows (the cards) by three columns (Unlock, Mk II, Mk III), so
+/* Ammo & throwables (ID-284 to ID-286): seven rows (the cards) by three columns (Unlock, Mk II, Mk III), so
    a chain reads left to right. The same chart and lines, 444px at least: no sideways scroll. */
 .research-chart[data-tab='kit'] {
   grid-template-columns: 72px repeat(3, minmax(124px, 1fr));
-  grid-template-rows: auto repeat(6, 72px);
+  grid-template-rows: auto repeat(7, 72px);
   min-width: 444px;
 }
 
 .research-chart[data-tab='kit'] .research-lines {
-  grid-area: 2 / 2 / 8 / 5;
+  grid-area: 2 / 2 / 9 / 5;
 }
 
 .research-kit-note {

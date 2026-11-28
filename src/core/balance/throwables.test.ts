@@ -38,13 +38,15 @@ function fresh(n: number, size: number): GameState {
   });
 }
 
-/** Wins over `2 × SEEDS` seeds with `card` picked at the start; every offer turned down. */
-function wins(game: GameState, card: UpgradeId): number {
+/** Wins over `2 × SEEDS` seeds with `cards` picked at the start; every offer turned down. */
+function wins(game: GameState, ...cards: UpgradeId[]): number {
   let won = 0;
   for (let seed = 1; seed <= 2 * SEEDS; seed++) {
     let s: HordeState = cardFight({ ...game, skillPick: [] }, seed);
-    s = chooseCard({ ...s, offer: [{ kind: 'upgrade', id: card }] }, 0);
-    s.offer = null;
+    for (const card of cards) {
+      s = chooseCard({ ...s, offer: [{ kind: 'upgrade', id: card }] }, 0);
+      s.offer = null;
+    }
     while (s.outcome === 'fighting') {
       if (s.time > 1500) throw new RangeError(`seed ${seed} never ended`);
       if (s.offer) s = { ...s, offer: null };
@@ -109,5 +111,37 @@ describe('each throwable is the best pick on one scene and not on another (ID-13
   it('Flashbang is the best pick for the full line, and not for a lone survivor', () => {
     expect(best('line', 'flashbang'), table('line')).toBe(true);
     expect(best('lone', 'flashbang'), table('lone')).toBe(false);
+  });
+});
+
+// ID-286: Toxin Canister is its own scene set, not a fourth card in the three-way canary above: it is a
+// fire-combo card, so it is weighed with Incendiary Rounds (the fire that sets it off) and alone.
+describe('Toxin Canister (ID-286)', () => {
+  const won = new Map<string, Record<'none' | 'incendiary' | 'alone' | 'both', number>>();
+  beforeAll(() => {
+    for (const name of ['pair', 'line'] as const) {
+      const game = SCENES[name]();
+      won.set(name, {
+        none: keep(`${name} no card`, () => wins(game)),
+        incendiary: keep(`${name} incendiary-rounds`, () => wins(game, 'incendiary-rounds')),
+        alone: keep(`${name} toxin-canister`, () => wins(game, 'toxin-canister')),
+        both: keep(`${name} incendiary-rounds + toxin-canister`, () =>
+          wins(game, 'incendiary-rounds', 'toxin-canister'),
+        ),
+      });
+    }
+  }, 600_000);
+  const table = (name: string): string => JSON.stringify(won.get(name));
+
+  it('with Incendiary Rounds it beats Incendiary alone on the full line by a visible margin', () => {
+    const m = won.get('line')!;
+    expect(m.both, table('line')).toBeGreaterThanOrEqual(m.incendiary + 3);
+  });
+
+  it('alone it is not worse than no card, on the pair or the full line', () => {
+    for (const name of ['pair', 'line']) {
+      const m = won.get(name)!;
+      expect(m.alone, table(name)).toBeGreaterThanOrEqual(m.none);
+    }
   });
 });

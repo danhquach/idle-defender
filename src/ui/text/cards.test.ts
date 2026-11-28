@@ -322,6 +322,48 @@ describe('the offer spells out each pick (ID-097)', () => {
     });
   });
 
+  it('Toxin Canister (ID-286): its name, words at each level and Mk, and the swap warning', () => {
+    expect(CARD_NAME['toxin-canister']).toBe('Toxin Canister');
+    const text = CARD_TEXT['toxin-canister'];
+    for (const part of [
+      '3 per survivor',
+      '12 s',
+      '8 s',
+      '4%',
+      '70 px',
+      'Incendiary hits',
+      'lit Oil Bomb slicks',
+      'lit Tar Moats',
+      '30%',
+      '−10%',
+    ]) {
+      expect(text, part).toContain(part);
+    }
+    // A held Molotov never pairs with it (one throwable slot), so the player text leaves it out.
+    expect(text).not.toContain('Molotov');
+    const lv1 = effectAt('toxin-canister', 1, [])!;
+    expect(lv1.value).toBe('8 s');
+    expect(lv1.post).toContain('4% of a Shambler’s HP a second in 70 px');
+    expect(lv1.post).toContain('pop it for 30%');
+    expect(CARD_TEXT['toxin-canister']).toContain('12 s. 8 s cloud: 4% of');
+    expect(effectAt('toxin-canister', 2, [])!.value).toBe('10 s');
+    expect(effectAt('toxin-canister', 2, [])!.post).toContain('for 33%');
+    expect(effectAt('toxin-canister', 3, [])!.value).toBe('12 s');
+    expect(effectAt('toxin-canister', 3, [])!.post).toContain('for 36%');
+    const II: TechId[] = ['toxin-canister', 'toxin-canister-mk2'];
+    const III: TechId[] = [...II, 'toxin-canister-mk3'];
+    expect(effectAt('toxin-canister', 1, II)!.value).toBe('8 s');
+    expect(effectAt('toxin-canister', 1, II)!.post).toContain('4.6% of');
+    expect(effectAt('toxin-canister', 1, II)!.post).toContain('for 34.5%');
+    expect(effectAt('toxin-canister', 3, III)!.value).toBe('14 s');
+    expect(effectAt('toxin-canister', 3, III)!.post).toContain('5.2% of');
+    expect(effectAt('toxin-canister', 3, III)!.post).toContain('for 46.8%');
+    expect(cardPitch(at('molotov', 2), 'toxin-canister').replace).toEqual({
+      warning: 'Replaces Molotov Lv 2. Its levels are lost.',
+      swap: 'Molotov Lv 2 → Toxin Canister Lv 1',
+    });
+  });
+
   it('the other ammo card warns what it replaces, with what you’d hold before and after', () => {
     const p = cardPitch(at('incendiary-rounds', 2), 'shock-rounds');
     expect(p.tag).toBe('New');
