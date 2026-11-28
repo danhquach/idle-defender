@@ -84,7 +84,7 @@ describe('one structure on every screen (ID-196)', () => {
     }
   });
 
-  it('the foot is two columns: the next horde card, then the Skills row over Start (ID-200)', () => {
+  it('the foot is two columns: the next horde card, then Difficulty and the Skills row over Start (ID-200, ID-299)', () => {
     const { h, panel } = page();
     for (const [name, screen] of Object.entries(screens(squadGame(2)))) {
       h.showResult(screen);
@@ -98,13 +98,16 @@ describe('one structure on every screen (ID-196)', () => {
       expect(skills.querySelectorAll('.hud-skill-option').length, name).toBeGreaterThan(0);
       // The horde select is in the card, Start under the skills, neither in the other's part.
       // ID-284: the starting pick's group sits between them, hidden until something is unlocked.
+      // ID-299: the Difficulty pick heads the column, hidden until Nightmare is unlocked.
       expect(classes(row.children), name).toEqual([
+        'hud-mode-pick',
         'hud-skill-pick',
         'hud-kit-pick',
         'hud-button btn-primary',
       ]);
       expect(row.querySelector<HTMLElement>('.hud-kit-pick')!.hidden, name).toBe(true);
       expect(card.querySelector('#hud-horde-select'), name).not.toBeNull();
+      expect(row.querySelector<HTMLElement>('.hud-mode-pick')!.hidden, name).toBe(true);
       expect(row.querySelector('select'), name).toBeNull();
       expect(skills.querySelector('select, .hud-start-row'), name).toBeNull();
       expect(skills.contains(row.querySelector('.hud-button')), name).toBe(false);

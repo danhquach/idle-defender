@@ -1759,39 +1759,27 @@ describe('the phone sheets (ID-276)', () => {
     expect(52 + 8 + 68 + 45 + 44 + 21 + 1).toBeLessThanOrEqual(303);
   });
 
-  it('the mode row is one line of three 44 px buttons, the unlock condition one line under it (ID-278)', () => {
-    const row = rule('.hud-debrief .hud-mode-row');
-    expect(row).toMatch(/grid-template-columns: repeat\(3, minmax\(min-content, 1fr\)\);/);
-    expect(row).toMatch(/gap: var\(--space-4\) var\(--space-8\);/);
-    expect(rule('.hud-debrief .hud-mode')).toMatch(/font-size: 11px;/);
-    // The long hint leaves the button (its name and title keep it); a line under the row says it.
-    expect(rule('.hud-debrief .hud-mode-hint')).toMatch(/clip-path: inset\(50%\);/);
-    const note = rule('.hud-debrief .hud-mode-note');
-    expect(note).toMatch(/display: block;\s*grid-column: 1 \/ -1;/);
-    expect(note).toMatch(/font-size: 11px;/);
-    expect(rules.slice(0, rules.indexOf(shell))).toMatch(/\.hud-mode-note \{\s*display: none;/);
-    expect(rule('.hud-debrief .hud-mode:disabled .hud-mode-name::before')).toMatch(/content: '';/);
-    // Row 44 + gap 4 + one 13 px line: the card's budget, the line never wrapping.
-    expect(44 + 4 + 13).toBe(61);
-    expect(note).toMatch(/white-space: nowrap;/);
+  it('the difficulty select is a 44 px box, its label read out only (ID-299)', () => {
+    const select = rule('.hud-debrief .hud-mode-select');
+    expect(select).toMatch(/box-sizing: border-box;/);
+    expect(select).toMatch(/height: 44px;\s*min-height: 44px;/);
+    expect(rule('.hud-debrief .hud-mode-pick > .hud-horde-label')).toMatch(
+      /clip-path: inset\(50%\);/,
+    );
+    // The three buttons and their one-line note are gone everywhere (the options say it).
+    expect(rules).not.toMatch(/\.hud-mode-(row|note|hint|name)\b|\.hud-mode[ ,:[{]/);
   });
 
   it('the horde card is tight: 4 px lines, Power and its badge on one line (ID-278)', () => {
     const pick = rule('.hud-debrief .hud-horde-pick');
     expect(pick).toMatch(/gap: var\(--space-4\);/);
     expect(pick).toMatch(/padding: var\(--space-4\) var\(--space-8\);/);
-    // The row's 4 px margin and the 4 px gap keep the mode buttons 8 px from the select.
-    expect(rule('.hud-debrief .hud-mode-row')).toMatch(/margin-bottom: var\(--space-4\);/);
     const power = rule('.hud-debrief .hud-horde-power,\n  .hud-debrief .hud-horde-fit');
     expect(power).toMatch(/white-space: nowrap;/);
     expect(rule('.hud-debrief .hud-horde-power:not(.hud-horde-injury)')).toMatch(/flex: 1 0 100%;/);
     expect(rule('.hud-debrief .hud-horde-band')).toMatch(/font-size: 10px;/);
     // No width query: the size follows the viewport's width by a clamp, 10 px to 11 px.
     expect(power).toMatch(/font-size: clamp\(10px, 1\.65vw, 11px\);/);
-    // Touch: a real 44 px box in the DOM (border-box, so border and padding count).
-    const mode = rule('.hud-debrief .hud-mode');
-    expect(mode).toMatch(/box-sizing: border-box;/);
-    expect(mode).toMatch(/height: 44px;\s*min-height: 44px;/);
     // The farm hints are left out of the card (the option says "farm"); the Fit hint stays.
     expect(rule('.hud-debrief .hud-horde-hint:not(.hud-horde-fit-hint)')).toMatch(
       /clip-path: inset\(50%\);/,
@@ -1829,7 +1817,7 @@ describe('the phone sheets (ID-276)', () => {
       '.camp-scrim .research-chart',
       '.camp-scrim .research-body',
       '.camp-scrim .map-areas',
-      '.hud-debrief .hud-mode-row',
+      '.hud-debrief .hud-mode-select',
       '.menu-scrim .menu {',
       '.camp-scrim .craft-body',
       ".roster-button[aria-expanded='true']",
