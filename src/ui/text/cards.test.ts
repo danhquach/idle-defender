@@ -62,6 +62,17 @@ describe('Research Center in the card words (ID-263)', () => {
     expect(effectAt('shock-rounds', 2, ['shock-rounds', 'shock-rounds-mk2'])!.value).toBe(
       '0.345 s',
     );
+    const MK3: TechId[] = ['shock-rounds', 'shock-rounds-mk2', 'shock-rounds-mk3'];
+    // Chain lightning (ID-294) is named at Mk III only.
+    const chain = effectAt('shock-rounds', 1, MK3)!;
+    expect(chain.post).toContain('chain lightning');
+    expect(`${chain.pre}${chain.value}${chain.post}`).toContain(
+      'up to 2 enemies within 80 px for 50% of its damage',
+    );
+    expect(effectAt('shock-rounds', 1, ['shock-rounds', 'shock-rounds-mk2'])!.post).not.toContain(
+      'chain',
+    );
+    expect(effectAt('shock-rounds', 1)!.post).not.toContain('chain');
     const fl = effectAt('flashbang', 3, ['flashbang', 'flashbang-mk2', 'flashbang-mk3'])!;
     expect(fl.value).toBe('6 s');
     expect(fl.pre).toContain('within 110 px');

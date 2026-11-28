@@ -45,6 +45,9 @@ function camp(tech: TechId[], kit?: GameState['kit']): GameState {
 }
 
 const NONE = camp([]);
+/** Mk II researched, Mk III not: its node can be bought, so the Research button shows (ID-294). */
+const SHOCK2 = camp(['shock-rounds', 'shock-rounds-mk2']);
+const SHOCK3 = camp(['shock-rounds', 'shock-rounds-mk2', 'shock-rounds-mk3']);
 const THROW_ONLY = camp(
   ['frag-grenades', 'flashbang', 'molotov', 'molotov-mk2', 'toxin-canister'],
   {
@@ -513,19 +516,50 @@ function toxinSeed(game: GameState): number {
   throw new Error('no seed in 500 offers Toxin Rounds');
 }
 
-/** Toxin Rounds shown as a level-up offer card: whole, inside the window and the screen, clear of its neighbours. */
+/** What an offer-card check looks for: the camp, the fixed clock, the card, its title and a word on it. */
+interface OfferSpec {
+  game: GameState;
+  seed: number;
+  card: UpgradeId;
+  title: string;
+  word: string;
+}
+const TOXIN_OFFER = (): OfferSpec => ({
+  game: NONE,
+  seed: toxinSeed(NONE),
+  card: 'toxin-rounds',
+  title: 'Toxin Rounds',
+  word: 'poison',
+});
+/** ID-294: pinned (the core is deterministic); the test below asserts it still offers Shock Rounds first. */
+const SHOCK_SEED = NOW + 10;
+const SHOCK_OFFER: OfferSpec = {
+  game: SHOCK3,
+  seed: SHOCK_SEED,
+  card: 'shock-rounds',
+  title: 'Shock Rounds',
+  word: 'chain lightning',
+};
+
+test('the pinned seed still puts Shock Rounds in the first offer of the Mk III camp', () => {
+  const loaded = decodeSave(encodeSave(SHOCK3, NOW))!.game;
+  expect(firstOffer(loaded, SHOCK_SEED)).toContain('shock-rounds');
+});
+
+/** A card shown as a level-up offer card: whole, inside the window and the screen, clear of its neighbours. */
 async function offerLaidOut(
   page: Page,
   width: number,
   height: number,
   phone: boolean,
+  spec: OfferSpec = TOXIN_OFFER(),
 ): Promise<void> {
-  await page.clock.setFixedTime(toxinSeed(NONE));
-  await open(page, NONE, width, height);
+  await page.clock.setFixedTime(spec.seed);
+  await open(page, spec.game, width, height);
   await page.getByRole('button', { name: /^Start Normal 3$/ }).click();
   // 5x (key D), muted already: the first level-up comes quickly.
   await page.keyboard.press('d');
-  const icon = page.locator('.hud-cards img.hud-card-icon[data-card="toxin-rounds"]');
+  const icon = page.locator(`.hud-cards img.hud-card-icon[data-card="${spec.card}"]`);
   await expect(icon).toBeVisible({ timeout: 120_000 });
   const panel = await rectOf(page, '.hud-cards');
   const screen = { x: 0, y: 0, w: width, h: height };
@@ -542,14 +576,14 @@ async function offerLaidOut(
   }
   // The Toxin card: its icon loaded, its name and effect in words, nothing cut off or spilling out.
   const toxin = page.locator('.hud-cards .hud-card').filter({
-    has: page.locator('img.hud-card-icon[data-card="toxin-rounds"]'),
+    has: page.locator(`img.hud-card-icon[data-card="${spec.card}"]`),
   });
   expect(
     await icon.evaluate((e) => (e as HTMLImageElement).naturalWidth),
     'icon loaded',
   ).toBeGreaterThan(0);
-  await expect(toxin.locator('.hud-card-title')).toHaveText('Toxin Rounds');
-  await expect(toxin).toContainText('poison');
+  await expect(toxin.locator('.hud-card-title')).toHaveText(spec.title);
+  await expect(toxin).toContainText(spec.word);
   const spill = await toxin.evaluate((card) => {
     const r = card.getBoundingClientRect();
     // Cut off: a box that clips (overflow not visible) holding more than it shows. A glyph taller
@@ -568,13 +602,71 @@ async function offerLaidOut(
       })
       .map((k) => k.className);
   });
-  expect(spill, 'parts of the Toxin card cut off or spilling out').toEqual([]);
+  expect(spill, `parts of the ${spec.title} card cut off or spilling out`).toEqual([]);
   // Every card is one size (ID-195): the Toxin card is as tall and wide as its neighbours.
   const mine = await boxOf(toxin);
   for (const c of cards) {
     expect(Math.abs(c.w - mine.w), 'same width').toBeLessThanOrEqual(1);
     expect(Math.abs(c.h - mine.h), 'same height').toBeLessThanOrEqual(1);
   }
+}
+
+/**
+ * ID-294: the Shock Mk III node's detail (it names chain lightning) in the Research window: the words
+ * inside the dialog and the screen, no box clipping them or spilling out, the Research button reachable
+ * and on top.
+ */
+async function mk3Detail(page: Page, width: number, height: number): Promise<void> {
+  await open(page, SHOCK2, width, height);
+  await page.locator('.research-button').click();
+  await page.locator('#camp-tab-kit').click();
+  await page.locator('#camp-panel-kit [data-id="shock-rounds-mk3"]').click();
+  const effect = page.locator('#camp-panel-kit .research-effect');
+  await expect(effect).toContainText('Chain lightning');
+  await expect(effect).toContainText('within 80 px');
+  await expect(effect).toContainText('2 jumps');
+  await effect.scrollIntoViewIfNeeded();
+  const box = await boxOf(effect);
+  const dialog = await rectOf(page, '.camp-dialog');
+  expect(inside(box, dialog), `effect ${fmt(box)} in the dialog ${fmt(dialog)}`).toBe(true);
+  expect(inside(box, { x: 0, y: 0, w: width, h: height }), `effect ${fmt(box)} on screen`).toBe(
+    true,
+  );
+  const spill = await effect.evaluate((root) => {
+    const r = root.getBoundingClientRect();
+    // Count scroll overflow only where the box really clips (overflow not visible), as the offer check does.
+    const clips = (k: Element): boolean => getComputedStyle(k).overflow !== 'visible';
+    return [root, ...root.querySelectorAll<HTMLElement>('*')]
+      .filter((k) => {
+        const kr = k.getBoundingClientRect();
+        return (
+          kr.width > 0 &&
+          ((clips(k) &&
+            (k.scrollWidth > k.clientWidth + 1 || k.scrollHeight > k.clientHeight + 1)) ||
+            kr.right > r.right + 1)
+        );
+      })
+      .map((k) => k.className);
+  });
+  expect(spill, 'parts of the Mk III words cut off or spilling out').toEqual([]);
+  const go = page.locator('#camp-panel-kit .research-go');
+  await go.scrollIntoViewIfNeeded();
+  const gb = await boxOf(go);
+  expect(inside(gb, { x: 0, y: 0, w: width, h: height }), `Research button ${fmt(gb)}`).toBe(true);
+  const covered = await go.evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return !(top && (e === top || e.contains(top)));
+  });
+  expect(covered, 'Research button is on top').toBe(false);
+}
+
+for (const [name, width, height] of SHAPES) {
+  test(`Research: Shock Mk III names chain lightning: ${name} (${width}x${height})`, async ({
+    page,
+  }) => {
+    await mk3Detail(page, width, height);
+  });
 }
 
 for (const [name, width, height] of SHAPES) {
@@ -585,6 +677,32 @@ for (const [name, width, height] of SHAPES) {
     await offerLaidOut(page, width, height, false);
   });
 }
+
+for (const [name, width, height] of SHAPES) {
+  test(`Level-up offer: Shock Rounds (Mk III) names chain lightning: ${name} (${width}x${height})`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await offerLaidOut(page, width, height, false, SHOCK_OFFER);
+  });
+}
+
+test.describe('phone shell: Shock Mk III', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const [name, width, height] of PHONES) {
+    test(`Research: Shock Mk III names chain lightning: ${name} (${width}x${height})`, async ({
+      page,
+    }) => {
+      await mk3Detail(page, width, height);
+    });
+    test(`Level-up offer: Shock Rounds (Mk III) names chain lightning: ${name} (${width}x${height})`, async ({
+      page,
+    }) => {
+      test.setTimeout(180_000);
+      await offerLaidOut(page, width, height, true, SHOCK_OFFER);
+    });
+  }
+});
 
 test.describe('phone shell: the level-up offer', () => {
   test.use({ hasTouch: true, isMobile: true });

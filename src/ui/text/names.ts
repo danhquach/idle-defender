@@ -404,7 +404,7 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
   'shock-rounds-mk3': `Paralysis ${mkPct(MK.shock[1])} (${per(
     CARD.shock.seconds.map((x) => x * MK.shock[1]),
     sec,
-  )} s), in place of the ${mkPct(MK.shock[0])}.`,
+  )} s), in place of the ${mkPct(MK.shock[0])}. Chain lightning: hits arc to the nearest other enemy within ${MK.chain.range} px, up to ${MK.chain.jumps} jumps, each for ${Math.round(MK.chain.share * 100)}% of the hit’s damage and a shock.`,
   'frag-grenades': 'Can be the squad’s starting throwable.',
   'frag-grenades-mk2': `Burst ${mkPct(MK.frag[0])} (${pc(CARD.frag.share * MK.frag[0])}% of a Shambler’s HP).`,
   'frag-grenades-mk3': `Burst ${mkPct(MK.frag[1])} (${pc(CARD.frag.share * MK.frag[1])}%) and a ${Math.round((MK.reach - 1) * 100)}% wider burst (${sec(CARD.frag.radius * MK.reach)} px), in place of the ${mkPct(MK.frag[0])}.`,

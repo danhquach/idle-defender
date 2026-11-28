@@ -65,6 +65,22 @@ describe('heldCards (ID-113)', () => {
     ]);
   });
 
+  it('names a card’s Mk numbers and Shock Mk III’s chain lightning on the chip (ID-294)', () => {
+    const base = holding({ 'shock-rounds': 1, 'incendiary-rounds': 1 });
+    const plain = heldCards(base);
+    expect(plain[0]!.effect).not.toContain('chain');
+    const [shock] = heldCards({
+      ...base,
+      tech: ['shock-rounds', 'shock-rounds-mk2', 'shock-rounds-mk3'],
+    });
+    expect(shock!.effect).toContain('chain lightning');
+    expect(shock!.effect).toContain('0.26 s');
+    // A non-Shock Mk card now shows its Mk number on the chip too.
+    const [, fire] = heldCards({ ...base, tech: ['incendiary-rounds', 'incendiary-rounds-mk2'] });
+    expect(fire!.effect).toContain('3.45%');
+    expect(heldCards(base)[1]!.effect).toContain('3%');
+  });
+
   it('spells out each card’s effect at the level held, with its numbers', () => {
     const [sharp, loaders, patch] = heldCards(
       holding({ sharpshooter: 3, 'speed-loaders': 2, 'patch-up': 1 }),

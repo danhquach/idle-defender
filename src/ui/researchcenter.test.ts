@@ -577,6 +577,10 @@ describe('the Ammo & throwables tab (ID-284)', () => {
     expect(researchQuestion('flashbang-mk3', 2500, 4000)).toContain('110 px');
     expect(researchQuestion('molotov-mk3', 2500, 4000)).toContain('5 / 7 / 9 s');
     expect(researchQuestion('shock-rounds-mk2', 1000, 4000)).toContain('0.23 / 0.345 / 0.46 s');
+    expect(researchQuestion('shock-rounds-mk3', 2500, 4000)).toContain(
+      'Chain lightning: hits arc to the nearest other enemy within 80 px, up to 2 jumps, each for 50% of the hit’s damage and a shock.',
+    );
+    expect(researchQuestion('shock-rounds-mk2', 1000, 4000)).not.toContain('hain lightning');
     expect(researchQuestion('toxin-rounds', 500, 2000)).toBe(
       'Research Toxin Rounds for 500 Scrap? Can be the squad’s starting ammo card. You have 2,000.',
     );
