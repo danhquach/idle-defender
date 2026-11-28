@@ -3206,8 +3206,8 @@ export function createHud(
   let leaving = false;
   let canLeave: () => boolean | Promise<boolean> = () => true;
   // The button sits in a footer: a horde-only panel pins it (ID-067). Two columns (ID-200):
-  // the next horde's card (the picker, its power meter and readiness), then the skills over
-  // the button.
+  // the next horde's card (the picker, its power meter and readiness), then the difficulty
+  // and the skills over the button (ID-299).
   const foot = el('div', 'hud-result-foot');
   // The horde picker (ID-098), the next horde's card.
   const pickBlock = el('div', 'hud-horde-pick');
@@ -3229,8 +3229,11 @@ export function createHud(
   root.append(kitList);
   let onPickKit: (slot: KitSlot, card: UpgradeId | null) => void = () => {};
   let openKit: KitSlot | null = null;
+  // The difficulty pick (ID-299), at the head of the skills' column.
+  const modeBlock = el('div', 'hud-mode-pick');
+  modeBlock.hidden = true;
   const startRow = el('div', 'hud-start-row');
-  startRow.append(skillBlock, kitBlock, back);
+  startRow.append(modeBlock, skillBlock, kitBlock, back);
   foot.append(pickBlock, startRow);
   let onPickHorde: (horde: number) => void = () => {};
   let onPickMode: (mode: Mode) => void = () => {};
@@ -3983,39 +3986,45 @@ export function createHud(
   }
 
   /**
-   * The mode switch (ID-218): a button per mode in a group, the mode in play pressed and the
-   * locked ones disabled, each saying what opens it; a press goes to `onPickMode`.
+   * The difficulty pick (ID-218, ID-299): a select over the skills and Start, the mode in play
+   * chosen; a locked mode is a greyed option saying in a few words what opens it (its name and
+   * title in full). A choice goes to `onPickMode`; hidden before Nightmare is unlocked.
    */
-  function modeSwitch(choices: readonly ModeChoice[]): HTMLElement {
-    const row = el('div', 'hud-mode-row');
-    row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', 'Difficulty');
+  function drawModes(choices: readonly ModeChoice[] | undefined): void {
+    const had = document.activeElement?.id === 'hud-mode-select';
+    modeBlock.hidden = choices === undefined;
+    if (!choices) {
+      modeBlock.replaceChildren();
+      return;
+    }
+    const select = el('select', 'build-select hud-mode-select');
+    select.id = 'hud-mode-select';
     for (const c of choices) {
-      const button = el('button', 'hud-mode');
-      button.type = 'button';
-      button.dataset.mode = c.mode;
-      button.setAttribute('aria-pressed', String(c.current));
-      button.disabled = !c.open;
-      button.title = c.title;
-      button.append(el('span', 'hud-mode-name', c.label));
-      // A locked mode says what opens it under its name, so the switch stays one row.
-      if (c.hint !== null) button.append(el('span', 'hud-mode-hint', c.hint));
-      button.addEventListener('click', () => {
-        if (result.hidden || c.current) return;
-        onPickMode(c.mode);
-      });
-      row.append(button);
+      const option = el('option', '', c.short ?? c.label);
+      option.value = c.mode;
+      option.disabled = !c.open;
+      option.title = c.title;
+      if (c.hint !== null) option.setAttribute('aria-label', c.hint);
+      select.append(option);
     }
-    // The locked modes' conditions as one line under the row: shown by the phone shell, where a
-    // locked button is too narrow for its hint (still in the button's name and title).
-    const shorts = choices.flatMap((c) => (c.short === null ? [] : [c.short]));
-    if (shorts.length > 0) {
-      const note = el('p', 'hud-mode-note', shorts.join(' · '));
-      // The locked button's own name and title say it in full.
-      note.setAttribute('aria-hidden', 'true');
-      row.append(note);
-    }
-    return row;
+    const current = choices.find((c) => c.current);
+    select.value = current?.mode ?? '';
+    select.title = current?.title ?? '';
+    const label = el('label', 'hud-horde-label', 'Difficulty');
+    label.htmlFor = select.id;
+    select.addEventListener('change', () => {
+      const c = choices.find((o) => o.mode === select.value);
+      if (result.hidden || !c || c.current || !c.open) {
+        select.value = current?.mode ?? '';
+        return;
+      }
+      onPickMode(c.mode);
+      // A switch redraws the screen; one the app refused (someone still asking to join) leaves
+      // this select in place, so it goes back to the mode in play.
+      if (select.isConnected) select.value = current?.mode ?? '';
+    });
+    modeBlock.replaceChildren(label, select);
+    if (had) select.focus();
   }
 
   /**
@@ -4024,6 +4033,7 @@ export function createHud(
    * title and chips) and goes to `onPickHorde`; it never blocks a start.
    */
   function drawPicker(p: HordePicker | undefined): void {
+    drawModes(p?.modes);
     const had = document.activeElement?.id === 'hud-horde-select';
     pickBlock.hidden = p === undefined;
     if (!p) {
@@ -4080,9 +4090,6 @@ export function createHud(
     banner.append(bannerIcon, bannerText);
     const traitList = el('ul', 'hud-trait-list');
     traitBox.append(el('summary', 'hud-horde-traits-head', 'Horde traits'), traitList);
-    // The mode switch (ID-218), once Nightmare is open: one button a mode, the locked ones
-    // greyed with what unlocks them under the row.
-    const switcher = p.modes ? modeSwitch(p.modes) : null;
     const choice = (): HordeChoice => p.options.find((o) => String(o.horde) === select.value)!;
     const sync = (): void => {
       const o = choice();
@@ -4134,7 +4141,6 @@ export function createHud(
     const themed = p.options.some((o) => o.theme !== undefined);
     nums.append(line, hurt, ...(higher ? [fitLine] : []));
     pickBlock.replaceChildren(
-      ...(switcher ? [switcher] : []),
       label,
       select,
       ...(themed ? [banner] : []),

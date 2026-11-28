@@ -45,7 +45,8 @@ describe('the mode switch (ID-218)', () => {
     expect(hordePicker(camp({ hordeNumber: 50 })).modes).toBeUndefined();
     const { root, h } = hud();
     h.showResult(squadStart(camp({ hordeNumber: 50 })));
-    expect(root.querySelector('.hud-modes')).toBeNull();
+    expect(root.querySelector('#hud-mode-select')).toBeNull();
+    expect(root.querySelector<HTMLElement>('.hud-mode-pick')!.hidden).toBe(true);
   });
 
   it('lists Normal, Nightmare and Hell, Hell locked with what unlocks it', () => {
@@ -61,28 +62,38 @@ describe('the mode switch (ID-218)', () => {
     ).toEqual([true, true, true]);
   });
 
-  it('draws one button per mode: the mode in play pressed, a locked one disabled and explained', () => {
+  it('draws a Difficulty select over the skills and Start: the mode in play chosen, a locked one greyed and explained (ID-299)', () => {
     const { root, h } = hud();
     h.showResult(squadStart(camp()));
-    const buttons = [...root.querySelectorAll<HTMLButtonElement>('.hud-mode')];
-    const names = buttons.map((b) => b.querySelector('.hud-mode-name')!.textContent);
-    expect(names).toEqual(['Normal', 'Nightmare', 'Hell']);
-    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
-    expect(buttons.map((b) => b.disabled)).toEqual([false, false, true]);
-    expect(buttons[2]!.title).toBe('Hold Nightmare 50 to unlock Hell');
-    // Only a locked mode names what opens it, under its name, in the same button.
-    const hints = [...root.querySelectorAll('.hud-mode-hint')];
-    expect(hints.map((e) => e.textContent)).toEqual(['Hold Nightmare 50 to unlock Hell']);
-    expect(buttons[2]!.contains(hints[0]!)).toBe(true);
-    expect(root.querySelector('.hud-mode-row')!.getAttribute('role')).toBe('group');
-    for (const e of root.querySelectorAll('.hud-mode-name, .hud-mode-hint')) {
-      expect(e.children).toHaveLength(0);
-    }
-    // The phone shell's one line under the row (hidden elsewhere by CSS), once, with the same words.
-    const notes = [...root.querySelectorAll('.hud-mode-note')];
-    expect(notes.map((e) => e.textContent)).toEqual(['Hell: hold Nightmare 50']);
-    expect(notes[0]!.getAttribute('aria-hidden')).toBe('true');
-    expect(notes[0]!.parentElement!.classList.contains('hud-mode-row')).toBe(true);
+    const select = root.querySelector<HTMLSelectElement>('#hud-mode-select')!;
+    const options = [...select.options];
+    expect(options.map((o) => o.textContent)).toEqual([
+      'Normal',
+      'Nightmare',
+      'Hell: hold Nightmare 50',
+    ]);
+    expect(options.map((o) => o.value)).toEqual(['normal', 'nightmare', 'hell']);
+    expect(options.map((o) => o.disabled)).toEqual([false, false, true]);
+    expect(select.value).toBe('normal');
+    // The locked mode's name and title say what opens it in full.
+    expect(options[2]!.getAttribute('aria-label')).toBe('Hold Nightmare 50 to unlock Hell');
+    expect(options[2]!.title).toBe('Hold Nightmare 50 to unlock Hell');
+    expect(options[0]!.hasAttribute('aria-label')).toBe(false);
+    // A visible label names it.
+    const label = root.querySelector<HTMLLabelElement>('label[for="hud-mode-select"]')!;
+    expect(label.textContent).toBe('Difficulty');
+    // In the skills' column, before the skills and Start; out of the next horde's card.
+    const block = root.querySelector('.hud-mode-pick')!;
+    const row = root.querySelector('.hud-start-row')!;
+    expect(block.parentElement).toBe(row);
+    expect(row.firstElementChild).toBe(block);
+    expect(root.querySelector('.hud-horde-pick')!.contains(select)).toBe(false);
+    expect(root.querySelector('.hud-horde-pick')!.firstElementChild!.textContent).toBe(
+      'Next horde',
+    );
+    // The three buttons and their phone note are gone.
+    expect(root.querySelectorAll('.hud-mode, .hud-mode-row, .hud-mode-note')).toHaveLength(0);
+    for (const o of options) expect(o.children).toHaveLength(0);
   });
 
   it('the phone label drops "(new)" and shortens "best to farm"', () => {
@@ -91,17 +102,44 @@ describe('the mode switch (ID-218)', () => {
     expect(phoneLabel('Hell 5')).toBe('Hell 5');
   });
 
-  it('a press goes to the handler; the mode in play and a locked one do not', () => {
+  it('a choice goes to the handler; a locked one, or one while hidden, does not and is put back', () => {
     const { root, h } = hud();
     const pick = vi.fn();
     h.onModePick(pick);
     h.showResult(squadStart(camp()));
-    const [normal, nightmare, hell] = [...root.querySelectorAll<HTMLButtonElement>('.hud-mode')];
-    normal!.click();
-    hell!.click();
+    const select = root.querySelector<HTMLSelectElement>('#hud-mode-select')!;
+    const choose = (mode: string): void => {
+      select.value = mode;
+      select.dispatchEvent(new Event('change'));
+    };
+    choose('hell');
     expect(pick).not.toHaveBeenCalled();
-    nightmare!.click();
+    expect(select.value).toBe('normal');
+    choose('normal');
+    expect(pick).not.toHaveBeenCalled();
+    // The app refused it (no redraw): the select goes back to the mode in play.
+    choose('nightmare');
     expect(pick).toHaveBeenCalledWith('nightmare');
+    expect(select.value).toBe('normal');
+    pick.mockClear();
+    h.showResult(squadStart(camp()));
+    const again = root.querySelector<HTMLSelectElement>('#hud-mode-select')!;
+    root.querySelector<HTMLElement>('.hud-result')!.hidden = true;
+    again.value = 'nightmare';
+    again.dispatchEvent(new Event('change'));
+    expect(pick).not.toHaveBeenCalled();
+    expect(again.value).toBe('normal');
+  });
+
+  it('keeps focus on the select when the picker redraws', () => {
+    const { root, h } = hud();
+    h.showResult(squadStart(camp()));
+    root.querySelector<HTMLSelectElement>('#hud-mode-select')!.focus();
+    h.showPicker(hordePicker(camp({ mode: 'nightmare', modes: { nightmare: 51 } })));
+    const select = root.querySelector<HTMLSelectElement>('#hud-mode-select')!;
+    expect(document.activeElement).toBe(select);
+    expect(select.value).toBe('nightmare');
+    expect([...select.options].map((o) => o.disabled)).toEqual([false, false, false]);
   });
 
   it('also on a result screen', () => {
@@ -109,7 +147,7 @@ describe('the mode switch (ID-218)', () => {
     const s = { ...startSquadHorde(g, 1, 0), outcome: 'lost' as const, wave: 2 };
     const { root, h } = hud();
     h.showResult(squadScreen(g, s));
-    expect(root.querySelectorAll('.hud-mode')).toHaveLength(3);
+    expect(root.querySelector<HTMLSelectElement>('#hud-mode-select')!.options).toHaveLength(3);
   });
 });
 

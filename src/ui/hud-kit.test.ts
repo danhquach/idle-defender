@@ -106,6 +106,7 @@ describe('the starting pick on the squad screen (ID-284)', () => {
     expect(bs[0]!.querySelector('.hud-kit-empty')).not.toBeNull();
     const row = root.querySelector('.hud-start-row')!;
     expect([...row.children].map((c) => c.classList[0])).toEqual([
+      'hud-mode-pick',
       'hud-skill-pick',
       'hud-kit-pick',
       'hud-button',

@@ -1810,6 +1810,12 @@ button[data-card='tar-moat'] .hud-held-icon {
     align-items: stretch;
   }
 
+  /* The difficulty takes a row of its own over the skills and Start (ID-299). */
+  .hud-debrief .hud-mode-pick {
+    flex: 1 0 100%;
+    order: -2;
+  }
+
   /* The starting pick takes a row of its own over the skills and Start: its two buttons side by side. */
   .hud-debrief .hud-kit-pick {
     flex: 1 0 100%;
@@ -2027,66 +2033,29 @@ button[data-card='tar-moat'] .hud-held-icon {
   font-size: var(--text-sm);
 }
 
-/* The mode switch (ID-218), at the top of the next horde's card: Normal, Nightmare, Hell. A
-   locked mode names what opens it under its own name, so the row stays one button tall. */
-.hud-mode-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-6);
-}
-
-.hud-mode {
+/* The difficulty pick (ID-218, ID-299), at the head of the skills' column over Start: a
+   select like the next horde's, a locked mode a greyed option saying what opens it. */
+.hud-mode-pick {
   display: flex;
+  flex: none;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  gap: var(--space-6);
   min-width: 0;
-  min-height: 36px;
-  padding: var(--space-2) var(--space-6);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: var(--text-sm);
-  line-height: 1.15;
-  text-align: center;
-  cursor: pointer;
 }
 
-.hud-mode:hover:enabled {
-  background: var(--color-surface-hover);
-}
-
-.hud-mode:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.hud-mode[aria-pressed='true'] {
-  border-color: var(--color-accent);
-  background: var(--color-surface-hover);
-  box-shadow: inset 0 0 0 1px var(--color-accent);
-  font-weight: 700;
-}
-
-.hud-mode:disabled {
-  color: var(--color-text-disabled);
-  cursor: not-allowed;
-}
-
-.hud-mode-hint {
-  font-size: var(--text-xs);
-  font-weight: 400;
-}
-
-/* Only the phone shell shows the locked modes' conditions as a line under the row. */
-.hud-mode-note {
+.hud-mode-pick[hidden] {
   display: none;
 }
 
+/* Not the base picker's `flex: 1 1 14rem`: in this column it would grow the select tall. */
+.hud-mode-select {
+  flex: none;
+  width: 100%;
+  min-height: 40px;
+}
+
 @media (pointer: coarse) {
-  .hud-mode {
+  .hud-mode-select {
     min-height: 44px;
   }
 }
@@ -9167,27 +9136,9 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     text-align: center;
   }
 
-  /* The horde card's mode row (ID-218) in the squad panel's 196 to 234 px column: all three modes
-     in one row of 44 px buttons, 8 px apart, 11 px words (about 157 px of words and gaps at the
-     narrowest). A locked mode shows a padlock and its short name; what opens it is one 11 px line
-     under the row (the button keeps the full text in its name and title), so the row is about
-     61 px tall and the select, Power line and win cost stay in the card. */
-  .hud-debrief .hud-mode-row {
-    grid-template-columns: repeat(3, minmax(min-content, 1fr));
-    gap: var(--space-4) var(--space-8);
-    margin-bottom: var(--space-4);
-  }
-
-  .hud-debrief .hud-mode {
-    box-sizing: border-box;
-    min-width: 0;
-    height: 44px;
-    min-height: 44px;
-    padding: 0 var(--space-2);
-    font-size: 11px;
-  }
-
-  .hud-debrief .hud-mode-hint {
+  /* The difficulty pick (ID-299) over the skills in the 208 px foot column: a 44 px select,
+     its label read out only (the select says "Normal"), like the skills'. */
+  .hud-debrief .hud-mode-pick > .hud-horde-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -9196,29 +9147,10 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     white-space: nowrap;
   }
 
-  .hud-debrief .hud-mode:disabled .hud-mode-name::before {
-    content: '';
-    display: inline-block;
+  .hud-debrief .hud-mode-select {
     box-sizing: border-box;
-    width: 8px;
-    height: 10px;
-    margin-right: var(--space-4);
-    border: 1.5px solid currentColor;
-    border-bottom: 0;
-    border-radius: 4px 4px 0 0;
-    background: linear-gradient(currentColor, currentColor) bottom / 100% 6px no-repeat;
-  }
-
-  .hud-debrief .hud-mode-note {
-    display: block;
-    grid-column: 1 / -1;
-    margin: 0;
-    overflow: hidden;
-    font-size: 11px;
-    line-height: 13px;
-    color: var(--color-text-muted);
-    text-align: center;
-    white-space: nowrap;
+    height: 44px;
+    min-height: 44px;
   }
 
   /* The horde card, tightened (ID-278): 4 px between its text lines and 8 px around the select
