@@ -115,6 +115,7 @@ export const ART_IDS = [
   'card-reinforce',
   'card-shock-rounds',
   'card-toxin-rounds',
+  'card-toxin-canister',
   'card-piercing-rounds',
   'card-ricochet',
   'card-rapid-fire',
@@ -493,6 +494,7 @@ export const CARD_ICON: Readonly<Record<UpgradeId, ArtId>> = {
   // The skill art (ID-139: Flashbang and Molotov were skills).
   flashbang: 'icon-flashbang',
   molotov: 'icon-molotov',
+  'toxin-canister': 'card-toxin-canister',
   'barbed-wire': 'card-barbed-wire',
   'aim-for-the-head': 'card-aim-for-the-head',
   'hollow-point-rounds': 'card-hollow-point-rounds',

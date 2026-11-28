@@ -1,7 +1,8 @@
 /// <reference types="node" />
 // ID-284, ID-285: the Research Center's Ammo & throwables tab and the squad screen's starting pick.
-// The tab is a 6 x 3 chart (the six cards by Unlock, Mk II, Mk III) with no sideways scroll, nothing
-// overlapping or cut off; the picker has three states (nothing unlocked: hidden; one slot; both),
+// The tab is a 7 x 3 chart (the seven cards by Unlock, Mk II, Mk III) with no sideways scroll, nothing
+// overlapping or cut off (ID-286: the phone's scrolls up and down, its tier row held, the Canister's row
+// reached by scrolling); the picker has three states (nothing unlocked: hidden; one slot; both),
 // its list (a sheet on the phone) stays inside the window, phone buttons are at least 44 px tall and
 // 8 px apart, and the start row is not pushed under the skill picker. Measured in real Chromium on
 // the built game, muted, from a seeded save, at desktop 16:10, 16:9, 21:9, iPad and phone sizes.
@@ -44,9 +45,12 @@ function camp(tech: TechId[], kit?: GameState['kit']): GameState {
 }
 
 const NONE = camp([]);
-const THROW_ONLY = camp(['frag-grenades', 'flashbang', 'molotov', 'molotov-mk2'], {
-  throwable: 'molotov',
-});
+const THROW_ONLY = camp(
+  ['frag-grenades', 'flashbang', 'molotov', 'molotov-mk2', 'toxin-canister'],
+  {
+    throwable: 'molotov',
+  },
+);
 const BOTH = camp(
   [
     'incendiary-rounds',
@@ -55,6 +59,7 @@ const BOTH = camp(
     'frag-grenades',
     'flashbang',
     'toxin-rounds',
+    'toxin-canister',
   ],
   { ammo: 'incendiary-rounds', throwable: 'flashbang' },
 );
@@ -96,10 +101,71 @@ test('the seeded camps are valid saves', () => {
   }
 });
 
+/** The kit chart's node ids, in chart order. */
+const kitNodeIds = (page: Page): Promise<string[]> =>
+  page
+    .locator('#camp-panel-kit .research-node')
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id!));
+
+/** Whether node `id` of the kit chart is what sits at its centre (nothing, a sticky header too, covers it). */
+const onTop = (page: Page, id: string): Promise<boolean> =>
+  page.locator(`#camp-panel-kit [data-id="${id}"]`).evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return !!top && (e === top || e.contains(top));
+  });
+
 /**
- * The new tab's chart: 6 rows by 3 columns, whole, with no sideways scroll or overlap. On the phone
- * shell (ID-285) the one-line note is hidden and the rows are 38 px to fit the 303 px screen; on
- * desktop and iPad it shows.
+ * The phone's chart scrolls (ID-286): the tier row stays put and in view while the body scrolls, on the
+ * shortest screen the sixth row is cut off by the foot (the cue), and scrolled to the foot the Canister's
+ * row is whole, under the tier row, on top, and its three nodes can be tapped.
+ */
+async function phoneChartScrolls(page: Page, width: number, height: number): Promise<void> {
+  const body = page.locator('#camp-panel-kit');
+  const tier = () => boxOf(page.locator('#camp-panel-kit .research-tier').first());
+  const before = await tier();
+  if (height <= 303) {
+    expect(
+      await body.evaluate((e) => e.scrollHeight > e.clientHeight),
+      'the chart scrolls on the 303 px screen',
+    ).toBe(true);
+    // The cue: the sixth row is cut by the screen's foot, the seventh is below it.
+    const sixth = await boxOf(page.locator('#camp-panel-kit [data-id="molotov"]'));
+    expect(sixth.y, 'the sixth row starts on screen').toBeLessThan(height);
+    expect(sixth.y + sixth.h, 'the sixth row is cut off by the foot').toBeGreaterThan(height);
+    const seventh = await boxOf(page.locator('#camp-panel-kit [data-id="toxin-canister"]'));
+    expect(seventh.y, 'the seventh row is below the foot').toBeGreaterThanOrEqual(height);
+  }
+  await body.evaluate((e) => {
+    e.scrollTop = e.scrollHeight;
+  });
+  const after = await tier();
+  expect(Math.abs(after.y - (before.y - 4)), 'the tier row is held at the top').toBeLessThanOrEqual(
+    4.5,
+  );
+  expect(after.y + after.h, 'the tier row stays on screen').toBeGreaterThan(0);
+  for (const id of ['toxin-canister', 'toxin-canister-mk2', 'toxin-canister-mk3']) {
+    const node = page.locator(`#camp-panel-kit [data-id="${id}"]`);
+    const box = await boxOf(node);
+    expect(box.y, `${id} under the tier row`).toBeGreaterThanOrEqual(after.y + after.h - 0.5);
+    expect(
+      inside(box, { x: 0, y: 0, w: width, h: height }),
+      `${id} ${fmt(box)} whole on screen`,
+    ).toBe(true);
+    expect(await onTop(page, id), `${id} is on top`).toBe(true);
+    await node.tap();
+    await expect(node).toHaveAttribute('aria-pressed', 'true');
+  }
+  await body.evaluate((e) => {
+    e.scrollTop = 0;
+  });
+}
+
+/**
+ * The new tab's chart: 7 rows by 3 columns, whole, with no sideways scroll or overlap. On desktop and
+ * iPad it shows in full with its note and the dialog does not scroll; on the phone shell (ID-286) the
+ * note is hidden, the rows are 42 px and the chart scrolls up and down with its tier row held at the
+ * top (a taller phone fits all seven).
  */
 async function chartLaidOut(
   page: Page,
@@ -115,10 +181,10 @@ async function chartLaidOut(
   await expect(page.locator('#camp-panel-upgrades .research-node').first()).toBeHidden();
   expect(await boxes(page, '#camp-panel-upgrades .research-node')).toEqual([]);
   const nodes = await boxes(page, '#camp-panel-kit .research-node');
-  expect(nodes, 'eighteen nodes').toHaveLength(18);
+  expect(nodes, 'twenty-one nodes').toHaveLength(21);
   const rows = new Set(nodes.map((n) => Math.round(n.y)));
   const cols = new Set(nodes.map((n) => Math.round(n.x)));
-  expect([rows.size, cols.size], 'six rows, three columns').toEqual([6, 3]);
+  expect([rows.size, cols.size], 'seven rows, three columns').toEqual([7, 3]);
   expect(await page.locator('#camp-panel-kit .research-branch').allTextContents()).toEqual([
     'Incendiary',
     'Shock',
@@ -126,6 +192,7 @@ async function chartLaidOut(
     'Frag',
     'Flashbang',
     'Molotov',
+    'Canister',
   ]);
   // The headings, and the note over the chart.
   const heads = await page.locator('#camp-panel-kit .research-tier').allTextContents();
@@ -133,9 +200,9 @@ async function chartLaidOut(
   const note = page.locator('#camp-panel-kit .research-kit-note');
   if (phone) {
     await expect(note, 'the note is hidden on the phone shell').toBeHidden();
-    // 38 px rows (six 40 px rows ran 9 px off the 303 px screen), the whole chart on it.
+    // 42 px rows: five and half of the sixth show on the 303 px screen, so the chart scrolls.
     const ys = [...rows].sort((a, b) => a - b);
-    for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!).toBeCloseTo(38, 0);
+    for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!).toBeCloseTo(42, 0);
     // Touch spacing: two nodes of a column stay at least 8 px apart.
     const col = nodes
       .filter((n) => Math.round(n.x) === Math.min(...cols))
@@ -146,10 +213,27 @@ async function chartLaidOut(
         'gap between nodes',
       ).toBeGreaterThanOrEqual(7.5);
     }
-    const chartBox = await boxOf(page.locator('#camp-panel-kit .research-chart'));
-    expect(chartBox.y + chartBox.h, 'chart bottom on screen').toBeLessThanOrEqual(height + 0.5);
+    await phoneChartScrolls(page, width, height);
   } else {
     await expect(note).toHaveText('Pick your starting ammo and throwable on the squad screen.');
+    // All seven rows show at once: the dialog does not scroll, every node is whole and on top.
+    const dlg = await page
+      .locator('.camp-dialog[data-tab="kit"]')
+      .evaluate((e) => e.scrollHeight - e.clientHeight);
+    expect(dlg, 'the dialog does not scroll').toBeLessThanOrEqual(1);
+    if (width >= 1024) {
+      const body = await page
+        .locator('#camp-panel-kit')
+        .evaluate((e) => e.scrollHeight - e.clientHeight);
+      expect(body, 'the Research body does not scroll beside the panel').toBeLessThanOrEqual(1);
+    }
+    for (const id of await kitNodeIds(page)) {
+      const box = await boxOf(page.locator(`#camp-panel-kit [data-id="${id}"]`));
+      expect(inside(box, { x: 0, y: 0, w: width, h: height }), `${id} ${fmt(box)} on screen`).toBe(
+        true,
+      );
+      expect(await onTop(page, id), `${id} is on top`).toBe(true);
+    }
   }
   // No sideways scroll: the chart fits its scroller.
   const [sw, cw] = await page
@@ -210,11 +294,11 @@ async function chartLaidOut(
   await page.locator('#camp-tab-kit').click();
   // The first tab still counts its 14, and the two are tabs side by side.
   await expect(page.locator('#camp-tab-upgrades')).toHaveText('Upgrades · 0/14');
-  await expect(page.locator('#camp-tab-kit')).toHaveText('Ammo & throwables · 0/18');
+  await expect(page.locator('#camp-tab-kit')).toHaveText('Ammo & throwables · 0/21');
 }
 
 for (const [name, width, height] of SHAPES) {
-  test(`Research: the Ammo & throwables chart is 6 x 3 and whole: ${name} (${width}x${height})`, async ({
+  test(`Research: the Ammo & throwables chart is 7 x 3 and whole: ${name} (${width}x${height})`, async ({
     page,
   }) => {
     await open(page, NONE, width, height);
@@ -222,7 +306,7 @@ for (const [name, width, height] of SHAPES) {
   });
 }
 
-const THROWS = ['frag-grenades', 'flashbang', 'molotov'];
+const THROWS = ['frag-grenades', 'flashbang', 'molotov', 'toxin-canister'];
 const AMMO = ['incendiary-rounds', 'shock-rounds', 'toxin-rounds'];
 
 /** The picker's buttons, the start row and the list on one squad screen. */
@@ -323,6 +407,34 @@ async function pickerLaidOut(
       .map((k) => k.className),
   );
   expect(cutWords, 'words in the list cut off').toEqual([]);
+  // The Toxin Canister's option (ID-286), its long words whole: no box that clips holds more than it
+  // shows, and no part spills past its option (Linux fonts: only clipping boxes count, not line boxes).
+  if (slots[0] === 'throwable' && (game.tech ?? []).includes('toxin-canister')) {
+    const opt = list.locator('.hud-kit-option').filter({ hasText: 'Toxin Canister' });
+    await expect(opt).toHaveCount(1);
+    await expect(opt).toContainText(
+      'Incendiary hits, lit Oil Bomb slicks, lit Tar Moats pop it for 30%',
+    );
+    expect(
+      await opt.evaluate((card) => {
+        const r = card.getBoundingClientRect();
+        const clips = (k: Element): boolean => getComputedStyle(k).overflow !== 'visible';
+        return [card, ...card.querySelectorAll<HTMLElement>('*')]
+          .filter((k) => {
+            const kr = k.getBoundingClientRect();
+            return (
+              kr.width > 0 &&
+              ((clips(k) &&
+                (k.scrollWidth > k.clientWidth + 1 || k.scrollHeight > k.clientHeight + 1)) ||
+                kr.right > r.right + 1 ||
+                kr.bottom > r.bottom + 1)
+            );
+          })
+          .map((k) => k.className);
+      }),
+      'parts of the Toxin Canister option cut off or spilling out',
+    ).toEqual([]);
+  }
   // Choosing saves at once and shows on the button.
   await list.locator('.hud-kit-option').nth(1).click();
   await expect(list).toBeHidden();
@@ -355,7 +467,7 @@ for (const [name, width, height] of SHAPES) {
 test.describe('phone shell', () => {
   test.use({ hasTouch: true, isMobile: true });
   for (const [name, width, height] of PHONES) {
-    test(`Research: the Ammo & throwables chart is 6 x 3 and whole: ${name} (${width}x${height})`, async ({
+    test(`Research: the Ammo & throwables chart is 7 x 3 and whole: ${name} (${width}x${height})`, async ({
       page,
     }) => {
       await open(page, NONE, width, height);

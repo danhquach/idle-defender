@@ -1715,14 +1715,33 @@ describe('the phone sheets (ID-276)', () => {
     expect(name).toMatch(/word-break: normal;/);
   });
 
-  it('Ammo & throwables (ID-284, ID-285): six 38 px rows of one-line nodes fit under the header at 303 px, the note hidden', () => {
+  it('Ammo & throwables (ID-284 to ID-286): seven 42 px rows, the tier row sticky, the sixth half cut off at 303 px', () => {
     const chart = rule(".camp-scrim .research-chart[data-tab='kit']");
     expect(chart).toMatch(/grid-template-columns: 48px repeat\(3, minmax\(0, 1fr\)\);/);
-    const rows = /grid-template-rows: auto repeat\(6, (\d+)px\);/.exec(chart);
+    const rows = /grid-template-rows: auto repeat\(7, (\d+)px\);/.exec(chart);
     const row = +rows![1]!;
-    expect(row).toBe(38);
-    // Measured at 862 x 303: the chart starts 56 px down and its tier row is 16 px; six rows: no room for the note.
-    expect(56 + 16 + 6 * row).toBeLessThanOrEqual(303);
+    expect(row).toBe(42);
+    // Measured at 862 x 303: the body starts 52 px down and is 250 px tall with 4 px of padding above
+    // the 16 px tier row; five rows and part of the sixth show, so the chart scrolls (the cue).
+    const shown = 303 - 56 - 16;
+    expect(5 * row).toBeLessThan(shown);
+    expect(6 * row).toBeGreaterThan(shown);
+    // Half of the sixth node (34 px high) is in view: cut off, not whole and not hidden.
+    const cut = shown - 5 * row - 4;
+    expect(cut).toBeGreaterThanOrEqual(10);
+    expect(cut).toBeLessThanOrEqual(34 - 10);
+    // The tier row (and the empty corner) stick 4 px above the body's padding, over its colour.
+    const tier = rule(
+      ".camp-scrim .research-chart[data-tab='kit'] .research-tier,\n  .camp-scrim .research-chart[data-tab='kit']::before",
+    );
+    expect(tier).toMatch(/position: sticky;/);
+    expect(tier).toMatch(/top: calc\(0px - var\(--space-4\)\);/);
+    expect(tier).toMatch(/background: var\(--color-panel-solid\);/);
+    expect(tier).toMatch(/z-index: 2;/);
+    // Its scroll box is not a scroller here, or the sticky row would stick to it.
+    expect(rule('.camp-scrim #camp-panel-kit .research-scroll')).toMatch(/overflow: visible;/);
+    // Only the kit pane: the Upgrades pane keeps its sideways scroll (and its fade cue).
+    expect(rules).not.toMatch(/\.camp-scrim \.research-scroll \{/);
     const node = rule(".camp-scrim .research-chart[data-tab='kit'] .research-node");
     expect(node).toMatch(/margin: 4px var\(--space-8\);/);
     expect(node).toMatch(/padding-block: 1px;/);
@@ -1736,12 +1755,13 @@ describe('the phone sheets (ID-276)', () => {
     );
     expect(pill).toMatch(/width: 112px;/);
     expect(pill).toMatch(/white-space: normal;/);
-    // The desktop chart: three columns, six rows, the line layer across all of them.
+    // The desktop chart: three columns, seven 72 px rows (521 px with its tier row, so the 660 px
+    // dialog fits the shortest iPad, 768 px), the line layer across all of them.
     expect(rules).toMatch(
-      /\.research-chart\[data-tab='kit'\] \{[^}]*grid-template-columns: 72px repeat\(3, minmax\(124px, 1fr\)\);[^}]*grid-template-rows: auto repeat\(6, 72px\);/,
+      /\.research-chart\[data-tab='kit'\] \{[^}]*grid-template-columns: 72px repeat\(3, minmax\(124px, 1fr\)\);[^}]*grid-template-rows: auto repeat\(7, 72px\);/,
     );
     expect(rules).toMatch(
-      /\.research-chart\[data-tab='kit'\] \.research-lines \{\s*grid-area: 2 \/ 2 \/ 8 \/ 5;/,
+      /\.research-chart\[data-tab='kit'\] \.research-lines \{\s*grid-area: 2 \/ 2 \/ 9 \/ 5;/,
     );
   });
 

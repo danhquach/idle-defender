@@ -18,8 +18,8 @@ const withScrap = (scrap: number, tech?: TechId[]): GameState => {
 };
 
 describe('the table', () => {
-  it('has 32 nodes in 10 branches, costing 51,600 in all (ID-285: 29, 47,600 before; ID-284: 14, 25,800)', () => {
-    expect(TECH_IDS.length).toBe(32);
+  it('has 35 nodes in 11 branches, costing 55,600 in all (ID-286: 32, 51,600 before; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
+    expect(TECH_IDS.length).toBe(35);
     expect(Object.keys(TECH).sort()).toEqual([...TECH_IDS].sort());
     expect(TECH_BRANCHES).toEqual([
       'wall',
@@ -32,11 +32,12 @@ describe('the table', () => {
       'frag',
       'flashbang',
       'molotov',
+      'canister',
     ]);
-    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(51600);
+    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(55600);
     const kit = TECH_IDS.filter((id) => TECH_TABS.kit.includes(TECH[id].branch as never));
-    expect(kit.length).toBe(18);
-    expect(kit.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(25800);
+    expect(kit.length).toBe(21);
+    expect(kit.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(29800);
     // The first 14 ids keep their place: the order is save format.
     expect(TECH_IDS.slice(0, 14)[13]).toBe('tar-moat');
     expect(
@@ -49,7 +50,15 @@ describe('the table', () => {
 
   it('gives each of the two tabs its branches, and every branch to one tab', () => {
     expect(TECH_TABS.upgrades).toEqual(['wall', 'wire', 'ammo', 'mortars']);
-    expect(TECH_TABS.kit).toEqual(['incendiary', 'shock', 'toxin', 'frag', 'flashbang', 'molotov']);
+    expect(TECH_TABS.kit).toEqual([
+      'incendiary',
+      'shock',
+      'toxin',
+      'frag',
+      'flashbang',
+      'molotov',
+      'canister',
+    ]);
     expect([...TECH_TABS.upgrades, ...TECH_TABS.kit]).toEqual([...TECH_BRANCHES]);
   });
 
@@ -61,6 +70,7 @@ describe('the table', () => {
       'frag-grenades',
       'flashbang',
       'molotov',
+      'toxin-canister',
     ] as const) {
       expect(TECH[id].tier).toBe(1);
       expect(TECH[`${id}-mk2`].needs).toEqual([id]);
@@ -86,6 +96,9 @@ describe('the table', () => {
       'toxin-rounds',
       'toxin-rounds-mk2',
       'toxin-rounds-mk3',
+      'toxin-canister',
+      'toxin-canister-mk2',
+      'toxin-canister-mk3',
     ]);
   });
 
@@ -263,6 +276,7 @@ describe('techReady (the top bar’s dot)', () => {
       'frag-grenades',
       'flashbang',
       'molotov',
+      'toxin-canister',
     ];
     // The new unlocks open a node at 500: the dot is lit by them too.
     expect(

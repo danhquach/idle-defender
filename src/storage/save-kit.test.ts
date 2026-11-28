@@ -93,6 +93,58 @@ describe('save: Toxin Rounds (ID-285, no version bump)', () => {
   });
 });
 
+describe('save: Toxin Canister (ID-286, no version bump)', () => {
+  const CAN: TechId[] = ['toxin-canister', 'toxin-canister-mk2', 'toxin-canister-mk3'];
+
+  it('round-trips its three nodes and the pick at version 28', () => {
+    expect(SAVE_VERSION).toBe(28);
+    const g = camp({ tech: CAN, kit: { throwable: 'toxin-canister' } });
+    expect(reread(g)!.game).toEqual(g);
+    expect(JSON.parse(encodeSave(g, NOW)).v).toBe(28);
+    const code = importCode(exportCode(encodeSave(g, NOW)));
+    expect(code.ok && code.save.game.kit).toEqual({ throwable: 'toxin-canister' });
+  });
+
+  it('a pick without its unlock reads as none, a Mk alone is dropped, a card of the other slot is none', () => {
+    expect(expectClean({ throwable: 'toxin-canister' }, TECH_BOTH)).toBeUndefined();
+    expect(expectClean({ throwable: 'toxin-canister' }, ['toxin-canister-mk2'])).toBeUndefined();
+    expect(expectClean({ ammo: 'toxin-canister' }, CAN)).toBeUndefined();
+    expect(reread(camp({ tech: ['toxin-canister-mk3'] }))!.game.tech).toBeUndefined();
+    expect(expectClean({ throwable: 'toxin-canister' }, ['toxin-canister'])).toEqual({
+      throwable: 'toxin-canister',
+    });
+  });
+
+  it('look-alike and hostile spellings of the card are none', () => {
+    const ids = [
+      'Toxin-Canister',
+      'toxin-canister ',
+      'toxin\u{2011}canister',
+      'toxin-canister\u{200b}',
+      '\u{202e}toxin-canister',
+      'toxin-can\u{456}ster',
+      't\u{43e}xin-canister',
+      'toxin-canister\u{0}',
+      '__proto__',
+      'constructor',
+    ];
+    for (const id of ids) {
+      expect(expectClean({ throwable: id }, CAN), JSON.stringify(id)).toBeUndefined();
+      expect(reread(camp({ tech: [id as TechId] }))!.game.tech, JSON.stringify(id)).toBeUndefined();
+    }
+  });
+
+  it('an old v28 save written before the Canister existed loads unchanged', () => {
+    const old = camp({
+      tech: ['incendiary-rounds', 'molotov', 'molotov-mk2', 'toxin-rounds'],
+      kit: { ammo: 'toxin-rounds', throwable: 'molotov' },
+    });
+    const text = JSON.parse(encodeSave(old, NOW));
+    expect(JSON.stringify(text.game)).not.toContain('canister');
+    expect(reread(old)!.game).toEqual(old);
+  });
+});
+
 describe('save: the starting pick (ID-284)', () => {
   it('is version 28; a game with no pick writes no key, and loads as before', () => {
     expect(SAVE_VERSION).toBe(28);

@@ -17,6 +17,7 @@ const ALL_UNLOCKS: TechId[] = [
   'frag-grenades',
   'flashbang',
   'molotov',
+  'toxin-canister',
 ];
 const game = (tech: TechId[] = ALL_UNLOCKS, kit?: GameState['kit']): GameState => ({
   ...squadAt(5, 5),
@@ -63,6 +64,20 @@ describe('the starting pick holds at Lv 1 (ID-284)', () => {
     expect(pickKit(game(), 'throwable', 'toxin-rounds')).toEqual({ ok: false, code: 'kit-slot' });
     const swapped = pick(s, 'incendiary-rounds');
     expect(swapped.taken).toEqual(['incendiary-rounds']);
+  });
+
+  it('Toxin Canister starts at Lv 1 as a throwable, and refuses the ammo slot and a missing unlock (ID-286)', () => {
+    const s = fightOf(game(ALL_UNLOCKS, { throwable: 'toxin-canister' }));
+    expect(s.taken).toEqual(['toxin-canister']);
+    expect(s.cardLevels['toxin-canister']).toBe(1);
+    expect(s.nextThrowAt).toBe(0);
+    expect(pickKit(game(['molotov']), 'throwable', 'toxin-canister')).toEqual({
+      ok: false,
+      code: 'kit-locked',
+    });
+    expect(pickKit(game(), 'ammo', 'toxin-canister')).toEqual({ ok: false, code: 'kit-slot' });
+    const swapped = pick(s, 'molotov');
+    expect(swapped.taken).toEqual(['molotov']);
   });
 
   it('the same card from an offer makes it Lv 2', () => {
@@ -178,8 +193,14 @@ describe('pickKit (ID-284)', () => {
     expect(kitCards(game([]), 'ammo')).toEqual([]);
     expect(kitCards(game(), 'ammo')).toEqual(['incendiary-rounds', 'shock-rounds', 'toxin-rounds']);
     expect(kitCards(game(['toxin-rounds']), 'ammo')).toEqual(['toxin-rounds']);
-    expect(kitCards(game(), 'throwable')).toEqual(['frag-grenades', 'flashbang', 'molotov']);
+    expect(kitCards(game(), 'throwable')).toEqual([
+      'frag-grenades',
+      'flashbang',
+      'molotov',
+      'toxin-canister',
+    ]);
     expect(kitCards(game(['molotov']), 'throwable')).toEqual(['molotov']);
+    expect(kitCards(game(['toxin-canister']), 'throwable')).toEqual(['toxin-canister']);
     // A Mk alone unlocks nothing.
     expect(kitCards(game(['incendiary-rounds-mk2' as TechId]), 'ammo')).toEqual([]);
   });

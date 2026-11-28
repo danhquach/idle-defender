@@ -229,6 +229,7 @@ const SQUAD_PICKS: readonly UpgradeId[] = [
   'wall-machine-gun',
   'flashbang',
   'molotov',
+  'toxin-canister',
   'shock-net',
   'piercing-rounds',
   'concussion-rounds',

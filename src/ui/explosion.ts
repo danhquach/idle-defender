@@ -5,8 +5,11 @@
 import { project, TILT, type Camera } from './projection.ts';
 import type { ArtId } from './sprites.ts';
 
-/** Which explosion: a fireball (frag, airstrike), a flashbang's white pop or a Toxin burst's green one (ID-285). */
-export type BlastKind = 'fire' | 'white' | 'toxic';
+/**
+ * Which explosion: a fireball (frag, airstrike), a flashbang's white pop, a Toxin burst's green one
+ * (ID-285) or a lit Toxin Canister's violet fireball (ID-286).
+ */
+export type BlastKind = 'fire' | 'white' | 'toxic' | 'toxfire';
 
 /**
  * A fireball's flip-book (ID-107), over its life `u` (0 just gone off, 1 gone): the `pop`
@@ -91,6 +94,39 @@ export const BLAST = {
     ring: '#7cf29a',
     smoke: '#4fb868',
   },
+  // A lit Toxin Canister (ID-286): violet (hue about 285°), unlike fire orange, Toxin's green 135°,
+  // acid and boss poison (about 75°).
+  toxfire: {
+    flash: ['#f3d9ff', '#b05ce6'],
+    ring: '#f6e6ff',
+    smoke: '#9a4fd0',
+  },
+} as const;
+
+/**
+ * A lit canister's blast over `BLAST`'s: a longer, brighter flash, a thick ring that lasts, and a
+ * fireball disc (`ball`, a share of its reach) that swells, holds and fades by `until`.
+ */
+export const TOXFIRE = {
+  flash: { until: 0.16, r: [0.7, 1.2], alpha: 0.55 },
+  ring: { until: 0.3, r: [0.4, 1.35], width: 0.16, alpha: 0.9 },
+  ball: { from: 0.03, until: 0.55, r: [0.6, 1.1], alpha: 0.9, colour: '#8a2be2' },
+  // The fire in it (ID-286): a hot core, white-hot to orange to red, over everything else, full alpha
+  // to `full` then fading by `until`; never under `min` px across its radius.
+  core: {
+    until: 0.3,
+    full: 0.12,
+    r: [0.35, 0.55],
+    min: 6,
+    alpha: 1,
+    stops: [
+      [0, '#fff6d8'],
+      [0.15, '#fff6d8'],
+      [0.45, '#ffa03a'],
+      [0.8, '#ff5a00'],
+      [1, '#ff5a0000'],
+    ],
+  },
 } as const;
 
 /** A filled disc on screen: a burst of light or a puff, both a soft radial fade. */
@@ -100,6 +136,8 @@ export interface BlastDisc {
   r: number;
   colour: string;
   alpha: number;
+  /** Gradient stops from the centre out (0 to 1), in place of the soft fade of `colour`. */
+  stops?: readonly (readonly [number, string])[];
 }
 /** What an explosion shows on the ground at one moment, and in the air. */
 export interface BlastLook {
@@ -109,7 +147,7 @@ export interface BlastLook {
 }
 
 /** A number in [0, 1) from a blast's seed and two indices: the same every replay. */
-function roll(seed: number, i: number, j: number): number {
+export function roll(seed: number, i: number, j: number): number {
   let h =
     Math.imul(seed + 1, 0x9e3779b1) ^ Math.imul(i + 7, 0x85ebca6b) ^ Math.imul(j + 3, 0xc2b2ae35);
   h ^= h >>> 15;
@@ -155,20 +193,35 @@ export function blastLook(
   const Z = R * cam.zoom;
   const px = (share: number): number => Math.max(BLAST.min, share * Z);
   const c = project({ x, y }, cam);
-  const W = BLAST[kind === 'toxic' ? 'toxic' : 'white'];
+  const W = BLAST[kind];
+  const big = kind === 'toxfire';
+  const RING = big ? TOXFIRE.ring : BLAST.ring;
+  const FLASH = big ? TOXFIRE.flash : BLAST.flash;
   let ring: BlastLook['ring'] = null;
-  if (t < BLAST.ring.until) {
-    const k = t / BLAST.ring.until;
+  if (t < RING.until) {
+    const k = t / RING.until;
     ring = {
       x: c.sx,
       y: c.sy,
-      r: px(lerp(BLAST.ring.r[0], BLAST.ring.r[1], ease(k))),
-      width: px(BLAST.ring.width * (1 - 0.6 * k)),
+      r: px(lerp(RING.r[0], RING.r[1], ease(k))),
+      width: px(RING.width * (1 - 0.6 * k)),
       colour: W.ring,
-      alpha: BLAST.ring.alpha * (1 - k) * fadeOut,
+      alpha: RING.alpha * (1 - k) * fadeOut,
     };
   }
   const air: BlastDisc[] = [];
+  const B = TOXFIRE.ball;
+  if (big && t >= B.from && t < B.until) {
+    const k = (t - B.from) / (B.until - B.from);
+    const p = project({ x, y, z: R * 0.3 }, cam);
+    air.push({
+      x: p.sx,
+      y: p.sy,
+      r: px(lerp(B.r[0], B.r[1], ease(Math.min(1, k * 2)))),
+      colour: B.colour,
+      alpha: B.alpha * (1 - k * k) * fadeOut,
+    });
+  }
   for (let i = 0; i < BLAST.smoke.puffs; i++) {
     const from = BLAST.smoke.from + 0.15 * roll(seed, i, 4);
     if (t < from) continue;
@@ -183,15 +236,29 @@ export function blastLook(
       alpha: BLAST.smoke.alpha * Math.sin(Math.PI * Math.min(1, k * 1.2 + 0.1)) * fadeOut,
     });
   }
-  if (t < BLAST.flash.until) {
-    const k = t / BLAST.flash.until;
+  if (t < FLASH.until) {
+    const k = t / FLASH.until;
     const p = project({ x, y, z: R * 0.32 }, cam);
     air.push({
       x: p.sx,
       y: p.sy,
-      r: px(lerp(BLAST.flash.r[0], BLAST.flash.r[1], ease(k))),
+      r: px(lerp(FLASH.r[0], FLASH.r[1], ease(k))),
       colour: W.flash[0],
-      alpha: BLAST.flash.alpha * (1 - k * k) * fadeOut,
+      alpha: FLASH.alpha * (1 - k * k) * fadeOut,
+    });
+  }
+  // The fire in it (ID-286): a hot core drawn last, over the flash and the violet ball.
+  const K = TOXFIRE.core;
+  if (big && t < K.until) {
+    const p = project({ x, y, z: R * 0.25 }, cam);
+    const fade = t < K.full ? 1 : 1 - (t - K.full) / (K.until - K.full);
+    air.push({
+      x: p.sx,
+      y: p.sy,
+      r: Math.max(K.min, px(lerp(K.r[0], K.r[1], ease(t / K.until)))),
+      colour: K.stops[0]![1],
+      alpha: K.alpha * fade * fadeOut,
+      stops: K.stops,
     });
   }
   return { scorch: null, ring, air };
@@ -209,9 +276,13 @@ export function paintDiscs(
     ctx.beginPath();
     ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
     const g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r);
-    g.addColorStop(0, d.colour);
-    g.addColorStop(0.4, d.colour);
-    g.addColorStop(1, `${glow}00`);
+    if (d.stops) {
+      for (const [at, colour] of d.stops) g.addColorStop(at, colour);
+    } else {
+      g.addColorStop(0, d.colour);
+      g.addColorStop(0.4, d.colour);
+      g.addColorStop(1, `${glow}00`);
+    }
     ctx.fillStyle = g;
     ctx.fill();
   }

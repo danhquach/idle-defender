@@ -43,14 +43,16 @@ const ARMS: Record<string, { n: number; level: number; tech?: TechId[] }> = {
  * Digest and RNG position (`rng.s`) of each arm's finished horde, recorded on origin/main at
  * 0.5.206 (Node 25); re-recorded in ID-287 (non-fighting jobs reload slower). ID-285: Toxin Rounds
  * joins every fight's offer pool, so every arm's offers reshuffle; re-recorded (Node 25) after checking
- * that the old values come back with Toxin left out of `SQUAD_CARDS`.
+ * that the old values come back with Toxin left out of `SQUAD_CARDS`. ID-286: Toxin Canister joins the pool
+ * too (its id is in the state's text, tier13-h9's play reshuffles); re-recorded (Node 25) after checking that
+ * the ID-285 values come back with the Canister left out of `SQUAD_CARDS`.
  */
 const RECORDED: Record<string, [string, number]> = {
-  'bare-h4': ['f29254fa:5366', 1257596436],
-  'bare-h9': ['7a4d3443:6775', 2297896252],
-  'empty-h9': ['7a4d3443:6775', 2297896252],
-  'tier13-h4': ['e6a7b4c9:5759', 2486717073],
-  'tier13-h9': ['5254e306:6932', 1687874776],
+  'bare-h4': ['b8be995c:5383', 1257596436],
+  'bare-h9': ['f9ea044d:6792', 2297896252],
+  'empty-h9': ['f9ea044d:6792', 2297896252],
+  'tier13-h4': ['a256e227:5776', 2486717073],
+  'tier13-h9': ['c3fc8e84:6987', 108742954],
 };
 
 /**
@@ -58,17 +60,15 @@ const RECORDED: Record<string, [string, number]> = {
  * RNG positions are the same; only float text in the state differs. Taken from the branch on CI.
  */
 const NODE_22: Record<string, [string, number]> = {
-  // ID-285: taken from the branch on CI after the re-record.
-  'bare-h9': ['5ab48fd3:6770', 2297896252],
-  'empty-h9': ['5ab48fd3:6770', 2297896252],
-  'tier13-h9': ['fcce4aec:6927', 1687874776],
+  // ID-286: the ID-285 entries are stale after the pool change; Node 22's values are to be taken from
+  // the branch on CI.
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);
 const EXPECTED = nodeMajor === 22 ? { ...RECORDED, ...NODE_22 } : RECORDED;
 
-const NEW_KEYS = ['nextGunAt', 'nextNetAt', 'moat', 'gunDps', 'nettedUntil'];
+const NEW_KEYS = ['nextGunAt', 'nextNetAt', 'moat', 'gunDps', 'nettedUntil', 'clouds'];
 
 describe('Tier 4 leaves games without it byte-identical (ID-264)', () => {
   for (const [name, arm] of Object.entries(ARMS)) {

@@ -28,7 +28,14 @@ import {
   type Room,
   type Survivor,
 } from '../core/camp.ts';
-import { AMMO_CARDS, bansLeft, rerollsLeft, UPGRADE_IDS, UPGRADES } from '../core/cards.ts';
+import {
+  AMMO_CARDS,
+  bansLeft,
+  rerollsLeft,
+  THROWABLE_CARDS,
+  UPGRADE_IDS,
+  UPGRADES,
+} from '../core/cards.ts';
 import { techOf } from '../core/techtree.ts';
 import {
   BANK_CAP,
@@ -4571,9 +4578,9 @@ export function createHud(
       hud.hidden = false;
       held.hidden = false;
       heldRow.replaceChildren(
-        ...UPGRADE_IDS.filter((id) => !AMMO_CARDS.slice(1).includes(id)).map(() =>
-          el('span', 'hud-held-card'),
-        ),
+        ...UPGRADE_IDS.filter(
+          (id) => !AMMO_CARDS.slice(1).includes(id) && !THROWABLE_CARDS.slice(1).includes(id),
+        ).map(() => el('span', 'hud-held-card')),
       );
       const box = held.getBoundingClientRect();
       heldRow.replaceChildren(...chips);

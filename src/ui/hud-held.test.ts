@@ -4,7 +4,7 @@
 // updates the moment a card is picked or an ammo card replaced, and stays out of the
 // way of the offer and the result screen.
 import { describe, expect, it, vi } from 'vitest';
-import { chooseCard } from '../core/cards.ts';
+import { AMMO_CARDS, chooseCard, THROWABLE_CARDS, UPGRADE_IDS } from '../core/cards.ts';
 import { CARD } from '../core/data.ts';
 import { newHorde, type HordeState, type UpgradeId } from '../core/horde.ts';
 import { setup } from '../core/testing.ts';
@@ -301,6 +301,18 @@ describe('the held cards strip (ID-113)', () => {
     hud.topSpace();
     expect(chips()).toEqual(before);
     expect(strip.hidden).toBe(false);
+  });
+
+  it('measures one chip per card one horde can hold: one ammo card and one throwable (ID-286)', () => {
+    const { hud, strip } = mount();
+    hud.update(holding({ ricochet: 1 }));
+    const row = strip.querySelector<HTMLElement>('.hud-held-row')!;
+    const spy = vi.spyOn(row, 'replaceChildren');
+    hud.topSpace();
+    // The first call lays the probe chips out; the second puts the real ones back.
+    expect(spy.mock.calls[0]).toHaveLength(
+      UPGRADE_IDS.length - (AMMO_CARDS.length - 1) - (THROWABLE_CARDS.length - 1),
+    );
   });
 
   it('keeps the keyboard on a focused chip through the measuring', () => {

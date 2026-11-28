@@ -47,8 +47,8 @@ interface Played {
   seed: number;
   bare: boolean;
   researched: boolean;
-  /** ID-284: with every node and a kit picked, Incendiary + Frag Grenades, Shock + Flashbang, and Toxin + Molotov (ID-285), at Mk III. */
-  kitted: [boolean, boolean, boolean];
+  /** ID-284: with every node and a kit picked, Incendiary + Frag Grenades, Shock + Flashbang, and Toxin + Molotov (ID-285), and Incendiary + Toxin Canister (ID-286), at Mk III. */
+  kitted: [boolean, boolean, boolean, boolean];
 }
 
 describe('a fully researched tree (ID-263)', () => {
@@ -65,7 +65,7 @@ describe('a fully researched tree (ID-263)', () => {
               ).outcome === 'won';
             const kit = (
               ammo: 'incendiary-rounds' | 'shock-rounds' | 'toxin-rounds',
-              throwable: 'frag-grenades' | 'flashbang' | 'molotov',
+              throwable: 'frag-grenades' | 'flashbang' | 'molotov' | 'toxin-canister',
             ): boolean =>
               playSquadHorde(
                 withKit({ ...squadAt(n, level), tech: [...TECH_IDS] }, ammo, throwable, 2),
@@ -81,6 +81,7 @@ describe('a fully researched tree (ID-263)', () => {
                 kit('incendiary-rounds', 'frag-grenades'),
                 kit('shock-rounds', 'flashbang'),
                 kit('toxin-rounds', 'molotov'),
+                kit('incendiary-rounds', 'toxin-canister'),
               ],
             };
           }),
@@ -111,6 +112,10 @@ describe('a fully researched tree (ID-263)', () => {
       expect(p.kitted[2], `Horde ${p.n} (level ${p.level}), seed ${p.seed}, Toxin + Molotov`).toBe(
         true,
       );
+      expect(
+        p.kitted[3],
+        `Horde ${p.n} (level ${p.level}), seed ${p.seed}, Incendiary + Canister`,
+      ).toBe(true);
     }
   });
 

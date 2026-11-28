@@ -140,6 +140,7 @@ export type UpgradeId =
   | 'molotov'
   | 'shock-rounds'
   | 'toxin-rounds'
+  | 'toxin-canister'
   | 'barbed-wire'
   | 'aim-for-the-head'
   | 'hollow-point-rounds'
@@ -673,6 +674,21 @@ export interface Fire {
   /** Molotov Mk II / Mk III (ID-284): the factor on its damage, fixed at the throw; absent = 1. */
   factor?: number;
 }
+/**
+ * A Toxin Canister's cloud on the ground (ID-286), landed at `at`, centred on `(x, y)`: it ticks
+ * every enemy inside until `until` (fight time) unless fire sets it off first (`litAt`), when it
+ * bursts and is used up. `share` (of this wave's Shambler HP a second) and `burst` (the same, once)
+ * are fixed at the throw, level and Mk both, so a card swap leaves the cloud as thrown.
+ */
+export interface Cloud {
+  x: number;
+  y: number;
+  at: number;
+  until: number;
+  share: number;
+  burst: number;
+  litAt?: number;
+}
 /** An airstrike bomb still in the air, landing at `(x, y)` at `at` (ID-041). */
 export interface Incoming {
   skill: SkillId;
@@ -681,7 +697,7 @@ export interface Incoming {
   at: number;
 }
 /** What a survivor throws (ID-139): the throwable card held when it was thrown. */
-export type Throwable = 'frag' | 'flashbang' | 'molotov';
+export type Throwable = 'frag' | 'flashbang' | 'molotov' | 'canister';
 /**
  * A Frag Grenade (design §8), or a thrown Flashbang or Molotov (`item`, ID-139): thrown by
  * defender `by` from `(fromX, fromY)` at `at`, landing at `(x, y)` at `lands`, when it bursts
@@ -700,6 +716,8 @@ export interface Grenade {
    */
   reach?: number;
   dmg?: number;
+  /** Toxin Canister (ID-286): the explosion's share of a Shambler's HP, level and Mk, fixed at the throw. */
+  burstDmg?: number;
   by: string;
   fromX: number;
   fromY: number;
@@ -734,7 +752,7 @@ export interface Moat {
 }
 /** A bomb or flashbang going off at `(x, y)`, drawn for `SKILL_FLASH` seconds. */
 export interface Blast {
-  skill: 'airstrike' | 'flashbang' | 'toxin';
+  skill: 'airstrike' | 'flashbang' | 'toxin' | 'canister';
   x: number;
   y: number;
   at: number;
@@ -864,6 +882,8 @@ export interface HordeState {
   /** Cards banned this horde (ID-210): never offered again, until the horde ends. */
   banned: UpgradeId[];
   fires: Fire[];
+  /** Toxin Canister's clouds on the ground (ID-286); absent until one lands, cleared when the horde ends. */
+  clouds?: Cloud[];
   blasts: Blast[];
   incoming: Incoming[];
   /** Player-picked target; null = each defender shoots the enemy closest to it. */
@@ -1287,9 +1307,15 @@ export const wallTechShare = (tech: readonly TechId[]): number =>
     ),
   );
 
-/** The six cards the Research Center upgrades Mk II and Mk III (ID-284). */
+/** The seven cards the Research Center upgrades Mk II and Mk III (ID-284). */
 export type MkCard =
-  'incendiary-rounds' | 'shock-rounds' | 'toxin-rounds' | 'frag-grenades' | 'flashbang' | 'molotov';
+  | 'incendiary-rounds'
+  | 'shock-rounds'
+  | 'toxin-rounds'
+  | 'frag-grenades'
+  | 'flashbang'
+  | 'molotov'
+  | 'toxin-canister';
 
 /**
  * Card `card`'s Mk this fight (ID-284): 0 (none), 1 (Mk II) or 2 (Mk III), the highest researched
@@ -1330,6 +1356,10 @@ export const stunSeconds = (s: Pick<HordeState, 'tech' | 'taken'>, seconds: numb
 /** The seconds a Molotov fire thrown now burns for, at card level `seconds`, +1 s at Mk III (ID-284). */
 export const fireSeconds = (s: Pick<HordeState, 'tech' | 'taken'>, seconds: number): number =>
   mkOf(s, 'molotov') === 2 ? seconds + TECH_FX.mk.fireSeconds : seconds;
+
+/** The seconds a Toxin Canister cloud thrown now lasts, at card level `seconds`, +2 s at Mk III (ID-286). */
+export const gasSeconds = (s: Pick<HordeState, 'tech' | 'taken'>, seconds: number): number =>
+  mkOf(s, 'toxin-canister') === 2 ? seconds + TECH_FX.mk.gasSeconds : seconds;
 
 /** An Oil Bomb slick's radius (ID-263): wider with Wide Slick, which writes it at landing. */
 export const slickRadius = (k: Pick<Slick, 'radius'>): number => k.radius ?? CARD.oil.radius;
@@ -1506,6 +1536,7 @@ function step(s: HordeState, rng: Rng): void {
   burn(s);
   toxin(s);
   moatTick(s);
+  gas(s);
   bleed(s);
   spikes(s);
   mendWire(s);
@@ -1569,6 +1600,7 @@ export function clearFight(s: HordeState): void {
   s.slabs = [];
   delete s.globs;
   delete s.pools;
+  delete s.clouds;
 }
 
 /** How often each timed boss skill goes off, in s. */
@@ -2436,6 +2468,10 @@ function fly(s: HordeState): void {
             concussed(s, hit.enemy)
               ? 1 + CARD.concussion.daze
               : 1) *
+            // Toxin Canister's cost (ID-286): a squad bullet deals less into a cloud.
+            (s.clouds?.length && !b.owner.startsWith('turret:') && inCloud(s, hit.enemy)
+              ? CARD.canister.haze
+              : 1) *
             // The gun class against the enemy's trait (ID-237); 1 with no class (Normal, turrets).
             classFactor(s.mode, b.cls, hit.enemy.kind),
           b.ap === true,
@@ -2556,6 +2592,8 @@ function cardHit(
     e.burnDps = burnDpsOf(s);
     // The synergy (ID-132): a hit on an enemy in an unlit slick sets the slick alight.
     for (const slick of slicksUnder(s, e)) lightSlick(s, slick);
+    // Toxin Canister (ID-286): a hit on an enemy standing in a cloud sets it off at the next gas step.
+    for (const c of s.clouds ?? []) if (inOne(c, e)) c.litAt ??= s.time;
     // Tar Moat (ID-264): a hit on an enemy standing in a full moat lights it.
     const strip = s.moat ? moatStrip(s) : null;
     if (strip && inStrip(strip, e)) lightMoat(s);
@@ -2690,7 +2728,8 @@ export const shocked = (s: Pick<HordeState, 'time'>, e: Enemy): boolean =>
 export function heldThrowable(s: Pick<HordeState, 'taken'>): Throwable | null {
   if (took(s, 'frag-grenades')) return 'frag';
   if (took(s, 'flashbang')) return 'flashbang';
-  return took(s, 'molotov') ? 'molotov' : null;
+  if (took(s, 'molotov')) return 'molotov';
+  return took(s, 'toxin-canister') ? 'canister' : null;
 }
 
 /** Whether a Flashbang can stun `e` now (ID-139): not while stunned, nor `immune` s after its last flash. */
@@ -2708,8 +2747,9 @@ const flashable = (s: Pick<HordeState, 'time'>, e: Enemy): boolean =>
  * slot, so a swap waits it out. With nobody in reach it waits for the next step.
  *
  * A Frag Grenade's cost (ID-137): the throw takes the thrower's hands for `pause` s. A
- * Flashbang or a Molotov takes no one's hands (its cost is its card's own), and carries its
- * level's `seconds`, so one in the air when the card is swapped lands as it was.
+ * Flashbang, a Molotov or a Toxin Canister takes no one's hands (its cost is its card's own), and
+ * carries its level's `seconds` (the canister also its Mk's tick and explosion), so one in the air
+ * when the card is swapped lands as it was.
  */
 function throwHeld(s: HordeState): void {
   const item = heldThrowable(s);
@@ -2732,6 +2772,16 @@ function throwHeld(s: HordeState): void {
     });
     // The shot that was due waits out the pause too.
     thrower.nextShotAt = Math.max(thrower.nextShotAt, s.time) + CARD.frag.pause;
+  } else if (item === 'canister') {
+    // ID-286: the cloud's seconds, tick and explosion are the ones it is thrown with.
+    const mk = mkOf(s, 'toxin-canister');
+    s.grenades.push({
+      ...aim,
+      item,
+      seconds: gasSeconds(s, atLevel(s, 'toxin-canister', CARD.canister.seconds)),
+      burstDmg: gasBurstOf(s),
+      ...(mk > 0 ? { dmg: TECH_FX.mk.gas[mk - 1]! } : {}),
+    });
   } else {
     const level = atLevel(s, item, CARD[item].seconds);
     const seconds = item === 'flashbang' ? stunSeconds(s, level) : fireSeconds(s, level);
@@ -3060,6 +3110,18 @@ export const slickDps = (s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale'>
  */
 function landItem(s: HordeState, g: Grenade, item: Exclude<Throwable, 'frag'>): void {
   const seconds = g.seconds ?? CARD[item].seconds[0]!;
+  if (item === 'canister') {
+    // ID-286: a cloud, never a stun or a fire.
+    (s.clouds ??= []).push({
+      x: g.x,
+      y: g.y,
+      at: s.time,
+      until: s.time + seconds,
+      share: CARD.canister.share * (g.dmg ?? 1),
+      burst: g.burstDmg ?? CARD.canister.burst[0]!,
+    });
+    return;
+  }
   if (item === 'molotov') {
     s.fires.push({
       x: g.x,
@@ -3571,6 +3633,78 @@ function toxicBursts(s: HordeState): void {
       e.toxDps = poisoned(s, e) ? Math.max(e.toxDps ?? 0, d.toxDps ?? 0) : d.toxDps;
       e.toxUntil = s.time + CARD.toxin.seconds;
     }
+  }
+}
+
+/** A Toxin Canister's explosion as a share of a Shambler's HP at the card's level and Mk (ID-286). */
+export const gasBurstOf = (
+  s: Parameters<typeof cardLevel>[0] & Pick<HordeState, 'tech' | 'taken'>,
+): number =>
+  mkTimes(
+    s,
+    'toxin-canister',
+    TECH_FX.mk.gasBurst,
+    atLevel(s, 'toxin-canister', CARD.canister.burst),
+  );
+
+/** Whether `e` stands in cloud `c` (ID-286): the drawn circle is the hit circle, edge included. */
+const inOne = (c: Cloud, e: Enemy): boolean =>
+  Math.hypot(e.x - c.x, e.y - c.y) <= CARD.canister.radius + EPS;
+
+/** Whether `e` stands in any Toxin Canister cloud (ID-286). */
+export const inCloud = (s: Pick<HordeState, 'clouds'>, e: Enemy): boolean =>
+  s.clouds !== undefined && s.clouds.some((c) => inOne(c, e));
+
+/**
+ * Toxin Canister (ID-286), once a step, after the moat so a slick or moat lit this step counts:
+ * 1. Clouds past their `until` go, so one lit by a hit in its last step never explodes.
+ * 2. Fire sets a cloud off: a Molotov fire, a lit slick or a lit moat overlapping it (an
+ *    Incendiary hit marked it in `cardHit`). Nothing else does: no explosion lights another.
+ * 3. A lit cloud bursts once for its `burst` on every living enemy within its radius, in or out
+ *    of the camp, armour ignored as a Frag's blast is, and is used up (a white flash, not a burn).
+ * 4. The clouds left tick: an enemy inside loses the strongest `share` of a Shambler's HP a
+ *    second once (clouds never stack), armour ignored, counted in `burnt` as a fire's is.
+ * No RNG is drawn.
+ */
+function gas(s: HordeState): void {
+  if (!s.clouds) return;
+  s.clouds = s.clouds.filter((c) => !due(s.time, c.until));
+  if (s.clouds.length === 0) return;
+  const reach = CARD.canister.radius;
+  const strip = s.moat && took(s, 'tar-moat') ? moatStrip(s) : null;
+  const moatLit = s.moat !== undefined && strip !== null && moatPhase(s.moat) === 'lit';
+  for (const c of s.clouds) {
+    if (c.litAt !== undefined) continue;
+    const fire = s.fires.some(
+      (f) => Math.hypot(c.x - f.x, c.y - f.y) <= reach + CARD.molotov.radius + EPS,
+    );
+    const slick = s.slicks.some(
+      (k) => slickLit(k) && Math.hypot(c.x - k.x, c.y - k.y) <= reach + slickRadius(k) + EPS,
+    );
+    const moat = moatLit && c.x + reach >= strip.from - EPS && c.x - reach <= strip.to + EPS;
+    if (fire || slick || moat) c.litAt = s.time;
+  }
+  const hp = shamblerHp(s);
+  const lit = s.clouds.filter((c) => c.litAt !== undefined);
+  s.clouds = s.clouds.filter((c) => c.litAt === undefined);
+  for (const c of lit) {
+    s.blasts.push({ skill: 'canister', x: c.x, y: c.y, at: s.time, radius: reach });
+    for (const e of s.enemies) {
+      if (e.hp <= 0 || !inOne(c, e)) continue;
+      const dmg = taken(s, e, c.burst * hp);
+      popOn(s, e, dmg);
+      e.hp = Math.max(0, e.hp - dmg);
+    }
+  }
+  for (const e of s.enemies) {
+    if (e.hp <= 0) continue;
+    let share = 0;
+    for (const c of s.clouds) if (c.share > share && inOne(c, e)) share = c.share;
+    if (share === 0) continue;
+    const dmg = taken(s, e, share * hp * STEP);
+    popOn(s, e, dmg);
+    e.hp = Math.max(0, e.hp - dmg);
+    e.burnt = (e.burnt ?? 0) + dmg;
   }
 }
 

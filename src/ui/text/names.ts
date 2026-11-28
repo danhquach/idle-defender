@@ -314,6 +314,9 @@ export const TECH_NAME: Readonly<Record<TechId, string>> = {
   'toxin-rounds': 'Toxin Rounds',
   'toxin-rounds-mk2': 'Toxin Mk II',
   'toxin-rounds-mk3': 'Toxin Mk III',
+  'toxin-canister': 'Toxin Canister',
+  'toxin-canister-mk2': 'Canister Mk II',
+  'toxin-canister-mk3': 'Canister Mk III',
 };
 
 /** Each node in one word, for a Tier 4 combo's locked face ("Needs Armour + Spiked"; ID-264). */
@@ -350,6 +353,9 @@ export const TECH_SHORT: Readonly<Record<TechId, string>> = {
   'toxin-rounds': 'Toxin',
   'toxin-rounds-mk2': 'Toxin Mk II',
   'toxin-rounds-mk3': 'Toxin Mk III',
+  'toxin-canister': 'Canister',
+  'toxin-canister-mk2': 'Canister Mk II',
+  'toxin-canister-mk3': 'Canister Mk III',
 };
 
 /** A number to at most 3 decimals, no trailing zeros: 0.345, 3.5, 4. */
@@ -427,6 +433,19 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
     CARD.toxin.share.map((x) => x * MK.toxin[1]),
     pc,
   )}%) and burst ${mkPct(MK.toxinBurst[1])} (${pc(CARD.toxin.burst * MK.toxinBurst[1])}%), in place of the ${mkPct(MK.toxin[0])}.`,
+  // ID-286: the cloud's tick and the explosion each take their own Mk factor.
+  'toxin-canister': 'Can be the squad’s starting throwable.',
+  'toxin-canister-mk2': `Cloud ${mkPct(MK.gas[0])} (${pc(CARD.canister.share * MK.gas[0])}% of a Shambler’s HP a second) and explosion ${mkPct(MK.gasBurst[0])} (${per(
+    CARD.canister.burst.map((x) => x * MK.gasBurst[0]),
+    pc,
+  )}%).`,
+  'toxin-canister-mk3': `Cloud ${mkPct(MK.gas[1])} (${pc(CARD.canister.share * MK.gas[1])}%), explosion ${mkPct(MK.gasBurst[1])} (${per(
+    CARD.canister.burst.map((x) => x * MK.gasBurst[1]),
+    pc,
+  )}%) and +${MK.gasSeconds} s cloud time (${per(
+    CARD.canister.seconds.map((x) => x + MK.gasSeconds),
+    sec,
+  )} s), in place of the ${mkPct(MK.gas[0])}.`,
 };
 
 /** Each Research Center branch's name, the chart's rows (ID-263). */
@@ -438,6 +457,7 @@ export const TECH_BRANCH_NAME: Readonly<Record<TechBranch, string>> = {
   incendiary: 'Incendiary',
   shock: 'Shock',
   toxin: 'Toxin',
+  canister: 'Canister',
   frag: 'Frag',
   flashbang: 'Flashbang',
   molotov: 'Molotov',
