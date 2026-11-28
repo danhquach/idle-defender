@@ -71,8 +71,9 @@ const GOLDEN: Record<string, string> = {
  * (re-taken in ID-236), the same code path that matches main above byte for byte on Node 25.
  */
 const NODE_22: Record<string, string> = {
-  // ID-286: the two ID-285 entries (61e5e726:40776, 89bc63f3:19978) are stale after the pool change;
-  // Node 22's values are to be taken from the branch on CI.
+  // ID-286: taken from the branch on CI after the pool change (the ID-285 entries were stale).
+  'h20-L18-lost': '54af7d36:20809',
+  'h20-L40-won': '7b7b6488:20227',
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

@@ -60,8 +60,10 @@ const RECORDED: Record<string, [string, number]> = {
  * RNG positions are the same; only float text in the state differs. Taken from the branch on CI.
  */
 const NODE_22: Record<string, [string, number]> = {
-  // ID-286: the ID-285 entries are stale after the pool change; Node 22's values are to be taken from
-  // the branch on CI.
+  // ID-286: taken from the branch on CI after the pool change (the ID-285 entries were stale).
+  'bare-h9': ['b38d9479:6787', 2297896252],
+  'empty-h9': ['b38d9479:6787', 2297896252],
+  'tier13-h9': ['fbb6c932:6982', 108742954],
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */
