@@ -1210,6 +1210,9 @@ export const STRIKE_FLASH = 0.15;
 export const MUZZLE_FLASH = 0.08;
 /** How long a bullet's impact (a puff on a hit, dust on a miss) shows, in seconds. */
 export const IMPACT_FLASH = 0.25;
+/** How long a chain-lightning arc shows (ID-294), in fight seconds (it reads at 5x), and how many are kept. */
+export const ARC_FLASH = 0.25;
+export const ARC_CAP = 40;
 /**
  * Damage numbers (ID-082), fight seconds: a hit lands in the newest number on its target
  * younger than `merge` with the same crit (so a volley or a fire reads as one), and a
@@ -2842,6 +2845,11 @@ export const TECH_FX = {
     stun: [0.5, 1],
     reach: 1.1,
     fireSeconds: 1,
+    /**
+     * Shock Rounds Mk III's chain lightning (ID-294): each hit arcs to the nearest other enemy within
+     * `range` px of the last one struck, up to `jumps` times, each jump `share` of the hit's damage.
+     */
+    chain: { range: 80, jumps: 2, share: 0.5 },
   },
   /** The cards the Ammo branch strengthens (Armour-piercing acts while one is held; they get offer weight). */
   ammoCards: [

@@ -244,7 +244,10 @@ export function effectAt(
       return {
         pre: 'Hits paralyse enemies for ',
         value: `${Number((lv(CARD.shock.seconds) * mkFactor(tech, 'shock-rounds', TECH_FX.mk.shock)).toFixed(3))} s`,
-        post: ' (half on the big ones)',
+        post:
+          mkTech(tech, 'shock-rounds') === 2
+            ? ` (half on the big ones); chain lightning: each hit arcs to up to ${TECH_FX.mk.chain.jumps} enemies within ${TECH_FX.mk.chain.range} px for ${Math.round(TECH_FX.mk.chain.share * 100)}% of its damage`
+            : ' (half on the big ones)',
       };
     case 'toxin-rounds':
       return {

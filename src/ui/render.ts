@@ -7,6 +7,7 @@ import {
   ENEMIES,
   ENEMY_RADIUS,
   FIELD,
+  ARC_FLASH,
   IMPACT_FLASH,
   MAX_CONDITION,
   MUZZLE_FLASH,
@@ -55,6 +56,7 @@ import {
   WALL_GUN,
   wallFront,
   turretState,
+  type Arc,
   type Bullet,
   type Defender,
   type HordeState,
@@ -736,6 +738,7 @@ export type Scene = Pick<
   | 'bullets'
   | 'shots'
   | 'impacts'
+  | 'arcs'
   | 'spits'
   | 'bursts'
   | 'grenades'
@@ -1383,6 +1386,86 @@ export function wallGunTip(aim: number): { dx: number; z: number } {
   const v = pivot.v + rx * Math.sin(turn) + ry * Math.cos(turn);
   const px = WALL_GUN_LOOK.height / ART_PX;
   return { dx: (u - size.w / 2) * px, z: ((size.h - v) * px) / HEIGHT_SCALE };
+}
+
+/**
+ * Shock Rounds Mk III's chain-lightning arc (ID-294): a thin forked bolt from one enemy's chest to the
+ * next, a white `core` with a cyan `edge` over a dark navy `outline`, no glow. Each arc is its own
+ * segment (a deliberate exception to the rejected long bolts and webs of the on-body shock look, design
+ * §15). It has `bends` segments (scaled to its length) off the straight line by up to `jag` of its length, re-forked every
+ * `every` s, and fades over the last `fade` of its `ARC_FLASH` life. Widths are px at zoom 1, kept at
+ * least `min` px wide on screen so it still reads at 0.5x.
+ */
+export const ARC = {
+  core: '#ffffff',
+  edge: '#8fd8ff',
+  outline: '#0b1a33',
+  /** Kinks scale with the screen length: one per `per` px, between `min` and `max` segments. */
+  bends: { per: 20, min: 3, max: 8 },
+  jag: 0.12,
+  every: 0.06,
+  fade: 0.4,
+  width: { outline: 4, edge: 2.5, core: 1.2 },
+  min: { outline: 3, edge: 2, core: 1 },
+} as const;
+
+/**
+ * Arc `a` at `time` as `cam` sees it: its screen polyline (chest to chest) and strength, or null when
+ * it has not begun or is over. Reduce motion (`still`) holds one shape.
+ */
+export function arcLook(
+  a: Arc,
+  time: number,
+  cam: Camera,
+  still: boolean,
+): { points: { sx: number; sy: number }[]; alpha: number } | null {
+  const age = (time - a.at) / ARC_FLASH;
+  if (age < 0 || age >= 1) return null;
+  const from = project({ x: a.fromX, y: a.fromY, z: ENEMY.z }, cam);
+  const to = project({ x: a.x, y: a.y, z: ENEMY.z }, cam);
+  const len = Math.hypot(to.sx - from.sx, to.sy - from.sy) || 1;
+  const nx = -(to.sy - from.sy) / len;
+  const ny = (to.sx - from.sx) / len;
+  const tick = still ? 0 : Math.floor(time / ARC.every);
+  const seed = Math.round(a.fromX * 7 + a.fromY * 13 + a.x * 17 + a.y * 19);
+  const points: { sx: number; sy: number }[] = [from];
+  const bends = Math.min(ARC.bends.max, Math.max(ARC.bends.min, Math.round(len / ARC.bends.per)));
+  for (let i = 1; i < bends; i++) {
+    const t = i / bends;
+    const off = (fireRoll(seed, tick, i) - 0.5) * 2 * ARC.jag * len;
+    points.push({
+      sx: from.sx + (to.sx - from.sx) * t + nx * off,
+      sy: from.sy + (to.sy - from.sy) * t + ny * off,
+    });
+  }
+  points.push(to);
+  return { points, alpha: age < 1 - ARC.fade ? 1 : (1 - age) / ARC.fade };
+}
+
+/** Strokes `scene.arcs`: outline first, then the cyan edge, then the white core. */
+export function drawArcs(
+  ctx: CanvasRenderingContext2D,
+  scene: Pick<Scene, 'arcs' | 'time'>,
+  still: boolean,
+  cam: Camera,
+): void {
+  if (!scene.arcs) return;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  for (const a of scene.arcs) {
+    const look = arcLook(a, scene.time, cam, still);
+    if (!look) continue;
+    ctx.globalAlpha = look.alpha;
+    for (const layer of ['outline', 'edge', 'core'] as const) {
+      ctx.strokeStyle = ARC[layer];
+      ctx.lineWidth = Math.max(ARC.min[layer], ARC.width[layer] * cam.zoom);
+      ctx.beginPath();
+      look.points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 /** Draws the wall gun (ID-271): its pedestal still, its gun turned to `aim` about its mount. */
@@ -5542,6 +5625,7 @@ export function drawScene(
     ctx.stroke();
   }
   for (const i of scene.impacts) if (i.hit) drawImpact(ctx, i, scene.time, cam);
+  drawArcs(ctx, scene, cards.still, cam);
   for (const k of scene.bursts) drawBurst(ctx, k, scene.time, cam);
   for (const k of scene.slabs ?? []) drawSlab(ctx, k, scene.time, cam);
   for (const g of scene.globs ?? []) drawGlob(ctx, g, scene.time, cam);

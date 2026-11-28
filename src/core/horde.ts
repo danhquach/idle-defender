@@ -41,6 +41,8 @@ import {
   STRIKE_FLASH,
   MUZZLE_FLASH,
   MUTANTS,
+  ARC_CAP,
+  ARC_FLASH,
   IMPACT_FLASH,
   DAMAGE_POP,
   TRAP_RESEARCH,
@@ -615,6 +617,14 @@ export interface Impact {
   hit: boolean;
   at: number;
 }
+/** A chain-lightning arc (ID-294) from `(fromX, fromY)` to `(x, y)`, from `at` for `ARC_FLASH` s. */
+export interface Arc {
+  fromX: number;
+  fromY: number;
+  x: number;
+  y: number;
+  at: number;
+}
 /** A Spewer's glob flying from `(fromX, fromY)` to `(x, y)`, from `at` for `SPEWER.splash` s. */
 export interface Spit {
   fromX: number;
@@ -894,6 +904,8 @@ export interface HordeState {
   /** Recent muzzle flashes and bullet ends, for the renderer; cleared when the horde ends. */
   shots: Shot[];
   impacts: Impact[];
+  /** Chain-lightning arcs (ID-294); absent until the first jump, cleared when the horde ends. */
+  arcs?: Arc[];
   /** Damage numbers (ID-082); cleared when the horde ends and never saved. */
   pops: Pop[];
   /** Survivors' kills, crits and throws (ID-085); cleared when the horde ends and never saved. */
@@ -1588,6 +1600,7 @@ export function clearFight(s: HordeState): void {
   if (s.leaving) s.leaving = [];
   s.shots = [];
   s.impacts = [];
+  delete s.arcs;
   s.pops = [];
   s.feats = [];
   s.saves = [];
@@ -2455,6 +2468,8 @@ function fly(s: HordeState): void {
     let travel = Math.min(b.speed * STEP, b.left);
     for (let hit = crossed(s, b, travel); hit; hit = crossed(s, b, travel)) {
       const first = b.hit.length === 0;
+      const ignore =
+        b.owner === WALL_GUN ? TECH_FX.pierce : !b.owner.startsWith('turret:') ? pierceIgnore : 0;
       const dealt = taken(
         s,
         hit.enemy,
@@ -2477,7 +2492,7 @@ function fly(s: HordeState): void {
           b.ap === true,
           !b.owner.startsWith('turret:') && took(s, 'breaching-rounds'),
           // The Wall Machine Gun always ignores its share of armour (ID-264); a turret's bullet none.
-          b.owner === WALL_GUN ? TECH_FX.pierce : !b.owner.startsWith('turret:') ? pierceIgnore : 0,
+          ignore,
         ),
       );
       popOn(
@@ -2501,7 +2516,7 @@ function fly(s: HordeState): void {
       travel -= hit.at;
       s.impacts.push({ x: b.x, y: b.y, hit: true, at: s.time + STEP });
       traitHit(s, front, b, hit.enemy);
-      if (!b.owner.startsWith('turret:')) cardHit(s, b, hit.enemy, first, dealt, bounces);
+      if (!b.owner.startsWith('turret:')) cardHit(s, b, hit.enemy, first, dealt, bounces, ignore);
       if (b.pierce <= 0) return false;
       b.pierce -= 1;
       b.left = Math.min(b.left, PIERCE.reach);
@@ -2586,6 +2601,7 @@ function cardHit(
   first: boolean,
   dealt: number,
   bounces: Bullet[],
+  ignore = 0,
 ): void {
   if (took(s, 'incendiary-rounds')) {
     e.burnUntil = s.time + CARD.burn.seconds;
@@ -2599,6 +2615,7 @@ function cardHit(
     if (strip && inStrip(strip, e)) lightMoat(s);
   }
   if (took(s, 'shock-rounds')) shock(s, e);
+  if (mkOf(s, 'shock-rounds') === 2) chain(s, b, e, dealt, ignore);
   // Toxin Rounds (ID-285): a hit on an enemy still standing restarts its poison at the card's
   // numbers now; it never stacks. No slick or moat lights (the poison is not fire).
   if (took(s, 'toxin-rounds') && e.hp > 0) {
@@ -2641,6 +2658,49 @@ function cardHit(
     hit: [e.id],
     ricochet: true,
   });
+}
+
+/**
+ * Shock Rounds Mk III (ID-294): a hit on `e` that dealt `dealt` arcs on. From the last enemy struck, it
+ * jumps to the nearest other living enemy within `TECH_FX.mk.chain.range` px (ties to the lowest id),
+ * never one already in this chain and never one inside the camp, up to `jumps` times. A jump deals
+ * `share` of the hit's damage (capped at the HP `e` had, so overkill doesn't travel) through the
+ * target's own armour and Cauterise, shocks it, and credits the kill to the bullet's owner. It draws no
+ * RNG, rolls no crit and starts no burn, poison, push or chain of its own.
+ */
+function chain(s: HordeState, b: Bullet, e: Enemy, dealt: number, ignore: number): void {
+  const fx = TECH_FX.mk.chain;
+  const base = Math.max(0, Math.min(dealt, e.hp + dealt));
+  const seen = new Set<number>([e.id]);
+  let from = e;
+  for (let j = 0; j < fx.jumps; j++) {
+    let next: Enemy | undefined;
+    let best = Infinity;
+    for (const o of s.enemies) {
+      if (o.hp <= 0 || o.inCamp || seen.has(o.id)) continue;
+      const d = Math.hypot(o.x - from.x, o.y - from.y);
+      if (d > fx.range + EPS) continue;
+      if (!next || d < best - EPS || (Math.abs(d - best) <= EPS && o.id < next.id)) {
+        next = o;
+        best = d;
+      }
+    }
+    if (!next) return;
+    const dmg = taken(
+      s,
+      next,
+      hitDamage(next, base * fx.share, b.ap === true, took(s, 'breaching-rounds'), ignore),
+    );
+    popOn(s, next, dmg);
+    next.hp -= dmg;
+    if (next.hp <= 0) s.feats.push({ kind: 'kill', by: b.owner, at: s.time });
+    shock(s, next);
+    const arcs = (s.arcs ??= []);
+    arcs.push({ fromX: from.x, fromY: from.y, x: next.x, y: next.y, at: s.time + STEP });
+    if (arcs.length > ARC_CAP) arcs.splice(0, arcs.length - ARC_CAP);
+    seen.add(next.id);
+    from = next;
+  }
 }
 
 /** Momentum (ID-245): every gun on the line is reloaded at once. */
@@ -3212,6 +3272,7 @@ function fire(s: HordeState, rng: Rng): void {
   s.strikes = s.strikes.filter((k) => s.time - k.at < STRIKE_FLASH);
   s.shots = s.shots.filter((k) => s.time - k.at < MUZZLE_FLASH);
   s.impacts = s.impacts.filter((k) => s.time - k.at < IMPACT_FLASH);
+  if (s.arcs) s.arcs = s.arcs.filter((k) => s.time - k.at < ARC_FLASH);
   s.spits = s.spits.filter((k) => s.time - k.at < SPEWER.splash);
   s.bursts = s.bursts.filter((k) => s.time - k.at < SWOLLEN.burst);
   s.pops = s.pops.filter((k) => s.time - k.at < DAMAGE_POP.keep);

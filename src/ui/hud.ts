@@ -389,7 +389,7 @@ const HELD_GAP = 8;
 /** The upgrade cards held this horde, in pick order (ID-113); a replaced ammo card is gone. */
 export function heldCards(
   s: Pick<HordeState, 'taken' | 'cardLevels'> &
-    Partial<Pick<HordeState, 'time' | 'repairsUntil' | 'streak' | 'rush'>>,
+    Partial<Pick<HordeState, 'time' | 'repairsUntil' | 'streak' | 'rush' | 'tech'>>,
 ): HeldCard[] {
   // Field Repairs' fire-rate cost while it runs (ID-137): its seconds left on the chip.
   const left =
@@ -401,7 +401,7 @@ export function heldCards(
     const level =
       u.levels === 1 ? 'Unique' : u.levels === null ? `×${n}` : `Lv ${n}${max ? ' · Max' : ''}`;
     const badge = u.levels === 1 ? '' : max ? 'Max' : level;
-    const e = effectAt(id, n);
+    const e = effectAt(id, n, s.tech ?? []);
     const effect = e ? `${e.pre}${e.value}${e.post}` : CARD_TEXT[id];
     const kind = `${capital(u.rarity)} ${u.category}`;
     const spokenLevel =
