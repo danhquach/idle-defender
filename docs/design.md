@@ -1328,14 +1328,17 @@ Parked (ID-084): titles stopped coming from stat points and are hidden
 until a later redesign; no name tags ("Bob the Gunner"), badges, title
 bonuses or the Master Gunner burn synergy (§8) for now. Before ID-084 a
 title came from points in a profession's stat (Junior at 10, Adept at 25,
-Master at 50, Legendary at 100, +5% / +15% / +30% / +50% to that
-profession's output).
+Master at 50, Veteran at 100, +5% / +15% / +30% / +50% to that
+profession's output). The top title was "Legendary" until ID-303, which keeps
+that word for the gun grade alone (§6 Gear).
 
 ### Gear
 
 - Weapons come from patrols (main source), boss hordes and crafting.
 - **Rarity:** Rusty, Common, Military, Prototype, Relic, with rolled
-  affixes (e.g. +pierce, incendiary rounds, +damage vs. mutants).
+  affixes (e.g. +pierce, incendiary rounds, +damage vs. mutants). Two more
+  grades above Relic, Legendary and Mythic, each exist only once researched
+  (ID-303, "Legendary and Mythic" below).
 - A loadout per defender: primary, secondary and one item (§6 Loadout)
   *(guess: armour later, in the item slot)*.
 - **As built (ID-013, starting points):** the free Pistol, Knife and Toolkit
@@ -1358,6 +1361,113 @@ profession's output).
   Military 25, Prototype 50, Relic 100). Incendiary rounds and +damage vs.
   mutants wait for burning effects and mutants. A spare stash gun can be salvaged by
   hand too (Salvage, ID-207, under Gun upgrade).
+- **Legendary and Mythic (design, ID-303) *(starting points; every number
+  here is for the balance pass to tune)*:** two gun grades above Relic for the
+  horde-only build. Each is switched on by a Research Center node (§11,
+  "Research Center: gun grades"); until its node is researched a grade never
+  drops and can't be made, so a game without the nodes is byte for byte what
+  it was.
+
+  | Grade | Colour | Power | Affixes | Salvage | Comes from |
+  |---|---|---|---|---|---|
+  | Relic (as built) | gold | ×1.5 | 3 | 100 | bands, combine, craft |
+  | **Legendary** | orange | **×1.8** | **4** | **250** | 0.5% of gun drops from Horde 10 on; 3 Relics |
+  | **Mythic** | red | **×2.1** | **5** | **600** | 0.2% of gun drops on boss hordes; 3 Legendaries |
+
+  - **Numbers.** `RARITIES` has three fields a rarity, and these are all of
+    them: `power`, `affixes`, `salvage`. `RARITY_ORDER` gains `legendary`
+    and `mythic` after `relic`. Power multiplies damage (and a tool's repair)
+    as every rarity's does: over a Relic, a Legendary is +20% (about 3 gun
+    levels at ×1.06 a level) and a Mythic +40% (about 6), before the extra
+    affixes. Gun level, upgrade steps (+1 to +5), role and trait work as on
+    any gun.
+  - **Affixes.** The rule is unchanged (`affixCount`: the grade's count, or
+    as many as the weapon fits, each kind at most once). Every gun fits at
+    least 5 (damage, fire rate, magazine, reload, pierce, plus its role
+    affixes), so a Legendary gun always has 4 and a Mythic gun 5: a Mythic
+    Machine Pistol, which fits exactly those 5, carries every one. A kind
+    that fits fewer gets fewer: a Legendary or Mythic blade has 2 (damage,
+    fire rate), a tool 3 (with repair).
+  - **Salvage** rises with each grade (Rusty 5, Common 10, Military 25,
+    Prototype 50, Relic 100, Legendary 250, Mythic 600) and stays under 3× the
+    grade below, as every grade's does, so combining guns to salvage the
+    result never pays. Salvaging a Legendary or Mythic asks first, as a
+    Prototype or Relic does.
+  - **Colours.** Legendary orange (`--rarity-legendary`, start `#f08a3c`),
+    Mythic red (`--rarity-mythic`, start `#ef5350`), used wherever a rarity
+    colour is (name, frame, tint, debrief tile). Both must keep the 3:1
+    frame contrast the other rarity colours hold, read apart from Relic gold
+    and from the warning and danger colours, and the grade is always named in
+    words too, never by colour alone. Final hexes are the build ticket's
+    (ID-304), checked by the designer.
+  - **Drops: one extra roll that only ever upgrades.** The existing roll
+    (the drop, then its bonus guns; first clear, replay, bad-luck guarantee
+    and difficulty shift) is untouched and still never gives a grade above
+    Relic. Then, only when the Legendary node is researched and the win
+    dropped a gun, a stream of its own (the horde's seed with a new constant,
+    as the drop's, the joiners' and the rest's) is read for the drop and each
+    bonus gun in order, as rolled: before the stash cap throws anything
+    away, so a gun about to be thrown away is rolled too (and is then judged
+    by the stash as the gun it became). The draw count is fixed: two draws
+    for each of the 3 gun places (the drop and `SQUAD_BONUS.rolls` = 2 bonus
+    places), 6 in all, always all taken first, a place with no gun and a draw
+    that can't count included; only then any affix rolls. So the same seed
+    gives the same draws whatever is researched, held or dropped.
+    - *New inputs.* `squadDrop` reads two things it didn't: the game's `tech`
+      list (the two nodes) and whether the horde is a boss horde (`bossHorde`
+      in `horde.ts`, from the horde's `bosses`).
+    - *The Legendary node gates everything:* without it there is no stream
+      and no grade, Mythic included. A Mythic drop needs **both** nodes (the
+      Mythic node can't be researched without the Legendary one, and a save
+      that somehow holds it alone has it dropped, §11).
+    - *Mythic:* the gun's first draw under **0.002**, both nodes
+      researched and the horde a boss horde (every 10th of its mode, the
+      ones that bring bosses).
+    - *Legendary:* otherwise its second draw under **0.005** and the horde's
+      number **10 or more**. That is the number the band table reads (the
+      horde's strength), so Normal 10 on and every Nightmare and Hell horde.
+    - A gun that hits keeps its uid, base gun and level and becomes that
+      grade, its affixes rolled afresh from the same stream as that grade
+      rolls them. A gun that misses is exactly the gun it was. A Mythic hit
+      wins over a Legendary one; researching Mythic never changes which guns
+      come Legendary.
+    - First clears and replays alike. With about 2 guns a win that is about 1
+      Legendary in 100 wins and 1 Mythic in 250 boss-horde wins, so drops are
+      the surprise and Combine the main route.
+    - Not rolled for: a themed horde's reward gun, a crafted gun (its odds
+      stay five cells, Relic the top), a patrol's find. The themed gun is
+      left out on purpose (a reward with its own floor and save checks), and
+      "Horde 10" is the effective horde on purpose (a per-mode 10 would shut
+      out Nightmare 1 to 9, which are harder than Normal 10); both are the
+      PM's to change. The bad-luck guarantee's own roll and rarity floor are
+      unchanged. What the result reports is worked out on the guns as they
+      end up, after the grade roll: `upgrade` (so a gun that came Legendary
+      and helps someone resets the count like any other), and with it
+      `noUpgrades` and `farmFrom`: a win whose grade hit is an upgrade never
+      says "Farm a higher horde for upgrades" (`noUpgrades` false, `farmFrom`
+      null). A win with no hit reports exactly what it did before.
+    - *The five-cell tables stay five-cell.* The drop bands, the first-clear,
+      replay, bonus and bad-luck weights, the difficulty shift, the craft odds
+      and the patrol tiers (`SQUAD_DROP`, `WEAPON_DROP`, `CRAFT` and `PATROL`
+      in `data.ts`; `rollRarity`, `shiftUp` and the weight functions in
+      `armoury.ts`; `craftOdds` in `craft.ts`) are typed by a narrower type of
+      the five base rarities (Rusty to Relic) and loop over those five.
+      `Rarity` and `RARITY_ORDER` widen to seven for what a gun may be
+      (`RARITIES`, Combine, sort, save); no table gains a zero cell, no loop
+      a step, no roll a draw, so no digest moves.
+    - Balance: the scripted player and the reference player research neither
+      node (below), so every balance file and golden digest is unchanged, and
+      a researched game's fights are unchanged too: only what a win drops
+      differs.
+  - **Combine** goes on past Relic: 3 Relics of one base gun make a
+    Legendary once the Legendary node is researched, 3 Legendaries a Mythic
+    once the Mythic node is; a Mythic combines no further (Combine, below).
+    Refusal codes: `combine-grade` with the grade it would make (a Relic set
+    without the Legendary node: "Research Legendary guns to combine Relics";
+    a Legendary set without the Mythic node: "Research Mythic guns to combine
+    Legendaries") and `combine-top` ("A Mythic gun is the best there is: it
+    can't be combined"), which takes `combine-relic`'s place.
+  - **Save:** the two names join the weapon allow-list (§12).
 - **As built (ID-067): weapon drops, stash and equip in the horde-only build.**
   Better guns are how the squad gets stronger.
   - **Drop:** every horde won drops one gun (SMG, Carbine, Pump Shotgun, LMG or
@@ -1461,7 +1571,10 @@ profession's output).
   - **Combine (as built, ID-091) *(starting points)*:** between hordes, 3
     stash guns of the same base weapon and the same rarity make 1 gun of that
     base weapon at the next rarity: Rusty → Common → Military → Prototype →
-    Relic. Relic combines no further. Only stash guns count: a survivor's gun
+    Relic. Relic combines no further until the Legendary node is researched
+    (ID-303): then 3 Relics make a Legendary, and with the Mythic node 3
+    Legendaries make a Mythic, which combines no further. A grade whose node
+    isn't researched can't be made. Only stash guns count: a survivor's gun
     goes back to the stash first, and the free pistol never combines. The new
     gun rolls its rarity's affixes as a drop does, seeded from the three
     inputs alone, so the same save and picks give the same gun; the inputs
@@ -1470,18 +1583,25 @@ profession's output).
     refuses it. Free for now; a Scrap cost per combine (e.g. the inputs'
     salvage value) is a tuning option if Relics come too easily. Expected
     cost: 3 Rusty make a Common, 9 a Military, 27 a Prototype, 81 a Relic,
-    so above Military it is a slow route next to drops. Kept out for now:
+    so above Military it is a slow route next to drops (ID-303: 243 a
+    Legendary and 729 a Mythic, or 3 and 9 Relics, and Relics come from first
+    clears at about 35% Normal, 55% Nightmare and 71% Hell from Horde 10's
+    band, so there it is the main route). Kept out for now:
     keeping one input's affixes, and mixed base weapons (any 3 Rusty guns →
     a random Common one).
   - **Combine in the Inventory** *(in a gun's details since ID-092)*: a stash
-    gun's details name its set (its base weapon and rarity, below Relic): a set
+    gun's details name its set (its base weapon and rarity, below the top grade
+    it can reach: Relic, or with ID-303's nodes Legendary or Mythic): a set
     with 3 or more says "4 in stash" and "3 make a Common SMG", with a Combine
     button, and its slots in the grid carry a green ring just outside the rarity
     frame and three green chevrons stacked at the frame's left edge, between the
     level and dmg/s corners (ID-261, was a small corner mark in ID-253; on a dark
     edge so it reads on every rarity frame);
     one short says "2/3" and
-    "1 more for a Common SMG". A Relic says it combines no further, and a gun in
+    "1 more for a Common SMG". A Relic says it combines no further (ID-303: a
+    Relic says "Research Legendary guns to combine Relics" until that node is
+    researched, a Legendary "Research Mythic guns to combine Legendaries"
+    until that one is, and a Mythic that it combines no further), and a gun in
     hand that it must go back to the stash first. A combine uses
     the 3 weakest of the set by DPS, so the best one stays. Combine asks
     first: it shows the 3 guns used up as the grid's tiles (icon, rarity frame,
@@ -1512,7 +1632,8 @@ profession's output).
     the button pinned in a footer. At the top are the title and chips (waves,
     squad size, boss, "No XP on a loss", "No weapon drop on a loss"). A win
     then shows two tiles side by side: the weapon drop (rarity in its colour —
-    Rusty copper, Common grey, Military blue, Prototype purple, Relic gold —
+    Rusty copper, Common grey, Military blue, Prototype purple, Relic gold,
+    Legendary orange, Mythic red (ID-303) —
     a 56 px icon framed in that colour, the gun, its affixes, its DPS, the
     stash count, and any weapon thrown away) and the survivor joining (or
     "6/6 full"). *(ID-092)* The icon is the gun's own icon, as the
@@ -2990,6 +3111,10 @@ patrols above (no plazas, car, orders or deaths). Numbers are starting points, t
   read tolerantly; see Research Center, §11. An older save loads with nothing researched.
 - **Save v28 (ID-284):** `kit` (the ammo card and throwable picked for the next horde), written once
   one is picked; 15 more ids in `tech` (ID-285 adds Toxin's three and ID-286 the Canister's three, with no version bump, so 21). See "Research Center: ammo and throwables", §11.
+- **Save v29 (ID-303, design):** two more ids in `tech` (the gun grade nodes) and two more
+  rarities a gun may carry (`legendary`, `mythic`). Any other rarity string refuses the save
+  as hostile data, as any invalid weapon does; a v28 or older save holding either new rarity
+  is refused. See "Research Center: gun grades", §11.
 - **Medicine (ID-220):** between hordes, a resting survivor's Roster card has **Treat · 1
   Medicine** (`TREAT`): one Medicine ends the whole rest, so they can fight the next horde at
   full HP; with none in stock it reads "No Medicine", greyed. Hidden for anyone not resting
@@ -3477,7 +3602,8 @@ and comes back stronger.
   survivor (5%, ID-170, see The bench and rest) and doesn't move the next
   new horde on.
 - **First clear:** the drop rolls the horde's band (§6 Gear) moved up one
-  rarity (Rusty → Common … Prototype → Relic; Relic stays). Uid `h<n>`.
+  rarity (Rusty → Common … Prototype → Relic; Relic stays: it never moves up
+  to Legendary, which comes only from ID-303's own roll or Combine, §6 Gear). Uid `h<n>`.
   Older saves get no first-clear drops for hordes already beaten.
 - **Replay:** the band with its top rarity's share halved, the half moved to
   the rarity below. Uid `r<k>`, the k-th replay win.
@@ -3527,7 +3653,8 @@ and comes back stronger.
   comparison, Best gun for everyone and the gun pickers all count the step (they all read
   the gun's numbers).
   - **Salvage (ID-207, `UPGRADE_REFUND` in `data.ts`) *(starting point)*:** a salvaged gun
-    pays its rarity's `salvage` Scrap (Rusty 5, Common 10, Military 25, Prototype 50, Relic 100)
+    pays its rarity's `salvage` Scrap (Rusty 5, Common 10, Military 25, Prototype 50, Relic 100;
+    ID-303: Legendary 250, Mythic 600)
     plus `UPGRADE_REFUND` (half) of the Scrap its upgrade steps cost, rounded down. The steps
     of a Lv `L` gun at +`s` cost `GUN_UPGRADE.cost` × `L` × `s` × (`s` + 1) / 2 in all (a Lv 2
     Military +2 spent 20 + 40 = 60: it pays 25 + 30 = 55). `gunSalvage` (`armoury.ts`) is the
@@ -3543,7 +3670,7 @@ and comes back stronger.
     wraps rather than clip or scroll the dock sideways (desktop 1280x720 and iPad 1024x768 show the
     whole dock; in a window under 541 px tall, a phone sideways, the details scroll as one box,
     lines then buttons, so Salvage is reached by scrolling, never hidden).
-    Rusty, Common and Military go in one tap. A Prototype or Relic asks first, in the game's own
+    Rusty, Common and Military go in one tap. A Prototype or Relic (ID-303: or a Legendary or Mythic) asks first, in the game's own
     confirm panel ("Salvage Lv 3 Prototype SMG +1 for 65 Scrap? The gun is gone for good.",
     Confirm labelled "Salvage"), and is checked again after the answer. A gun in a survivor's
     hands (squad or bench) can't be salvaged: its button is greyed and says "Put it back in
@@ -3618,7 +3745,8 @@ and comes back stronger.
     the cap (220 Scrap, 10 steps). Both ends and every step sum to 100. Relic is possible
     only above the minimum: the odds are linear, so it rises from the first step (0.5% at
     40 Scrap) to 5% at the cap. Spend more Scrap and a better rarity comes more
-    often; it is never certain.
+    often; it is never certain. Crafting never makes a Legendary or Mythic
+    (ID-303), researched or not.
   - **Craft:** makes the gun at once into the stash, uid `f<n>`, with the affixes its
     rarity rolls (as a drop's), and uses up the blueprint and the Scrap put in. The roll
     uses the seeded generator from the number of guns crafted and the horde number, so a
@@ -3863,7 +3991,8 @@ After Horde 50 the game does not end: it opens **Nightmare**, then **Hell**.
   same bosses. Mini-bosses get no Hell skill.
 - **Rewards.** Scrap × 1.5 (Nightmare) and × 2 (Hell). The gun drop's rarity
   band is shifted before a first clear, replay or bonus moves it: each mode step
-  moves half of every rarity's share up one rarity (Relic keeps its own). A first
+  moves half of every rarity's share up one rarity (Relic keeps its own, with
+  ID-303's grades researched too: the shift never makes a Legendary or Mythic). A first
   clear's Relic odds from Horde 10's band: about 35% Normal, 55% Nightmare, 71%
   Hell. A first clear's gun uid is `n<k>` (Nightmare) or `x<k>` (Hell).
 - **Recommended Power** reads the mode's own bosses and HP factor at the
@@ -4667,6 +4796,72 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
   - *Words.* The node and the card both say "Bleed:" / "bleed:".
   - *Tests.* `core/bleed.test.ts`, the node, card and chip words, `ui/render.test.ts`, and `e2e/research-kit.spec.ts`.
 
+### Research Center: gun grades *(design, ID-303; architect proposal, for the PM to approve before ID-304)*
+
+Two nodes switch on the gun grades above Relic (§6 Gear, "Legendary and Mythic"). Unresearched
+games stay byte for byte what they were. Every number is a starting value for the balance pass.
+
+- **The nodes.** Two, appended last to `TECH_IDS` in this order (save format), in one new branch,
+  **Guns** (`grades`), on a tab of its own (below):
+
+| Node (id) | Branch · tier | Scrap | Needs | Effect |
+|---|---|---|---|---|
+| Legendary guns (`grade-legendary`) | Guns · 1 | **8,000** | Nightmare unlocked (Horde 50 held on Normal) | Legendary guns exist: 0.5% of gun drops from Horde 10 on come Legendary, and 3 Relics of one base gun combine into a Legendary (×1.8 power, 4 affixes) |
+| Mythic guns (`grade-mythic`) | Guns · 2 | **20,000** | Legendary guns, and Hell unlocked (Horde 50 held on Nightmare) | Mythic guns exist: on boss hordes 0.2% of gun drops come Mythic, and 3 Legendaries of one base gun combine into a Mythic (×2.1 power, 5 affixes), which combines no further |
+
+- **Costs.** About 20 wins at the first horde of the mode that opens the node: Nightmare 1 pays 398
+  Scrap a win ((10 + 5 × 51) × 1.5), Hell 1 pays 1,030 ((10 + 5 × 101) × 2), and a mode's 50 first
+  clears pay about 29,000 (Nightmare) and 63,750 (Hell). Each is the dearest node of its time (Tier 4
+  is 5,000 to 6,000; a whole usable kit 8,000 to 9,800), because it opens a grade for every gun in
+  the camp for good. The whole tree goes from 59,100 to **87,100**. No other cost: combines stay free.
+- **The mode lock.** A node may name a mode that must be unlocked (`TECH[id].mode`, read off the
+  hordes held as the mode switch reads it; permanent, like the mode). While its mode is locked the
+  node's face says **"Unlock Nightmare to research"** (Legendary guns) or **"Unlock Hell to
+  research"** (Mythic guns), dashed as a locked node, and the detail panel's Needs line adds how
+  ("○ Nightmare unlocked · Hold Normal 50 to unlock Nightmare", the mode switch's own words). The
+  mode lock is said first: Mythic guns reads "Unlock Hell to research" until Hell is open, whether
+  or not Legendary guns is researched, then "Needs Legendary guns" if that is missing. Refusals, in
+  order: already researched, mode locked, prerequisite missing, Scrap short. A mode-locked node
+  never lights the top bar's dot. Buying, the confirm (it repeats the effect, as a Tier 3's) and the
+  status line are the other tabs'.
+- **Where they show.** A third tab, **"Gun grades · n/2"**, after "Upgrades · n/14" and "Ammo &
+  throwables · n/23" (both unchanged), shown from the start so a new player sees what the higher
+  modes open. The same chart and detail panel: one row (Guns), two columns headed **Legendary,
+  Mythic**, one straight line between them. A tab of its own, not a row on another, because the
+  Upgrades tab's branches are the reference player's list (`REF_NODES`, which would then buy or
+  skip them and move every `withRef` fixture) and the Ammo & throwables chart is full at eight
+  rows on a phone. Each node's picture is a gun on its grade's colour (art and layout are ID-304's
+  or its UI ticket's, with the layout test the UI rule asks).
+- **How each acts.** No fight hook: a node changes only what a win drops and what Combine may
+  make. The drop roll, its own stream and the rule that a miss leaves every gun as it was are in §6
+  Gear. Guns of a grade stay what they are whatever happens to the node afterwards.
+- **Balance.** The scripted player researches nothing and the reference player buys only
+  `REF_NODES`, so no balance file, golden digest or `refplayer.test.ts` schedule moves; the grade
+  stream is not created unless Legendary guns is researched. No Recommended Power or research HP
+  ramp change: a squad of Legendary guns is about 20% stronger than one of Relics (3 gun levels), a
+  Mythic one 40% (6), so the higher modes get easier for a player who farms them, which is the
+  reward. First levers if it is too much: the two power multipliers, then the drop rates. For
+  ID-304 to test: the drop with neither node equals today's for the same seed; with the nodes, a
+  win whose draws all miss equals it too; over many seeds the hit rates are 0.5% and 0.2%, Mythic
+  only on boss hordes, Legendary never under Horde 10; a Relic set combines only with the node;
+  the Mythic node alone (no Legendary node) drops nothing; the stream takes 6 draws before any
+  affix roll with 0, 1 or 2 bonus guns; a gun the full stash throws away was rolled first; in
+  Normal `bossHorde` is true on every 10th horde and no other (pinned, since Mythic drops hang on it).
+- **Save v29.** The two ids join `tech`, read tolerantly as before. Order: the save's mode progress
+  is read first, then `readTech`, which is handed it and passes it to `cleanTech`; `cleanTech` is
+  the one place that drops a grade node whose mode that progress has not unlocked, and Mythic guns
+  without Legendary guns (its existing missing-parent rule). Neither refuses the save. `legendary`
+  and `mythic` join the weapon allow-list wherever a rarity is read (stash, hands, patrol reports,
+  the craft record), each with exactly its grade's affixes (4 and 5, or as many as the weapon fits).
+  A Legendary or Mythic gun is kept even when its node is not in the save. Any other rarity string
+  refuses the whole save as hostile data, on the same path as any invalid weapon (the strict
+  allow-list is unchanged; reading an unknown grade as a Relic was considered and ruled out by the
+  PM, QA and Dev reviewers). A save marked v28 or older that holds a `legendary` or `mythic` gun
+  is refused too: those versions never wrote one. The version rises to 29 so an older build
+  refuses a new save by version, not as damaged. Three existing tests use `'legendary'` as their
+  unknown rarity (`save.test.ts`, twice, and `save-stash.test.ts`); ID-304 switches them to
+  another string. An older save loads with neither node and no gun above Relic. Details are ID-304's.
+
 ### Balance pass *(ID-102)*
 
 One pass over farming, harder hordes, horde-only skills, gun roles, stat
@@ -5044,7 +5239,7 @@ offline progress works across sessions.
     opens on the strongest stash gun.
   - **Sort and filter the stash (ID-192):** a row of three selects sits under
     the stash heading (hidden while the stash is empty). "Sort: DPS" (the
-    default: the badge figure, high to low), "Sort: Rarity" (Relic down to
+    default: the badge figure, high to low), "Sort: Rarity" (the top grade, Mythic since ID-303, down to
     Rusty, then DPS) or "Sort: Newest" (the gun that went into the stash last
     first: a drop, a patrol find, a combine's result or a gun taken off a
     survivor all append); ties keep the stash's order and an older save's
@@ -5069,7 +5264,7 @@ offline progress works across sessions.
     place, its heading) goes there and they fall back to the free pistol. A
     full stash refuses that with "Stash full", so the
     stash never passes its cap and no gun is thrown away. A stash gun dropped
-    on another of its set (same base gun and rarity, below Relic) with 3 or
+    on another of its set (same base gun and rarity, below the top grade it can reach, ID-303) with 3 or
     more opens that set's Combine confirm (the weakest 3, as ever); a short set,
     a Relic or a blade is refused with the details' wording ("1 more for a
     Common SMG"), another kind with both names first ("Rusty SMG and Common
@@ -5127,7 +5322,7 @@ offline progress works across sessions.
   together never pass the camp's slots (at least the squad's 6).
 - **As built (ID-067): the stash and equipped guns** are saved as the armoury
   and each survivor's loadout, so save version 12 is unchanged. Both are read
-  through the weapon allow-list: known base ids, rarities and affixes only,
+  through the weapon allow-list: known base ids, rarities (ID-303: Legendary and Mythic too) and affixes only,
   whole affix values in range, a uid from a horde already won, each weapon
   once, and no unknown or prototype keys. The stash is capped as it is read
   (the camp's 30 owned weapons, stash and hands together; a full horde-only
