@@ -300,13 +300,18 @@ function factsOf(page: Page, selector: string, parentSelector: string): Promise<
         outline: cs.outlineStyle,
         box: box(r),
         parent: box(parent.getBoundingClientRect()),
-        textInside: lines.every(
-          (q) =>
-            q.x >= r.x - 0.5 &&
-            q.right <= r.right + 0.5 &&
-            q.y >= r.y - 0.5 &&
-            q.bottom <= r.bottom + 0.5,
-        ),
+        // A box that does not clip (overflow visible) may have glyphs taller than its line box
+        // with CI's Linux fonts (line-height 1.15) without hiding anything: its text is then held
+        // to the parent instead. A clipping box holds its text to itself.
+        textInside: lines.every((q) => {
+          const b = cs.overflow === 'visible' ? parent.getBoundingClientRect() : r;
+          return (
+            q.x >= b.x - 0.5 &&
+            q.right <= b.right + 0.5 &&
+            q.y >= b.y - 0.5 &&
+            q.bottom <= b.bottom + 0.5
+          );
+        }),
         pip,
       };
     },
