@@ -1,7 +1,7 @@
 {
   "name": "the-long-hold",
   "private": true,
-  "version": "0.5.239",
+  "version": "0.5.240",
   "type": "module",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

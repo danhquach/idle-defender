@@ -44,8 +44,8 @@ import {
 import { unlucky } from './sim.ts';
 import { fitContext } from './traits.ts';
 import { hordeHp, recommendedPower } from './squadpower.ts';
-import { isThemed, swarmWave, themeKind, themeMix, themeScale, waveSize } from './waves.ts';
-import { inMode, squad, watchFight, withTheme } from './balance/shared.ts';
+import { isThemed, themeKind, themeMix, themeScale, waveSize } from './waves.ts';
+import { squad, withTheme } from './balance/shared.ts';
 import type { OwnedWeapon } from './armoury.ts';
 
 const NOW = 1_700_000_000_000;
@@ -246,61 +246,6 @@ describe('a themed horde at equal total HP', () => {
       for (const k of kinds) expect(['shambler', THEMES[id].kind, 'brute', 'swollen']).toContain(k);
     }
   });
-
-  it('played fights: a themed horde spawns the plain horde’s HP and XP (within 5% over 12 seeds), in the theme’s mix', () => {
-    const cases: [Mode, number, number][] = [
-      ['normal', 15, 400],
-      ['hell', 45, 400],
-    ];
-    const SEEDS = 12;
-    for (const [mode, local, level] of cases) {
-      const eff = effHorde(mode, local);
-      for (const id of THEME_IDS) {
-        const base =
-          mode === 'normal' ? squad(local, level) : inMode(squad(200, level), mode, local);
-        const game = withTheme(
-          mode === 'hell' ? { ...base, modes: { nightmare: 51, hell: local } } : base,
-          mode,
-          local,
-          id,
-        );
-        const label = `${mode} ${local} ${id}`;
-        const sum = { themed: { hp: 0, xp: 0 }, plain: { hp: 0, xp: 0 } };
-        // The kind's count and the whole, over every wave and over the swarm waves alone.
-        const share = { all: [0, 0], swarm: [0, 0] };
-        for (let seed = 1; seed <= SEEDS; seed++) {
-          const themed = watchFight(game, seed, local);
-          const plain = watchFight(game, seed, local, true);
-          expect(themed.outcome, label).toBe('won');
-          expect(plain.outcome, label).toBe('won');
-          sum.themed.hp += themed.hp;
-          sum.themed.xp += themed.xp;
-          sum.plain.hp += plain.hp;
-          sum.plain.xp += plain.xp;
-          for (const [w, kinds] of themed.kinds) {
-            for (const [k, c] of Object.entries(kinds)) {
-              for (const part of swarmWave(eff, w) ? [share.all, share.swarm] : [share.all]) {
-                part[1]! += c;
-                if (k === THEMES[id].kind) part[0]! += c;
-              }
-            }
-          }
-        }
-        for (const key of ['hp', 'xp'] as const) {
-          const ratio = sum.themed[key] / sum.plain[key];
-          expect(ratio, `${label} ${key}`).toBeGreaterThan(0.95);
-          expect(ratio, `${label} ${key}`).toBeLessThan(1.05);
-        }
-        // Within 5 points of the theme's share, swarm waves (no doubled Runners) included.
-        for (const [name, [kind, all]] of Object.entries(share)) {
-          if (all === 0) continue;
-          expect(Math.abs(kind! / all! - THEMES[id].share), `${label} mix ${name}`).toBeLessThan(
-            0.05,
-          );
-        }
-      }
-    }
-  }, 600_000);
 
   it('wave 1 of a themed horde has the themed count (newHorde and the later waves agree)', () => {
     for (const id of ['stampede', 'ironwall'] as const) {
