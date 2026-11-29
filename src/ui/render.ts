@@ -4210,20 +4210,31 @@ export const MOLOTOV_FIRE = {
 
 /**
  * A Toxin Canister's cloud on the ground (ID-286, PM rules of ID-041): flat across its hit radius
- * (squashed by TILT), see-through, no puddle art, a visible edge (a dark under-line and a light
- * one, so it reads on any ground without hiding an enemy), faded in over `in` and out over `out`
- * seconds. Violet (hue about 285°): Toxin's green is 135°, acid and boss poison about 75°, the
- * wall gun's mint 160°, fire orange. `puffs` flat patches drift slowly round it, held still by
- * Reduce motion. Only small shapes, no offscreen canvas (a per-frame full-view one cost fps).
+ * (squashed by TILT), see-through, no puddle art and no ring round its edge (ID-300): `rim` of the
+ * puffs sit round the inside of the edge, their cores touching it, so the soft puffs alone show how
+ * far it reaches; the rest drift inside. Faded in over `in` and out over `out` seconds. Violet
+ * (hue about 285°): Toxin's green is 135°, acid and boss poison about 75°, the wall gun's mint 160°,
+ * fire orange. `puffs` flat patches drift slowly round it, held still by Reduce motion. Only small
+ * shapes, no offscreen canvas (a per-frame full-view one cost fps).
  */
 export const CLOUD = {
   in: 0.3,
   out: 0.6,
   colour: '#b05ce6',
-  edge: { colour: '#e6b8ff', under: '#2a0f40', alpha: 0.8, width: 2, underWidth: 4 },
-  // Each puff is a soft radial fade drawn `wide` times its core, so its outer half is the fade; its
-  // squash drifts within `squash` of 1 so the circles never line up.
-  puffs: { count: 9, r: 0.25, alpha: 0.22, period: 9, wide: 1.2, squash: 0.1, colour: '#c985f5' },
+  // Each puff is a soft radial fade drawn `wide` times its core, so its outer part is the fade and
+  // neighbours blend into one haze; its squash drifts within `squash` of 1 so the circles never line
+  // up. Rim puffs keep near one size (`rimSize` of `r`, ±10%) so the outline has no gaps.
+  puffs: {
+    count: 10,
+    rim: 7,
+    r: 0.25,
+    alpha: 0.22,
+    period: 9,
+    wide: 1.4,
+    rimSize: 0.2,
+    squash: 0.1,
+    colour: '#c985f5',
+  },
 } as const;
 
 /** How far cloud `c` is shown at `time`: 0 to 1 as it lands, 1, then down to 0 as it ends. */
@@ -4237,7 +4248,6 @@ export interface CloudLook {
   y: number;
   rx: number;
   ry: number;
-  edge: number;
   puffs: { x: number; y: number; rx: number; ry: number; alpha: number }[];
 }
 
@@ -4259,12 +4269,22 @@ export function cloudLook(
   const P = CLOUD.puffs;
   const puffs: CloudLook['puffs'] = [];
   for (let i = 0; i < P.count; i++) {
-    const turn = roll(seed, i, 1) + (clock / P.period) * (i % 2 === 0 ? 1 : -1);
+    const rim = i < P.rim;
+    // Rim puffs are spaced evenly round the edge (a little jitter) and turn together; the inner
+    // ones turn the other way, so nothing lines up.
+    const turn = rim
+      ? (i + 0.3 * roll(seed, i, 1)) / P.rim + clock / P.period
+      : roll(seed, i, 1) - clock / P.period;
     const a = turn * Math.PI * 2;
-    // sqrt spreads them evenly over the disc; kept inside so a puff never passes the edge.
-    const d = (0.1 + 0.5 * Math.sqrt(roll(seed, i, 2))) * R;
-    const r = P.r * R * (0.72 + 0.56 * roll(seed, i, 3)) * P.wide;
+    const core =
+      P.r *
+      R *
+      (rim ? 1 - P.rimSize / 2 + P.rimSize * roll(seed, i, 3) : 0.72 + 0.56 * roll(seed, i, 3));
     const sq = 1 + P.squash * Math.sin(turn * Math.PI * 2 + i * 2);
+    // A rim puff's core touches the edge (its soft fade just past it); inner ones are spread over
+    // the middle by sqrt.
+    const d = rim ? R - core / (1 - P.squash) : 0.45 * Math.sqrt(roll(seed, i, 2)) * R;
+    const r = core * P.wide;
     puffs.push({
       x: o.sx + Math.cos(a) * d,
       y: o.sy + Math.sin(a) * d * TILT,
@@ -4278,7 +4298,6 @@ export function cloudLook(
     y: o.sy,
     rx: R,
     ry: R * TILT,
-    edge: CLOUD.edge.alpha * fade,
     puffs,
   };
 }
@@ -4297,8 +4316,8 @@ function puffFade(ctx: CanvasRenderingContext2D): CanvasGradient {
   return fade;
 }
 
-/** Paints a cloud's look on the ground, under every sprite. */
-function paintCloud(ctx: CanvasRenderingContext2D, k: CloudLook, zoom: number): void {
+/** Paints a cloud's look on the ground, under every sprite: its soft puffs only. */
+function paintCloud(ctx: CanvasRenderingContext2D, k: CloudLook): void {
   const soft = puffFade(ctx);
   ctx.fillStyle = soft;
   for (const p of k.puffs) {
@@ -4313,16 +4332,6 @@ function paintCloud(ctx: CanvasRenderingContext2D, k: CloudLook, zoom: number): 
     ctx.fill();
     ctx.restore();
   }
-  ctx.globalAlpha = k.edge;
-  ctx.beginPath();
-  ctx.ellipse(k.x, k.y, k.rx, k.ry, 0, 0, Math.PI * 2);
-  ctx.lineWidth = Math.max(2, CLOUD.edge.underWidth * zoom);
-  ctx.strokeStyle = CLOUD.edge.under;
-  ctx.stroke();
-  ctx.lineWidth = Math.max(1, CLOUD.edge.width * zoom);
-  ctx.strokeStyle = CLOUD.edge.colour;
-  ctx.stroke();
-  ctx.globalAlpha = 1;
 }
 
 /** How far a molotov fire is lit at `time`: 0 to 1 as it lights, 1, then down to 0 as it dies. */
@@ -5302,7 +5311,7 @@ export function drawScene(
   // Toxin Canister's clouds lie flat too (ID-286), under every sprite so enemies inside stay in view.
   for (const c of scene.clouds ?? []) {
     const look = cloudLook(c, scene.time, anim?.reduced ? 0 : scene.time, cam);
-    if (look) paintCloud(ctx, look, cam.zoom);
+    if (look) paintCloud(ctx, look);
   }
   // Tar Moat's strip (ID-264) and Shock Net's pulse lie flat on the ground, under every sprite.
   if (!build) {
