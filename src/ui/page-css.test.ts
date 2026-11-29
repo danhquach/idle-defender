@@ -531,7 +531,7 @@ describe('every offer card one size (ID-195)', () => {
     return at;
   };
 
-  it("fixes the width in px; the height is the offer's longest card, at every width (ID-204)", () => {
+  it('fixes the width in px; the height is the room for the longest words, at every width (ID-204, ID-310)', () => {
     const base = block('.hud-card.hud-card-has-art');
     expect(base).toMatch(/\n\s*width: \d+px;/);
     // Wide screens: wider, still one size; phones: stacked full width.
@@ -540,11 +540,23 @@ describe('every offer card one size (ID-195)', () => {
     );
     const phone = block('.hud-card.hud-card-has-art', media('max-width: 719px'));
     expect(phone).toMatch(/\n\s*width: auto;/);
-    // No fixed card height anywhere: a set height left a tall box under a one-line effect.
+    // No fixed or capped card height: the words set it. The one floor is the narrow phone card's
+    // (ID-310), the room its longest words need at 148 px.
     const cardRules = rules.match(/\.hud-card\.hud-card-has-art \{[^}]*\}/g)!;
     expect(cardRules.length).toBeGreaterThanOrEqual(4);
-    for (const r of cardRules)
-      expect(r).not.toMatch(/(?:^|[\s;{])(?:min-|max-)?(?:height|block-size):/);
+    for (const r of cardRules) expect(r).not.toMatch(/(?:^|[\s;{])(?:max-)?(?:height|block-size):/);
+    expect(cardRules.filter((r) => /min-height:/.test(r))).toEqual([
+      expect.stringMatching(/min-height: 188px;/),
+    ]);
+    // ID-310: every card keeps room for three lines of effect and a two-line foot, so every
+    // offer is one size whatever its cards; the phone shell's button column sets it there.
+    expect(block('.hud-card.hud-card-has-art > .hud-card-body')).toMatch(/min-height: 3lh;/);
+    expect(block('.hud-card.hud-card-has-art > .hud-card-foot')).toMatch(
+      /min-height: calc\(2lh \+ 2 \* var\(--space-6\) \+ 2px\);/,
+    );
+    expect(rules).toMatch(
+      /\.hud-card\.hud-card-has-art > \.hud-card-body,\s*\.hud-card\.hud-card-has-art > \.hud-card-foot \{\s*min-height: 0;/,
+    );
     // In a row the cards stretch to the tallest (flex's default); stacked, every grid row is
     // as tall as the tallest card, so the three stay one size.
     expect(block('.hud-card-row')).toMatch(/display: flex;/);

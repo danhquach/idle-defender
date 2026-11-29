@@ -448,9 +448,7 @@ async function pickerLaidOut(
   if (slots[0] === 'throwable' && (game.tech ?? []).includes('toxin-canister')) {
     const opt = list.locator('.hud-kit-option').filter({ hasText: 'Toxin Canister' });
     await expect(opt).toHaveCount(1);
-    await expect(opt).toContainText(
-      'Incendiary hits, lit Oil Bomb slicks, lit Tar Moats pop it for 30%',
-    );
+    await expect(opt).toContainText('fire pops it; guns −10% in it');
     expect(
       await opt.evaluate((card) => {
         const r = card.getBoundingClientRect();
@@ -562,7 +560,7 @@ const TOXIN_OFFER = (): OfferSpec => ({
   seed: toxinSeed(NONE),
   card: 'toxin-rounds',
   title: 'Toxin Rounds',
-  word: 'poison',
+  word: 'Poison',
 });
 /** ID-294: pinned (the core is deterministic); the test below asserts it still offers Shock Rounds first. */
 const SHOCK_SEED = NOW + 10;

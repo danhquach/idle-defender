@@ -4672,7 +4672,8 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
   - *Haze (the cost).* In `fly`, a squad bullet's damage × 0.9 against an enemy inside a cloud; a `turret:`
     owner (the wall gun too) is untouched; the lookup is behind `s.clouds?.length`, so `fly` costs nothing
     without the card.
-  - *Words.* The card text names the fire sources and the cost and is held to the offer card's measured size
+  - *Words.* The card text names fire as what pops it and the cost (ID-310 dropped the list of fire sources and
+    the radius to fit the offer card) and is held to the offer card's measured size
     (no synergy line: the body already says it, and the room is the card's). `effectAt` and the card text
     share `canisterWords`.
   - *Held strip.* `topSpace` now excludes the extra throwables as it does the extra ammo cards.

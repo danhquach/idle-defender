@@ -726,7 +726,7 @@ describe('card text (ID-022)', () => {
     const s = newHorde(1, setup());
     expect(cardText({ kind: 'upgrade', id: 'frag-grenades' }, s)).toMatchObject({
       title: 'Frag Grenades',
-      body: '3 per survivor, one back every 8 s. Hits the thickest group for 25% of a Shambler’s HP; the thrower stops firing for 1.5 s',
+      body: 'Hits the biggest group: 25% Shambler HP; thrower waits 1.5 s',
       kind: 'Epic behaviour',
     });
     expect(cardText({ kind: 'upgrade', id: 'extended-mags' }, s).kind).toBe('Rare stat');
@@ -741,7 +741,7 @@ describe('card text (ID-022)', () => {
     expect(cardText({ kind: 'upgrade', id: 'ricochet' }, s).synergy).toBeUndefined();
     s.taken = ['piercing-rounds'];
     expect(cardText({ kind: 'upgrade', id: 'ricochet' }, s).synergy).toBe(
-      'Synergy — Piercing Rounds: bounces pierce',
+      'Synergy — Piercing: bounces pierce',
     );
   });
 });
