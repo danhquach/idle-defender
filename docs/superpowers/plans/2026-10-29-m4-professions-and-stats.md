@@ -111,7 +111,7 @@ M4 = ID-010 (weapons → professions, post rules) + ID-011 (XP, stat points, pro
 - Recruits and replacements fight with their permanent stats (design §4).
 
 **Titles**
-- Profession level = points in that profession's stat. Junior / Adept / Master / Legendary at 10 / 25 / 50 / 100 give +5% / +15% / +30% / +50% to that profession's output (Gunner and Ripper damage, Engineer repair), only with a matching weapon. The title bonus multiplies on top of the stat.
+- Profession level = points in that profession's stat. Junior / Adept / Master / Veteran at 10 / 25 / 50 / 100 give +5% / +15% / +30% / +50% to that profession's output (Gunner and Ripper damage, Engineer repair), only with a matching weapon. The title bonus multiplies on top of the stat.
 - Name tag = the highest title ("Bob the Gunner"); ties → higher title, then more points, then Gunner, Ripper, Engineer. It shows wherever `defenderLabel` does.
 
 **Result screen**
@@ -193,7 +193,7 @@ M4 = ID-010 (weapons → professions, post rules) + ID-011 (XP, stat points, pro
 - Core `equip(game, defenderId, loadout)`: `{ ok: false, reason }` for an invalid loadout, `RangeError` for an unknown defender; never mutates its input.
 
 **Title badge** (design §15, placeholder)
-- A defender with a title shows a small badge above their sprite in the base view (build and horde): their top title's profession colour, 1–4 pips for Junior / Adept / Master / Legendary. The same badge sits beside the name tag on the roster. No title → no badge.
+- A defender with a title shows a small badge above their sprite in the base view (build and horde): their top title's profession colour, 1–4 pips for Junior / Adept / Master / Veteran. The same badge sits beside the name tag on the roster. No title → no badge.
 
 **General**
 - Text only via `textContent`; canvas text, if any, is fixed strings.
