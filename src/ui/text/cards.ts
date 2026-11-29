@@ -241,7 +241,7 @@ export function effectAt(
         post:
           ` of a Shambler’s HP a second for ${CARD.burn.seconds} s` +
           (mkTech(tech, 'incendiary-rounds') === 2
-            ? `; ignite and explode: ${Math.round(CARD.burn.burst.chance * 100)}% of hits burst for ${Math.round(CARD.burn.burst.share * 100)}% within ${CARD.burn.burst.radius} px`
+            ? `; ${Math.round(CARD.burn.burst.chance * 100)}% of hits ignite and explode: ${Math.round(CARD.burn.burst.share * 100)}% within ${CARD.burn.burst.radius} px`
             : ''),
       };
     case 'shock-rounds':

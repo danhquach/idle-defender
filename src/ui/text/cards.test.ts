@@ -80,7 +80,7 @@ describe('Research Center in the card words (ID-263)', () => {
       'incendiary-rounds-mk3',
     ])!;
     expect(ign.post.toLowerCase()).toContain('ignite and explode');
-    expect(ign.post).toContain('10% of hits burst for 20% within 40 px');
+    expect(ign.post).toContain('10% of hits ignite and explode: 20% within 40 px');
     expect(
       effectAt('incendiary-rounds', 1, ['incendiary-rounds', 'incendiary-rounds-mk2'])!.post,
     ).not.toContain('explode');
