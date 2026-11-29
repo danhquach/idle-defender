@@ -29,6 +29,7 @@ import {
   RARITY_ORDER,
   STASH_SLOT,
   type GunBase,
+  type GradeId,
   type GunClass,
   type Rarity,
   type WeaponId,
@@ -80,6 +81,7 @@ import {
 } from './campwindow.ts';
 import { isShortTouch, watchShortTouch } from './landscape.ts';
 import { classBadge } from './classicon.ts';
+import { gradePip } from './gradepip.ts';
 import { gunCompare, gunTiles, heldGunOf } from './gunpick.ts';
 import { classLine, matchupsOpen } from './statlines.ts';
 import { MAP_GUN_AWAY, patrolName, patrolsShown } from './maptext.ts';
@@ -87,6 +89,7 @@ import type { Answer } from './confirm.ts';
 import { ART_URLS, GUN_ICON, type ArtId, type GunId } from './sprites.ts';
 import { railIcon } from './railicon.ts';
 import {
+  refusalText,
   refusedText,
   type Refused,
   affixLines,
@@ -180,7 +183,7 @@ export interface InventoryView {
   power: PowerLine | null;
   /** The horde `power` compares with, named by its mode ("Nightmare 12"); null with no power line. */
   powerHorde: string | null;
-  /** Every stash set below Relic (ID-091): ready ones first, then by base weapon and rarity. */
+  /** Every stash set that can combine now (ID-091): ready ones first, then by base weapon and rarity. */
   combine: CombineRow[];
 }
 
@@ -266,6 +269,9 @@ export interface CombineRow {
   count: string;
   /** "1 more for a Common SMG"; "3 make a Common SMG". */
   note: string;
+  /** The gun a combine makes, as `note` names it ("Common SMG"), and its rarity (ID-305: a grade is coloured). */
+  makes: string;
+  makesRarity: Rarity;
   /** The guns a combine uses up, weakest first; null while short of `COMBINE_COUNT`. */
   uses: OwnedWeapon[] | null;
 }
@@ -284,7 +290,6 @@ export const COMBINE_NOTE = `${COMBINE_COUNT} stash guns of one kind and rarity 
 export const COMBINE_HELD = 'Only stash guns combine: put it back in the stash first.';
 /** A survivor on the free pistol (ID-212): it never goes to the stash, so it never combines. */
 export const COMBINE_PISTOL = 'The free pistol doesn’t combine.';
-export const COMBINE_TOP = 'Relic is the top rarity: it combines no further.';
 export const COMBINE_WAIT = 'Combine between hordes, on the start or result screen.';
 export const NO_AFFIXES = 'No affixes';
 export const COMBINE_NOT_GUN = 'Only guns combine.';
@@ -463,7 +468,7 @@ export function inventoryView(
 const kindName = (set: Pick<CombineSet, 'base'>, rarity: Rarity): string =>
   `${RARITY_NAME[rarity]} ${WEAPON_NAME[set.base]}`;
 
-function combineRows(game: Pick<GameState, 'armoury'>): CombineRow[] {
+function combineRows(game: Pick<GameState, 'armoury' | 'tech'>): CombineRow[] {
   const rows = combineSets(game).flatMap((set): CombineRow[] => {
     if (!set.next) return [];
     const n = set.guns.length;
@@ -478,6 +483,8 @@ function combineRows(game: Pick<GameState, 'armoury'>): CombineRow[] {
         note: ready
           ? `${COMBINE_COUNT} make a ${makes}`
           : `${COMBINE_COUNT - n} more for a ${makes}`,
+        makes,
+        makesRarity: set.next,
         uses: ready ? set.guns.slice(0, COMBINE_COUNT) : null,
       },
     ];
@@ -486,7 +493,17 @@ function combineRows(game: Pick<GameState, 'armoury'>): CombineRow[] {
   return rows.sort((a, b) => Number(!a.uses) - Number(!b.uses));
 }
 
-/** The set `w` belongs to, or null at Relic (no set: it combines no further). */
+/**
+ * Why a stash gun of `rarity` has no Combine row: Mythic is the top; below it the next grade is
+ * not researched yet (ID-305, the core's refusal words).
+ */
+const noRowText = (rarity: Rarity): string => {
+  const next = nextRarity(rarity);
+  const grade: GradeId | null = next === 'legendary' || next === 'mythic' ? next : null;
+  return refusalText(grade === null ? { code: 'combine-top' } : { code: 'combine-grade', grade });
+};
+
+/** The set `w` belongs to, or null at Mythic (no set: it combines no further). */
 const rowOf = (rows: readonly CombineRow[], w: OwnedWeapon): CombineRow | null =>
   rows.find((r) => r.base === w.base && r.rarity === w.rarity) ?? null;
 
@@ -532,7 +549,7 @@ export function dropAction(view: InventoryView, from: string, to: string | null)
     };
   }
   const row = rowOf(view.combine, other);
-  if (!row) return { kind: 'refused', reason: COMBINE_TOP };
+  if (!row) return { kind: 'refused', reason: noRowText(other.rarity) };
   if (!row.uses) return { kind: 'refused', reason: row.note };
   return { kind: 'combine', uses: row.uses };
 }
@@ -629,6 +646,9 @@ export function slotFace(it: InventoryItem): HTMLElement[] {
   } else {
     face.push(el('span', 'inv-slot-text', WEAPON_NAME[it.base]));
   }
+  // Before the corner plates, so a long dmg/s plate paints over it rather than the reverse.
+  const pip = gradePip(it.rarity);
+  if (pip) face.push(pip);
   if (it.levelBadge) {
     // "Lv N", or just the number from level 100, so it never meets the +N beside it.
     const level = el(
@@ -1253,7 +1273,7 @@ function combineBlock(
   if (it.power === null) why = COMBINE_NOT_GUN;
   else if (it.free) why = COMBINE_PISTOL;
   else if (!it.owned) why = COMBINE_HELD;
-  else if (!row) why = COMBINE_TOP;
+  else if (!row) why = noRowText(it.rarity);
   else {
     why = `${row.name}: ${row.count} · ${row.note}`;
     note = ui.canCombine ? COMBINE_NOTE : COMBINE_WAIT;
@@ -1271,10 +1291,28 @@ function combineBlock(
     b.setAttribute('aria-label', `Combine ${COMBINE_COUNT} ${row.name}`);
     b.dataset.set = row.name;
     actions.append(b);
+  } else if (!row && it.owned && it.power !== null && !it.free) {
+    // A gun that can't combine (Mythic, or its grade not researched, ID-305): the words say
+    // it. The button's place stays (the dock keeps its shape from gun to gun) but is not shown.
+    const ghost = off(why);
+    ghost.classList.add('inv-combine-ghost');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.tabIndex = -1;
+    actions.append(ghost);
   } else actions.append(off(ui.canCombine || !row ? why : COMBINE_WAIT));
   // Kept under a combine's short "Made: …", so a greyed Combine has its reason in sight; a
   // refusal takes both lines instead, as it says why itself.
   const count = el('p', 'menu-note inv-combine-count', why);
+  // The gun a combine makes, in its grade's colour when it is one (the words stay the same).
+  const at = row ? why.lastIndexOf(row.makes) : -1;
+  if (row && at >= 0 && ui.result === null) {
+    const makes = el('span', 'inv-combine-next', row.makes);
+    makes.dataset.rarity = row.makesRarity;
+    // A plain block, not the clamped legacy flex box (its children would each be a block); the
+    // dock's line box (two lines, overflow hidden) still holds it.
+    count.classList.add('inv-combine-graded');
+    count.replaceChildren(why.slice(0, at), makes, why.slice(at + row.makes.length));
+  }
   count.title = why;
   count.hidden = ui.result !== null && !made;
   const line = el('div', 'inv-combine-line');

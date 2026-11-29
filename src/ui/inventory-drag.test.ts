@@ -12,7 +12,6 @@ import { combineGuns, equipGun } from '../core/hordeonly.ts';
 import {
   canDrag,
   COMBINE_NOT_GUN,
-  COMBINE_TOP,
   createInventory,
   DRAG_NOTE,
   DRAG_NOTE_TOUCH,
@@ -25,6 +24,9 @@ import {
   STASH_FULL,
   TOUCH_SLOP,
 } from './inventory.ts';
+
+/** What a Relic says while Legendary guns are not researched (ID-305). */
+const RELIC_WHY = 'Research Legendary guns to combine Relics';
 
 const gun = (uid: string, base: WeaponId, rarity: Rarity): OwnedWeapon => ({
   uid,
@@ -113,7 +115,7 @@ describe('dropAction', () => {
       kind: 'refused',
       reason: `Rusty SMG and Rusty Carbine don't combine.`,
     });
-    expect(dropAction(v, 'stash:z1', 'stash:z2')).toEqual({ kind: 'refused', reason: COMBINE_TOP });
+    expect(dropAction(v, 'stash:z1', 'stash:z2')).toEqual({ kind: 'refused', reason: RELIC_WHY });
     expect(dropAction(v, 'stash:h1', 'stash:k1')).toEqual({
       kind: 'refused',
       reason: COMBINE_NOT_GUN,
@@ -852,10 +854,10 @@ describe('the details hold still while picking and combining (ID-198)', () => {
     expect(cell('recruit-2')).toBe(at);
     const off = details().querySelector<HTMLButtonElement>('.inv-combine-off')!;
     expect(off.disabled).toBe(true);
-    // Its name says why it is greyed out.
-    expect(off.getAttribute('aria-label')).toBe(`Combine 3: ${COMBINE_TOP}`);
+    // No button shows (the words say why); its place stays, hidden from screen readers.
+    expect(off.getAttribute('aria-hidden')).toBe('true');
     expect(details().querySelector('.inv-combine-button')).toBeNull();
-    expect(details().querySelector('.inv-combine-count')!.textContent).toBe(COMBINE_TOP);
+    expect(details().querySelector('.inv-combine-count')!.textContent).toBe(RELIC_WHY);
   });
 
   it('after a combine the line shows the gun made by name, and the count stays in sight', () => {

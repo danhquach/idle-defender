@@ -73,6 +73,7 @@ import {
 import { readRosterFolds, writeRosterFold } from '../storage/settings.ts';
 import type { SaveStorage } from '../storage/save.ts';
 import { classBadge, classChip } from './classicon.ts';
+import { gradePip } from './gradepip.ts';
 import { className, classLine, levelText, matchupsOpen } from './statlines.ts';
 import { ART_URLS, avatarOf, GUN_ICON, type ArtId, type GunId } from './sprites.ts';
 import { railIcon } from './railicon.ts';
@@ -228,6 +229,8 @@ function gunIcon(rarity: Rarity, art: ArtId, extra = ''): HTMLElement {
     img.src = url;
     icon.append(img);
   }
+  const pip = gradePip(rarity);
+  if (pip) icon.append(pip);
   return icon;
 }
 
@@ -1233,6 +1236,8 @@ export function createRoster(
       }
       dps.append(t.dps);
       tile.append(delta, type, pwr, dps);
+      const tilePip = gradePip(t.rarity);
+      if (tilePip) tile.append(tilePip);
       if (suits(t.held)) {
         const mark = el('span', 'rv-fit', '★');
         mark.setAttribute('aria-hidden', 'true');

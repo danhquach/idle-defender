@@ -209,6 +209,7 @@ import type { ButtonVariant } from './kit.ts';
 import { setVariant } from './kit.ts';
 import { createHold } from './hold.ts';
 import { classBadge, classChip } from './classicon.ts';
+import { gradePip } from './gradepip.ts';
 import { classLine, FIT_TIP, FIT_WORD, fitText, matchupsOpen, traitText } from './statlines.ts';
 import { askLine, noJoinText, REFUSE_NOTE, type JoinCard } from './joining.ts';
 import { isShortTouch } from './landscape.ts';
@@ -4244,6 +4245,8 @@ export function createHud(
         ...(g.tag ? [el('span', 'gun-chip-tag', g.tag)] : []),
       );
       b.append(icon, text);
+      const pip = gradePip(g.rarity);
+      if (pip) b.append(pip);
       b.addEventListener('click', () => {
         const open = b.getAttribute('aria-expanded') !== 'true';
         for (const other of buttons) other.setAttribute('aria-expanded', 'false');

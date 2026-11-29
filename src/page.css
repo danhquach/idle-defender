@@ -144,6 +144,9 @@
   --rarity-military: #7fb0ec;
   --rarity-prototype: #c19aec;
   --rarity-relic: #e9c46a;
+  /* Gun grades (ID-305): orange and red, each also marked by a glow and a pip, and Mythic by a double frame. */
+  --rarity-legendary: #ff7a1a;
+  --rarity-mythic: #ff4577;
   /* An Inventory slot's fill (ID-092): its rarity mixed into a mid grey, light enough
      that a dark gun with its pale rim reads on it. */
   --slot-rusty: #8f7569;
@@ -151,6 +154,8 @@
   --slot-military: #6e86a3;
   --slot-prototype: #8c7ca3;
   --slot-relic: #ab9969;
+  --slot-legendary: #b07a4c;
+  --slot-mythic: #b0566e;
   /* Gun class badge (ID-254): a colour per class, on a dark plate that is the page background. */
   --class-light: #7cc4f0;
   --class-medium: #f2efe6;
@@ -2056,6 +2061,14 @@ button[data-card='tar-moat'] .hud-held-icon,
   border-left-color: var(--rarity-relic);
 }
 
+.tile[data-rarity='legendary'] {
+  border-left-color: var(--rarity-legendary);
+}
+
+.tile[data-rarity='mythic'] {
+  border-left-color: var(--rarity-mythic);
+}
+
 .hud-horde-hint {
   flex: 1 0 100%;
   margin: 0;
@@ -2374,6 +2387,16 @@ button[data-card='tar-moat'] .hud-held-icon,
 .tile[data-rarity='relic'] .tile-icon {
   border-color: var(--rarity-relic);
   background: var(--slot-relic);
+}
+
+.tile[data-rarity='legendary'] .tile-icon {
+  border-color: var(--rarity-legendary);
+  background: var(--slot-legendary);
+}
+
+.tile[data-rarity='mythic'] .tile-icon {
+  border-color: var(--rarity-mythic);
+  background: var(--slot-mythic);
 }
 
 .debrief-details {
@@ -4690,6 +4713,125 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   background: var(--slot-relic);
 }
 
+.inv-slot[data-rarity='legendary'] {
+  border-color: var(--rarity-legendary);
+  background: var(--slot-legendary);
+}
+
+.inv-slot[data-rarity='mythic'] {
+  border-color: var(--rarity-mythic);
+  background: var(--slot-mythic);
+}
+
+/* Gun grades (ID-305): Legendary and Mythic carry a second cue beside their hue, inside the frame so
+   it never meets the green ready ring or the selection outline outside it: a glow (both) and a
+   second thin frame (Mythic), then a few stars (the .grade-pip). A ready set's ring is added to
+   the same inner shadow below. */
+:is(.inv-slot, .rv-tile, .rv-slot)[data-rarity='legendary'],
+.tile[data-rarity='legendary'] .tile-icon {
+  box-shadow: inset 0 0 5px 1px var(--rarity-legendary);
+}
+
+:is(.inv-slot, .rv-tile, .rv-slot)[data-rarity='mythic'],
+.tile[data-rarity='mythic'] .tile-icon {
+  box-shadow:
+    inset 0 0 0 1px var(--color-bg),
+    inset 0 0 0 2px var(--rarity-mythic),
+    inset 0 0 6px 2px var(--rarity-mythic);
+}
+
+.inv-slot[data-ready='true'][data-rarity='legendary'] {
+  box-shadow:
+    0 0 0 2px var(--color-ready),
+    inset 0 0 5px 1px var(--rarity-legendary);
+}
+
+.inv-slot[data-ready='true'][data-rarity='mythic'] {
+  box-shadow:
+    0 0 0 2px var(--color-ready),
+    inset 0 0 0 1px var(--color-bg),
+    inset 0 0 0 2px var(--rarity-mythic),
+    inset 0 0 6px 2px var(--rarity-mythic);
+}
+
+.tile.gun-chip[data-rarity='legendary'] {
+  border-color: var(--rarity-legendary);
+  box-shadow: inset 0 0 6px 1px var(--rarity-legendary);
+}
+
+.tile.gun-chip[data-rarity='mythic'] {
+  border-color: var(--rarity-mythic);
+  box-shadow:
+    inset 0 0 0 1px var(--color-bg),
+    inset 0 0 0 2px var(--rarity-mythic),
+    inset 0 0 6px 2px var(--rarity-mythic);
+}
+
+.grade-pip {
+  position: absolute;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  /* A solid dark pill with a grade-coloured edge and light stars: it reads on a plate of its own hue. */
+  background: var(--color-bg);
+  box-shadow: 0 0 0 1px var(--rarity-legendary);
+  color: var(--color-text);
+  font-size: 7px;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.grade-pip[data-stars='5'] {
+  box-shadow: 0 0 0 1px var(--rarity-mythic);
+}
+
+.inv-slot > .grade-pip {
+  /* Above the dmg/s and class plates, never under a long dmg/s number. */
+  right: 2px;
+  bottom: 16px;
+  font-size: 6px;
+}
+
+.rv-tile > .grade-pip {
+  /* Under the Power change (`.rv-d`, the tile's top row), in the room a graded tile keeps there. */
+  top: 16px;
+  right: 3px;
+}
+
+.rv-tile:is([data-rarity='legendary'], [data-rarity='mythic']) {
+  padding-top: 26px;
+}
+
+.rv-gico > .grade-pip {
+  bottom: 1px;
+  left: 1px;
+}
+
+/* A Roster card's plate is narrow, with the class badge at its right: five stars stay left of it. */
+.rv-tab-gun > .grade-pip {
+  font-size: 5px;
+  letter-spacing: -0.6px;
+}
+
+.tile.gun-chip > .grade-pip {
+  bottom: 3px;
+  left: 5px;
+  font-size: 6px;
+}
+
+.inv-combine-next[data-rarity='legendary'] {
+  color: var(--rarity-legendary);
+}
+
+.inv-combine-next[data-rarity='mythic'] {
+  color: var(--rarity-mythic);
+}
+
+.inv-combine-ghost {
+  visibility: hidden;
+}
+
 .inv-slot-empty {
   border: 1px dashed var(--color-divider);
   background: var(--color-surface-sunken);
@@ -5113,6 +5255,16 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   color: var(--rarity-relic);
 }
 
+.inv-name[data-rarity='legendary'],
+.inv-rarity[data-rarity='legendary'] {
+  color: var(--rarity-legendary);
+}
+
+.inv-name[data-rarity='mythic'],
+.inv-rarity[data-rarity='mythic'] {
+  color: var(--rarity-mythic);
+}
+
 /* The gun's role and built-in trait (ID-101). */
 .inv-role {
   margin: 0;
@@ -5170,6 +5322,10 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+
+.inv-combine-line p.inv-combine-graded {
+  display: block;
 }
 
 .inv-combine-line p[hidden] {
@@ -5889,6 +6045,14 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   border-color: var(--rarity-relic);
 }
 
+.inv-select-pick[data-rarity='legendary'] {
+  border-color: var(--rarity-legendary);
+}
+
+.inv-select-pick[data-rarity='mythic'] {
+  border-color: var(--rarity-mythic);
+}
+
 .inv-select-pick[aria-pressed='true'] {
   background: var(--color-accent-soft);
   box-shadow: inset 0 0 0 1px var(--color-focus);
@@ -6454,11 +6618,20 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   border-left-color: var(--slot-relic);
 }
 
+.rv-slot[data-rarity='legendary'] {
+  border-left-color: var(--slot-legendary);
+}
+
+.rv-slot[data-rarity='mythic'] {
+  border-left-color: var(--slot-mythic);
+}
+
 .rv-slot[aria-expanded='true'][data-rarity] {
   border-left-color: var(--color-accent);
 }
 
 .rv-gico {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
@@ -6482,6 +6655,14 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
 .rv-gico[data-rarity='relic'] {
   background: var(--slot-relic);
+}
+
+.rv-gico[data-rarity='legendary'] {
+  background: var(--slot-legendary);
+}
+
+.rv-gico[data-rarity='mythic'] {
+  background: var(--slot-mythic);
 }
 
 .rv-gico-img {
@@ -6631,6 +6812,16 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 [data-rarity='relic'].rv-slot-name,
 [data-rarity='relic'].rv-v-name {
   color: var(--rarity-relic);
+}
+
+[data-rarity='legendary'].rv-slot-name,
+[data-rarity='legendary'].rv-v-name {
+  color: var(--rarity-legendary);
+}
+
+[data-rarity='mythic'].rv-slot-name,
+[data-rarity='mythic'].rv-v-name {
+  color: var(--rarity-mythic);
 }
 
 .rv-v-name {
@@ -6965,6 +7156,14 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   border-color: var(--slot-relic);
 }
 
+.rv-tile[data-rarity='legendary'] {
+  border-color: var(--slot-legendary);
+}
+
+.rv-tile[data-rarity='mythic'] {
+  border-color: var(--slot-mythic);
+}
+
 .rv-ty {
   margin: 16px 0 auto;
   max-width: 100%;
@@ -6994,6 +7193,14 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
 .rv-tile[data-rarity='relic'] .rv-ty {
   color: var(--rarity-relic);
+}
+
+.rv-tile[data-rarity='legendary'] .rv-ty {
+  color: var(--rarity-legendary);
+}
+
+.rv-tile[data-rarity='mythic'] .rv-ty {
+  color: var(--rarity-mythic);
 }
 
 .rv-pw {
@@ -8864,7 +9071,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .camp-scrim .camp-dialog[data-tab='weapons'],
   .camp-scrim .camp-dialog[data-tab='craft'],
   .camp-scrim .camp-dialog[data-tab='upgrades'],
-  .camp-scrim .camp-dialog[data-tab='kit'] {
+  .camp-scrim .camp-dialog[data-tab='kit'],
+  .camp-scrim .camp-dialog[data-tab='grades'] {
     position: relative;
     container-type: inline-size;
     width: 100%;
@@ -9178,8 +9386,20 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     grid-column: 2;
   }
 
+  /* Gun grades (ID-305): one row of two nodes; the locked face ("Unlock Nightmare to research") wraps. */
+  .camp-scrim .research-chart[data-tab='grades'] {
+    grid-template-columns: 68px repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 72px;
+    min-width: 0;
+  }
+
+  .camp-scrim .research-chart[data-tab='grades'] .research-node-face {
+    white-space: normal;
+  }
+
   .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs .camp-tab,
-  .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs .camp-tab {
+  .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs .camp-tab,
+  .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs .camp-tab {
     width: 112px;
     min-width: 112px;
     font-size: 11px;
@@ -11587,6 +11807,14 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   color: var(--rarity-relic);
 }
 
+.map-found-gun[data-rarity='legendary'] {
+  color: var(--rarity-legendary);
+}
+
+.map-found-gun[data-rarity='mythic'] {
+  color: var(--rarity-mythic);
+}
+
 .medicine-chip-label {
   margin-left: var(--space-4);
 }
@@ -12057,7 +12285,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 /* Wide enough for the chart (568px) beside the panel (260px) without scrolling; its own dialog,
    so no tab strip moves. */
 .camp-dialog[data-tab='upgrades'],
-.camp-dialog[data-tab='kit'] {
+.camp-dialog[data-tab='kit'],
+.camp-dialog[data-tab='grades'] {
   width: min(900px, 100%);
 }
 
@@ -12073,6 +12302,44 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
 .research-chart[data-tab='kit'] .research-lines {
   grid-area: 2 / 2 / 10 / 5;
+}
+
+/* Gun grades (ID-305): one row, two columns (Legendary, Mythic); the chart and its lines as the other
+   tabs', the node as the Upgrades tab's (picture above the words). */
+.research-chart[data-tab='grades'] {
+  grid-template-columns: 88px repeat(2, minmax(124px, 1fr));
+  grid-template-rows: auto 112px;
+  min-width: 360px;
+}
+
+.research-chart[data-tab='grades'] .research-lines {
+  grid-area: 2 / 2 / 3 / 4;
+}
+
+.research-chart[data-tab='grades'] .research-node {
+  margin-inline: var(--space-4);
+  padding-block: var(--space-2);
+}
+
+/* A gun grade's picture (ID-305): its gun on a plate in the grade's colours, so the two nodes read
+   as the grades they raise; the same box as every node's picture, the frame inside it. Mythic
+   adds the second thin frame the guns carry. The state dims the plate with the rest. */
+.research-art[data-grade] {
+  box-sizing: border-box;
+  padding: 2px;
+  border: 1px solid var(--rarity-legendary);
+  border-radius: var(--radius-sm);
+  background: var(--slot-legendary);
+  box-shadow: inset 0 0 4px 1px var(--rarity-legendary);
+}
+
+.research-art[data-grade='mythic'] {
+  border-color: var(--rarity-mythic);
+  background: var(--slot-mythic);
+  box-shadow:
+    inset 0 0 0 1px var(--color-bg),
+    inset 0 0 0 2px var(--rarity-mythic),
+    inset 0 0 4px 2px var(--rarity-mythic);
 }
 
 .research-kit-note {
