@@ -231,7 +231,7 @@ export function effectAt(
         post:
           ' of the time' +
           (mkTech(tech, 'piercing-rounds') === 2
-            ? `; bleed: ${pct2(CARD.pierceBleed.share)}/s for ${CARD.pierceBleed.seconds} s, stacks to ${CARD.pierceBleed.stacks}`
+            ? `; bleed: ${pct2(CARD.pierceBleed.share)} Shambler HP/s, ${CARD.pierceBleed.seconds} s, ${CARD.pierceBleed.stacks} stacks`
             : ''),
       };
     case 'ricochet':

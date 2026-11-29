@@ -4298,7 +4298,7 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
 | Canister Mk II (`toxin-canister-mk2`) | Canister · 2 | **1,000** | the unlock | Cloud **+15%** (4.6% of a Shambler's HP a second) and explosion **+15%** (34.5 / 37.95 / 41.4%) |
 | Canister Mk III (`toxin-canister-mk3`) | Canister · 3 | **2,500** | Mk II | Cloud **+30%** (5.2%), explosion **+30%** (39 / 42.9 / 46.8%) and **+2 s** cloud time (10 / 12 / 14 s), in place of the +15% |
 | Piercing Mk II (`piercing-rounds-mk2`; ID-296) | Piercing · 2 | **1,000** | - (open from the start) | Pierce chance **×1.1** (27.5 / 55 / 82.5%) |
-| Piercing Mk III (`piercing-rounds-mk3`; ID-296) | Piercing · 3 | **2,500** | Mk II | Pierce chance **×1.2** (30 / 60 / 90%), in place of the ×1.1, and **bleed** (ID-296): every hit adds a stack of **0.5%** of this wave's Shambler HP a second for **4 s**, up to **5** stacks |
+| Piercing Mk III (`piercing-rounds-mk3`; ID-296) | Piercing · 3 | **2,500** | Mk II | Pierce chance **×1.2** (30 / 60 / 90%), in place of the ×1.1, and **bleed** (ID-296): every hit an enemy survives adds a stack of **0.5%** of this wave's Shambler HP a second for **4 s**, up to **5** stacks |
 
   A rare card's chain costs 4,000, Frag Grenades' (epic) 5,800; Piercing Rounds (ID-296) has no unlock and
   only Mk II and Mk III (3,500): all 23 cost **33,300**, so the whole

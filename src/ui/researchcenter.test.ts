@@ -584,7 +584,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
     );
     document.querySelector<HTMLElement>('#camp-panel-kit [data-id="piercing-rounds-mk3"]')!.click();
     expect(q('#camp-panel-kit .research-effect').textContent).toBe(
-      'Pierce chance ×1.2 (30 / 60 / 90%), in place of the ×1.1. Bleed: every hit, each enemy a bullet pierces too, adds a stack of 0.5% of a Shambler’s HP a second for 4 s, up to 5 stacks, each with its own timer.',
+      'Pierce chance ×1.2 (30 / 60 / 90%), in place of the ×1.1. Bleed: every hit an enemy survives, each one a bullet pierces too, adds a stack of 0.5% of a Shambler’s HP a second for 4 s, up to 5 stacks, each with its own timer.',
     );
   });
 

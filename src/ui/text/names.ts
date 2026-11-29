@@ -458,7 +458,7 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
   'piercing-rounds-mk3': `Pierce chance ×${MK.pierceChance[1]} (${per(
     CARD.pierce.map((x) => Math.min(1, x * MK.pierceChance[1])),
     pc,
-  )}%), in place of the ×${MK.pierceChance[0]}. Bleed: every hit, each enemy a bullet pierces too, adds a stack of ${pc(CARD.pierceBleed.share)}% of a Shambler’s HP a second for ${CARD.pierceBleed.seconds} s, up to ${CARD.pierceBleed.stacks} stacks, each with its own timer.`,
+  )}%), in place of the ×${MK.pierceChance[0]}. Bleed: every hit an enemy survives, each one a bullet pierces too, adds a stack of ${pc(CARD.pierceBleed.share)}% of a Shambler’s HP a second for ${CARD.pierceBleed.seconds} s, up to ${CARD.pierceBleed.stacks} stacks, each with its own timer.`,
 };
 
 /** Each Research Center branch's name, the chart's rows (ID-263). */

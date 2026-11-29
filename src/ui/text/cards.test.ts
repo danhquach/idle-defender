@@ -93,7 +93,7 @@ describe('Research Center in the card words (ID-263)', () => {
     expect(effectAt('piercing-rounds', 3, P2)!.value).toBe('82.5%');
     expect(effectAt('piercing-rounds', 3, P3)!.value).toBe('90%');
     expect(effectAt('piercing-rounds', 3, P3)!.post).toBe(
-      ' of the time; bleed: 0.5%/s for 4 s, stacks to 5',
+      ' of the time; bleed: 0.5% Shambler HP/s, 4 s, 5 stacks',
     );
     expect(effectAt('piercing-rounds', 3, P2)!.post).not.toContain('bleed');
     expect(effectAt('piercing-rounds', 3)!.post).not.toContain('bleed');

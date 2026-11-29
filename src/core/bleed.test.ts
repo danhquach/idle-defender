@@ -14,6 +14,7 @@ import {
   type Enemy,
   type HordeState,
   type UpgradeId,
+  WALL_GUN,
 } from './horde.ts';
 import { createRng } from './rng.ts';
 import { enemy, setup } from './testing.ts';
@@ -189,7 +190,7 @@ describe('Piercing Rounds Mk III bleed: damage and timer (ID-296)', () => {
     let t = hitStep(s, a);
     expect(find(t, b.id).bleeds).toBeUndefined();
     t = run(t, 3);
-    expect(bleedStacks(t, find(t, b.id))).toBeGreaterThanOrEqual(1);
+    expect(bleedStacks(t, find(t, b.id))).toBe(1);
   });
 
   it('gives none from Shock Mk III’s chain jumps, which never reach a card hit', () => {
@@ -203,13 +204,16 @@ describe('Piercing Rounds Mk III bleed: damage and timer (ID-296)', () => {
     expect(find(t, b.id).bleeds).toBeUndefined();
   });
 
-  it('gives none from a turret’s or the Wall Machine Gun’s bullets', () => {
-    const s = pierce();
-    const a = still(s, 700);
-    const t = hitStep(s, a, { owner: 'turret:1' });
-    expect(find(t, a.id).bleeds).toBeUndefined();
-    expect(lostHp(find(t, a.id))).toBeGreaterThan(0);
-  });
+  it.each(['turret:1', WALL_GUN])(
+    'gives none from a turret’s or the Wall Machine Gun’s bullets (%s)',
+    (owner) => {
+      const s = pierce();
+      const a = still(s, 700);
+      const t = hitStep(s, a, { owner });
+      expect(find(t, a.id).bleeds).toBeUndefined();
+      expect(lostHp(find(t, a.id))).toBeGreaterThan(0);
+    },
+  );
 });
 
 describe('Piercing Rounds Mk III bleed: how it takes (ID-296)', () => {
@@ -317,11 +321,14 @@ describe('Piercing Rounds Mk II and Mk III: only Mk III bleeds, the chance is ra
     expect(at(MK2, 3, 0.85)).toEqual([0, 1]);
     expect(at(MK3, 3, 0.85)).toEqual([1, 1]);
     expect(at(MK3, 3, 0.91)).toEqual([0, 1]);
-    // Same seed, same number of draws, researched or not.
-    const base = createRng(7);
-    let n = 0;
-    const s = pierce(MK3);
-    for (let i = 0; i < 50; i++) extraPierce(s, () => (n++, base()));
-    expect(n).toBe(50);
+    // One draw a shot whatever the Mk, so no fight's RNG stream moves: the same count over 50 shots.
+    const draws = (tech: readonly TechId[]): number => {
+      const base = createRng(7);
+      let n = 0;
+      const s = pierce(tech);
+      for (let i = 0; i < 50; i++) extraPierce(s, () => (n++, base()));
+      return n;
+    };
+    expect([draws([]), draws(MK2), draws(MK3)]).toEqual([50, 50, 50]);
   });
 });

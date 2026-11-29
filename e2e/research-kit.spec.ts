@@ -308,7 +308,7 @@ async function chartLaidOut(
   await expect(page.locator('#camp-panel-kit .research-needs')).toHaveText('Open from the start');
   await page.locator('#camp-panel-kit [data-id="piercing-rounds-mk3"]').click();
   await expect(page.locator('#camp-panel-kit .research-effect')).toContainText(
-    'Bleed: every hit, each enemy a bullet pierces too, adds a stack of 0.5% of a Shambler’s HP a second for 4 s, up to 5 stacks, each with its own timer.',
+    'Bleed: every hit an enemy survives, each one a bullet pierces too, adds a stack of 0.5% of a Shambler’s HP a second for 4 s, up to 5 stacks, each with its own timer.',
   );
   // The detail panel and its Research button are reachable (the body scrolls), as on the Upgrades tab.
   for (const tab of ['kit', 'upgrades']) {
