@@ -1466,6 +1466,12 @@ export const CARD = {
   /** Piercing Rounds: chance a squad shot gets +1 pierce, per level (ID-124: 75% at max). */
   pierce: [0.25, 0.5, 0.75],
   /**
+   * Piercing Rounds Mk III's bleed (ID-296, starting values): every squad bullet hit on an enemy that
+   * survives it adds a stack of `share` of this wave's Shambler HP a second for `seconds`, at most
+   * `stacks` on an enemy, each with its own timer.
+   */
+  pierceBleed: { share: 0.005, seconds: 4, stacks: 5 },
+  /**
    * Incendiary Rounds: burn per second, per level, for `seconds`, as a share of this wave's
    * Shambler HP (ID-124), so it keeps up with the hordes as Molotov's fire does.
    */
@@ -2561,6 +2567,9 @@ export const TECH_IDS = [
   'toxin-canister',
   'toxin-canister-mk2',
   'toxin-canister-mk3',
+  // Piercing Rounds (ID-296): Mk II and Mk III only (not a slot card, so no unlock); appended last, as the order is save format.
+  'piercing-rounds-mk2',
+  'piercing-rounds-mk3',
 ] as const;
 export type TechId = (typeof TECH_IDS)[number];
 export type TechBranch =
@@ -2571,6 +2580,7 @@ export type TechBranch =
   | 'incendiary'
   | 'shock'
   | 'toxin'
+  | 'piercing'
   | 'frag'
   | 'flashbang'
   | 'molotov'
@@ -2584,6 +2594,7 @@ export const TECH_BRANCHES: readonly TechBranch[] = [
   'incendiary',
   'shock',
   'toxin',
+  'piercing',
   'frag',
   'flashbang',
   'molotov',
@@ -2592,7 +2603,7 @@ export const TECH_BRANCHES: readonly TechBranch[] = [
 /** The Research window's tabs (ID-284) and the branches each one's chart shows as rows, in order. */
 export const TECH_TABS = {
   upgrades: ['wall', 'wire', 'ammo', 'mortars'],
-  kit: ['incendiary', 'shock', 'toxin', 'frag', 'flashbang', 'molotov', 'canister'],
+  kit: ['incendiary', 'shock', 'toxin', 'piercing', 'frag', 'flashbang', 'molotov', 'canister'],
 } as const satisfies Record<string, readonly TechBranch[]>;
 export type TechTab = keyof typeof TECH_TABS;
 /** A node's numbers; its name and effect words are `TECH_NAME` / `TECH_EFFECT` (ui/text/names.ts). */
@@ -2798,6 +2809,19 @@ export const TECH: Readonly<Record<TechId, TechNode>> = {
     cost: 2500,
     needs: ['toxin-canister-mk2'],
   },
+  // Piercing Rounds is not a slot card: no unlock node, so its Mk II is open from the start (ID-296).
+  'piercing-rounds-mk2': {
+    branch: 'piercing',
+    tier: 2,
+    cost: 1000,
+    needs: [],
+  },
+  'piercing-rounds-mk3': {
+    branch: 'piercing',
+    tier: 3,
+    cost: 2500,
+    needs: ['piercing-rounds-mk2'],
+  },
   'toxin-rounds': {
     branch: 'toxin',
     tier: 1,
@@ -2852,6 +2876,8 @@ export const TECH_FX = {
     gas: [1.15, 1.3],
     gasBurst: [1.15, 1.3],
     gasSeconds: 2,
+    /** Piercing Rounds Mk II and Mk III (ID-296): a factor on the chance of +1 pierce (the card's own cap of 100% holds). */
+    pierceChance: [1.1, 1.2],
     frag: [1.15, 1.3],
     fire: [1.15, 1.3],
     stun: [0.5, 1],

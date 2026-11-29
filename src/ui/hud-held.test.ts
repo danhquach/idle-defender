@@ -88,6 +88,17 @@ describe('heldCards (ID-113)', () => {
     expect(fire!.effect).not.toContain('explode');
   });
 
+  it('names Piercing Rounds Mk III’s bleed on the chip, and not at Mk II (ID-296)', () => {
+    const base = holding({ 'piercing-rounds': 3 });
+    const mk3 = heldCards({ ...base, tech: ['piercing-rounds-mk2', 'piercing-rounds-mk3'] })[0]!;
+    expect(mk3.effect).toContain('90%');
+    expect(mk3.effect).toContain('bleed: 0.5% Shambler HP/s, 4 s, 5 stacks');
+    const mk2 = heldCards({ ...base, tech: ['piercing-rounds-mk2'] })[0]!;
+    expect(mk2.effect).toContain('82.5%');
+    expect(mk2.effect).not.toContain('bleed');
+    expect(heldCards(base)[0]!.effect).not.toContain('bleed');
+  });
+
   it('spells out each card’s effect at the level held, with its numbers', () => {
     const [sharp, loaders, patch] = heldCards(
       holding({ sharpshooter: 3, 'speed-loaders': 2, 'patch-up': 1 }),

@@ -1,8 +1,8 @@
 /// <reference types="node" />
 // ID-284, ID-285: the Research Center's Ammo & throwables tab and the squad screen's starting pick.
-// The tab is a 7 x 3 chart (the seven cards by Unlock, Mk II, Mk III) with no sideways scroll, nothing
+// The tab is an 8 x 3 chart (the eight cards by Unlock, Mk II, Mk III; Piercing's Unlock cell is empty, ID-296) with no sideways scroll, nothing
 // overlapping or cut off (ID-286: the phone's scrolls up and down, its tier row held, the Canister's row
-// reached by scrolling); the picker has three states (nothing unlocked: hidden; one slot; both),
+// reached by scrolling, as is the eighth row now); the picker has three states (nothing unlocked: hidden; one slot; both),
 // its list (a sheet on the phone) stays inside the window, phone buttons are at least 44 px tall and
 // 8 px apart, and the start row is not pushed under the skill picker. Measured in real Chromium on
 // the built game, muted, from a seeded save, at desktop 16:10, 16:9, 21:9, iPad and phone sizes.
@@ -51,6 +51,8 @@ const SHOCK3 = camp(['shock-rounds', 'shock-rounds-mk2', 'shock-rounds-mk3']);
 /** The same for Incendiary Rounds (ID-295). */
 const FIRE2 = camp(['incendiary-rounds', 'incendiary-rounds-mk2']);
 const FIRE3 = camp(['incendiary-rounds', 'incendiary-rounds-mk2', 'incendiary-rounds-mk3']);
+/** The same for Piercing Rounds (ID-296): Mk II and Mk III have no unlock before them. */
+const PIERCE3 = camp(['piercing-rounds-mk2', 'piercing-rounds-mk3']);
 const THROW_ONLY = camp(
   ['frag-grenades', 'flashbang', 'molotov', 'molotov-mk2', 'toxin-canister'],
   {
@@ -136,14 +138,27 @@ async function phoneChartScrolls(page: Page, width: number, height: number): Pro
       'the chart scrolls on the 303 px screen',
     ).toBe(true);
     // The cue: the sixth row is cut by the screen's foot, the seventh is below it.
-    const sixth = await boxOf(page.locator('#camp-panel-kit [data-id="molotov"]'));
+    const sixth = await boxOf(page.locator('#camp-panel-kit [data-id="flashbang"]'));
     expect(sixth.y, 'the sixth row starts on screen').toBeLessThan(height);
     expect(sixth.y + sixth.h, 'the sixth row is cut off by the foot').toBeGreaterThan(height);
-    const seventh = await boxOf(page.locator('#camp-panel-kit [data-id="toxin-canister"]'));
+    const seventh = await boxOf(page.locator('#camp-panel-kit [data-id="molotov"]'));
     expect(seventh.y, 'the seventh row is below the foot').toBeGreaterThanOrEqual(height);
   }
+  // Piercing's row (ID-296, the fourth) shows at the top: whole, on top and tappable, with no Unlock.
+  for (const id of ['piercing-rounds-mk2', 'piercing-rounds-mk3']) {
+    const node = page.locator(`#camp-panel-kit [data-id="${id}"]`);
+    const box = await boxOf(node);
+    expect(inside(box, { x: 0, y: 0, w: width, h: height }), `${id} ${fmt(box)} on screen`).toBe(
+      true,
+    );
+    expect(await onTop(page, id), `${id} is on top`).toBe(true);
+    await node.tap();
+    await expect(node).toHaveAttribute('aria-pressed', 'true');
+  }
+  // To the chart's foot (not the body's: the detail panel below the chart is longer than the screen's rest).
   await body.evaluate((e) => {
-    e.scrollTop = e.scrollHeight;
+    const chart = e.querySelector('.research-chart')!.getBoundingClientRect();
+    e.scrollTop += chart.bottom - e.getBoundingClientRect().bottom + 4;
   });
   const after = await tier();
   expect(Math.abs(after.y - (before.y - 4)), 'the tier row is held at the top').toBeLessThanOrEqual(
@@ -168,10 +183,10 @@ async function phoneChartScrolls(page: Page, width: number, height: number): Pro
 }
 
 /**
- * The new tab's chart: 7 rows by 3 columns, whole, with no sideways scroll or overlap. On desktop and
+ * The new tab's chart: 8 rows by 3 columns, whole, with no sideways scroll or overlap. On desktop and
  * iPad it shows in full with its note and the dialog does not scroll; on the phone shell (ID-286) the
  * note is hidden, the rows are 42 px and the chart scrolls up and down with its tier row held at the
- * top (a taller phone fits all seven).
+ * top (a taller phone fits more of them).
  */
 async function chartLaidOut(
   page: Page,
@@ -187,14 +202,15 @@ async function chartLaidOut(
   await expect(page.locator('#camp-panel-upgrades .research-node').first()).toBeHidden();
   expect(await boxes(page, '#camp-panel-upgrades .research-node')).toEqual([]);
   const nodes = await boxes(page, '#camp-panel-kit .research-node');
-  expect(nodes, 'twenty-one nodes').toHaveLength(21);
+  expect(nodes, 'twenty-three nodes').toHaveLength(23);
   const rows = new Set(nodes.map((n) => Math.round(n.y)));
   const cols = new Set(nodes.map((n) => Math.round(n.x)));
-  expect([rows.size, cols.size], 'seven rows, three columns').toEqual([7, 3]);
+  expect([rows.size, cols.size], 'eight rows, three columns').toEqual([8, 3]);
   expect(await page.locator('#camp-panel-kit .research-branch').allTextContents()).toEqual([
     'Incendiary',
     'Shock',
     'Toxin',
+    'Piercing',
     'Frag',
     'Flashbang',
     'Molotov',
@@ -222,7 +238,7 @@ async function chartLaidOut(
     await phoneChartScrolls(page, width, height);
   } else {
     await expect(note).toHaveText('Pick your starting ammo and throwable on the squad screen.');
-    // All seven rows show at once: the dialog does not scroll, every node is whole and on top.
+    // All eight rows show at once: the dialog does not scroll, every node is whole and on top.
     const dlg = await page
       .locator('.camp-dialog[data-tab="kit"]')
       .evaluate((e) => e.scrollHeight - e.clientHeight);
@@ -280,6 +296,20 @@ async function chartLaidOut(
   await expect(page.locator('#camp-panel-kit .research-effect')).toContainText(
     'Can be the squad’s starting ammo card.',
   );
+  // Piercing Rounds (ID-296): no unlock, Mk II open from the start, and Mk III's bleed whole in the detail.
+  await expect(page.locator('#camp-panel-kit [data-id="piercing-rounds"]')).toHaveCount(0);
+  // Its empty Unlock cell is a muted dash: no node, no button, hidden from a screen reader.
+  const dash = page.locator('#camp-panel-kit .research-empty');
+  await expect(dash).toHaveCount(1);
+  await expect(dash).toHaveText('—');
+  await expect(dash).toHaveAttribute('aria-hidden', 'true');
+  expect(await page.locator('#camp-panel-kit .research-node').count()).toBe(23);
+  await page.locator('#camp-panel-kit [data-id="piercing-rounds-mk2"]').click();
+  await expect(page.locator('#camp-panel-kit .research-needs')).toHaveText('Open from the start');
+  await page.locator('#camp-panel-kit [data-id="piercing-rounds-mk3"]').click();
+  await expect(page.locator('#camp-panel-kit .research-effect')).toContainText(
+    'Bleed: every hit an enemy survives, each one a bullet pierces too, adds a stack of 0.5% of a Shambler’s HP a second for 4 s, up to 5 stacks, each with its own timer.',
+  );
   // The detail panel and its Research button are reachable (the body scrolls), as on the Upgrades tab.
   for (const tab of ['kit', 'upgrades']) {
     await page.locator(`#camp-tab-${tab}`).click();
@@ -300,11 +330,11 @@ async function chartLaidOut(
   await page.locator('#camp-tab-kit').click();
   // The first tab still counts its 14, and the two are tabs side by side.
   await expect(page.locator('#camp-tab-upgrades')).toHaveText('Upgrades · 0/14');
-  await expect(page.locator('#camp-tab-kit')).toHaveText('Ammo & throwables · 0/21');
+  await expect(page.locator('#camp-tab-kit')).toHaveText('Ammo & throwables · 0/23');
 }
 
 for (const [name, width, height] of SHAPES) {
-  test(`Research: the Ammo & throwables chart is 7 x 3 and whole: ${name} (${width}x${height})`, async ({
+  test(`Research: the Ammo & throwables chart is 8 x 3 and whole: ${name} (${width}x${height})`, async ({
     page,
   }) => {
     await open(page, NONE, width, height);
@@ -473,7 +503,7 @@ for (const [name, width, height] of SHAPES) {
 test.describe('phone shell', () => {
   test.use({ hasTouch: true, isMobile: true });
   for (const [name, width, height] of PHONES) {
-    test(`Research: the Ammo & throwables chart is 7 x 3 and whole: ${name} (${width}x${height})`, async ({
+    test(`Research: the Ammo & throwables chart is 8 x 3 and whole: ${name} (${width}x${height})`, async ({
       page,
     }) => {
       await open(page, NONE, width, height);
@@ -562,6 +592,21 @@ const FIRE_OFFER: OfferSpec = {
 test('the pinned seed still puts Incendiary Rounds in the first offer of the Mk III camp', () => {
   const loaded = decodeSave(encodeSave(FIRE3, NOW))!.game;
   expect(firstOffer(loaded, FIRE_SEED)).toContain('incendiary-rounds');
+});
+
+/** ID-296: pinned (the core is deterministic); the test below asserts it still offers Piercing Rounds. */
+const PIERCE_SEED = NOW + 1;
+const PIERCE_OFFER: OfferSpec = {
+  game: PIERCE3,
+  seed: PIERCE_SEED,
+  card: 'piercing-rounds',
+  title: 'Piercing Rounds',
+  word: 'bleed',
+};
+
+test('the pinned seed still puts Piercing Rounds in the first offer of the Mk III camp', () => {
+  const loaded = decodeSave(encodeSave(PIERCE3, NOW))!.game;
+  expect(firstOffer(loaded, PIERCE_SEED)).toContain('piercing-rounds');
 });
 
 /** A card shown as a level-up offer card: whole, inside the window and the screen, clear of its neighbours. */
@@ -751,6 +796,27 @@ test.describe('phone shell: Incendiary Mk III', () => {
     }) => {
       test.setTimeout(180_000);
       await offerLaidOut(page, width, height, true, FIRE_OFFER);
+    });
+  }
+});
+
+for (const [name, width, height] of SHAPES) {
+  test(`Level-up offer: Piercing Rounds (Mk III) names bleed: ${name} (${width}x${height})`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await offerLaidOut(page, width, height, false, PIERCE_OFFER);
+  });
+}
+
+test.describe('phone shell: Piercing Mk III', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const [name, width, height] of PHONES) {
+    test(`Level-up offer: Piercing Rounds (Mk III) names bleed: ${name} (${width}x${height})`, async ({
+      page,
+    }) => {
+      test.setTimeout(180_000);
+      await offerLaidOut(page, width, height, true, PIERCE_OFFER);
     });
   }
 });

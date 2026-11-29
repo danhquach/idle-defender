@@ -286,6 +286,12 @@ export interface Enemy {
   toxUntil?: number;
   toxDps?: number;
   toxBurst?: number;
+  /**
+   * Piercing Rounds Mk III's bleed (ID-296): the fight times its stacks end, oldest first (one
+   * stack per squad bullet hit, at most `CARD.pierceBleed.stacks`, each with its own timer);
+   * absent = not bleeding.
+   */
+  bleeds?: number[];
   /** A flashbang (ID-107): fight time its daze ends, for the view's stars; absent = never. */
   dazedUntil?: number;
   /** Shock Net (ID-264): fight time its latest net stun ends; absent = never netted. */
@@ -1329,7 +1335,8 @@ export type MkCard =
   | 'frag-grenades'
   | 'flashbang'
   | 'molotov'
-  | 'toxin-canister';
+  | 'toxin-canister'
+  | 'piercing-rounds';
 
 /**
  * Card `card`'s Mk this fight (ID-284): 0 (none), 1 (Mk II) or 2 (Mk III), the highest researched
@@ -1552,6 +1559,7 @@ function step(s: HordeState, rng: Rng): void {
   moatTick(s);
   gas(s);
   bleed(s);
+  roundBleed(s);
   spikes(s);
   mendWire(s);
   poison(s);
@@ -1725,6 +1733,7 @@ function place(s: HordeState, kind: EnemyKind, x: number, y: number): Enemy {
     toxUntil: undefined,
     toxDps: undefined,
     toxBurst: undefined,
+    bleeds: undefined,
     dazedUntil: undefined,
     shockUntil: undefined,
     pushedAt: undefined,
@@ -2261,9 +2270,19 @@ export function squadCanCrit(
  * every level (ID-124: max is 75%, no longer always), rolled on the fight's RNG for the
  * whole shot.
  */
-export function extraPierce(s: Parameters<typeof cardLevel>[0], rng: Rng): number {
+export function extraPierce(
+  s: Parameters<typeof cardLevel>[0] & Pick<HordeState, 'tech'>,
+  rng: Rng,
+): number {
   if (!took(s, 'piercing-rounds')) return 0;
-  return chance(rng, atLevel(s, 'piercing-rounds', CARD.pierce)) ? 1 : 0;
+  // Mk II and Mk III (ID-296) raise the chance only; the one draw per shot stays.
+  const p = mkTimes(
+    s,
+    'piercing-rounds',
+    TECH_FX.mk.pierceChance,
+    atLevel(s, 'piercing-rounds', CARD.pierce),
+  );
+  return chance(rng, Math.min(1, p)) ? 1 : 0;
 }
 
 /**
@@ -2622,6 +2641,14 @@ function cardHit(
     e.toxUntil = s.time + CARD.toxin.seconds;
     e.toxDps = toxDpsOf(s);
     e.toxBurst = toxBurstOf(s);
+  }
+  // Piercing Rounds Mk III (ID-296): a hit on an enemy still standing adds a bleed stack, each
+  // enemy a bullet goes through too; at the cap the oldest stack goes. No RNG.
+  if (e.hp > 0 && mkOf(s, 'piercing-rounds') === 2) {
+    const fx = CARD.pierceBleed;
+    const stacks = (e.bleeds ??= []);
+    if (stacks.length >= fx.stacks) stacks.shift();
+    stacks.push(s.time + fx.seconds);
   }
   if (took(s, 'concussion-rounds')) knockBack(s, e, dealt);
   // Suppressing Fire (ID-235): a hit doesn't extend the fire, and once it ends the enemy
@@ -4140,6 +4167,41 @@ function bleed(s: HordeState): void {
     popOn(s, e, dmg);
     e.hp = Math.max(0, e.hp - dmg);
     // A steady loss as a burn's: no white hit flash every step.
+    e.burnt = (e.burnt ?? 0) + dmg;
+  }
+}
+
+/** The bleed stacks (Piercing Rounds Mk III, ID-296) still running in `e` now. */
+export const bleedStacks = (s: Pick<HordeState, 'time'>, e: Enemy): number => {
+  const ends = e.bleeds;
+  if (ends === undefined) return 0;
+  let n = 0;
+  for (const at of ends) if (!due(s.time, at)) n++;
+  return n;
+};
+
+/**
+ * Piercing Rounds Mk III's bleed (ID-296): each running stack takes `CARD.pierceBleed.share` of this
+ * wave's Shambler HP a second off its enemy, as Barbed Wire's bleed does: armour, plates and a Shield
+ * don't cut it, a boss takes the same flat amount and Cauterise raises it. No white hit flash and no
+ * kill feat. Stacks that ended go first, in place; the last one clears `bleeds`. Runs before
+ * `toxicBursts`, so a poisoned enemy it kills still bursts.
+ */
+function roundBleed(s: HordeState): void {
+  const per = CARD.pierceBleed.share * shamblerHp(s) * STEP;
+  for (const e of s.enemies) {
+    const ends = e.bleeds;
+    if (ends === undefined || e.hp <= 0) continue;
+    let gone = 0;
+    while (gone < ends.length && due(s.time, ends[gone]!)) gone++;
+    if (gone === ends.length) {
+      e.bleeds = undefined;
+      continue;
+    }
+    if (gone > 0) ends.splice(0, gone);
+    const dmg = taken(s, e, per * ends.length);
+    popOn(s, e, dmg);
+    e.hp = Math.max(0, e.hp - dmg);
     e.burnt = (e.burnt ?? 0) + dmg;
   }
 }

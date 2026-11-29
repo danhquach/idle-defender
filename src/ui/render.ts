@@ -4711,6 +4711,128 @@ function drawToxin(
   ctx.restore();
 }
 
+/**
+ * A bleeding enemy's look (ID-296): a dark crimson wash over its body in the `COLOR.blood` family (hue
+ * about 3°, apart from the burn's orange and the poison's green) that deepens with each stack, and
+ * red `drops` falling off the torso, each `period` s, seeded by the enemy's id so a replay matches.
+ * `base` is the wash's alpha at one stack and `step` each further one, capped at `cap`; a stack
+ * fades over its last `out` s. Barbed Wire's bleed shows as its wire row and red impact puffs;
+ * this one shows on the body. With Reduce motion (clock 0) the drops hold still.
+ */
+export const BLEED = {
+  tint: COLOR.blood,
+  drop: '#9e1016',
+  outline: 'rgba(25, 0, 0, 0.9)',
+  /** The drop's point stands this many radii above its centre. */
+  tip: 1.6,
+  tintR: 0.45,
+  base: 0.14,
+  step: 0.08,
+  cap: 0.5,
+  drops: 3,
+  period: 0.9,
+  fall: 0.7,
+  r: 0.035,
+  least: 2.2,
+  alpha: 0.85,
+  out: 0.4,
+} as const;
+
+/** How many stacks `e` shows bleeding at `time`, 0 to the cap: each counts 1, easing to 0 over its last `BLEED.out` s. */
+export function bleedHeat(time: number, e: { bleeds?: readonly number[] }): number {
+  let k = 0;
+  for (const until of e.bleeds ?? []) k += Math.min(1, Math.max(0, (until - time) / BLEED.out));
+  return k;
+}
+
+/** One falling drop on screen: its centre, radius and see-through alpha. */
+export interface BleedDrop {
+  x: number;
+  y: number;
+  r: number;
+  alpha: number;
+}
+
+/**
+ * A bleeding body's wash and drops (see `BLEED`) on a body `h` high and `w` wide whose feet are at
+ * `feet`, in `pose`, at `stacks` (`bleedHeat`, times its fade), `clock` s on. More stacks, more drops.
+ */
+export function bleedLook(
+  id: number,
+  feet: Point,
+  h: number,
+  w: number,
+  pose: Readonly<Pose>,
+  stacks: number,
+  clock: number,
+  cam: Camera,
+): { x: number; y: number; r: number; alpha: number; drops: BleedDrop[] } {
+  const x = feet.sx + pose.dx * cam.zoom;
+  const y = feet.sy - pose.lift * cam.zoom - h * 0.55;
+  const H = Math.max(h, w * BURN.squat);
+  const alpha = Math.min(
+    BLEED.cap,
+    BLEED.base * Math.min(1, stacks) + BLEED.step * Math.max(0, stacks - 1),
+  );
+  const drops: BleedDrop[] = [];
+  const n = Math.min(BLEED.drops + Math.ceil(stacks), BLEED.drops + 5);
+  for (let i = 0; i < n; i++) {
+    const phase = (clock / BLEED.period + fireRoll(id, i, 21)) % 1;
+    const across = (fireRoll(id, i, 22) - 0.5) * w * 0.6;
+    drops.push({
+      x: x + across,
+      y: y - H * 0.1 + phase * BLEED.fall * H,
+      r: Math.max(BLEED.least, BLEED.r * H * (0.7 + 0.6 * fireRoll(id, i, 23))),
+      alpha: BLEED.alpha * Math.min(1, stacks) * Math.sin(Math.PI * phase),
+    });
+  }
+  return { x, y, r: BLEED.tintR * H, alpha, drops };
+}
+
+/** A bleeding enemy's wash and falling drops (ID-296) over its sprite; nothing at 0 `stacks`. */
+function drawBleed(
+  ctx: CanvasRenderingContext2D,
+  art: Art,
+  id: number,
+  kind: EnemyKind,
+  feet: Point,
+  pose: Readonly<Pose>,
+  stacks: number,
+  clock: number,
+  cam: Camera,
+): void {
+  const k = Math.min(CARD.pierceBleed.stacks, stacks) * pose.alpha;
+  if (k <= 0) return;
+  const size = ENEMIES[kind].radius / ENEMY_RADIUS;
+  const img = art[ENEMY_ART[kind].walk[1]];
+  const h = ((STAND.enemy * size * img.height) / ART_PX) * cam.zoom;
+  const look = bleedLook(id, feet, h, (img.width / img.height) * h, pose, k, clock, cam);
+  ctx.save();
+  const wash = ctx.createRadialGradient(look.x, look.y, 0, look.x, look.y, look.r);
+  wash.addColorStop(0, withAlpha(BLEED.tint, look.alpha));
+  wash.addColorStop(1, withAlpha(BLEED.tint, 0));
+  ctx.fillStyle = wash;
+  ctx.beginPath();
+  ctx.arc(look.x, look.y, look.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = BLEED.drop;
+  ctx.strokeStyle = BLEED.outline;
+  for (const d of look.drops) {
+    if (d.alpha <= 0) continue;
+    ctx.globalAlpha = d.alpha;
+    ctx.lineWidth = Math.max(1, 0.25 * d.r);
+    // A teardrop: a circle with a small point above it; outlined first, then filled.
+    ctx.beginPath();
+    ctx.moveTo(d.x, d.y - BLEED.tip * d.r);
+    ctx.lineTo(d.x + d.r * Math.cos(Math.PI / 6), d.y - d.r * Math.sin(Math.PI / 6));
+    ctx.arc(d.x, d.y, d.r, -Math.PI / 6, (Math.PI * 7) / 6);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 /** Paints a fire (ID-089, ID-107): its glow, its flames layer by layer, embers, then smoke. */
 function paintFire(ctx: CanvasRenderingContext2D, f: FireLook): void {
   ctx.globalCompositeOperation = 'lighter';
@@ -5514,6 +5636,7 @@ export function drawScene(
         const body = bossPose(zap ? twitch(pose, e.id, flameClock) : pose, e, wind);
         if (wind) drawWindUp(ctx, wind, ground, size, flameClock, cam);
         drawEnemy(ctx, art, e.kind, enemyArtOf(e), frame, ground, cam, body);
+        drawBleed(ctx, art, e.id, e.kind, ground, body, bleedHeat(scene.time, e), flameClock, cam);
         drawToxin(ctx, art, e.id, e.kind, ground, body, toxHeat(scene.time, e), flameClock, cam);
         const heat = burnHeat(scene.time, e, anim?.litAt(e.id) ?? -Infinity);
         drawBurn(ctx, art, e.id, e.kind, ground, body, heat, flameClock, cam);
@@ -5540,6 +5663,7 @@ export function drawScene(
         const ground = project({ x: e.x, y: e.y }, cam);
         const body = drawDeath(ctx, art, e, since, scene.seed ?? 0, ground, cam, anim);
         // A burning body keeps burning as it dies, fading with it.
+        drawBleed(ctx, art, e.id, e.kind, ground, body, bleedHeat(scene.time, e), flameClock, cam);
         drawToxin(ctx, art, e.id, e.kind, ground, body, toxHeat(scene.time, e), flameClock, cam);
         const heat = burnHeat(scene.time, e, c.litAt);
         drawBurn(ctx, art, e.id, e.kind, ground, body, heat, flameClock, cam);

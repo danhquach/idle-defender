@@ -462,31 +462,33 @@ describe('the Ammo & throwables tab (ID-284)', () => {
   };
 
   it('is a second tab with its own count; the Upgrades tab still counts its 14', () => {
-    expect(tabLabel('kit', 2, 21)).toBe('Ammo & throwables · 2/21');
+    expect(tabLabel('kit', 2, 23)).toBe('Ammo & throwables · 2/23');
     expect(tabNodes('upgrades')).toHaveLength(14);
-    expect(tabNodes('kit')).toHaveLength(21);
+    expect(tabNodes('kit')).toHaveLength(23);
     const { rc, st } = mount(game(0));
     rc.open();
     const tabs = [...document.querySelectorAll('.camp-tab')].map((t) => t.textContent);
-    expect(tabs).toEqual(['Upgrades · 0/14', 'Ammo & throwables · 0/21']);
+    expect(tabs).toEqual(['Upgrades · 0/14', 'Ammo & throwables · 0/23']);
     st.game = game(0, ['razor-wire', 'incendiary-rounds', 'incendiary-rounds-mk2', 'molotov']);
     rc.refresh();
     expect([...document.querySelectorAll('.camp-tab')].map((t) => t.textContent)).toEqual([
       'Upgrades · 1/14',
-      'Ammo & throwables · 3/21',
+      'Ammo & throwables · 3/23',
     ]);
   });
 
-  it('draws 21 nodes in 7 rows (the cards) and 3 columns headed Unlock, Mk II, Mk III', () => {
+  it('draws 23 nodes in 8 rows (the cards) and 3 columns headed Unlock, Mk II, Mk III', () => {
     openKit(game(900));
     const nodes = [...document.querySelectorAll<HTMLElement>('#camp-panel-kit .research-node')];
-    expect(nodes.map((n) => n.dataset.id)).toHaveLength(21);
+    expect(nodes.map((n) => n.dataset.id)).toHaveLength(23);
     const rows = new Map<string, string[]>();
     for (const n of nodes) {
       rows.set(n.style.gridRow, [...(rows.get(n.style.gridRow) ?? []), n.style.gridColumn]);
     }
-    expect([...rows.keys()]).toEqual(['2', '3', '4', '5', '6', '7', '8']);
-    for (const cols of rows.values()) expect(cols).toEqual(['2', '3', '4']);
+    expect([...rows.keys()]).toEqual(['2', '3', '4', '5', '6', '7', '8', '9']);
+    // Piercing Rounds (row 5) is no slot card: its Unlock cell is empty.
+    for (const [row, cols] of rows)
+      expect(cols).toEqual(row === '5' ? ['3', '4'] : ['2', '3', '4']);
     const heads = [...document.querySelectorAll('#camp-panel-kit .research-tier')].map(
       (h) => h.textContent,
     );
@@ -498,6 +500,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Incendiary',
       'Shock',
       'Toxin',
+      'Piercing',
       'Frag',
       'Flashbang',
       'Molotov',
@@ -529,12 +532,12 @@ describe('the Ammo & throwables tab (ID-284)', () => {
     );
   });
 
-  it('draws one line per prerequisite of its own nodes, in a 3 by 7 box', () => {
+  it('draws one line per prerequisite of its own nodes, in a 3 by 8 box', () => {
     openKit(game(900, ['incendiary-rounds']));
     const svg = document.querySelector('#camp-panel-kit .research-lines')!;
-    expect(svg.getAttribute('viewBox')).toBe('0 0 3 7');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 3 8');
     const lines = [...svg.querySelectorAll<SVGElement>('[data-from]')];
-    expect(lines).toHaveLength(14);
+    expect(lines).toHaveLength(15);
     for (const l of lines) {
       expect(l.tagName).toBe('line');
       expect(l.dataset.done, `${l.dataset.from}`).toBe(
@@ -546,6 +549,43 @@ describe('the Ammo & throwables tab (ID-284)', () => {
     expect(
       document.querySelector('#camp-panel-upgrades .research-lines')!.getAttribute('viewBox'),
     ).toBe('0 0 4 4');
+  });
+
+  it('Piercing Rounds: Mk II is open from the start with no line into it, Mk III follows it (ID-296)', () => {
+    const { q } = openKit(game(5000));
+    const svg = document.querySelector('#camp-panel-kit .research-lines')!;
+    expect(svg.querySelector('[data-to="piercing-rounds-mk2"]')).toBeNull();
+    expect(
+      svg.querySelector('[data-from="piercing-rounds-mk2"][data-to="piercing-rounds-mk3"]'),
+    ).not.toBeNull();
+    const mk2 = document.querySelector<HTMLElement>(
+      '#camp-panel-kit [data-id="piercing-rounds-mk2"]',
+    )!;
+    expect(mk2.dataset.state).toBe('open');
+    // The empty Unlock cell is a muted dash: not a node, not focusable, hidden from a reader.
+    const dash = document.querySelector<HTMLElement>('#camp-panel-kit .research-empty')!;
+    expect(document.querySelectorAll('#camp-panel-kit .research-empty')).toHaveLength(1);
+    expect(dash.textContent).toBe('—');
+    expect(dash.getAttribute('aria-hidden')).toBe('true');
+    expect(dash.tagName).toBe('SPAN');
+    expect(dash.style.gridRow).toBe(mk2.style.gridRow);
+    expect(dash.style.gridColumn).toBe('2');
+    expect(dash.tabIndex).toBe(-1);
+    expect(mk2.style.gridColumn).toBe('3');
+    expect(
+      document.querySelector<HTMLElement>('#camp-panel-kit [data-id="piercing-rounds-mk3"]')!
+        .dataset.state,
+    ).toBe('locked');
+    mk2.click();
+    expect(q('#camp-panel-kit .research-needs').textContent).toBe('Open from the start');
+    expect(q('#camp-panel-kit .research-meta').textContent).toBe('Mk II · Piercing');
+    expect(q('#camp-panel-kit .research-effect').textContent).toBe(
+      'Pierce chance ×1.1 (27.5 / 55 / 82.5%).',
+    );
+    document.querySelector<HTMLElement>('#camp-panel-kit [data-id="piercing-rounds-mk3"]')!.click();
+    expect(q('#camp-panel-kit .research-effect').textContent).toBe(
+      'Pierce chance ×1.2 (30 / 60 / 90%), in place of the ×1.1. Bleed: every hit an enemy survives, each one a bullet pierces too, adds a stack of 0.5% of a Shambler’s HP a second for 4 s, up to 5 stacks, each with its own timer.',
+    );
   });
 
   it('says over the chart where an unlock is used', () => {
@@ -565,7 +605,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       expect(researchQuestion(id, TECH[id].cost, 99999), id).toContain(TECH_EFFECT[id]);
       expect(TECH_EFFECT[id], id).not.toBe('');
     }
-    expect(TECH_TABS.kit).toHaveLength(7);
+    expect(TECH_TABS.kit).toHaveLength(8);
   });
 
   it('an unlock reads the same in the confirm, Mk II and Mk III with their numbers', () => {

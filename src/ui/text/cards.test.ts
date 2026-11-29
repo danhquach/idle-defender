@@ -85,6 +85,18 @@ describe('Research Center in the card words (ID-263)', () => {
       effectAt('incendiary-rounds', 1, ['incendiary-rounds', 'incendiary-rounds-mk2'])!.post,
     ).not.toContain('explode');
     expect(effectAt('incendiary-rounds', 1)!.post).not.toContain('explode');
+    // Piercing Rounds (ID-296): the chance takes the Mk's factor; the bleed is named at Mk III only.
+    const P2: TechId[] = ['piercing-rounds-mk2'];
+    const P3: TechId[] = [...P2, 'piercing-rounds-mk3'];
+    expect(effectAt('piercing-rounds', 3)!.value).toBe('75%');
+    expect(effectAt('piercing-rounds', 1, P2)!.value).toBe('27.5%');
+    expect(effectAt('piercing-rounds', 3, P2)!.value).toBe('82.5%');
+    expect(effectAt('piercing-rounds', 3, P3)!.value).toBe('90%');
+    expect(effectAt('piercing-rounds', 3, P3)!.post).toBe(
+      ' of the time; bleed: 0.5% Shambler HP/s, 4 s, 5 stacks',
+    );
+    expect(effectAt('piercing-rounds', 3, P2)!.post).not.toContain('bleed');
+    expect(effectAt('piercing-rounds', 3)!.post).not.toContain('bleed');
     const fl = effectAt('flashbang', 3, ['flashbang', 'flashbang-mk2', 'flashbang-mk3'])!;
     expect(fl.value).toBe('6 s');
     expect(fl.pre).toContain('within 110 px');
