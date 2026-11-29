@@ -6008,12 +6008,29 @@ describe('Toxin Canister’s look (ID-286)', () => {
     }
   });
 
-  it('keeps its puffs inside the edge, drifting with the clock and held still at clock 0', () => {
+  it('keeps its puffs’ cores inside the edge, the rim ones reaching it, drifting with the clock and held still at clock 0', () => {
     const [a, b] = [cloudLook(cloud, 5, 5, CAM)!, cloudLook(cloud, 5, 5.5, CAM)!];
     expect(a.puffs).toHaveLength(CLOUD.puffs.count);
-    for (const p of [...a.puffs, ...b.puffs]) {
-      const inside = ((p.x - a.x) / a.rx) ** 2 + ((p.y - a.y) / a.ry) ** 2;
-      expect(inside).toBeLessThanOrEqual(1);
+    for (const k of [a, b]) {
+      // How far out each puff's core reaches, as a share of the edge (its core box's far corner
+      // along the line from the middle, on the flat ground: y unsquashed by TILT).
+      const reach = k.puffs.map((p) => {
+        const [dx, dy] = [p.x - k.x, (p.y - k.y) / TILT];
+        const [cx, cy] = [p.rx / CLOUD.puffs.wide, p.ry / TILT / CLOUD.puffs.wide];
+        const d = Math.hypot(dx, dy) || 1;
+        return (d + Math.hypot((cx * dx) / d, (cy * dy) / d)) / k.rx;
+      });
+      for (const r of reach) expect(r).toBeLessThanOrEqual(1 + 1e-9);
+      // The rim's cores touch the edge, so the soft puffs alone show how far it reaches (ID-300).
+      const rim = reach.slice(0, CLOUD.puffs.rim);
+      for (const r of rim) expect(r).toBeGreaterThan(0.9);
+      // Spread all the way round: no gap of more than twice the even spacing.
+      const angles = k.puffs
+        .slice(0, CLOUD.puffs.rim)
+        .map((p) => Math.atan2((p.y - k.y) / TILT, p.x - k.x))
+        .sort((x, y) => x - y);
+      const gaps = angles.map((x, i) => (angles[i + 1] ?? angles[0]! + 2 * Math.PI) - x);
+      expect(Math.max(...gaps)).toBeLessThan((2 * (2 * Math.PI)) / CLOUD.puffs.rim);
     }
     expect(b.puffs.some((p, i) => p.x !== a.puffs[i]!.x)).toBe(true);
     expect(cloudLook(cloud, 5, 0, CAM)).toEqual(cloudLook(cloud, 9, 0, CAM));
@@ -6052,16 +6069,15 @@ describe('Toxin Canister’s look (ID-286)', () => {
     expect(grads, 'a second frame builds none').toBe(1);
   });
 
-  it('is see-through: the fill and puffs stay faint, the edge reads', () => {
+  it('is see-through: no filled disc and no ring, only faint puffs', () => {
     const l = cloudLook(cloud, 5, 5, CAM)!;
-    // No filled disc: only the soft puffs and the edge.
     expect('fill' in l).toBe(false);
+    expect('edge' in l).toBe(false);
     for (const p of l.puffs) expect(p.alpha).toBeLessThanOrEqual(0.3);
-    expect(l.edge).toBeGreaterThanOrEqual(0.6);
   });
 
   it('is a violet clearly apart from Toxin green, acid, the boss’s poison, the wall gun’s mint and fire', () => {
-    for (const c of [CLOUD.colour, CLOUD.edge.colour, CLOUD.puffs.colour, BLAST.toxfire.ring]) {
+    for (const c of [CLOUD.colour, CLOUD.puffs.colour, BLAST.toxfire.ring]) {
       expect(hue(c), c).toBeGreaterThanOrEqual(260);
       expect(hue(c), c).toBeLessThanOrEqual(300);
     }
@@ -6076,27 +6092,31 @@ describe('Toxin Canister’s look (ID-286)', () => {
     }
   });
 
-  it('a cloud on the ground is one flat ellipse edge at the hit radius, and no art', () => {
-    const r = recorder();
-    const rx: number[] = [];
-    Object.assign(r.ctx, {
-      ellipse: (_x: number, _y: number, x: number) => rx.push(x),
-    });
-    const base = rx.length;
+  it('a cloud on the ground draws no ring and no art: no ellipse, no stroke, only its puffs (ID-300)', () => {
+    const tally = () => {
+      const r = recorder();
+      const n = { ellipse: 0, stroke: 0, arc: 0 };
+      Object.assign(r.ctx, {
+        ellipse: () => n.ellipse++,
+        stroke: () => n.stroke++,
+        arc: () => n.arc++,
+      });
+      return { r, n };
+    };
+    const cloudy = tally();
     drawScene(
-      r.ctx,
-      r.art,
+      cloudy.r.ctx,
+      cloudy.r.art,
       { ...blank(), time: 5, clouds: [{ ...cloud, share: 0.04, burst: 0.3 }] },
       CAM,
       VIEW,
     );
-    expect(rx).toContain(CARD.canister.radius);
-    const plain = recorder();
-    const n: number[] = [];
-    Object.assign(plain.ctx, { ellipse: (_x: number, _y: number, x: number) => n.push(x) });
-    drawScene(plain.ctx, plain.art, { ...blank(), time: 5 }, CAM, VIEW);
-    expect(rx.length - base).toBeGreaterThan(n.length);
-    expect(r.drawn).toEqual(plain.drawn);
+    const plain = tally();
+    drawScene(plain.r.ctx, plain.r.art, { ...blank(), time: 5 }, CAM, VIEW);
+    expect(cloudy.n.ellipse).toBe(plain.n.ellipse);
+    expect(cloudy.n.stroke).toBe(plain.n.stroke);
+    expect(cloudy.n.arc - plain.n.arc).toBe(CLOUD.puffs.count);
+    expect(cloudy.r.drawn).toEqual(plain.r.drawn);
   });
 
   it('a thrown canister flies as its own look, not the Flashbang’s or the Molotov’s icon', () => {
