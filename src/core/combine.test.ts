@@ -1,9 +1,16 @@
 // ID-091: three stash guns of one base weapon and one rarity combine into one of the next
 // rarity, with fresh seeded affixes; held guns, the pistol, mixed sets and Relic are refused.
 import { describe, expect, it } from 'vitest';
-import { affixCount, gunPower, type OwnedWeapon } from './armoury.ts';
+import { affixCount, affixRange, gunPower, type OwnedWeapon } from './armoury.ts';
 import { recruit } from './camp.ts';
-import { AFFIXES, COMBINE_COUNT, RARITY_ORDER, STASH_CAP, WEAPONS, type Rarity } from './data.ts';
+import {
+  COMBINE_COUNT,
+  RARITY_ORDER,
+  STASH_CAP,
+  WEAPONS,
+  type Rarity,
+  type TechId,
+} from './data.ts';
 import { newGame, type GameState } from './game.ts';
 import { combineGuns, combineSets, nextRarity } from './hordeonly.ts';
 
@@ -16,10 +23,11 @@ const gun = (
 ): OwnedWeapon => ({ uid, base, rarity, affixes });
 
 /** A horde-only game at Horde 9 with two survivors and `stash` in the stash. */
-function game(stash: OwnedWeapon[]): GameState {
+function game(stash: OwnedWeapon[], tech?: TechId[]): GameState {
   const g = newGame('horde');
   return {
     ...g,
+    ...(tech ? { tech } : {}),
     hordeNumber: 9,
     roster: [recruit(1), recruit(2)],
     camp: { ...g.camp, recruits: 2 },
@@ -34,12 +42,14 @@ const rustySmgs = (): OwnedWeapon[] => [
 ];
 
 describe('nextRarity', () => {
-  it('steps Rusty → Common → Military → Prototype → Relic, and Relic goes no further', () => {
+  it('steps Rusty → Common → Military → Prototype → Relic → Legendary → Mythic, and Mythic goes no further', () => {
     expect(RARITY_ORDER.map(nextRarity)).toEqual([
       'common',
       'military',
       'prototype',
       'relic',
+      'legendary',
+      'mythic',
       null,
     ]);
   });
@@ -62,7 +72,10 @@ describe('combineGuns', () => {
     for (const rarity of RARITY_ORDER.slice(0, -1)) {
       const next = nextRarity(rarity)!;
       const r = combineGuns(
-        game([gun('h1', 'lmg', rarity), gun('h2', 'lmg', rarity), gun('h3', 'lmg', rarity)]),
+        game(
+          [gun('h1', 'lmg', rarity), gun('h2', 'lmg', rarity), gun('h3', 'lmg', rarity)],
+          ['grade-legendary', 'grade-mythic'],
+        ),
         ['h1', 'h2', 'h3'],
       );
       if (!r.ok) throw new Error(r.code);
@@ -70,8 +83,9 @@ describe('combineGuns', () => {
       expect(r.weapon.affixes).toHaveLength(affixCount('lmg', next));
       expect(new Set(r.weapon.affixes.map((a) => a.id)).size).toBe(r.weapon.affixes.length);
       for (const a of r.weapon.affixes) {
-        expect(a.value).toBeGreaterThanOrEqual(AFFIXES[a.id].min);
-        expect(a.value).toBeLessThanOrEqual(AFFIXES[a.id].max);
+        const { min, max } = affixRange(a.id, 'lmg');
+        expect(a.value).toBeGreaterThanOrEqual(min);
+        expect(a.value).toBeLessThanOrEqual(max);
       }
     }
   });
@@ -135,7 +149,7 @@ describe('combineGuns', () => {
     });
   });
 
-  it('refuses Relic guns', () => {
+  it('refuses Relic guns until Legendary guns is researched (combine-grade), as a Mythic set is refused outright (combine-top)', () => {
     const relic = (uid: string): OwnedWeapon =>
       gun(uid, 'smg', 'relic', [
         { id: 'damage', value: 10 },
@@ -144,7 +158,13 @@ describe('combineGuns', () => {
       ]);
     const r = combineGuns(game([relic('h1'), relic('h2'), relic('h3')]), ['h1', 'h2', 'h3']);
     expect(r.ok).toBe(false);
-    expect(r).toEqual({ ok: false, code: 'combine-relic' });
+    expect(r).toEqual({ ok: false, code: 'combine-grade', grade: 'legendary' });
+    const mythic = (uid: string): OwnedWeapon => gun(uid, 'smg', 'mythic');
+    const top = combineGuns(
+      game([mythic('h1'), mythic('h2'), mythic('h3')], ['grade-legendary', 'grade-mythic']),
+      ['h1', 'h2', 'h3'],
+    );
+    expect(top).toEqual({ ok: false, code: 'combine-top' });
   });
 
   it('refuses a gun a survivor holds, naming them', () => {

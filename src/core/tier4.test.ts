@@ -23,6 +23,10 @@ import { createRng } from './rng.ts';
 import { enemy, setup } from './testing.ts';
 import { cleanTech } from './techtree.ts';
 
+/** Every mode open (Normal 50 held, Nightmare 50 held), so no grade node is dropped for its mode. */
+const OPEN = { hordeNumber: 51, modes: { nightmare: 51, hell: 1 } } as const;
+const cleanOpen = (list: readonly unknown[]): TechId[] => cleanTech(list, OPEN);
+
 const ALL: TechId[] = [...TECH_IDS];
 
 /** Horde 1, nothing to spawn, nobody fires; the Tier 4 nodes researched. */
@@ -439,7 +443,7 @@ describe('offers', () => {
 
   it('the cards are in a fight’s pool only once their node is researched, and never in SQUAD_CARDS', () => {
     for (const id of THREE) expect(SQUAD_CARDS).not.toContain(id);
-    const netChain: TechId[] = cleanTech([
+    const netChain: TechId[] = cleanOpen([
       'reinforced-wall',
       'steel-plating',
       'razor-wire',

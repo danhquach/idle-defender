@@ -8,9 +8,10 @@ import {
   CRAFT,
   CRAFT_MADE_MAX,
   FARM,
-  RARITY_ORDER,
+  BASE_RARITY_ORDER,
   STASH_CAP,
   WEAPONS,
+  type BaseRarity,
   type Rarity,
   type WeaponId,
 } from './data.ts';
@@ -61,7 +62,8 @@ const have = (base: WeaponId, n = 1, made = 0): GameState['craft'] => ({
   made,
 });
 
-const sum = (r: Record<Rarity, number>): number => RARITY_ORDER.reduce((t, k) => t + r[k], 0);
+const sum = (r: Record<BaseRarity, number>): number =>
+  BASE_RARITY_ORDER.reduce((t, k) => t + r[k], 0);
 
 describe('blueprint constants (ID-209)', () => {
   it('start from the ticket’s guesses', () => {
@@ -252,6 +254,8 @@ describe('craftGun (ID-209)', () => {
       military: 0,
       prototype: 0,
       relic: 0,
+      legendary: 0,
+      mythic: 0,
     };
     const N = 3000;
     for (let made = 0; made < N; made++) {
@@ -260,7 +264,7 @@ describe('craftGun (ID-209)', () => {
       counts[r.weapon.rarity] += 1;
     }
     const odds = craftOdds(120);
-    for (const k of RARITY_ORDER) expect(counts[k] / N).toBeCloseTo(odds[k] / 100, 1);
+    for (const k of BASE_RARITY_ORDER) expect(counts[k] / N).toBeCloseTo(odds[k] / 100, 1);
   });
 
   it('refuses, changing nothing: no blueprint, a bad amount, a full stash, short Scrap', () => {

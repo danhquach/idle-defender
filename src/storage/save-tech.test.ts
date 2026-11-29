@@ -10,13 +10,26 @@ import { decodeSave, encodeSave, SAVE_VERSION } from './save.ts';
 import { exportCode, importCode } from './code.ts';
 import { NOW } from './testing.ts';
 
+/** Every mode open (Normal 50 held, Nightmare 50 held), so no grade node is dropped for its mode. */
+const OPEN = { hordeNumber: 51, modes: { nightmare: 51, hell: 1 } } as const;
+const cleanOpen = (list: readonly unknown[]): TechId[] => cleanTech(list, OPEN);
+
 // Hostile saves are built loosely on purpose.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
 
+// Both higher modes are open (ID-304), so a grade node is not dropped for its mode in these tests.
 const camp = (extra: Partial<GameState> = {}): GameState => {
   const g = newGame('horde');
-  return { ...g, roster: [recruit(1)], camp: { ...g.camp, recruits: 1 }, ...extra };
+  // Keys in the order a save reads them back, so a re-encode is byte-stable.
+  return {
+    ...Object.assign({ hordeNumber: OPEN.hordeNumber, modes: { ...OPEN.modes } }, g, {
+      hordeNumber: OPEN.hordeNumber,
+    }),
+    roster: [recruit(1)],
+    camp: { ...g.camp, recruits: 1 },
+    ...extra,
+  };
 };
 
 function reread(game: GameState, change: (g: Loose) => void = () => {}, v = SAVE_VERSION) {
@@ -48,7 +61,7 @@ function expectClean(value: unknown): TechId[] {
 
 describe('save: Research Center (ID-263)', () => {
   it('is version 28; a game with nothing researched writes no key, and loads as before', () => {
-    expect(SAVE_VERSION).toBe(28);
+    expect(SAVE_VERSION).toBe(29);
     const g = camp();
     expect('tech' in JSON.parse(encodeSave(g, NOW)).game).toBe(false);
     expect(reread(g)!.game).toEqual(g);
@@ -119,8 +132,8 @@ describe('save: Research Center (ID-263)', () => {
     expect(expectClean(lookalikes)).toEqual([]);
   });
 
-  it('junk entries before the valid ids: nothing researched (the size cap, twice the 37 nodes, comes first)', () => {
-    const junk = Array.from({ length: 74 }, (_, i) => 'junk' + i);
+  it('junk entries before the valid ids: nothing researched (the size cap, twice the 39 nodes, comes first)', () => {
+    const junk = Array.from({ length: TECH_IDS.length * 2 }, (_, i) => 'junk' + i);
     expect(expectClean([...junk, 'reinforced-wall', 'razor-wire'])).toEqual([]);
     expect(expectClean([...junk.slice(0, 5), 'reinforced-wall'])).toEqual(['reinforced-wall']);
   });
@@ -140,7 +153,7 @@ describe('save: Research Center (ID-263)', () => {
     expect(expectClean([...TECH_IDS].reverse())).toEqual([...TECH_IDS]);
     const shuffled = [...TECH_IDS].sort((a, b) => (a < b ? -1 : 1));
     expect(expectClean(shuffled)).toEqual([...TECH_IDS]);
-    expect(cleanTech(shuffled)).toEqual([...TECH_IDS]);
+    expect(cleanOpen(shuffled)).toEqual([...TECH_IDS]);
   });
 
   it('the full game’s own research list is never read as tech', () => {
@@ -173,9 +186,9 @@ describe('save: Tier 4 combos (ID-264, no version bump)', () => {
   ];
   const COMBOS: TechId[] = ['wall-machine-gun', 'shock-net', 'tar-moat'];
 
-  it('ID-284 bumped the version to 28; ID-285, ID-286 and ID-296 kept it and the cap is twice the 37 nodes', () => {
-    expect(SAVE_VERSION).toBe(28);
-    expect(TECH_IDS.length).toBe(37);
+  it('ID-284 bumped the version to 28; ID-285, ID-286 and ID-296 kept it and the cap is twice the node count (39 since ID-304, version 29)', () => {
+    expect(SAVE_VERSION).toBe(29);
+    expect(TECH_IDS.length).toBe(39);
   });
 
   it('Piercing Mk II loads with nothing else researched, and Mk III only after it (ID-296)', () => {
@@ -257,8 +270,8 @@ describe('save: Tier 4 combos (ID-264, no version bump)', () => {
     ]);
   });
 
-  it('more than 74 entries: the list is cut first, so combos past the cut are lost', () => {
-    const pad = Array.from({ length: 74 }, (_, i) => 'pad' + i);
+  it('more than twice the node count of entries: the list is cut first, so combos past the cut are lost', () => {
+    const pad = Array.from({ length: TECH_IDS.length * 2 }, (_, i) => 'pad' + i);
     expect(expectClean([...pad, ...TECH_IDS])).toEqual([]);
     expect(expectClean([...TECH_IDS, ...pad])).toEqual([...TECH_IDS]);
     expect(expectClean(Array.from({ length: 2000 }, () => 'shock-net'))).toEqual([]);

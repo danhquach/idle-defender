@@ -12,14 +12,18 @@ import {
   unlocksOf,
 } from './techtree.ts';
 
+/** Every mode open (Normal 50 held, Nightmare 50 held), so no grade node is dropped for its mode. */
+const OPEN = { hordeNumber: 51, modes: { nightmare: 51, hell: 1 } } as const;
+const cleanOpen = (list: readonly unknown[]): TechId[] => cleanTech(list, OPEN);
+
 const withScrap = (scrap: number, tech?: TechId[]): GameState => {
   const g = newGame('horde');
   return { ...g, stock: { ...g.stock, scrap }, ...(tech ? { tech } : {}) };
 };
 
 describe('the table', () => {
-  it('has 37 nodes in 12 branches, costing 59,100 in all (ID-296: 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
-    expect(TECH_IDS.length).toBe(37);
+  it('has 39 nodes in 13 branches, costing 87,100 in all (ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
+    expect(TECH_IDS.length).toBe(39);
     expect(Object.keys(TECH).sort()).toEqual([...TECH_IDS].sort());
     expect(TECH_BRANCHES).toEqual([
       'wall',
@@ -34,22 +38,22 @@ describe('the table', () => {
       'flashbang',
       'molotov',
       'canister',
+      'grades',
     ]);
-    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(59100);
+    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(87100);
     const kit = TECH_IDS.filter((id) => TECH_TABS.kit.includes(TECH[id].branch as never));
     expect(kit.length).toBe(23);
     expect(kit.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(33300);
     // The first 14 ids keep their place: the order is save format.
     expect(TECH_IDS.slice(0, 14)[13]).toBe('tar-moat');
     expect(
-      TECH_IDS.filter((id) => TECH[id].tier < 4 && !kit.includes(id)).reduce(
-        (sum, id) => sum + TECH[id].cost,
-        0,
-      ),
+      TECH_IDS.filter(
+        (id) => TECH[id].tier < 4 && !kit.includes(id) && TECH[id].branch !== 'grades',
+      ).reduce((sum, id) => sum + TECH[id].cost, 0),
     ).toBe(9300);
   });
 
-  it('gives each of the two tabs its branches, and every branch to one tab', () => {
+  it('gives each of the three tabs its branches, and every branch to one tab', () => {
     expect(TECH_TABS.upgrades).toEqual(['wall', 'wire', 'ammo', 'mortars']);
     expect(TECH_TABS.kit).toEqual([
       'incendiary',
@@ -61,7 +65,10 @@ describe('the table', () => {
       'molotov',
       'canister',
     ]);
-    expect([...TECH_TABS.upgrades, ...TECH_TABS.kit]).toEqual([...TECH_BRANCHES]);
+    expect(TECH_TABS.grades).toEqual(['grades']);
+    expect([...TECH_TABS.upgrades, ...TECH_TABS.kit, ...TECH_TABS.grades]).toEqual([
+      ...TECH_BRANCHES,
+    ]);
   });
 
   it('an unlock is its card (the node id is the card id) and no card of the pool is gated by it', () => {
@@ -103,6 +110,9 @@ describe('the table', () => {
       'toxin-canister-mk3',
       'piercing-rounds-mk2',
       'piercing-rounds-mk3',
+      // ID-304: the gun grades are appended last.
+      'grade-legendary',
+      'grade-mythic',
     ]);
   });
 
@@ -194,8 +204,8 @@ describe('Tier 4 combos (ID-264)', () => {
         walk(x);
         return out;
       };
-      const withA = cleanTech(chain(a));
-      const withB = cleanTech(chain(b));
+      const withA = cleanOpen(chain(a));
+      const withB = cleanOpen(chain(b));
       expect(withA).toContain(a);
       expect(withB).toContain(b);
       expect(techRefusal(withScrap(1e9, withA), id)).toEqual({
@@ -209,7 +219,7 @@ describe('Tier 4 combos (ID-264)', () => {
         node: a,
       });
       expect(techState(withScrap(1e9, withA), id)).toBe('locked');
-      const both = cleanTech([...chain(a), ...chain(b)]);
+      const both = cleanOpen([...chain(a), ...chain(b)]);
       expect(techRefusal(withScrap(TECH[id].cost - 1, both), id)).toEqual({
         ok: false,
         code: 'tech-scrap',
@@ -218,23 +228,23 @@ describe('Tier 4 combos (ID-264)', () => {
       expect(techRefusal(withScrap(TECH[id].cost, both), id)).toBeNull();
       expect(techState(withScrap(0, both), id)).toBe('open');
       const bought = researchTech(withScrap(TECH[id].cost, both), id);
-      expect(bought.ok && bought.game.tech).toEqual(cleanTech([...both, id]));
+      expect(bought.ok && bought.game.tech).toEqual(cleanOpen([...both, id]));
     });
   }
 
   it('cleanTech drops all three combos when Reinforced Wall goes (the wall chain feeds them), and a combo before its parents', () => {
     const all = [...TECH_IDS];
-    expect(cleanTech(all)).toEqual(all);
+    expect(cleanOpen(all)).toEqual(all);
     const noWall = all.filter((id) => id !== 'reinforced-wall');
-    expect(cleanTech(noWall)).toEqual(
+    expect(cleanOpen(noWall)).toEqual(
       TIERS_1_3.filter((id) => !['reinforced-wall', 'steel-plating', 'spiked-wall'].includes(id)),
     );
-    expect(cleanTech(['wall-machine-gun', 'shock-net', 'tar-moat'])).toEqual([]);
+    expect(cleanOpen(['wall-machine-gun', 'shock-net', 'tar-moat'])).toEqual([]);
     // One parent short: the combo goes, its other parents stay.
-    expect(cleanTech(all.filter((id) => id !== 'armour-piercing'))).not.toContain(
+    expect(cleanOpen(all.filter((id) => id !== 'armour-piercing'))).not.toContain(
       'wall-machine-gun',
     );
-    expect(cleanTech(all.filter((id) => id !== 'armour-piercing'))).toContain('tar-moat');
+    expect(cleanOpen(all.filter((id) => id !== 'armour-piercing'))).toContain('tar-moat');
   });
 
   it('a combo is not a prerequisite of anything and ends the chart (unlocks none)', () => {
@@ -306,10 +316,10 @@ describe('techReady (the top bar’s dot)', () => {
 
 describe('cleanTech', () => {
   it('keeps known ids once each in table order and drops what lost its prerequisite', () => {
-    expect(cleanTech([...TECH_IDS].reverse())).toEqual([...TECH_IDS]);
-    expect(cleanTech(['spiked-wall', 'steel-plating'])).toEqual([]);
+    expect(cleanOpen([...TECH_IDS].reverse())).toEqual([...TECH_IDS]);
+    expect(cleanOpen(['spiked-wall', 'steel-plating'])).toEqual([]);
     expect(
-      cleanTech(['steel-plating', 'reinforced-wall', 'reinforced-wall', 'x', 7, null]),
+      cleanOpen(['steel-plating', 'reinforced-wall', 'reinforced-wall', 'x', 7, null]),
     ).toEqual(['reinforced-wall', 'steel-plating']);
   });
 });

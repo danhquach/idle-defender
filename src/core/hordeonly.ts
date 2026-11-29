@@ -48,6 +48,7 @@ import {
   TECH_CARD,
   COLUMNS,
   COMBINE_COUNT,
+  GRADES,
   DEFENDER_HP,
   ENEMIES,
   FARM,
@@ -97,6 +98,7 @@ import {
   type ThemeId,
   type ModeCard,
   type ResearchCard,
+  type GradeId,
   type Rarity,
   type SkillId,
   type WeaponId,
@@ -113,6 +115,7 @@ import {
   type RosterDefender,
 } from './game.ts';
 import {
+  bossHorde,
   feed,
   fortify,
   newHorde,
@@ -1563,9 +1566,18 @@ export function squadResult(game: GameState, horde: HordeState): SquadResult {
 export function squadScrap(
   game: Pick<
     GameState,
-    'armoury' | 'roster' | 'reserve' | 'hordeNumber' | 'mode' | 'modes' | 'farm' | 'slots' | 'stock'
+    | 'armoury'
+    | 'roster'
+    | 'reserve'
+    | 'hordeNumber'
+    | 'mode'
+    | 'modes'
+    | 'farm'
+    | 'slots'
+    | 'stock'
+    | 'tech'
   >,
-  horde: Pick<HordeState, 'outcome' | 'seed' | 'hordeNumber' | 'mode' | 'tookPart'>,
+  horde: Pick<HordeState, 'outcome' | 'seed' | 'hordeNumber' | 'mode' | 'tookPart' | 'bosses'>,
 ): { total: number; salvage: number; now: number } {
   if (horde.outcome !== 'won') return { total: 0, salvage: 0, now: game.stock.scrap };
   const win = winScrap(horde.hordeNumber, horde.mode);
@@ -1710,6 +1722,9 @@ const DROP_STREAM = 0x5bd1e995;
  * by `bonusWeights`, each at `SQUAD_BONUS.chance` plus a Scavenger's who fought (ID-149; the
  * highest level's, two never stack).
  *
+ * Then, with Legendary guns researched (ID-304), `rollGrades` may raise each gun to Legendary or
+ * Mythic from a stream of its own (nothing is read, and no gun changes, without the node).
+ *
  * The drop, then each bonus gun, goes into the stash as `stashWith` says.
  */
 export function squadDrop(
@@ -1725,8 +1740,12 @@ export function squadDrop(
     | 'slots'
     | 'craft'
     | 'themes'
+    | 'tech'
   >,
-  horde: Pick<HordeState, 'outcome' | 'seed' | 'hordeNumber' | 'mode' | 'tookPart' | 'theme'>,
+  horde: Pick<
+    HordeState,
+    'outcome' | 'seed' | 'hordeNumber' | 'mode' | 'tookPart' | 'theme' | 'bosses'
+  >,
 ): SquadDrop | null {
   if (horde.outcome !== 'won') return null;
   // ID-218: a mode's drop is for its strength (gun level, band), its rarity shifted up.
@@ -1757,14 +1776,22 @@ export function squadDrop(
     kind = sure ? 'guaranteed' : 'replay';
     weapon = sure ?? rollSquadGun(rng, uid, weights, n);
   }
-  // Rolled after the drop, so the drop itself is the same gun it was before ID-122.
-  const bonus: OwnedWeapon[] = [];
+  // Rolled after the drop, so the drop itself is the same gun it was before ID-122. Each
+  // bonus roll keeps its place (null: no gun), so the grade draws below line up with it.
+  const places: (OwnedWeapon | null)[] = [weapon];
   const odds = Math.min(1, SQUAD_BONUS.chance + scavenged(game, horde));
   for (let k = 0; k < SQUAD_BONUS.rolls; k++) {
-    if (chance(rng, odds)) {
-      bonus.push(rollSquadGun(rng, `${uid}-${bonus.length + 1}`, bonusWeights(n, steps), n));
-    }
+    places.push(
+      chance(rng, odds)
+        ? rollSquadGun(rng, `${uid}-${places.filter(Boolean).length}`, bonusWeights(n, steps), n)
+        : null,
+    );
   }
+  // Legendary and Mythic (ID-304): only an upgrade of a gun already rolled, once researched.
+  const graded = rollGrades(game, horde, places);
+  weapon = graded.places[0]!;
+  const bonus = graded.places.slice(1).filter((w): w is OwnedWeapon => w !== null);
+  if (graded.upgraded) noUpgrades = noUpgrades && ![weapon, ...bonus].some((w) => gain(w) > 0);
   // Only a blueprint that is added counts (ID-209): over `BLUEPRINT.cap` of a type it is lost,
   // so it is neither kept nor shown.
   const rolled = rollBlueprint(horde.seed);
@@ -1783,6 +1810,49 @@ export function squadDrop(
   };
   drop.thrown = stashWith(game.armoury, dropGuns(drop), stashCap(game)).thrown;
   return drop;
+}
+
+/** The stream the gun grades roll from (ID-304): the horde's seed with its own constant (exported for the tests). */
+export const GRADE_STREAM = 0x3c6ef372;
+
+/** Whether gun grade `grade` can exist (ID-304): its node is researched (a Mythic one also needs Legendary). */
+export const gradeOpen = (game: Pick<GameState, 'tech'>, grade: GradeId): boolean =>
+  techOf(game).includes(GRADES[grade].node) &&
+  (grade !== 'mythic' || techOf(game).includes(GRADES.legendary.node));
+
+/**
+ * The win's gun places (the drop, then each bonus roll, null for no gun) with the gun grades
+ * rolled (ID-304, design §6 Gear): with Legendary guns researched, a stream of its own is read
+ * two draws a place, all taken first (a place with no gun and a draw that can't count included),
+ * then each gun that hit is rolled again at its grade, keeping its uid, base gun and level, its
+ * affixes from the same stream. Mythic: the first draw under `GRADES.mythic.chance`, both nodes,
+ * a boss horde. Legendary: otherwise the second draw under `GRADES.legendary.chance`, effective
+ * horde `GRADES.legendary.from` or more. Without the node no stream is made and every gun stays.
+ */
+function rollGrades(
+  game: Pick<GameState, 'tech'>,
+  horde: Pick<HordeState, 'seed' | 'hordeNumber' | 'bosses'>,
+  places: readonly (OwnedWeapon | null)[],
+): { places: (OwnedWeapon | null)[]; upgraded: boolean } {
+  if (!gradeOpen(game, 'legendary')) return { places: [...places], upgraded: false };
+  const rng = createRng(horde.seed ^ GRADE_STREAM);
+  const draws = places.map(() => [rng(), rng()] as const);
+  const mythic = gradeOpen(game, 'mythic') && bossHorde(horde);
+  const legendary = horde.hordeNumber >= GRADES.legendary.from;
+  const gradeOf = (i: number): GradeId | null =>
+    mythic && draws[i]![0] < GRADES.mythic.chance
+      ? 'mythic'
+      : legendary && draws[i]![1] < GRADES.legendary.chance
+        ? 'legendary'
+        : null;
+  let upgraded = false;
+  const out: (OwnedWeapon | null)[] = [];
+  for (const [i, w] of places.entries()) {
+    const grade = w ? gradeOf(i) : null;
+    if (w && grade) upgraded = true;
+    out.push(w && grade ? rollWeapon(rng, w.uid, w.base, grade, w.level) : w);
+  }
+  return { places: out, upgraded };
 }
 
 /** The guns a drop puts in the stash, in order (ID-238): the drop, its bonus guns, then a theme's gun. */
@@ -1844,8 +1914,12 @@ export function winStash(
     | 'slots'
     | 'craft'
     | 'themes'
+    | 'tech'
   >,
-  horde: Pick<HordeState, 'outcome' | 'seed' | 'hordeNumber' | 'mode' | 'tookPart' | 'theme'>,
+  horde: Pick<
+    HordeState,
+    'outcome' | 'seed' | 'hordeNumber' | 'mode' | 'tookPart' | 'theme' | 'bosses'
+  >,
 ): WinStash {
   const drop = squadDrop(game, horde);
   const theme = themeReward(game, horde);
@@ -2180,9 +2254,15 @@ export function bestGuns(game: GameState, local?: number): { game: GameState; mo
   return { game: g, moves };
 }
 
-/** The rarity a combine of `rarity` guns makes (ID-091), or null for Relic, the top. */
+/** The rarity a combine of `rarity` guns makes (ID-091), or null for Mythic, the top (ID-304). */
 export const nextRarity = (rarity: Rarity): Rarity | null =>
   RARITY_ORDER[RARITY_ORDER.indexOf(rarity) + 1] ?? null;
+
+/** The rarity a combine of `rarity` guns makes in `game`: `nextRarity`, or null while its grade's node is not researched. */
+const makeable = (game: Pick<GameState, 'tech'>, rarity: Rarity): Rarity | null => {
+  const next = nextRarity(rarity);
+  return next === 'legendary' || next === 'mythic' ? (gradeOpen(game, next) ? next : null) : next;
+};
 
 /** One base weapon at one rarity in the stash, as the Combine list shows it (ID-091). */
 export interface CombineSet {
@@ -2190,7 +2270,10 @@ export interface CombineSet {
   rarity: Rarity;
   /** Every stash gun of this kind, weakest first: a combine uses up the first `COMBINE_COUNT`. */
   guns: OwnedWeapon[];
-  /** What a combine makes; null for Relic, which combines no further. */
+  /**
+   * What a combine makes: null for Mythic, which combines no further, and for a grade whose node
+   * is not researched yet (ID-304; `combineGuns` says which with `combine-grade`).
+   */
   next: Rarity | null;
 }
 
@@ -2199,7 +2282,7 @@ export interface CombineSet {
  * set's guns are weakest first by `gunPower` (ties in stash order), so a combine keeps the
  * best. A blade or tool an older save left in the stash is no gun and is left out.
  */
-export function combineSets(game: Pick<GameState, 'armoury'>): CombineSet[] {
+export function combineSets(game: Pick<GameState, 'armoury' | 'tech'>): CombineSet[] {
   const sets: CombineSet[] = [];
   for (const base of Object.keys(WEAPONS) as WeaponId[]) {
     for (const rarity of RARITY_ORDER) {
@@ -2208,7 +2291,7 @@ export function combineSets(game: Pick<GameState, 'armoury'>): CombineSet[] {
         .map((w) => ({ w, power: gunPower(w) }))
         .sort((a, b) => a.power - b.power)
         .map(({ w }) => w);
-      if (guns.length > 0) sets.push({ base, rarity, guns, next: nextRarity(rarity) });
+      if (guns.length > 0) sets.push({ base, rarity, guns, next: makeable(game, rarity) });
     }
   }
   return sets;
@@ -2270,7 +2353,11 @@ export function combineGuns(
   if (guns.some((g) => g.base !== first.base)) return { ok: false, code: 'combine-kind' };
   if (guns.some((g) => g.rarity !== first.rarity)) return { ok: false, code: 'combine-rarity' };
   const next = nextRarity(first.rarity);
-  if (!next) return { ok: false, code: 'combine-relic' };
+  if (!next) return { ok: false, code: 'combine-top' };
+  // Legendary and Mythic guns can only be made once their node is researched (ID-304).
+  if ((next === 'legendary' || next === 'mythic') && !gradeOpen(game, next)) {
+    return { ok: false, code: 'combine-grade', grade: next };
+  }
   const sorted = [...uids].sort();
   const rng = createRng(hash(`${first.base}:${first.rarity}:${sorted.join(',')}`));
   // The new gun takes the highest level of the three (ID-098), and the step of the gun that

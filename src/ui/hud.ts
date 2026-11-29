@@ -2059,7 +2059,7 @@ export interface SalvageOffer {
 }
 
 /** The rarities whose salvage asks first (ID-207): a gun that took luck or Combines to get. */
-const SALVAGE_ASKS: readonly Rarity[] = ['prototype', 'relic'];
+const SALVAGE_ASKS: readonly Rarity[] = ['prototype', 'relic', 'legendary', 'mythic'];
 
 /** Whether salvaging gun `w` asks first, with the game's confirm panel (ID-207). */
 export const salvageAsks = (w: OwnedWeapon): boolean => SALVAGE_ASKS.includes(w.rarity);

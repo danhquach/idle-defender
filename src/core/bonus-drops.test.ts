@@ -12,7 +12,14 @@ import {
   type OwnedWeapon,
 } from './armoury.ts';
 import { recruit } from './camp.ts';
-import { RARITY_ORDER, SQUAD_BONUS, SQUAD_DROP, STASH_CAP, type Rarity } from './data.ts';
+import {
+  BASE_RARITY_ORDER,
+  SQUAD_BONUS,
+  SQUAD_DROP,
+  STASH_CAP,
+  type BaseRarity,
+  type Rarity,
+} from './data.ts';
 import { newGame, type GameState } from './game.ts';
 import type { HordeState } from './horde.ts';
 import {
@@ -61,7 +68,8 @@ describe('bonus gun odds (ID-122)', () => {
   it('moves every band down one rarity: Rusty stays Rusty, nothing is lost', () => {
     for (const band of SQUAD_DROP) {
       const w = bonusWeights(band.from);
-      const sum = (r: Record<Rarity, number>) => RARITY_ORDER.reduce((a, k) => a + r[k], 0);
+      const sum = (r: Record<BaseRarity, number>) =>
+        BASE_RARITY_ORDER.reduce((a, k) => a + r[k], 0);
       expect(sum(w)).toBe(sum(band.rarity));
       expect(w.relic).toBe(0);
       expect(w.rusty).toBe(band.rarity.rusty + band.rarity.common);
@@ -80,8 +88,8 @@ describe('bonus gun odds (ID-122)', () => {
     for (const n of [4, 7, 10, 30]) {
       const w = bonusWeights(n);
       const band = squadDropWeights(n);
-      const mean = (r: Record<Rarity, number>) =>
-        RARITY_ORDER.reduce((a, k, i) => a + i * r[k], 0) / 100;
+      const mean = (r: Record<BaseRarity, number>) =>
+        BASE_RARITY_ORDER.reduce((a, k, i) => a + i * r[k], 0) / 100;
       expect(mean(w)).toBeLessThan(mean(band));
     }
   });
@@ -112,6 +120,8 @@ describe('bonus guns on a win (ID-122)', () => {
       military: 0,
       prototype: 0,
       relic: 0,
+      legendary: 0,
+      mythic: 0,
     };
     for (const s of SEEDS) {
       const a = squadDrop(first, won(first, 10, s))!;

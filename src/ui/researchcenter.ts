@@ -27,6 +27,7 @@ export const RESEARCH_WAIT = 'Research between hordes';
 const TAB_NAME: Readonly<Record<TechTab, string>> = {
   upgrades: 'Upgrades',
   kit: 'Ammo & throwables',
+  grades: 'Gun grades',
 };
 const TABS = Object.keys(TECH_TABS) as TechTab[];
 
@@ -50,6 +51,7 @@ const labelFor = (tab: TechTab, game: Pick<GameState, 'tech'>): string => {
 const COLUMN_NAME: Readonly<Record<TechTab, readonly string[]>> = {
   upgrades: ['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4'],
   kit: ['Unlock', 'Mk II', 'Mk III'],
+  grades: ['Legendary', 'Mythic'],
 };
 
 /** Where the starting pick is made (ID-284), over the chart of the second tab. */

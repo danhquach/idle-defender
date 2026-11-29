@@ -33,7 +33,7 @@ import {
   PATROL,
   PLACE_IDS,
   RARITIES,
-  RARITY_ORDER,
+  BASE_RARITY_ORDER,
   revealOf,
   stockOf,
   SURVIVOR,
@@ -529,9 +529,9 @@ function pickEntry(rng: Rng, table: readonly LootEntry[], focus: Focus): LootEnt
 function rollRarity(rng: Rng, tier: number, bonus: number): Rarity {
   const rarity = tierRarity(rng, tier);
   // Each bonus roll's worth of strength may lift it one rarity.
-  const i = RARITY_ORDER.indexOf(rarity);
+  const i = BASE_RARITY_ORDER.indexOf(rarity);
   return chance(rng, PATROL.bump * bonus)
-    ? RARITY_ORDER[Math.min(i + 1, RARITY_ORDER.length - 1)]!
+    ? BASE_RARITY_ORDER[Math.min(i + 1, BASE_RARITY_ORDER.length - 1)]!
     : rarity;
 }
 

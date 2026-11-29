@@ -131,6 +131,7 @@ import {
   MODES,
   modeUnlocked,
   topBeaten,
+  type ModeProgress,
 } from '../core/modes.ts';
 import { jobFor, textSeed } from '../core/jobs.ts';
 import {
@@ -161,6 +162,16 @@ export const SAVE_KEY = 'idle-defender.save';
 /** Where a save that failed to load is kept, so the new game's autosave doesn't destroy it. */
 export const REJECTED_KEY = 'idle-defender.save.rejected';
 /**
+ * 29 since the gun grades (ID-304, design ID-303): `tech` may hold the two grade nodes
+ * (`grade-legendary`, `grade-mythic`) and a gun may be `legendary` or `mythic`, with exactly its
+ * grade's affixes (4 and 5, or as many as the weapon fits). The reader still refuses any other
+ * rarity string as hostile data (a strict allow-list: an unknown grade is never read as a Relic),
+ * and refuses a v28 or older save holding either new rarity (those versions never wrote one). The
+ * mode progress is read before `tech`, and `cleanTech` drops a grade node whose mode that progress
+ * has not unlocked (and Mythic without Legendary) without refusing the save; a Legendary or Mythic
+ * gun is kept even when its node is not in the save. An older save loads with neither node and no
+ * gun above Relic.
+ *
  * 28 since ammo and throwables in the Research Center (ID-284): the horde-only game may hold `kit`, the
  * ammo card and the throwable picked to start the next horde with, written only with a pick. The
  * reader never refuses the save for it: a plain object with no keys but `ammo` and `throwable` (any
@@ -290,7 +301,7 @@ export const REJECTED_KEY = 'idle-defender.save.rejected';
  * out, none kept). A v3 save also has only the building materials in its stock (the rest
  * start at 0), and a v2 one less its perks too.
  */
-export const SAVE_VERSION = 28;
+export const SAVE_VERSION = 29;
 /** The most a save can have asking to join (ID-150): one, and a second with them (`SQUAD_JOIN`). */
 const MAX_JOINING = 2;
 /** Rows a save's base holds, and how far down today's field they sit. */
@@ -454,6 +465,7 @@ function readSave(v: unknown): Save {
   if (
     ![
       SAVE_VERSION,
+      28,
       27,
       26,
       25,
@@ -524,6 +536,7 @@ function readSave(v: unknown): Save {
     ver >= 26,
     ver >= 27,
     ver >= 28,
+    ver >= 29,
   );
   return {
     game,
@@ -567,6 +580,8 @@ function readGame(
   mayTech: boolean,
   /** Whether the save may hold `kit` (v28). */
   mayKit: boolean,
+  /** Whether the save may hold a Legendary or Mythic gun (v29). */
+  mayGrades: boolean,
 ): GameState {
   const lacks = (key: string): boolean =>
     typeof v === 'object' && v !== null && !Object.hasOwn(v, key);
@@ -618,8 +633,6 @@ function readGame(
     // Written only once a starting card is picked (ID-284).
     ...(mayKit && !lacks('kit') ? ['kit'] : []),
   ]);
-  const tech = Object.hasOwn(o, 'tech') ? readTech(o.tech) : [];
-  const kit = Object.hasOwn(o, 'kit') ? readKit(o.kit, tech) : null;
   const craft = Object.hasOwn(o, 'craft') ? readCraft(o.craft) : null;
   const slots = Object.hasOwn(o, 'slots') ? readSlots(o.slots) : null;
   // Exactly `true`; anything else (a string, 1, an object) loads with it off.
@@ -631,6 +644,9 @@ function readGame(
   const modes = Object.hasOwn(o, 'modes') ? readModes(o.modes) : null;
   const mode = Object.hasOwn(o, 'mode') ? oneOf(o.mode, HIGHER_MODES) : null;
   const progress = { hordeNumber, ...(modes ? { modes } : {}), ...(mode ? { mode } : {}) };
+  // Read after the modes (ID-304): a grade node is kept only once its mode is open.
+  const tech = Object.hasOwn(o, 'tech') ? readTech(o.tech, progress, mayGrades) : [];
+  const kit = Object.hasOwn(o, 'kit') ? readKit(o.kit, tech) : null;
   // A mode is open once the one before has beaten Horde 50; read off the hordes (ID-218).
   for (const m of HIGHER_MODES) {
     const before = modeBefore(m)!;
@@ -734,6 +750,15 @@ function readGame(
     ...waiting.map((s) => s.weapon),
   ];
   if (new Set(every.map((w) => w.uid)).size !== every.length) fail('weapon twice');
+  // A grade above Relic (ID-304) is a v29 gun: no older save wrote one.
+  const isGrade = (w: { rarity: string }): boolean =>
+    w.rarity === 'legendary' || w.rarity === 'mythic';
+  if (
+    !mayGrades &&
+    [...every, ...game.reports.flatMap((r) => [...r.weapons, ...r.recovered])].some(isGrade)
+  ) {
+    fail('grade gun in an old save');
+  }
   // A map patrol's guns (`m<no>-<k>`, ID-219) come from one already sent, and reach the camp
   // only once its report is taken.
   const mapOut = new Set(map?.patrols.map((p) => p.no) ?? []);
@@ -934,9 +959,14 @@ function readSlots(v: unknown): { squad: number; stash: number } | null {
  * nothing else. Never throws: anything that is not a list loads as none researched, and a
  * list cut to twice the node count before any work, so a hostile one costs nothing.
  */
-function readTech(v: unknown): TechId[] {
+function readTech(v: unknown, progress: ModeProgress, mayGrades: boolean): TechId[] {
   if (!Array.isArray(v)) return [];
-  return cleanTech(v.slice(0, TECH_IDS.length * 2));
+  const list = v.slice(0, TECH_IDS.length * 2);
+  // The gun grade nodes (ID-304) are v29's: an older save never wrote one, so it has none.
+  return cleanTech(
+    mayGrades ? list : list.filter((id) => id !== 'grade-legendary' && id !== 'grade-mythic'),
+    progress,
+  );
 }
 
 /**

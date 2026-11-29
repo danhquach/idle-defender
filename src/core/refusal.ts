@@ -7,6 +7,8 @@ import type {
   AreaId,
   CampPickId,
   Focus,
+  GradeId,
+  HigherMode,
   Material,
   PerkId,
   PlaceId,
@@ -80,7 +82,10 @@ export type RefusalWhy =
   | { code: 'combine-gun-only' }
   | { code: 'combine-kind' }
   | { code: 'combine-rarity' }
-  | { code: 'combine-relic' }
+  /** The grade the set would make has no researched node yet (ID-304). */
+  | { code: 'combine-grade'; grade: GradeId }
+  /** A Mythic gun combines no further (ID-304; was 'combine-relic'). */
+  | { code: 'combine-top' }
   | { code: 'pistol-salvage' }
   | { code: 'salvage-gun-only' }
   | { code: 'area-missing' }
@@ -159,6 +164,8 @@ export type RefusalWhy =
   // The Research Center (ID-263, horde-only).
   | { code: 'unknown-tech' }
   | { code: 'needs-tech'; node: TechId }
+  /** The node's mode is not unlocked yet (ID-304, a gun grade's). */
+  | { code: 'tech-mode'; mode: HigherMode }
   // The starting pick (ID-284).
   | { code: 'kit-locked' }
   | { code: 'kit-slot' }

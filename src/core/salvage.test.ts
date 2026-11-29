@@ -54,7 +54,15 @@ describe('the numbers (ID-207)', () => {
 
 describe('gunSalvage', () => {
   it('is the rarity’s Scrap for a gun with no step', () => {
-    const want = { rusty: 5, common: 10, military: 25, prototype: 50, relic: 100 };
+    const want = {
+      rusty: 5,
+      common: 10,
+      military: 25,
+      prototype: 50,
+      relic: 100,
+      legendary: 250,
+      mythic: 600,
+    };
     for (const r of RARITY_ORDER) {
       expect(gunSalvage(gun('a', { rarity: r }))).toBe(want[r]);
       expect(gunSalvage(gun('a', { rarity: r }))).toBe(RARITIES[r].salvage);

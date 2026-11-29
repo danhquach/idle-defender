@@ -223,7 +223,7 @@ describe('save: the stash and equipped guns (ID-067)', () => {
       ['an unknown weapon id', (x) => (w(x).base = 'bazooka')],
       ['a look-alike weapon id', (x) => (w(x).base = 'rіfle')],
       ['a padded weapon id', (x) => (w(x).base = ' rifle')],
-      ['an unknown rarity', (x) => (w(x).rarity = 'legendary')],
+      ['an unknown rarity', (x) => (w(x).rarity = 'epic')],
       // Military, so one affix is due and the affix's own checks are what refuse it.
       ['an unknown affix', (x) => military(w(x), { id: 'nuke', value: 5 })],
       ['an affix out of range', (x) => military(w(x), { id: 'damage', value: 1e9 })],
