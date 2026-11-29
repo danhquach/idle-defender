@@ -15,7 +15,7 @@ import type {
   WEAPONS,
 } from '../core/data.ts';
 import { baseOf } from '../core/armoury.ts';
-import { buildingsOf, type AreaId } from '../core/data.ts';
+import { buildingsOf, TECH, TECH_TABS, type AreaId } from '../core/data.ts';
 import type { DefenderSpec, TurretState, UpgradeId } from '../core/horde.ts';
 import { isGun } from '../core/loadout.ts';
 
@@ -752,9 +752,9 @@ export const MOAT_ART: ArtId = 'tar-moat';
  * The picture on each Upgrades node of the Research Center (ID-298): what it upgrades, from
  * the art the game already has. Hand-loads shows the Extended Mags card (its Heavy Rounds
  * look is the card icon the Hollow Points card owns); Electric Wire and Thick Coils are the Barbed Wire
- * icon with a bolt through it, and with round coil loops on its strands. Every other node's art follows its card (`techArt`).
+ * icon with a bolt through it, and with round coil loops on its strands. Every Ammo & throwables node's art follows its card (`techArt`).
  */
-const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
+export const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
   'reinforced-wall': 'card-reinforce',
   'steel-plating': 'wall-tech-plates',
   'spiked-wall': 'wall-tech-spikes',
@@ -772,12 +772,15 @@ const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
 };
 
 /**
- * A Research Center node's art: its table entry, or for the Ammo & throwables tab the card
- * it belongs to (the id without its `-mk2` / `-mk3`), so a node added later has art with no
- * table row. Throws for a node with none; a unit test walks every node.
+ * A Research Center node's art: its `TECH_ART` row, or, for a node of the Ammo & throwables tab
+ * only, the card it belongs to (the id without its `-mk2` / `-mk3`), so a new kit node has art
+ * with no table row. An Upgrades node with no row throws (its id may happen to be a card's, and
+ * that card's icon would be a wrong guess); a unit test walks every node.
  */
 export function techArt(id: TechId): ArtId {
-  const art = TECH_ART[id] ?? CARD_ICON[id.replace(/-mk[23]$/, '') as UpgradeId];
+  const kit = (TECH_TABS.kit as readonly string[]).includes(TECH[id].branch);
+  const art =
+    TECH_ART[id] ?? (kit ? CARD_ICON[id.replace(/-mk[23]$/, '') as UpgradeId] : undefined);
   if (!art) throw new Error(`no research art for ${id}`);
   return art;
 }

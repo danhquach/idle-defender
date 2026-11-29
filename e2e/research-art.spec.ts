@@ -9,7 +9,7 @@ import { recruit } from '../src/core/camp.ts';
 import { TECH, TECH_IDS, TECH_TABS, type TechId } from '../src/core/data.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
 import { encodeSave } from '../src/storage/save.ts';
-import { openIntro } from './helpers.ts';
+import { fmt, inside, openIntro, type Box } from './helpers.ts';
 
 const SHAPES: readonly [string, number, number][] = [
   ['desktop 16:10', 1440, 900],
@@ -54,6 +54,22 @@ const UPGRADES = camp(['reinforced-wall'], 250);
 const KIT = camp(['incendiary-rounds', 'shock-rounds', 'toxin-rounds', 'frag-grenades'], 600);
 const SEEDS: Record<Tab, GameState> = { upgrades: UPGRADES, kit: KIT };
 
+/** A picture that has not loaded has no size to measure: wait for every one on show. */
+async function picturesLoaded(page: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const imgs = [
+            ...document.querySelectorAll<HTMLImageElement>('.research-body:not([hidden]) img'),
+          ];
+          return imgs.length > 0 && imgs.every((i) => i.complete && i.naturalWidth > 0);
+        }),
+      { message: 'every picture loaded' },
+    )
+    .toBe(true);
+}
+
 /** Opens the Research Center on a tab, muted, from a seeded camp, with every picture loaded. */
 async function open(page: Page, tab: Tab, width: number, height: number): Promise<void> {
   // Seeded once: the page saves over it on unload, so a reload must not seed it again.
@@ -71,19 +87,7 @@ async function open(page: Page, tab: Tab, width: number, height: number): Promis
   await page.locator('.research-button').click();
   if (tab === 'kit') await page.locator('#camp-tab-kit').click();
   await expect(page.locator(`#camp-panel-${tab}`)).toBeVisible();
-  // A picture that has not loaded has no size to measure: wait for every one on show.
-  await expect
-    .poll(
-      () =>
-        page.evaluate(() => {
-          const imgs = [
-            ...document.querySelectorAll<HTMLImageElement>('.research-body:not([hidden]) img'),
-          ];
-          return imgs.length > 0 && imgs.every((i) => i.complete && i.naturalWidth > 0);
-        }),
-      { message: 'every picture loaded' },
-    )
-    .toBe(true);
+  await picturesLoaded(page);
 }
 
 interface Look {
@@ -283,6 +287,8 @@ async function check(
     'data-state',
     state!,
   );
+  // The panel was drawn again: its picture has to load before it is measured.
+  await picturesLoaded(page);
   const again = await page.evaluate(measureChart, phone);
   expect(again.issues, 'after picking the last node').toEqual([]);
 }
@@ -306,25 +312,25 @@ test.describe('on a phone', () => {
   }
 });
 
-test.describe('the page does not scroll', () => {
+test.describe('the Research window fits without a scroll', () => {
   for (const [width, height] of NO_SCROLL) {
     for (const tab of ['upgrades', 'kit'] as const) {
       test(`Research ${tab} tab fits ${width}x${height}`, async ({ page }) => {
         await open(page, tab, width, height);
-        const moved = await page.evaluate(() => {
-          window.scrollTo(0, 99999);
-          const body = document.querySelector<HTMLElement>('.research-body:not([hidden])')!;
-          body.scrollTop = 99999;
-          return { page: window.scrollY, body: body.scrollTop };
-        });
-        expect(moved, 'neither the page nor the Research body can scroll').toEqual({
-          page: 0,
-          body: 0,
-        });
-        const go = await page.locator(`#camp-panel-${tab} .research-go`).boundingBox();
-        const close = await page.locator('.camp-dialog:visible').boundingBox();
-        expect(go!.y + go!.height).toBeLessThanOrEqual(close!.y + close!.height + 0.5);
-        expect(go!.y + go!.height).toBeLessThanOrEqual(height);
+        // Nothing needs a scroll: the last node, the panel's button and the dialog's foot are all on screen.
+        const view = { x: 0, y: 0, w: width, h: height };
+        const box = async (selector: string): Promise<Box> => {
+          const b = (await page.locator(selector).boundingBox())!;
+          return { x: b.x, y: b.y, w: b.width, h: b.height };
+        };
+        const dialog = await box('.camp-dialog:visible');
+        expect(inside(dialog, view), `the dialog ${fmt(dialog)} is on screen`).toBe(true);
+        const last = await box(`#camp-panel-${tab} .research-node >> nth=-1`);
+        expect(inside(last, view), `the last node ${fmt(last)} is on screen`).toBe(true);
+        expect(inside(last, dialog), 'the last node is inside the dialog').toBe(true);
+        const go = await box(`#camp-panel-${tab} .research-go`);
+        expect(inside(go, view), `the Research button ${fmt(go)} is on screen`).toBe(true);
+        expect(inside(go, dialog), 'the Research button is inside the dialog').toBe(true);
       });
     }
   }

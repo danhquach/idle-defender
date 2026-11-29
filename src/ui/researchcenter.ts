@@ -365,7 +365,7 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     img.alt = '';
     img.decoding = 'sync';
     img.draggable = false;
-    img.src = ART_URLS[art] ?? '';
+    img.src = ART_URLS[art]!;
     box.append(img);
     return box;
   }
