@@ -31,7 +31,7 @@ const NO_SCROLL: readonly [number, number][] = [
   [1024, 768],
 ];
 
-type Tab = 'upgrades' | 'kit';
+type Tab = 'upgrades' | 'kit' | 'grades';
 /** The nodes a tab shows (the game's own table, as the chart counts them). */
 const tabNodes = (tab: Tab): TechId[] =>
   TECH_IDS.filter((id) => (TECH_TABS[tab] as readonly string[]).includes(TECH[id].branch));
@@ -52,7 +52,24 @@ function camp(tech: TechId[], scrap: number): GameState {
 const UPGRADES = camp(['reinforced-wall'], 250);
 /** Ammo & throwables: Incendiary bought (done), Flashbang affordable (open), its Mk II short, its Mk III locked. */
 const KIT = camp(['incendiary-rounds', 'shock-rounds', 'toxin-rounds', 'frag-grenades'], 600);
-const SEEDS: Record<Tab, GameState> = { upgrades: UPGRADES, kit: KIT };
+/**
+ * Gun grades (ID-305): two seeds whose mode progress matches the nodes (the save reader drops a
+ * grade node whose mode is not open), so the four states show across them. A: Normal 51 beaten,
+ * so Nightmare is open and Legendary affordable (open), Hell still locked (Mythic locked). B: Nightmare 51
+ * beaten, so Hell is open; Legendary bought (done), Mythic short of Scrap.
+ */
+const gradeCamp = (modes: GameState['modes'], tech: TechId[], scrap: number): GameState => ({
+  ...camp(tech, scrap),
+  hordeNumber: 51,
+  ...(modes ? { modes } : {}),
+});
+const GRADES_A = gradeCamp(undefined, [], 8000);
+const GRADES_B = gradeCamp({ nightmare: 51 }, ['grade-legendary'], 1000);
+const SEEDS: Record<Tab, GameState[]> = {
+  upgrades: [UPGRADES],
+  kit: [KIT],
+  grades: [GRADES_A, GRADES_B],
+};
 
 /** A picture that has not loaded has no size to measure: wait for every one on show. */
 async function picturesLoaded(page: Page): Promise<void> {
@@ -71,7 +88,7 @@ async function picturesLoaded(page: Page): Promise<void> {
 }
 
 /** Opens the Research Center on a tab, muted, from a seeded camp, with every picture loaded. */
-async function open(page: Page, tab: Tab, width: number, height: number): Promise<void> {
+async function open(page: Page, tab: Tab, width: number, height: number, seed = 0): Promise<void> {
   // Seeded once: the page saves over it on unload, so a reload must not seed it again.
   await page.addInitScript(
     (raw) => {
@@ -79,13 +96,13 @@ async function open(page: Page, tab: Tab, width: number, height: number): Promis
       sessionStorage.setItem('seeded', '1');
       localStorage.setItem('idle-defender.save', raw);
     },
-    encodeSave(SEEDS[tab], NOW),
+    encodeSave(SEEDS[tab][seed]!, NOW),
   );
   await openIntro(page, width, height);
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('button', { name: /^Start Normal 3$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Start Normal \d+$/ })).toBeVisible();
   await page.locator('.research-button').click();
-  if (tab === 'kit') await page.locator('#camp-tab-kit').click();
+  if (tab !== 'upgrades') await page.locator(`#camp-tab-${tab}`).click();
   await expect(page.locator(`#camp-panel-${tab}`)).toBeVisible();
   await picturesLoaded(page);
 }
@@ -255,9 +272,148 @@ function checkStates(looks: Look[], tab: Tab): void {
   expect(locked.opacity).toBeLessThan(short.opacity);
   // The state words stay (never colour alone).
   for (const l of looks)
-    expect(l.face, 'the face says its state').toMatch(/Researched|Scrap|Needs/);
+    expect(l.face, 'the face says its state').toMatch(/Researched|Scrap|Needs|Unlock/);
   expect(by('done').every((l) => l.face.includes('Researched'))).toBe(true);
-  expect(by('locked').every((l) => l.face.includes('Needs'))).toBe(true);
+  expect(by('locked').every((l) => /Needs|Unlock/.test(l.face))).toBe(true);
+  // A gun grade's locked face names the mode that opens it.
+  if (tab === 'grades')
+    expect(by('locked').every((l) => /^Unlock \w+ to research$/.test(l.face))).toBe(true);
+}
+
+/** The page for the seed `i` of a test: the first is the test's own, the others a fresh context each (own storage), the caller closes. */
+const pageFor = async (page: Page, i: number, phone: boolean): Promise<Page> => {
+  if (i === 0) return page;
+  const ctx = await page.context().browser()!.newContext({
+    viewport: page.viewportSize()!,
+    hasTouch: phone,
+    isMobile: phone,
+    reducedMotion: 'reduce',
+    baseURL: test.info().project.use.baseURL,
+  });
+  return ctx.newPage();
+};
+
+/** An element's box on screen, in the page. */
+const boxIn = (page: Page, selector: string): Promise<Box> =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    });
+
+/**
+ * The gun grades' plates (ID-305): the grade's border, a plate the size of an Upgrades node's
+ * picture (chart and panel), the sprite inside it, dim and grey while locked.
+ */
+async function checkPlates(page: Page): Promise<void> {
+  const plates = await page.evaluate(() => {
+    const colour = (token: string): string => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${token})`;
+      document.body.append(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      return c;
+    };
+    const pane = document.querySelector('#camp-panel-grades')!;
+    return [...pane.querySelectorAll<HTMLElement>('.research-art[data-grade]')].map((p) => {
+      const cs = getComputedStyle(p);
+      const r = p.getBoundingClientRect();
+      const img = p.querySelector('img')!.getBoundingClientRect();
+      const grade = p.dataset.grade!;
+      return {
+        grade,
+        state: p.dataset.state!,
+        inPanel: !!p.closest('.research-detail'),
+        border: cs.borderTopColor,
+        token: colour(`--rarity-${grade}`),
+        fill: cs.backgroundColor,
+        slot: colour(`--slot-${grade}`),
+        filter: cs.filter,
+        w: r.width,
+        h: r.height,
+        imgInside:
+          img.x >= r.x - 0.5 &&
+          img.y >= r.y - 0.5 &&
+          img.right <= r.right + 0.5 &&
+          img.bottom <= r.bottom + 0.5,
+      };
+    });
+  });
+  expect(plates.length, 'a plate for each node and the panel').toBeGreaterThanOrEqual(3);
+  const grades = new Set(plates.map((p) => p.grade));
+  expect([...grades].sort()).toEqual(['legendary', 'mythic']);
+  for (const p of plates) {
+    expect(p.border, `${p.grade} plate border is its token`).toBe(p.token);
+    expect(p.fill, `${p.grade} plate fill is its slot colour`).toBe(p.slot);
+    expect(p.imgInside, `${p.grade} sprite is inside its plate`).toBe(true);
+    expect(p.w).toBe(p.h);
+    if (p.state === 'locked') expect(p.filter, 'a locked plate is grey').toContain('grayscale');
+    else expect(p.filter, 'an unlocked plate is not filtered').toBe('none');
+  }
+  // The same box as an Upgrades node's picture, in the chart and in the panel.
+  const chartPlate = await boxIn(page, '#camp-panel-grades .research-chart .research-art');
+  const panelPlate = await boxIn(page, '#camp-panel-grades .research-detail .research-art');
+  await page.locator('#camp-tab-upgrades').click();
+  await picturesLoaded(page);
+  const chartArt = await boxIn(page, '#camp-panel-upgrades .research-chart .research-art');
+  const panelArt = await boxIn(page, '#camp-panel-upgrades .research-detail .research-art');
+  expect([chartPlate.w, chartPlate.h], 'plate = an Upgrades node picture').toEqual([
+    chartArt.w,
+    chartArt.h,
+  ]);
+  expect([panelPlate.w, panelPlate.h], 'panel plate = the Upgrades panel picture').toEqual([
+    panelArt.w,
+    panelArt.h,
+  ]);
+  await page.locator('#camp-tab-grades').click();
+  await picturesLoaded(page);
+}
+
+/** The tabs of the Research window sit inside its dialog, apart, their words inside them. */
+async function checkTabs(page: Page): Promise<void> {
+  const tabs = await page.evaluate(() => {
+    const own = document
+      .querySelector<HTMLElement>('#camp-tab-grades')!
+      .closest<HTMLElement>('.camp-dialog')!;
+    const dialog = own.getBoundingClientRect();
+    return [...own.querySelectorAll<HTMLElement>('.camp-tab:not([hidden])')].map((t) => {
+      const r = t.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      const words = [...range.getClientRects()];
+      return {
+        label: t.textContent!,
+        x: r.x,
+        right: r.right,
+        inDialog:
+          r.x >= dialog.x - 0.5 &&
+          r.right <= dialog.right + 0.5 &&
+          r.y >= dialog.y - 0.5 &&
+          r.bottom <= dialog.bottom + 0.5,
+        wordsInside: words.every(
+          (w) =>
+            w.x >= r.x - 0.5 &&
+            w.right <= r.right + 0.5 &&
+            w.y >= r.y - 0.5 &&
+            w.bottom <= r.bottom + 0.5,
+        ),
+      };
+    });
+  });
+  expect(tabs.map((t) => t.label.split(' · ')[0])).toEqual([
+    'Upgrades',
+    'Ammo & throwables',
+    'Gun grades',
+  ]);
+  for (const t of tabs) {
+    expect(t.inDialog, `${t.label} is inside the dialog`).toBe(true);
+    expect(t.wordsInside, `${t.label}'s words are inside it`).toBe(true);
+  }
+  for (let i = 1; i < tabs.length; i++)
+    expect(tabs[i]!.x, 'tabs do not overlap').toBeGreaterThanOrEqual(tabs[i - 1]!.right - 0.5);
 }
 
 async function check(
@@ -267,34 +423,51 @@ async function check(
   height: number,
   phone: boolean,
 ): Promise<void> {
-  await open(page, tab, width, height);
-  const report = await page.evaluate(measureChart, phone);
-  expect(report.issues).toEqual([]);
-  expect(report.nodes, 'a picture and a box for every node of the tab').toBe(tabNodes(tab).length);
-  const edges = tabNodes(tab).reduce((n, id) => n + TECH[id].needs.length, 0);
-  expect(report.lines, 'a line for every prerequisite').toBe(edges);
-  checkStates(report.looks, tab);
-  // Every node has exactly one picture, with an empty alt (the words are the name).
-  const alts = await page
-    .locator(`#camp-panel-${tab} .research-node .research-art-img`)
-    .evaluateAll((imgs) => imgs.map((i) => i.getAttribute('alt')));
-  expect(alts).toEqual(tabNodes(tab).map(() => ''));
-  // Picking another node moves the panel's picture to it, in that node's state.
-  const last = page.locator(`#camp-panel-${tab} .research-node`).last();
-  await last.click();
-  const state = await last.getAttribute('data-state');
-  await expect(page.locator(`#camp-panel-${tab} .research-detail .research-art`)).toHaveAttribute(
-    'data-state',
-    state!,
-  );
-  // The panel was drawn again: its picture has to load before it is measured.
-  await picturesLoaded(page);
-  const again = await page.evaluate(measureChart, phone);
-  expect(again.issues, 'after picking the last node').toEqual([]);
+  const looks: Look[] = [];
+  const extra: Page[] = [];
+  try {
+    for (let seed = 0; seed < SEEDS[tab].length; seed++) {
+      const p = await pageFor(page, seed, phone);
+      extra.push(p);
+      await open(p, tab, width, height, seed);
+      const report = await p.evaluate(measureChart, phone);
+      expect(report.issues, `seed ${seed}`).toEqual([]);
+      expect(report.nodes, 'a picture and a box for every node of the tab').toBe(
+        tabNodes(tab).length,
+      );
+      const edges = tabNodes(tab).reduce((n, id) => n + TECH[id].needs.length, 0);
+      expect(report.lines, 'a line for every prerequisite').toBe(edges);
+      looks.push(...report.looks);
+      // Every node has exactly one picture, with an empty alt (the words are the name).
+      const alts = await p
+        .locator(`#camp-panel-${tab} .research-node .research-art-img`)
+        .evaluateAll((imgs) => imgs.map((i) => i.getAttribute('alt')));
+      expect(alts).toEqual(tabNodes(tab).map(() => ''));
+      if (tab === 'grades') {
+        await checkPlates(p);
+        await checkTabs(p);
+      }
+      // Picking another node moves the panel's picture to it, in that node's state.
+      const last = p.locator(`#camp-panel-${tab} .research-node`).last();
+      await last.click();
+      const state = await last.getAttribute('data-state');
+      await expect(p.locator(`#camp-panel-${tab} .research-detail .research-art`)).toHaveAttribute(
+        'data-state',
+        state!,
+      );
+      // The panel was drawn again: its picture has to load before it is measured.
+      await picturesLoaded(p);
+      const again = await p.evaluate(measureChart, phone);
+      expect(again.issues, 'after picking the last node').toEqual([]);
+    }
+    checkStates(looks, tab);
+  } finally {
+    for (const p of extra) if (p !== page) await p.context().close();
+  }
 }
 
 for (const [name, width, height] of SHAPES) {
-  for (const tab of ['upgrades', 'kit'] as const) {
+  for (const tab of ['upgrades', 'kit', 'grades'] as const) {
     test(`Research node art, ${tab} tab, ${name} ${width}x${height}`, async ({ page }) => {
       await check(page, tab, width, height, false);
     });
@@ -304,7 +477,7 @@ for (const [name, width, height] of SHAPES) {
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true });
   for (const [name, width, height] of PHONES) {
-    for (const tab of ['upgrades', 'kit'] as const) {
+    for (const tab of ['upgrades', 'kit', 'grades'] as const) {
       test(`Research node art, ${tab} tab, ${name} ${width}x${height}`, async ({ page }) => {
         await check(page, tab, width, height, true);
       });
@@ -314,7 +487,7 @@ test.describe('on a phone', () => {
 
 test.describe('the Research window fits without a scroll', () => {
   for (const [width, height] of NO_SCROLL) {
-    for (const tab of ['upgrades', 'kit'] as const) {
+    for (const tab of ['upgrades', 'kit', 'grades'] as const) {
       test(`Research ${tab} tab fits ${width}x${height}`, async ({ page }) => {
         await open(page, tab, width, height);
         // Nothing needs a scroll: the last node, the panel's button and the dialog's foot are all on screen.

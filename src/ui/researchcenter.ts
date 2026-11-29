@@ -13,12 +13,21 @@ import {
   type TechTab,
 } from '../core/data.ts';
 import type { GameState } from '../core/game.ts';
-import { techOf, techReady, techState, unlocksOf } from '../core/techtree.ts';
+import type { ModeProgress } from '../core/modes.ts';
+import { modeOpen, techOf, techReady, techState, unlocksOf } from '../core/techtree.ts';
 import { createCampWindow } from './campwindow.ts';
 import type { Answer } from './confirm.ts';
 import { el, thousands } from './hud.ts';
 import { ART_URLS, techArt } from './sprites.ts';
-import { refusedText, TECH_BRANCH_NAME, TECH_EFFECT, TECH_NAME, TECH_SHORT } from './text/index.ts';
+import {
+  MODE_NAME,
+  refusalText,
+  refusedText,
+  TECH_BRANCH_NAME,
+  TECH_EFFECT,
+  TECH_NAME,
+  TECH_SHORT,
+} from './text/index.ts';
 
 /** Why Research is greyed in a fight. */
 export const RESEARCH_WAIT = 'Research between hordes';
@@ -60,14 +69,19 @@ export const KIT_NOTE = 'Pick your starting ammo and throwable on the squad scre
 /** A node on the chart: ready (open and affordable), short of Scrap, bought, or locked. */
 export type NodeState = 'done' | 'open' | 'short' | 'locked';
 
-/** What a node's face says, and the state it is drawn in; never colour alone. */
+/**
+ * What a node's face says, and the state it is drawn in; never colour alone. Order as the buying
+ * rules': researched, mode locked (a gun grade's, ID-305: its words are the refusal's), prerequisite, Scrap.
+ */
 export function nodeFace(
-  game: Pick<GameState, 'tech' | 'stock'>,
+  game: Pick<GameState, 'tech' | 'stock'> & ModeProgress,
   id: TechId,
 ): { state: NodeState; text: string } {
   const node = TECH[id];
   const base = techState(game, id);
   if (base === 'done') return { state: 'done', text: '✓ Researched' };
+  if (node.mode !== undefined && !modeOpen(game, id))
+    return { state: 'locked', text: refusalText({ code: 'tech-mode', mode: node.mode }) };
   if (base === 'locked')
     return {
       state: 'locked',
@@ -94,7 +108,7 @@ export interface ResearchOffer {
 }
 
 export function researchOffer(
-  game: Pick<GameState, 'tech' | 'stock'>,
+  game: Pick<GameState, 'tech' | 'stock'> & ModeProgress,
   id: TechId,
   canBuy: boolean,
 ): ResearchOffer {
@@ -297,7 +311,14 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     const chart = el('div', 'research-chart');
     chart.dataset.tab = tab;
     chart.setAttribute('role', 'group');
-    chart.setAttribute('aria-label', tab === 'kit' ? 'Ammo and throwables chart' : 'Upgrade chart');
+    chart.setAttribute(
+      'aria-label',
+      tab === 'kit'
+        ? 'Ammo and throwables chart'
+        : tab === 'grades'
+          ? 'Gun grades chart'
+          : 'Upgrade chart',
+    );
     const detail = el('section', 'research-detail');
     detail.setAttribute('aria-live', 'polite');
     // The chart scrolls sideways in a narrow window, the detail panel stays put.
@@ -361,6 +382,8 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     const box = el('span', 'research-art');
     box.dataset.art = art;
     box.dataset.state = state;
+    // A gun grade's plate takes its grade's colour (ID-305).
+    if (TECH[id].branch === 'grades') box.dataset.grade = id.slice('grade-'.length);
     box.setAttribute('aria-hidden', 'true');
     const img = doc.createElement('img');
     img.className = 'research-art-img';
@@ -432,16 +455,19 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     const branch = TECH_BRANCH_NAME[node.branch];
     const needs = el('p', 'research-needs');
     // A Mk II with no unlock before it (Piercing Rounds, ID-296) is open from the start.
-    if (node.needs.length === 0)
+    // A gun grade also needs its mode unlocked (ID-305), named as a need of its own.
+    const needParts: [boolean, string][] = node.needs.map((n) => [have.includes(n), TECH_NAME[n]]);
+    if (node.mode !== undefined)
+      needParts.push([modeOpen(game, v.selected), `${MODE_NAME[node.mode]} unlocked`]);
+    if (needParts.length === 0)
       needs.textContent = node.tier > 1 ? 'Open from the start' : 'Needs: nothing';
     else {
       needs.append('Needs: ');
-      node.needs.forEach((n, i) => {
+      needParts.forEach(([done, name], i) => {
         if (i > 0) needs.append(' + ');
-        const done = have.includes(n);
         // The parent still missing is bold, so the one to get next stands out.
         needs.append(
-          el(done ? 'span' : 'strong', 'research-parent', `${done ? '✓' : '○'} ${TECH_NAME[n]}`),
+          el(done ? 'span' : 'strong', 'research-parent', `${done ? '✓' : '○'} ${name}`),
         );
       });
     }

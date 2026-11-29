@@ -1393,13 +1393,13 @@ that word for the gun grade alone (§6 Gear).
     grade below, as every grade's does, so combining guns to salvage the
     result never pays. Salvaging a Legendary or Mythic asks first, as a
     Prototype or Relic does.
-  - **Colours.** Legendary orange (`--rarity-legendary`, start `#f08a3c`),
-    Mythic red (`--rarity-mythic`, start `#ef5350`), used wherever a rarity
+  - **Colours.** Legendary orange (`--rarity-legendary`, `#ff7a1a`),
+    Mythic red (`--rarity-mythic`, `#ff4577`), used wherever a rarity
     colour is (name, frame, tint, debrief tile). Both must keep the 3:1
     frame contrast the other rarity colours hold, read apart from Relic gold
     and from the warning and danger colours, and the grade is always named in
-    words too, never by colour alone. Final hexes are the build ticket's
-    (ID-304), checked by the designer.
+    words too, never by colour alone. Beside the hue each grade has a glow
+    and a few stars (4 Legendary, 5 Mythic), and Mythic a second thin frame.
   - **Drops: one extra roll that only ever upgrades.** The existing roll
     (the drop, then its bonus guns; first clear, replay, bad-luck guarantee
     and difficulty shift) is untouched and still never gives a grade above

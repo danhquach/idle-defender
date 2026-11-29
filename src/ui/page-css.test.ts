@@ -118,6 +118,9 @@ const TEXT_ON: Record<string, string[]> = {
   '--rarity-military': ['--color-surface'],
   '--rarity-prototype': ['--color-surface'],
   '--rarity-relic': ['--color-surface'],
+  // Gun grades (ID-305): names and tile text in orange and red.
+  '--rarity-legendary': ['--color-surface', '--color-bg'],
+  '--rarity-mythic': ['--color-surface', '--color-bg'],
 };
 
 describe('offer card motion (ID-103)', () => {
@@ -1170,7 +1173,7 @@ describe('the Research Center chart has a fourth tier for the combos (ID-264)', 
     expect(rules).toMatch(/\.research-chart \{[^}]*min-width: 568px;/);
     expect(rules).toMatch(/\.research-lines \{[^}]*grid-area: 2 \/ 2 \/ 6 \/ 6;/);
     expect(rules).toMatch(
-      /\.camp-dialog\[data-tab='upgrades'\],\s*\.camp-dialog\[data-tab='kit'\] \{\s*width: min\(900px, 100%\);/,
+      /\.camp-dialog\[data-tab='upgrades'\],\s*\.camp-dialog\[data-tab='kit'\],\s*\.camp-dialog\[data-tab='grades'\] \{\s*width: min\(900px, 100%\);/,
     );
     // Chart (568) + panel (260) + padding and gaps no longer fit below 864px: the panel goes under.
     expect(rules).toMatch(
@@ -1589,6 +1592,7 @@ describe('the phone sheets (ID-276)', () => {
         ".camp-scrim .camp-dialog[data-tab='craft']",
         ".camp-scrim .camp-dialog[data-tab='upgrades']",
         ".camp-scrim .camp-dialog[data-tab='kit']",
+        ".camp-scrim .camp-dialog[data-tab='grades']",
       ].join(',\n  '),
     );
     expect(sheet).toMatch(/width: 100%;/);
@@ -1765,7 +1769,7 @@ describe('the phone sheets (ID-276)', () => {
     expect(13 + 13 + 1 + 1 + 2).toBeLessThanOrEqual(row - 8);
     // The two Research pills are wide enough for two lines of 11 px, not an ellipsis.
     const pill = rule(
-      ".camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs .camp-tab",
+      ".camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs .camp-tab",
     );
     expect(pill).toMatch(/width: 112px;/);
     expect(pill).toMatch(/white-space: normal;/);

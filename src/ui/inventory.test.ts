@@ -16,7 +16,6 @@ import {
   COMBINE_PISTOL,
   COMBINE_NOT_GUN,
   COMBINE_NOTE,
-  COMBINE_TOP,
   COMBINE_WAIT,
   combinePreview,
   createInventory,
@@ -835,7 +834,7 @@ describe('Combine in the details (ID-091)', () => {
     expect(dialog.querySelector<HTMLElement>('.inv-combine-count')!.hidden).toBe(true);
   });
 
-  it('a short set says how many more; Relic, and the free pistol say why not', () => {
+  it('a short set says how many more; Relic (Legendary not researched), and the free pistol say why not', () => {
     const { details, slot } = combining([...rusty(2), gun('r', 'sniper', 'relic')]);
     slot('stash:h1').click();
     expect(details().querySelector('.inv-combine-count')!.textContent).toBe(
@@ -843,7 +842,7 @@ describe('Combine in the details (ID-091)', () => {
     );
     expect(details().querySelector('.inv-combine-button')).toBeNull();
     slot('stash:r').click();
-    expect(details().textContent).toContain(COMBINE_TOP);
+    expect(details().textContent).toContain('Research Legendary guns to combine Relics');
     const squad = details().ownerDocument.querySelector<HTMLButtonElement>(
       '.inv-slot[data-key^="squad:"]',
     )!;
