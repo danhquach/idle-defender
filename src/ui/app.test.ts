@@ -704,16 +704,12 @@ describe('pause and game speed in the game (app.ts, ID-062)', () => {
     const text = (b: HTMLElement, sel: string) => b.querySelector(sel)?.textContent;
     const [wire, shock, sharp] = cards as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
     expect(text(wire, '.hud-card-tag')).toBe('Lv 1 → 2');
-    expect(text(wire, '.hud-card-body')).toBe(
-      'Field wire slows enemies 15% → 25% and cuts them each second; heals slowly',
-    );
+    expect(text(wire, '.hud-card-body')).toBe('Wire slows 15% → 25% and cuts; heals slowly');
     // The number that changes is highlighted.
     expect(text(wire, '.hud-card-change')).toBe('15% → 25%');
     expect(wire.querySelector('.hud-card-change')!.tagName).toBe('STRONG');
     expect(text(shock, '.hud-card-tag')).toBe('New');
-    expect(text(shock, '.hud-card-warning')).toBe(
-      'Replaces Incendiary Rounds Lv 2. Its levels are lost.',
-    );
+    expect(text(shock, '.hud-card-warning')).toBe('Replaces Incendiary (levels lost)');
     // ID-195: the tag is a badge on the plate, the loss the card's last line, in its foot.
     expect([...shock.children].map((c) => c.className)).toEqual([
       'hud-card-key',
@@ -733,13 +729,11 @@ describe('pause and game speed in the game (app.ts, ID-062)', () => {
     // Screen readers hear the level or stack, both values and the warning, in words.
     expect(wire.getAttribute('aria-label')).toContain('Level 1 to 2');
     expect(wire.getAttribute('aria-label')).toContain('15% to 25%');
-    expect(shock.getAttribute('aria-label')).toContain(
-      'Replaces Incendiary Rounds Lv 2. Its levels are lost.',
-    );
+    expect(shock.getAttribute('aria-label')).toContain('Replaces Incendiary (levels lost)');
     expect(sharp.getAttribute('aria-label')).toContain('Stack 3 to 4');
     // Text only: no markup from the card's words.
-    // (6 text parts, plus the icon's plate and image, ID-103.)
-    expect(wire.querySelectorAll('*').length).toBe(8);
+    // (6 text parts, plus the icon's plate and image, ID-103, and the empty foot, ID-310.)
+    expect(wire.querySelectorAll('*').length).toBe(9);
   });
 
   it('Space on the result screen holds nothing', () => {

@@ -4,7 +4,7 @@
 // motion) and the panel takes no second pick meanwhile.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UPGRADE_IDS, UPGRADES } from '../core/cards.ts';
-import { CARD_MAX_LEVEL } from '../core/data.ts';
+import { CARD_MAX_LEVEL, TECH_IDS } from '../core/data.ts';
 import { newHorde, type Card, type HordeState } from '../core/horde.ts';
 import { setup } from '../core/testing.ts';
 import { cardText, createHud, PICK_MS } from './hud.ts';
@@ -239,27 +239,32 @@ describe('an offer on the tick the fight ends (ID-196)', () => {
 });
 
 describe('every offer card one size (ID-195)', () => {
-  // The cards take the offer's longest card's height (ID-204), so the longest words below
-  // set the tallest offer: measured in a browser to fit a phone on its side (667 x 375) and
-  // a 390 px phone with Reroll, Skip and Ban on screen. Characters only stand in for
-  // rendered lines (jsdom has no layout): words longer than these could push the offer
-  // past the screen, so shorten them, or re-measure in a browser.
+  // Every card keeps room for the longest words (ID-310): three lines of effect and a foot of a
+  // two-line synergy or a two-line boxed warning, measured in a browser at desktop, iPad (the
+  // narrowest card, 212 px) and the phone sizes, so every offer is one size. Characters only stand
+  // in for rendered lines (jsdom has no layout): words longer than these could outgrow that room,
+  // so shorten them, or re-measure in a browser (e2e/offer-size.spec.ts).
   const NAME_MAX = 18; // one line: "Recruit B — Gunner"
-  const BODY_MAX = 182; // Tar Moat (ID-264; Oil Bomb is 169): re-measured on desktop and a 390 px phone
-  const LOWER_MAX = 227; // under the name: effect, synergy and swap warning (Oil Bomb with both fires held)
+  const BODY_MAX = 76; // Toxin Canister at Mk III, a level up: "8 s → 10 s"
+  const SYNERGY_MAX = 39; // "Synergy — Incendiary, Molotov: light it"
+  const WARNING_MAX = 37; // "Replaces Toxin Canister (levels lost)": two lines in its box
+  const LOWER_MAX = 103; // under the name: effect, synergy and swap warning together
 
   /** Every state a card's words depend on: nothing held, each card held at each level,
-   * and every other card held (synergies and swaps), at each level. */
+   * and every other card held (synergies and swaps), at each level; each with nothing
+   * researched and with every node researched (the Mk III words, ID-310). */
   function states(): HordeState[] {
-    const base = withOffer(null);
-    const out: HordeState[] = [base];
-    for (let lv = 1; lv <= CARD_MAX_LEVEL; lv++) {
-      for (const id of UPGRADE_IDS) out.push({ ...base, taken: [id], cardLevels: { [id]: lv } });
-      out.push({
-        ...base,
-        taken: [...UPGRADE_IDS],
-        cardLevels: Object.fromEntries(UPGRADE_IDS.map((id) => [id, lv])),
-      });
+    const out: HordeState[] = [];
+    for (const base of [withOffer(null), { ...withOffer(null), tech: [...TECH_IDS] }]) {
+      out.push(base);
+      for (let lv = 1; lv <= CARD_MAX_LEVEL; lv++) {
+        for (const id of UPGRADE_IDS) out.push({ ...base, taken: [id], cardLevels: { [id]: lv } });
+        out.push({
+          ...base,
+          taken: [...UPGRADE_IDS],
+          cardLevels: Object.fromEntries(UPGRADE_IDS.map((id) => [id, lv])),
+        });
+      }
     }
     return out;
   }
@@ -272,6 +277,8 @@ describe('every offer card one size (ID-195)', () => {
         const where = `${t.title} (${s.taken.length} held)`;
         expect(t.title.length, where).toBeLessThanOrEqual(NAME_MAX);
         expect(t.body.length, where).toBeLessThanOrEqual(BODY_MAX);
+        expect(t.synergy?.length ?? 0, where).toBeLessThanOrEqual(SYNERGY_MAX);
+        expect(t.pitch?.replace?.warning.length ?? 0, where).toBeLessThanOrEqual(WARNING_MAX);
         const lower =
           t.body.length + (t.synergy?.length ?? 0) + (t.pitch?.replace?.warning.length ?? 0);
         expect(lower, where).toBeLessThanOrEqual(LOWER_MAX);
@@ -296,8 +303,10 @@ describe('every offer card one size (ID-195)', () => {
       'hud-card-body',
     ];
     expect([...molotov!.children].map((c) => c.className)).toEqual([...parts, 'hud-card-foot']);
-    expect([...sharp!.children].map((c) => c.className)).toEqual(parts);
-    expect([...recruit!.children].map((c) => c.className)).toEqual(parts);
+    // Every card has its foot, empty or not, so each keeps the foot's room (ID-310).
+    expect([...sharp!.children].map((c) => c.className)).toEqual([...parts, 'hud-card-foot']);
+    expect([...recruit!.children].map((c) => c.className)).toEqual([...parts, 'hud-card-foot']);
+    expect(sharp!.querySelector('.hud-card-foot')!.childElementCount).toBe(0);
     // Synergy first, the red warning at the very bottom.
     expect([...molotov!.querySelector('.hud-card-foot')!.children].map((c) => c.className)).toEqual(
       ['hud-card-synergy', 'hud-card-warning'],

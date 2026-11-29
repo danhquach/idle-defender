@@ -92,7 +92,7 @@ describe('heldCards (ID-113)', () => {
     const base = holding({ 'piercing-rounds': 3 });
     const mk3 = heldCards({ ...base, tech: ['piercing-rounds-mk2', 'piercing-rounds-mk3'] })[0]!;
     expect(mk3.effect).toContain('90%');
-    expect(mk3.effect).toContain('bleed: 0.5% Shambler HP/s, 4 s, 5 stacks');
+    expect(mk3.effect).toContain('stacking bleed');
     const mk2 = heldCards({ ...base, tech: ['piercing-rounds-mk2'] })[0]!;
     expect(mk2.effect).toContain('82.5%');
     expect(mk2.effect).not.toContain('bleed');
@@ -152,9 +152,7 @@ describe('the held cards strip (ID-113)', () => {
     // Its rarity's frame, and its whole entry for a screen reader.
     expect(wire!.classList.contains('hud-held-rare')).toBe(true);
     expect(concussion!.classList.contains('hud-held-epic')).toBe(true);
-    expect(wire!.getAttribute('aria-label')).toMatch(
-      /^Barbed Wire, level 2\. Field wire slows enemies /,
-    );
+    expect(wire!.getAttribute('aria-label')).toMatch(/^Barbed Wire, level 2\. Wire slows /);
   });
 
   it('updates the moment a card is picked, and an ammo swap replaces the old chip', () => {
@@ -190,7 +188,7 @@ describe('the held cards strip (ID-113)', () => {
     expect(tip.hidden).toBe(false);
     expect(tip.querySelector('.hud-held-tip-title')!.textContent).toBe('Ricochet · Lv 2');
     expect(tip.querySelector('.hud-held-tip-effect')!.textContent).toBe(
-      `A bullet’s first hit bounces to the nearest other enemy at ${Math.round(CARD.ricochet.share[1]! * 100)}% damage`,
+      `First hit bounces at ${Math.round(CARD.ricochet.share[1]! * 100)}% damage`,
     );
     expect(tip.querySelector('.hud-held-tip-kind')!.textContent).toBe('Rare behaviour');
     expect(chips()[0]!.getAttribute('aria-expanded')).toBe('true');

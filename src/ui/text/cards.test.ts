@@ -66,9 +66,7 @@ describe('Research Center in the card words (ID-263)', () => {
     // Chain lightning (ID-294) is named at Mk III only.
     const chain = effectAt('shock-rounds', 1, MK3)!;
     expect(chain.post).toContain('chain lightning');
-    expect(`${chain.pre}${chain.value}${chain.post}`).toContain(
-      'up to 2 enemies within 80 px for 50% of its damage',
-    );
+    expect(`${chain.pre}${chain.value}${chain.post}`).toContain('2-jump chain lightning');
     expect(effectAt('shock-rounds', 1, ['shock-rounds', 'shock-rounds-mk2'])!.post).not.toContain(
       'chain',
     );
@@ -80,7 +78,7 @@ describe('Research Center in the card words (ID-263)', () => {
       'incendiary-rounds-mk3',
     ])!;
     expect(ign.post.toLowerCase()).toContain('ignite and explode');
-    expect(ign.post).toContain('10% ignite and explode: 20% within 40 px');
+    expect(ign.post).toContain('10% ignite and explode');
     expect(
       effectAt('incendiary-rounds', 1, ['incendiary-rounds', 'incendiary-rounds-mk2'])!.post,
     ).not.toContain('explode');
@@ -92,9 +90,7 @@ describe('Research Center in the card words (ID-263)', () => {
     expect(effectAt('piercing-rounds', 1, P2)!.value).toBe('27.5%');
     expect(effectAt('piercing-rounds', 3, P2)!.value).toBe('82.5%');
     expect(effectAt('piercing-rounds', 3, P3)!.value).toBe('90%');
-    expect(effectAt('piercing-rounds', 3, P3)!.post).toBe(
-      ' of the time; bleed: 0.5% Shambler HP/s, 4 s, 5 stacks',
-    );
+    expect(effectAt('piercing-rounds', 3, P3)!.post).toBe(' of the time; stacking bleed');
     expect(effectAt('piercing-rounds', 3, P2)!.post).not.toContain('bleed');
     expect(effectAt('piercing-rounds', 3)!.post).not.toContain('bleed');
     const fl = effectAt('flashbang', 3, ['flashbang', 'flashbang-mk2', 'flashbang-mk3'])!;
@@ -122,18 +118,18 @@ describe('card names and texts (ID-269)', () => {
 
   it('every synergy has its line', () => {
     const lines: Record<Synergy, string> = {
-      'ricochet-pierce': 'Piercing Rounds: bounces pierce',
+      'ricochet-pierce': 'Piercing: bounces pierce',
       'pierce-ricochet': 'Ricochet: bounces pierce',
-      'oil-both': 'Incendiary Rounds, Molotov: they light the slick',
-      'oil-incendiary': 'Incendiary Rounds: hits light the slick',
-      'incendiary-oil': 'Oil Bomb: hits light the slick',
-      'oil-molotov': 'Molotov: fire lights the slick',
-      'molotov-oil': 'Oil Bomb: fire lights the slick',
+      'oil-both': 'Incendiary, Molotov: light it',
+      'oil-incendiary': 'Incendiary: hits light it',
+      'incendiary-oil': 'Oil Bomb: hits light it',
+      'oil-molotov': 'Molotov: fire lights it',
+      'molotov-oil': 'Oil Bomb: fire lights it',
     };
     expect(SYNERGY_TEXT).toEqual(lines);
     expect(synergyText(quiet(), 'oil-bomb')).toBeNull();
     expect(synergyText(picked(quiet(), 'incendiary-rounds'), 'oil-bomb')).toBe(
-      'Incendiary Rounds: hits light the slick',
+      'Incendiary: hits light it',
     );
     expect(synergyOf(picked(quiet(), 'incendiary-rounds'), 'oil-bomb')).toBe('oil-incendiary');
   });
@@ -161,24 +157,24 @@ describe('card names and texts (ID-269)', () => {
   it('warns what a pick replaces: a unique card has no level to lose', () => {
     // Frag Grenades held (unique): no level, no "levels are lost".
     expect(cardPitch(at('frag-grenades', 1), 'molotov').replace).toEqual({
-      warning: 'Replaces Frag Grenades.',
+      warning: 'Replaces Frag Grenades',
       swap: 'Frag Grenades → Molotov Lv 1',
     });
     expect(cardPitch(at('frag-grenades', 1), 'flashbang').replace).toEqual({
-      warning: 'Replaces Frag Grenades.',
+      warning: 'Replaces Frag Grenades',
       swap: 'Frag Grenades → Flashbang Lv 1',
     });
     // A levelled card held: its level, and that its levels are lost.
     expect(cardPitch(at('molotov', 2), 'flashbang').replace).toEqual({
-      warning: 'Replaces Molotov Lv 2. Its levels are lost.',
+      warning: 'Replaces Molotov (levels lost)',
       swap: 'Molotov Lv 2 → Flashbang Lv 1',
     });
     expect(cardPitch(at('flashbang', 3), 'molotov').replace!.warning).toBe(
-      'Replaces Flashbang Lv Max. Its levels are lost.',
+      'Replaces Flashbang (levels lost)',
     );
     // To a unique card: it starts with no level.
     expect(cardPitch(at('molotov', 2), 'frag-grenades').replace).toEqual({
-      warning: 'Replaces Molotov Lv 2. Its levels are lost.',
+      warning: 'Replaces Molotov (levels lost)',
       swap: 'Molotov Lv 2 → Frag Grenades',
     });
     // Nothing held, or the card itself held: nothing replaced.
@@ -206,7 +202,7 @@ describe('card names and texts (ID-269)', () => {
     expect(lv2.effect).toMatchObject({ from: '−10%', to: '−20%' });
     // The epic card names its gain and its cost (ID-137), with the numbers.
     const oil = CARD_TEXT['oil-bomb'];
-    for (const part of ['20 s', '60%', '10 s', 'Incendiary', 'Molotov', '20%', '3 s', '1.5 s']) {
+    for (const part of ['20 s', '60%', 'fire', '20%']) {
       expect(oil).toContain(part);
     }
   });
@@ -269,19 +265,17 @@ describe('card names and texts (ID-269)', () => {
 
   it('each card’s text names its gain and then its cost, with the numbers', () => {
     expect(CARD_TEXT['concussion-rounds']).toBe(
-      'Hits knock enemies back up to 100 px and daze them: +30% damage taken for 1 s; −10% fire rate',
+      'Knockback 100 px; +30% damage taken 1 s; −10% fire rate',
     );
-    // Short enough for the one-size card (ID-195).
+    // Short enough for the one-size card (ID-195, ID-310).
     expect(CARD_TEXT['frag-grenades']).toBe(
-      '3 per survivor, one back every 8 s. Hits the thickest group for 25% of a Shambler’s HP; the thrower stops firing for 1.5 s',
+      'Hits the biggest group: 25% Shambler HP; thrower waits 1.5 s',
     );
-    expect(CARD_TEXT['field-repairs']).toBe(
-      'Field Repairs skill: repair every wall segment to full when you choose; −25% fire rate for 5 s',
-    );
+    expect(CARD_TEXT['field-repairs']).toBe('Skill: fully repair the wall; −25% fire rate for 5 s');
     expect(CARD_TEXT['hollow-points']).toBe('+38% damage, +25% reload time');
-    // ID-132: its cost is the slow throw and a lit slick burning out.
+    // ID-132: its gain and what lights it; ID-310 left the flight and burn-out to play.
     expect(CARD_TEXT['oil-bomb']).toBe(
-      'Tar slick every 20 s: 60% slower for 10 s, lit by Incendiary or Molotov fire (20% of a Shambler’s HP a second); but it lands 1.5 s late, and a lit slick burns out in 3 s',
+      'Slick every 20 s: 60% slower; fire lights it (20% Shambler HP/s)',
     );
   });
 
@@ -302,7 +296,7 @@ describe('the offer spells out each pick (ID-097)', () => {
   it('a card not held shows "New" and its level 1 effect', () => {
     expect(cardPitch(quiet(), 'barbed-wire')).toMatchObject({
       tag: 'New',
-      effect: { from: null, to: '15%', pre: 'Field wire slows enemies ' },
+      effect: { from: null, to: '15%', pre: 'Wire slows ' },
     });
   });
 
@@ -341,18 +335,18 @@ describe('the offer spells out each pick (ID-097)', () => {
     expect(CARD_TEXT['toxin-rounds']).toContain('4 s');
     const lv1 = effectAt('toxin-rounds', 1, [])!;
     expect(lv1.value).toBe('2%');
-    expect(lv1.post).toContain('a Shambler’s HP a second for 4 s');
-    expect(lv1.post).toContain('bursts for 15% within 50 px');
+    expect(lv1.post).toContain(' Shambler HP/s, 4 s');
+    expect(lv1.post).toContain('burst for 15%');
     expect(effectAt('toxin-rounds', 2, [])!.value).toBe('3%');
     expect(effectAt('toxin-rounds', 3, [])!.value).toBe('4%');
     const II: TechId[] = ['toxin-rounds', 'toxin-rounds-mk2'];
     const III: TechId[] = [...II, 'toxin-rounds-mk3'];
     expect(effectAt('toxin-rounds', 1, II)!.value).toBe('2.3%');
-    expect(effectAt('toxin-rounds', 1, II)!.post).toContain('bursts for 17.25%');
+    expect(effectAt('toxin-rounds', 1, II)!.post).toContain('burst for 17.25%');
     expect(effectAt('toxin-rounds', 3, III)!.value).toBe('5.2%');
-    expect(effectAt('toxin-rounds', 3, III)!.post).toContain('bursts for 19.5%');
+    expect(effectAt('toxin-rounds', 3, III)!.post).toContain('burst for 19.5%');
     expect(cardPitch(at('incendiary-rounds', 2), 'toxin-rounds').replace).toEqual({
-      warning: 'Replaces Incendiary Rounds Lv 2. Its levels are lost.',
+      warning: 'Replaces Incendiary (levels lost)',
       swap: 'Incendiary Rounds Lv 2 → Toxin Rounds Lv 1',
     });
   });
@@ -360,54 +354,50 @@ describe('the offer spells out each pick (ID-097)', () => {
   it('Toxin Canister (ID-286): its name, words at each level and Mk, and the swap warning', () => {
     expect(CARD_NAME['toxin-canister']).toBe('Toxin Canister');
     const text = CARD_TEXT['toxin-canister'];
-    for (const part of [
-      '3 per survivor',
-      '12 s',
-      '8 s',
-      '4%',
-      '70 px',
-      'Incendiary hits',
-      'lit Oil Bomb slicks',
-      'lit Tar Moats',
-      '30%',
-      '−10%',
-    ]) {
+    for (const part of ['Cloud', '8 s', '4%', 'fire pops it', '−10%']) {
       expect(text, part).toContain(part);
     }
     // A held Molotov never pairs with it (one throwable slot), so the player text leaves it out.
     expect(text).not.toContain('Molotov');
     const lv1 = effectAt('toxin-canister', 1, [])!;
     expect(lv1.value).toBe('8 s');
-    expect(lv1.post).toContain('4% of a Shambler’s HP a second in 70 px');
-    expect(lv1.post).toContain('pop it for 30%');
-    expect(CARD_TEXT['toxin-canister']).toContain('12 s. 8 s cloud: 4% of');
+    expect(lv1.pre).toBe('Cloud: 4% Shambler HP/s, ');
+    expect(lv1.post).toBe('; fire pops it; guns −10% in it');
     expect(effectAt('toxin-canister', 2, [])!.value).toBe('10 s');
-    expect(effectAt('toxin-canister', 2, [])!.post).toContain('for 33%');
     expect(effectAt('toxin-canister', 3, [])!.value).toBe('12 s');
-    expect(effectAt('toxin-canister', 3, [])!.post).toContain('for 36%');
     const II: TechId[] = ['toxin-canister', 'toxin-canister-mk2'];
     const III: TechId[] = [...II, 'toxin-canister-mk3'];
     expect(effectAt('toxin-canister', 1, II)!.value).toBe('8 s');
-    expect(effectAt('toxin-canister', 1, II)!.post).toContain('4.6% of');
-    expect(effectAt('toxin-canister', 1, II)!.post).toContain('for 34.5%');
+    expect(effectAt('toxin-canister', 1, II)!.pre).toContain('4.6% Shambler');
     expect(effectAt('toxin-canister', 3, III)!.value).toBe('14 s');
-    expect(effectAt('toxin-canister', 3, III)!.post).toContain('5.2% of');
-    expect(effectAt('toxin-canister', 3, III)!.post).toContain('for 46.8%');
+    expect(effectAt('toxin-canister', 3, III)!.pre).toContain('5.2% Shambler');
     expect(cardPitch(at('molotov', 2), 'toxin-canister').replace).toEqual({
-      warning: 'Replaces Molotov Lv 2. Its levels are lost.',
+      warning: 'Replaces Molotov (levels lost)',
       swap: 'Molotov Lv 2 → Toxin Canister Lv 1',
     });
+  });
+
+  it('names an ammo card by its first word in the warning, a throwable in full (ID-310)', () => {
+    const cases: [UpgradeId, UpgradeId, string][] = [
+      ['incendiary-rounds', 'shock-rounds', 'Replaces Incendiary (levels lost)'],
+      ['shock-rounds', 'toxin-rounds', 'Replaces Shock (levels lost)'],
+      ['toxin-rounds', 'incendiary-rounds', 'Replaces Toxin (levels lost)'],
+      ['flashbang', 'toxin-canister', 'Replaces Flashbang (levels lost)'],
+      ['toxin-canister', 'molotov', 'Replaces Toxin Canister (levels lost)'],
+    ];
+    for (const [held, pick, warning] of cases)
+      expect(cardPitch(at(held, 2), pick).replace!.warning, pick).toBe(warning);
   });
 
   it('the other ammo card warns what it replaces, with what you’d hold before and after', () => {
     const p = cardPitch(at('incendiary-rounds', 2), 'shock-rounds');
     expect(p.tag).toBe('New');
     expect(p.replace).toEqual({
-      warning: 'Replaces Incendiary Rounds Lv 2. Its levels are lost.',
+      warning: 'Replaces Incendiary (levels lost)',
       swap: 'Incendiary Rounds Lv 2 → Shock Rounds Lv 1',
     });
     expect(cardPitch(at('incendiary-rounds', 3), 'shock-rounds').replace!.warning).toBe(
-      'Replaces Incendiary Rounds Lv Max. Its levels are lost.',
+      'Replaces Incendiary (levels lost)',
     );
     expect(cardPitch(quiet(), 'shock-rounds').replace).toBeUndefined();
   });
@@ -422,17 +412,15 @@ describe('a card states its number as the data has it (ID-125)', () => {
   });
 });
 
-describe('Flashbang and Molotov say they are thrown, and how often (ID-139 design review)', () => {
-  it('every level names the cadence, the effect and the cost', () => {
+describe('Flashbang and Molotov name the effect and the cost (ID-139; the count is on the held chip, ID-310)', () => {
+  it('every level names the effect and the cost', () => {
     for (const n of [1, 2, 3]) {
       const f = effectAt('flashbang', n)!;
-      expect(f.pre).toBe(
-        `3 per survivor, one back every ${CARD.flashbang.every} s. Stuns enemies within ${CARD.flashbang.radius} px for `,
-      );
+      expect(f.pre).toBe(`Stuns within ${CARD.flashbang.radius} px for `);
       expect(f.value).toBe(`${CARD.flashbang.seconds[n - 1]} s`);
-      expect(f.post).toBe('; −15% squad gun range while held');
+      expect(f.post).toBe('; squad range −15% while held');
       const m = effectAt('molotov', n)!;
-      expect(m.pre).toBe(`3 per survivor, one back every ${CARD.molotov.every} s. Burns for `);
+      expect(m.pre).toBe('Fire, ');
       expect(m.value).toBe(`${CARD.molotov.seconds[n - 1]} s`);
       expect(m.post).toContain('enemies 30% faster in it');
     }
@@ -449,7 +437,8 @@ describe('replace warnings (ID-161)', () => {
         const warning = cardPitch(s, id).replace?.warning;
         const dropped = !picked(s, id).taken.includes(held);
         expect(warning !== undefined, `${id} over ${held}`).toBe(dropped);
-        if (dropped) expect(warning).toMatch(new RegExp(`^Replaces ${CARD_NAME[held]}\\b`));
+        if (dropped)
+          expect(warning).toMatch(/^Replaces [A-Z][a-z]+( [A-Z][a-z]+)?( \(levels lost\))?$/);
         if (dropped) drops++;
       }
     }

@@ -4472,7 +4472,8 @@ export function createHud(
       // An ammo swap's loss in one red box (ID-097), always the card's last line (ID-195);
       // the card's own name and tag already say what you'd hold after, so it names only what goes.
       if (pitch?.replace) foot.append(el('span', 'hud-card-warning', pitch.replace.warning));
-      if (foot.childElementCount > 0) button.append(foot);
+      // Always there, empty or not, so every card keeps the foot's room (ID-310).
+      button.append(foot);
       // A survivor can't be banned: in ban mode that card greys out (ID-210).
       if (banning && card.kind === 'recruit') button.disabled = true;
       button.addEventListener('click', () => choose(i));

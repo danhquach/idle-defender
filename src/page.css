@@ -761,6 +761,30 @@ button[data-card='tar-moat'] .hud-held-icon,
   overflow: hidden;
 }
 
+/* Every offer the same size (ID-310): room for the longest words on any card, three lines of
+   effect and the foot (a synergy, or a swap's boxed warning: two lines, its 6 px padding and
+   1 px border each side), whatever this offer holds. Where `lh` is unknown (Safari before
+   16.4) the room is dropped and each offer takes its longest card's height again.
+   The foot sets its lines' size, so its room is exact. */
+.hud-card.hud-card-has-art > .hud-card-body {
+  min-height: 3lh;
+}
+
+.hud-card.hud-card-has-art > .hud-card-foot {
+  min-height: calc(2lh + 2 * var(--space-6) + 2px);
+}
+
+/* The foot's size by default; the short-window and phone rules below set their own. */
+.hud-card-has-art > .hud-card-foot {
+  font-size: var(--text-body-sm);
+}
+
+.hud-card-has-art .hud-card-foot > .hud-card-synergy,
+.hud-card-has-art .hud-card-foot > .hud-card-warning {
+  font-size: inherit;
+  line-height: inherit;
+}
+
 /* One line kept for the name (every card name fits it; a long one may take a second), so
    the rarity line and effect start level on every card. */
 .hud-card-has-art .hud-card-title {
@@ -7403,6 +7427,9 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .hud-cards {
     /* Opaque, so the XP bar behind it doesn't show through the heading. */
     background: var(--color-panel-solid);
+    /* The width includes the padding and border, so the panel keeps 16 px from each edge (it
+       ran 1 px past both on a 390 px window, ID-310). */
+    box-sizing: border-box;
     width: calc(100vw - 2 * var(--space-16));
     max-height: calc(100dvh - 2 * var(--space-16));
     overflow-x: hidden;
@@ -9452,6 +9479,13 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     line-height: 1.25;
   }
 
+  /* No reserved room on the phone (ID-310): the button column beside the cards already sets
+     every card's height, so each offer is one size. */
+  .hud-card.hud-card-has-art > .hud-card-body,
+  .hud-card.hud-card-has-art > .hud-card-foot {
+    min-height: 0;
+  }
+
   .hud-card-icon {
     width: 36px;
     height: 36px;
@@ -9461,10 +9495,13 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
      was cut mid-word. Here the plate (36 px) shares its row with the rarity line only, and the
      name, effect and warning take the card's full width under it, so a name wraps by whole
      words. By the card's row width, not the window's, so 640 and 641 px wide windows draw
-     alike. Still a grid, so every part starts at the top (a block-flow button centres them). */
+     alike. Still a grid, so every part starts at the top (a block-flow button centres them).
+     Every card is as tall as the longest words need at this width (ID-310), so each offer is
+     one size; with the panel's padding the offer stays 200 px tall or less. */
   @container (max-width: 560px) {
     .hud-card.hud-card-has-art {
       grid-template-columns: 36px minmax(0, 1fr);
+      min-height: 188px;
     }
 
     .hud-card-has-art > .hud-card-art {
@@ -9484,6 +9521,15 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
       grid-row: 2;
       align-self: start;
       overflow: visible;
+    }
+
+    /* The swap warning as red words by a red bar, not a padded box: a line saved, so the
+       longest words fit the 188 px card (ID-310). */
+    .hud-card-has-art .hud-card-warning {
+      padding: 0 0 0 var(--space-4);
+      border-width: 0 0 0 2px;
+      border-radius: 0;
+      background: none;
     }
 
     .hud-card-icon {
