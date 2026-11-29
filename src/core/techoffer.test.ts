@@ -176,5 +176,6 @@ describe('offers', () => {
       expect(b.get(id)! / a.get(id)!, id).toBeLessThan(1.03);
     }
     expect(BIG).toBeGreaterThan(0);
-  });
+    // 40,000 offers: about 1.4 s alone, but past the 5 s default on a busy CI runner (ID-301).
+  }, 30_000);
 });
