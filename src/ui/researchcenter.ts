@@ -360,6 +360,17 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
       const label = el('span', 'research-branch', TECH_BRANCH_NAME[branch]);
       label.style.gridRow = String(row + 2);
       nodes.push(label);
+      // A row with no unlock (Piercing Rounds, ID-296): a muted dash, not a node, not announced.
+      if (
+        v.tab === 'kit' &&
+        !v.nodes.some((t) => TECH[t].branch === branch && TECH[t].tier === 1)
+      ) {
+        const none = el('span', 'research-empty', '—');
+        none.setAttribute('aria-hidden', 'true');
+        none.style.gridRow = String(row + 2);
+        none.style.gridColumn = '2';
+        nodes.push(none);
+      }
       for (const id of v.nodes.filter((t) => TECH[t].branch === branch)) {
         const node = TECH[id];
         const face = nodeFace(game, id);
@@ -392,7 +403,9 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     const have = techOf(game);
     const branch = TECH_BRANCH_NAME[node.branch];
     const needs = el('p', 'research-needs');
-    if (node.needs.length === 0) needs.textContent = 'Needs: nothing';
+    // A Mk II with no unlock before it (Piercing Rounds, ID-296) is open from the start.
+    if (node.needs.length === 0)
+      needs.textContent = node.tier > 1 ? 'Open from the start' : 'Needs: nothing';
     else {
       needs.append('Needs: ');
       node.needs.forEach((n, i) => {

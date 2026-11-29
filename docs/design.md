@@ -1791,7 +1791,7 @@ spacing real hordes have (see the ID-077 note below).
   |---|---|---|---|---|---|
   | Speed Loaders | stat | common | Every squad gun's reload time **−10%** (it reloads in 90% of the time) | −20% | −30% |
   | Extended Mags | stat | rare | Every squad gun's magazine holds **×1.33** the rounds (rounded), from its next reload (a survivor who joins mid-fight, too: they come with a standard magazine loaded) | ×1.67 | ×2 |
-  | Piercing Rounds | behaviour | rare | Each squad shot has a **25%** chance of +1 pierce, rolled on the fight's seeded RNG as it's fired (every pellet of a shot alike) | 50% | 75% (ID-124; was 35%, 70%, always) |
+  | Piercing Rounds | behaviour | rare | Each squad shot has a **25%** chance of +1 pierce, rolled on the fight's seeded RNG as it's fired (every pellet of a shot alike). Research Mk II and Mk III (ID-296, §11) raise the chance; at Mk III every squad bullet hit also makes the enemy bleed | 50% | 75% (ID-124; was 35%, 70%, always) |
   | Ricochet | behaviour | rare | A bullet's first hit bounces one new bullet to the nearest other enemy within 150 px, at **10%** damage; a bounce never bounces | 18% | 25% |
   | Incendiary Rounds | behaviour | rare | The enemy hit burns **3%** of this wave's Shambler HP a second for 3 s (ID-124; was a flat 1 DPS); a new hit resets it at the new hit's rate, never stacks. At Mk III (ID-295) a hit may also burst; see Research Center: ammo and throwables | 6% | 9% (was 3 DPS) |
   | Shock Rounds | behaviour | rare | A squad bullet hit paralyses the enemy for **0.2 s** (half for a Brute, Swollen or Horror): it stops moving and attacking, then carries on. No damage. A hit during a paralysis doesn't extend it, and after a paralysis ends the enemy can't be paralysed again for **1 s**. With Shock Mk III researched (ID-294, §11) every hit also arcs on: see "Shock Mk III: chain lightning" | 0.3 s | 0.4 s |
@@ -4297,18 +4297,21 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
 | Toxin Canister (`toxin-canister`; ID-286) | Canister · 1 | **500** | - | Can be the starting throwable |
 | Canister Mk II (`toxin-canister-mk2`) | Canister · 2 | **1,000** | the unlock | Cloud **+15%** (4.6% of a Shambler's HP a second) and explosion **+15%** (34.5 / 37.95 / 41.4%) |
 | Canister Mk III (`toxin-canister-mk3`) | Canister · 3 | **2,500** | Mk II | Cloud **+30%** (5.2%), explosion **+30%** (39 / 42.9 / 46.8%) and **+2 s** cloud time (10 / 12 / 14 s), in place of the +15% |
+| Piercing Mk II (`piercing-rounds-mk2`; ID-296) | Piercing · 2 | **1,000** | - (open from the start) | Pierce chance **×1.1** (27.5 / 55 / 82.5%) |
+| Piercing Mk III (`piercing-rounds-mk3`; ID-296) | Piercing · 3 | **2,500** | Mk II | Pierce chance **×1.2** (30 / 60 / 90%), in place of the ×1.1, and **bleed** (ID-296): every hit adds a stack of **0.5%** of this wave's Shambler HP a second for **4 s**, up to **5** stacks |
 
-  A rare card's chain costs 4,000, Frag Grenades' (epic) 5,800; all 21 cost **29,800**, so the whole
-  tree is 55,600 (51,600 before ID-286, 47,600 before ID-285, 25,800 before ID-284). One ammo chain and one throwable chain, what a squad can use at
+  A rare card's chain costs 4,000, Frag Grenades' (epic) 5,800; Piercing Rounds (ID-296) has no unlock and
+  only Mk II and Mk III (3,500): all 23 cost **33,300**, so the whole
+  tree is 59,100 (55,600 before ID-296, 51,600 before ID-286, 47,600 before ID-285, 25,800 before ID-284). One ammo chain and one throwable chain, what a squad can use at
   once, are 8,000 to 9,800: about the Scrap of Tiers 1 to 3 (9,300). An unlock is in reach about
   Horde 31 to 35 at the reference player's income. The numbers are `TECH` and `TECH_FX.mk`; the
   highest Mk counts, never the sum.
-- **Where they show.** A second tab in the Research window, **"Ammo & throwables · n/21"**, next to
-  "Upgrades · n/14" (unchanged). The same chart and detail panel with seven rows (the cards' names; Toxin is the third, Canister the seventh, ID-286) and
+- **Where they show.** A second tab in the Research window, **"Ammo & throwables · n/23"**, next to
+  "Upgrades · n/14" (unchanged). The same chart and detail panel with eight rows (the cards' names; Toxin is the third, Piercing the fourth, ID-296, Canister the eighth, ID-286) and
   three columns headed **Unlock, Mk II, Mk III**, so each chain is one row read left to right with the
   existing straight green/grey lines. No fourth column: at 3 columns the chart needs no sideways scroll
-  on a phone, and 7 rows (5 before ID-285, 6 before ID-286) is three more than the Upgrades tab has, inside the panel's own scroll
-  (on the phone shell the seven rows are 42 px each and the one-line note is hidden; the 303 px screen shows five and half of the sixth, so the chart scrolls up and down with its tier row held at the top; its content stays in the detail panel). A node's
+  on a phone, and 8 rows (5 before ID-285, 6 before ID-286, 7 before ID-296) is four more than the Upgrades tab has, inside the panel's own scroll
+  (on the phone shell the eight rows are 42 px each and the one-line note is hidden; the 303 px screen shows five and half of the sixth, so the chart scrolls up and down with its tier row held at the top; its content stays in the detail panel). A node's
   face, states, refusals, dot and the buying rules are the Upgrades tab's. **Every confirm on this tab
   repeats the node's effect, the unlocks' too, and Hand-loads' confirm repeats its new effect.** One
   line over the chart says where an unlock is used: "Pick your starting ammo and throwable on the
@@ -4568,11 +4571,13 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
     with a pale band and grey cap; **the card icon** `card-toxin-canister` is a drawn polygon (violet can, band,
     droplet) built by `tools/art/build.py`. **Card words** drop Molotov (a held Molotov never pairs with it, one
     slot) and name "Incendiary hits, lit Oil Bomb slicks, lit Tar Moats pop it for 30%".
-    **The Research chart:** desktop and iPad keep seven 72 px rows (521 px with the tier row, the dialog 660 px
+    **The Research chart:** desktop and iPad had seven 72 px rows (521 px with the tier row, the dialog 660 px
     tall: no dialog scroll at 16:10, 16:9, 21:9 or an iPad, measured at 1440 x 900, 1920 x 1080, 2560 x 1080,
     1180 x 820 and 1024 x 768). The phone shell's rows are 42 px (34 px nodes, 8 px apart): the 303 px screen
     shows five and half of the sixth, which is the cue that more is below; the tier row is sticky; a taller
-    phone fits all seven.
+    phone fits more of them.
+    With Piercing's row (ID-296) there are eight, so the desktop and iPad rows are **68 px** (eight 72 px rows
+    overflowed the 768 px iPad's dialog by 20 px, measured) and the phone's eighth row is reached by scrolling.
   - *Tests.* `core/canister.test.ts` (the cloud's tick, 70 / 71 px, armour, no stacking, expiry and the expiry
     step, every trigger and its negatives, the explosion, no chain, no RNG, haze and its exceptions, the throw
     and its swap cases, Mk II / III on a played state), plus the kit, card-level, pool, text, save (hostile
@@ -4630,6 +4635,37 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
     (`IGNITE_FLASH`; other blasts keep 1.2 s). At most **12** show at once (`IGNITE_CAP`, a draw limit
     only: damage is never capped). Reduce motion holds it still.
   - *Tests.* `core/ignite.test.ts`, the node, card and chip words, and `e2e/research-kit.spec.ts`.
+- **Piercing Rounds Mk II and Mk III: more pierce, and bleed (ID-296).** Piercing Rounds is not a slot card, so
+  it has **no unlock node**: its row on the Ammo & throwables tab has an empty Unlock cell, **Mk II is open
+  from the start** (its detail says "Open from the start", with no Needs line) and Mk III needs Mk II. The two
+  ids append to `TECH_IDS` after Toxin Canister's (no save version bump); the row sits right after Toxin, the
+  ammo rows together, before the throwables. It adds no offer weight (Armour-piercing already counts Piercing
+  Rounds through `TECH_FX.ammoCards`), and the tab's note still reads right. Only while the card is held.
+  - *Chance.* `TECH_FX.mk.pierceChance` **[1.1, 1.2]**, a factor on the card's 25 / 50 / 75%: Mk II
+    27.5 / 55 / 82.5%, Mk III 30 / 60 / 90% (the card still caps at 100%, and the chance is still one draw
+    a shot, so no fight's RNG stream moves). It keeps ID-124's "not always". The node text shows the factor
+    and the results.
+  - *Bleed (Mk III only, `mkOf(s, 'piercing-rounds') === 2`).* `CARD.pierceBleed` `{ share: 0.005, seconds: 4,
+    stacks: 5 }`, starting values for balance. Every squad bullet hit on an enemy that **survives the hit**
+    adds one stack: each enemy a bullet goes through (a first target the hit kills gets none, the next one
+    still does), each shotgun pellet and a Ricochet bounce. A Shock chain jump (ID-294), a turret's round and
+    the Wall Machine Gun's add none. A stack is **0.5%** of this wave's Shambler HP a second for **4 s**
+    (2% of it in all), with at most **5** on an enemy; each runs its **own timer**, and a hit at 5 stacks
+    replaces the one that would end first, so steady fire holds 5.
+  - *Like Barbed Wire's bleed.* A share of the Shambler HP of the wave now, worked out each step and taken
+    through `taken` only: armour, plates and a Shield don't cut it, Cauterise raises it, a boss takes the same
+    flat amount. A steady loss (no white hit flash), no kill feat, and a poisoned enemy it kills still bursts.
+    Razor Wire doesn't change it and it has no card-level scaling. It keeps running inside the camp. No RNG.
+  - *State.* `Enemy.bleeds?: number[]`, the stacks' end times oldest first; `undefined` from the spawn on and
+    set back to `undefined` when the last stack ends (the enemy shape stays one, ID-142).
+  - *Look.* Barbed Wire's bleed shows as its wire row and red impact puffs; Piercing's bleed shows **on the
+    body**: a dark crimson wash (the `COLOR.blood` family, hue about 3°) that deepens with the stacks
+    (alpha 0.14 at one, +0.08 each more, capped at 0.5) and a few red drops falling off the torso (more
+    with more stacks), each stack easing out over its last 0.4 s. Burn is orange fire rising, poison green
+    bubbles rising: the drops fall and are red. Both bleeds share the blood colour. Reduce motion holds the
+    drops still.
+  - *Words.* The node and the card both say "Bleed:" / "bleed:".
+  - *Tests.* `core/bleed.test.ts`, the node, card and chip words, `ui/render.test.ts`, and `e2e/research-kit.spec.ts`.
 
 ### Balance pass *(ID-102)*
 

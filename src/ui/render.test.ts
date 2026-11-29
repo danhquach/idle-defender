@@ -96,6 +96,9 @@ import {
   FIREBALL_WIDTH,
   SHOCK,
   TOXIN,
+  BLEED,
+  bleedHeat,
+  bleedLook,
   toxHeat,
   toxinLook,
   twitch,
@@ -5973,6 +5976,82 @@ describe('a poisoned enemy’s look (ID-285)', () => {
     }
     for (const other of [COLOR.acid, BOSS_LOOK.poison, COLOR.wallGunTracer]) {
       expect(Math.abs(hue(TOXIN.tint) - hue(other)), other).toBeGreaterThanOrEqual(25);
+    }
+  });
+});
+
+describe('a bleeding enemy’s look (ID-296)', () => {
+  const feet = { sx: 400, sy: 300 };
+  const look = (over: Partial<{ id: number; k: number; clock: number }> = {}) =>
+    bleedLook(over.id ?? 3, feet, 34, 30, STILL, over.k ?? 1, over.clock ?? 2, CAM);
+  const hue = (hex: string): number => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [
+      number,
+      number,
+      number,
+    ];
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return Math.round(((h * 60 + 360) % 360) * 10) / 10;
+  };
+
+  it('counts a stack as 1 until its last BLEED.out s, easing to 0 at its end, and is 0 with none', () => {
+    expect(bleedHeat(5, {})).toBe(0);
+    expect(bleedHeat(5, { bleeds: [] })).toBe(0);
+    expect(bleedHeat(5, { bleeds: [8, 9, 10] })).toBe(3);
+    expect(bleedHeat(8 - BLEED.out / 2, { bleeds: [8] })).toBeCloseTo(0.5, 9);
+    expect(bleedHeat(8, { bleeds: [8] })).toBe(0);
+    expect(bleedHeat(20, { bleeds: [8] })).toBe(0);
+  });
+
+  it('deepens with each stack, up to the cap, and never fully covers the body', () => {
+    const alphas = [1, 2, 3, 4, 5].map((k) => look({ k }).alpha);
+    for (let i = 1; i < alphas.length; i++) expect(alphas[i]).toBeGreaterThan(alphas[i - 1]!);
+    expect(alphas[0]).toBeCloseTo(BLEED.base, 9);
+    expect(Math.max(...alphas)).toBeLessThanOrEqual(BLEED.cap);
+    expect(look({ k: 0 }).alpha).toBe(0);
+    expect(look({ k: 5 }).drops.length).toBeGreaterThan(look({ k: 1 }).drops.length);
+  });
+
+  it('is the same on a replay, differs enemy to enemy, the drops fall, and hold still with Reduce motion', () => {
+    expect(look()).toEqual(look());
+    expect(look({ id: 4 })).not.toEqual(look());
+    const [a, b] = [look({ clock: 2 }), look({ clock: 2.1 })];
+    expect(b.drops.some((d, i) => d.y > a.drops[i]!.y)).toBe(true);
+    expect(look({ clock: 0 })).toEqual(look({ clock: 0 }));
+    for (const d of look().drops) {
+      expect(d.r).toBeGreaterThanOrEqual(BLEED.least);
+      expect(d.alpha).toBeLessThanOrEqual(BLEED.alpha);
+    }
+  });
+
+  it('draws dark, outlined, teardrop drops that stay readable on red skin', () => {
+    expect(BLEED.drop).toBe('#9e1016');
+    expect(BLEED.outline).toBe('rgba(25, 0, 0, 0.9)');
+    expect(BLEED.least).toBe(2.2);
+    expect(BLEED.tip).toBe(1.6);
+    // Darker than the wash's blood red, so the drop reads over a red body.
+    const lum = (hex: string): number =>
+      [1, 3, 5].reduce((a, i) => a + parseInt(hex.slice(i, i + 2), 16), 0);
+    expect(lum(BLEED.drop)).toBeLessThan(lum(BLEED.tint));
+    for (const d of look({ k: 3 }).drops) expect(d.r).toBeGreaterThanOrEqual(2.2);
+  });
+
+  it('lets the drops fall about 0.7 of the body, across its edge', () => {
+    expect(BLEED.fall).toBe(0.7);
+    const ys = [0, 0.2, 0.4, 0.6, 0.8].map((c) => look({ clock: c }).drops[0]!.y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.3 * 34);
+  });
+
+  it('is a red of the blood family, apart from the burn’s orange and the poison’s green', () => {
+    expect(BLEED.tint).toBe(COLOR.blood);
+    for (const c of [BLEED.tint, BLEED.drop]) {
+      const h = hue(c);
+      expect(h === 0 || h <= 12 || h >= 350, c).toBe(true);
+    }
+    for (const other of [TOXIN.tint, BURN.glow.colour]) {
+      expect(Math.abs(hue(BLEED.tint) - hue(other)), other).toBeGreaterThanOrEqual(25);
     }
   });
 });

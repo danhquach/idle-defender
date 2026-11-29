@@ -225,8 +225,14 @@ export function effectAt(
     case 'piercing-rounds':
       return {
         pre: 'Bullets go through 1 more enemy ',
-        value: pct(Math.min(1, lv(CARD.pierce))),
-        post: ' of the time',
+        value: pct2(
+          Math.min(1, lv(CARD.pierce) * mkFactor(tech, 'piercing-rounds', TECH_FX.mk.pierceChance)),
+        ),
+        post:
+          ' of the time' +
+          (mkTech(tech, 'piercing-rounds') === 2
+            ? `; bleed: ${pct2(CARD.pierceBleed.share)}/s for ${CARD.pierceBleed.seconds} s, stacks to ${CARD.pierceBleed.stacks}`
+            : ''),
       };
     case 'ricochet':
       return {

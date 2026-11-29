@@ -317,6 +317,8 @@ export const TECH_NAME: Readonly<Record<TechId, string>> = {
   'toxin-canister': 'Toxin Canister',
   'toxin-canister-mk2': 'Canister Mk II',
   'toxin-canister-mk3': 'Canister Mk III',
+  'piercing-rounds-mk2': 'Piercing Mk II',
+  'piercing-rounds-mk3': 'Piercing Mk III',
 };
 
 /** Each node in one word, for a Tier 4 combo's locked face ("Needs Armour + Spiked"; ID-264). */
@@ -356,6 +358,8 @@ export const TECH_SHORT: Readonly<Record<TechId, string>> = {
   'toxin-canister': 'Canister',
   'toxin-canister-mk2': 'Canister Mk II',
   'toxin-canister-mk3': 'Canister Mk III',
+  'piercing-rounds-mk2': 'Piercing Mk II',
+  'piercing-rounds-mk3': 'Piercing Mk III',
 };
 
 /** A number to at most 3 decimals, no trailing zeros: 0.345, 3.5, 4. */
@@ -446,6 +450,15 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
     CARD.canister.seconds.map((x) => x + MK.gasSeconds),
     sec,
   )} s), in place of the ${mkPct(MK.gas[0])}.`,
+  // ID-296: the factor and the chances it gives at the card's three levels; Mk III adds the bleed.
+  'piercing-rounds-mk2': `Pierce chance ×${MK.pierceChance[0]} (${per(
+    CARD.pierce.map((x) => Math.min(1, x * MK.pierceChance[0])),
+    pc,
+  )}%).`,
+  'piercing-rounds-mk3': `Pierce chance ×${MK.pierceChance[1]} (${per(
+    CARD.pierce.map((x) => Math.min(1, x * MK.pierceChance[1])),
+    pc,
+  )}%), in place of the ×${MK.pierceChance[0]}. Bleed: every hit, each enemy a bullet pierces too, adds a stack of ${pc(CARD.pierceBleed.share)}% of a Shambler’s HP a second for ${CARD.pierceBleed.seconds} s, up to ${CARD.pierceBleed.stacks} stacks, each with its own timer.`,
 };
 
 /** Each Research Center branch's name, the chart's rows (ID-263). */
@@ -458,6 +471,7 @@ export const TECH_BRANCH_NAME: Readonly<Record<TechBranch, string>> = {
   shock: 'Shock',
   toxin: 'Toxin',
   canister: 'Canister',
+  piercing: 'Piercing',
   frag: 'Frag',
   flashbang: 'Flashbang',
   molotov: 'Molotov',

@@ -18,8 +18,8 @@ const withScrap = (scrap: number, tech?: TechId[]): GameState => {
 };
 
 describe('the table', () => {
-  it('has 35 nodes in 11 branches, costing 55,600 in all (ID-286: 32, 51,600 before; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
-    expect(TECH_IDS.length).toBe(35);
+  it('has 37 nodes in 12 branches, costing 59,100 in all (ID-296: 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
+    expect(TECH_IDS.length).toBe(37);
     expect(Object.keys(TECH).sort()).toEqual([...TECH_IDS].sort());
     expect(TECH_BRANCHES).toEqual([
       'wall',
@@ -29,15 +29,16 @@ describe('the table', () => {
       'incendiary',
       'shock',
       'toxin',
+      'piercing',
       'frag',
       'flashbang',
       'molotov',
       'canister',
     ]);
-    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(55600);
+    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(59100);
     const kit = TECH_IDS.filter((id) => TECH_TABS.kit.includes(TECH[id].branch as never));
-    expect(kit.length).toBe(21);
-    expect(kit.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(29800);
+    expect(kit.length).toBe(23);
+    expect(kit.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(33300);
     // The first 14 ids keep their place: the order is save format.
     expect(TECH_IDS.slice(0, 14)[13]).toBe('tar-moat');
     expect(
@@ -54,6 +55,7 @@ describe('the table', () => {
       'incendiary',
       'shock',
       'toxin',
+      'piercing',
       'frag',
       'flashbang',
       'molotov',
@@ -99,13 +101,28 @@ describe('the table', () => {
       'toxin-canister',
       'toxin-canister-mk2',
       'toxin-canister-mk3',
+      'piercing-rounds-mk2',
+      'piercing-rounds-mk3',
     ]);
+  });
+
+  it('Piercing Rounds is no slot card: its row has no unlock, Mk II needs nothing and Mk III needs Mk II (ID-296)', () => {
+    expect(TECH['piercing-rounds-mk2']).toMatchObject({ branch: 'piercing', tier: 2, needs: [] });
+    expect(TECH['piercing-rounds-mk3']).toMatchObject({
+      branch: 'piercing',
+      tier: 3,
+      needs: ['piercing-rounds-mk2'],
+    });
+    expect(TECH_IDS.filter((id) => TECH[id].branch === 'piercing')).toHaveLength(2);
+    expect(Object.keys(TECH_CARD)).not.toContain('piercing-rounds');
   });
 
   it('puts each prerequisite before its node, one tier below, in the same branch', () => {
     TECH_IDS.forEach((id, i) => {
       const { needs, tier, branch } = TECH[id];
       if (tier === 1) return expect(needs).toEqual([]);
+      // Piercing Rounds' Mk II (ID-296) has no unlock before it, so nothing to need.
+      if (id === 'piercing-rounds-mk2') return expect(needs).toEqual([]);
       expect(needs.length).toBe(tier === 4 ? 2 : 1);
       for (const n of needs) expect(TECH_IDS.indexOf(n)).toBeLessThan(i);
       // The first parent is the same-row one, a tier below; a combo's second is another row's.

@@ -481,6 +481,7 @@ export const TECH_CARDS: Readonly<Record<TechBranch, readonly UpgradeId[]>> = {
   incendiary: [],
   shock: [],
   toxin: [],
+  piercing: [],
   frag: [],
   flashbang: [],
   molotov: [],
