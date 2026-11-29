@@ -12004,7 +12004,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 .research-chart {
   display: grid;
   grid-template-columns: 72px repeat(4, minmax(124px, 1fr));
-  grid-template-rows: auto repeat(4, 108px);
+  grid-template-rows: auto repeat(4, 128px);
   min-width: 568px;
 }
 
@@ -12254,10 +12254,14 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   grid-column: 1 / -1;
 }
 
-/* The Upgrades tab's 108 px rows (72 before ID-298): the picture above a two-line name and a
-   two-line face fill 94 px, so the node's top and bottom padding is 2 px (the phone's is 2 px
-   already) and the words keep 2 px or more clear of the edge in a wide font. */
+/* The Upgrades tab's 128 px rows (72 before ID-298): the picture above the name and the state line
+   must hold a name and a face that each wrap a line more than the Verdana test font does (Linux
+   fonts did, ID-298: Wall Machine Gun overflowed a 108 px row by 3.5 px on CI) and still keep 2 px
+   clear of the node's edge. The node's side margin is 4 px (the phone's already), which gives
+   the words 12 px more width and so fewer wraps; the connector lines end under the node. Top and
+   bottom padding is 2 px (the phone's already). */
 .research-chart[data-tab='upgrades'] .research-node {
+  margin-inline: var(--space-4);
   padding-block: var(--space-2);
 }
 
