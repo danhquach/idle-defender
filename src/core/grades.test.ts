@@ -454,7 +454,8 @@ describe('the drop (ID-304)', () => {
     }
     expect(hit).toBeGreaterThanOrEqual(2);
     expect(miss).toBeGreaterThanOrEqual(2);
-  });
+    // Scans seeds for rare hits: about 11 s on a CI runner, so it gets the 30 s budget (as ID-301).
+  }, 30_000);
 
   it('winStash and the finish agree on a graded win (the stash holds the grade)', () => {
     const g = squadGame(10, LEG);
