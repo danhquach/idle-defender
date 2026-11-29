@@ -12,6 +12,7 @@ import {
   ACTIVE_SKILL_NAME,
   TIER_NAME,
   TECH_NAME,
+  MODE_NAME,
 } from './names.ts';
 import type { CampAct, Refusal, RefusalCode, RefusalWhy } from '../../core/refusal.ts';
 
@@ -81,7 +82,11 @@ const TEXT: Texts = {
   'combine-gun-only': () => 'Only guns can be combined',
   'combine-kind': () => 'Combining takes guns of one kind',
   'combine-rarity': () => 'Combining takes guns of one rarity',
-  'combine-relic': () => 'A Relic gun is the best there is: it can’t be combined',
+  'combine-grade': (r) =>
+    r.grade === 'legendary'
+      ? 'Research Legendary guns to combine Relics'
+      : 'Research Mythic guns to combine Legendaries',
+  'combine-top': () => 'A Mythic gun is the best there is: it can’t be combined',
   'pistol-salvage': () => 'The free pistol can’t be salvaged',
   'salvage-gun-only': () => 'Only guns can be salvaged',
   'area-missing': () => 'That area is not on the map',
@@ -157,6 +162,7 @@ const TEXT: Texts = {
   'generator-built': () => 'The generator is already built',
   'unknown-tech': () => 'Unknown upgrade',
   'needs-tech': (r) => `Needs ${TECH_NAME[r.node]}`,
+  'tech-mode': (r) => `Unlock ${MODE_NAME[r.mode]} to research`,
   'kit-locked': () => 'Research it first',
   'kit-slot': () => 'Not a card for that slot',
   'tech-scrap': (r) => `Needs ${r.need.toLocaleString('en-US')} Scrap`,

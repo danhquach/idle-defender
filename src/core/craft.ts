@@ -7,8 +7,8 @@ import {
   BLUEPRINT,
   CRAFT,
   FREE_WEAPONS,
-  RARITY_ORDER,
-  type Rarity,
+  BASE_RARITY_ORDER,
+  type BaseRarity,
   type WeaponId,
 } from './data.ts';
 import { chance, createRng, pick, type Rng } from './rng.ts';
@@ -97,10 +97,10 @@ export function craftSteps(amount: number): number {
  * moving evenly toward `CRAFT.to` with each extra step, which it reaches at the most. Sums to
  * 100. An amount outside the range counts as the nearest end.
  */
-export function craftOdds(amount: number): Record<Rarity, number> {
+export function craftOdds(amount: number): Record<BaseRarity, number> {
   const s = craftSteps(amount);
   const out = { rusty: 0, common: 0, military: 0, prototype: 0, relic: 0 };
-  for (const r of RARITY_ORDER)
+  for (const r of BASE_RARITY_ORDER)
     out[r] = CRAFT.from[r] + ((CRAFT.to[r] - CRAFT.from[r]) * s) / CRAFT.steps;
   return out;
 }
@@ -114,5 +114,5 @@ export function craftRng(game: { craft?: Craft; hordeNumber: number }): Rng {
 }
 
 /** A rarity for `amount` Scrap off `rng`. */
-export const rollCraftRarity = (rng: Rng, amount: number): Rarity =>
+export const rollCraftRarity = (rng: Rng, amount: number): BaseRarity =>
   rollRarity(rng, craftOdds(amount));

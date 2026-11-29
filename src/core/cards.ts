@@ -486,6 +486,8 @@ export const TECH_CARDS: Readonly<Record<TechBranch, readonly UpgradeId[]>> = {
   flashbang: [],
   molotov: [],
   canister: [],
+  // Gun grades (ID-304): a node that changes drops and combines, not the offer.
+  grades: [],
 };
 
 /**

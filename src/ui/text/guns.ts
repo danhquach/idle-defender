@@ -99,6 +99,8 @@ export const RARITY_NAME: Readonly<Record<keyof typeof RARITIES, string>> = {
   military: 'Military',
   prototype: 'Prototype',
   relic: 'Relic',
+  legendary: 'Legendary',
+  mythic: 'Mythic',
 };
 
 /** Each gun class's name (ID-237). */

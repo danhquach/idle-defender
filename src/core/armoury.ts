@@ -11,6 +11,7 @@ import {
   UPGRADE_REFUND,
   PATROL,
   RARITIES,
+  BASE_RARITY_ORDER,
   RARITY_ORDER,
   SQUAD_DROP,
   CRIT_DAMAGE,
@@ -19,6 +20,7 @@ import {
   WEAPONS,
   type AffixId,
   type FreeWeaponId,
+  type BaseRarity,
   type Rarity,
   type Weapon,
   type WeaponId,
@@ -202,29 +204,32 @@ export const pierceOf = (h: Held): number => {
 export const dropChance = (hordeNumber: number): number =>
   Math.min(WEAPON_DROP.cap, WEAPON_DROP.base + WEAPON_DROP.perHorde * hordeNumber);
 
-export function rollRarity(rng: Rng, weights: Record<Rarity, number> = WEAPON_DROP.rarity): Rarity {
-  const total = RARITY_ORDER.reduce((sum, r) => sum + weights[r], 0);
+export function rollRarity(
+  rng: Rng,
+  weights: Record<BaseRarity, number> = WEAPON_DROP.rarity,
+): BaseRarity {
+  const total = BASE_RARITY_ORDER.reduce((sum, r) => sum + weights[r], 0);
   let roll = rng() * total;
-  for (const r of RARITY_ORDER) {
+  for (const r of BASE_RARITY_ORDER) {
     if (roll < weights[r]) return r;
     roll -= weights[r];
   }
   // Only reached through float rounding at the very top: the last weighted rarity.
-  return RARITY_ORDER.filter((r) => weights[r] > 0).at(-1)!;
+  return BASE_RARITY_ORDER.filter((r) => weights[r] > 0).at(-1)!;
 }
 
 /** A rarity from a tier-`tier` place's weights (`PATROL.rarity`, design §10). */
-export function tierRarity(rng: Rng, tier: number): Rarity {
+export function tierRarity(rng: Rng, tier: number): BaseRarity {
   const weights = PATROL.rarity[tier - 1];
   if (!weights) throw new RangeError(`tierRarity: bad tier ${tier}`);
-  const total = RARITY_ORDER.reduce((sum, r) => sum + weights[r], 0);
+  const total = BASE_RARITY_ORDER.reduce((sum, r) => sum + weights[r], 0);
   let roll = rng() * total;
-  for (const r of RARITY_ORDER) {
+  for (const r of BASE_RARITY_ORDER) {
     if (roll < weights[r]) return r;
     roll -= weights[r];
   }
   // Only reached through float rounding at the very top: the last weighted rarity.
-  return RARITY_ORDER.filter((r) => weights[r] > 0).at(-1)!;
+  return BASE_RARITY_ORDER.filter((r) => weights[r] > 0).at(-1)!;
 }
 
 /**
@@ -291,12 +296,15 @@ export const dropRarity = (base: WeaponId, rarity: Rarity): Rarity =>
  * (ID-218: a difficulty mode's half-step shift; Relic keeps its own). With 0 steps, `weights`
  * itself.
  */
-export function shiftUp(weights: Record<Rarity, number>, steps: number): Record<Rarity, number> {
+export function shiftUp(
+  weights: Record<BaseRarity, number>,
+  steps: number,
+): Record<BaseRarity, number> {
   let out = weights;
   for (let k = 0; k < steps; k++) {
     const next = { rusty: 0, common: 0, military: 0, prototype: 0, relic: 0 };
-    RARITY_ORDER.forEach((r, i) => {
-      const up = RARITY_ORDER[i + 1];
+    BASE_RARITY_ORDER.forEach((r, i) => {
+      const up = BASE_RARITY_ORDER[i + 1];
       const move = up ? out[r] / 2 : 0;
       next[r] += out[r] - move;
       if (up) next[up] += move;
@@ -311,7 +319,7 @@ export function shiftUp(weights: Record<Rarity, number>, steps: number): Record<
  * up `steps` half-steps (`shiftUp`, ID-218) for a difficulty mode: the band, before a first
  * clear, replay or bonus moves it.
  */
-export function squadDropWeights(hordeNumber: number, steps = 0): Record<Rarity, number> {
+export function squadDropWeights(hordeNumber: number, steps = 0): Record<BaseRarity, number> {
   if (!Number.isInteger(hordeNumber) || hordeNumber < 1) {
     throw new RangeError(`squadDropWeights: bad horde ${hordeNumber}`);
   }
@@ -319,18 +327,18 @@ export function squadDropWeights(hordeNumber: number, steps = 0): Record<Rarity,
 }
 
 /** The rarities `weights` can roll, lowest first. */
-const weighted = (weights: Record<Rarity, number>): Rarity[] =>
-  RARITY_ORDER.filter((r) => weights[r] > 0);
+const weighted = (weights: Record<BaseRarity, number>): BaseRarity[] =>
+  BASE_RARITY_ORDER.filter((r) => weights[r] > 0);
 
 /**
  * A first clear's rarity weights (ID-098): the horde's band, each rarity's share moved up
  * one rarity (Relic stays Relic).
  */
-export function firstClearWeights(hordeNumber: number, steps = 0): Record<Rarity, number> {
+export function firstClearWeights(hordeNumber: number, steps = 0): Record<BaseRarity, number> {
   const band = squadDropWeights(hordeNumber, steps);
   const out = { rusty: 0, common: 0, military: 0, prototype: 0, relic: 0 };
-  RARITY_ORDER.forEach((r, i) => {
-    out[RARITY_ORDER[Math.min(i + 1, RARITY_ORDER.length - 1)]!] += band[r];
+  BASE_RARITY_ORDER.forEach((r, i) => {
+    out[BASE_RARITY_ORDER[Math.min(i + 1, BASE_RARITY_ORDER.length - 1)]!] += band[r];
   });
   return out;
 }
@@ -339,11 +347,11 @@ export function firstClearWeights(hordeNumber: number, steps = 0): Record<Rarity
  * A bonus gun's rarity weights (ID-122): the horde's band, each rarity's share moved down
  * one rarity (Rusty stays Rusty), so the lower grades drop most.
  */
-export function bonusWeights(hordeNumber: number, steps = 0): Record<Rarity, number> {
+export function bonusWeights(hordeNumber: number, steps = 0): Record<BaseRarity, number> {
   const band = squadDropWeights(hordeNumber, steps);
   const out = { rusty: 0, common: 0, military: 0, prototype: 0, relic: 0 };
-  RARITY_ORDER.forEach((r, i) => {
-    out[RARITY_ORDER[Math.max(i - 1, 0)]!] += band[r];
+  BASE_RARITY_ORDER.forEach((r, i) => {
+    out[BASE_RARITY_ORDER[Math.max(i - 1, 0)]!] += band[r];
   });
   return out;
 }
@@ -353,11 +361,15 @@ export function bonusWeights(hordeNumber: number, steps = 0): Record<Rarity, num
  * the rest moved to the rarity below; then `FARM.badLuckStep` points a bad-luck count
  * moved up one band, each from the lowest rarity left with weight.
  */
-export function replayWeights(hordeNumber: number, badLuck = 0, steps = 0): Record<Rarity, number> {
+export function replayWeights(
+  hordeNumber: number,
+  badLuck = 0,
+  steps = 0,
+): Record<BaseRarity, number> {
   const out = { ...squadDropWeights(hordeNumber, steps) };
   const has = weighted(out);
   const top = has.at(-1)!;
-  const below = RARITY_ORDER[RARITY_ORDER.indexOf(top) - 1];
+  const below = BASE_RARITY_ORDER[BASE_RARITY_ORDER.indexOf(top) - 1];
   if (below && has.length > 0) {
     const half = out[top] / 2;
     out[top] -= half;
@@ -365,7 +377,7 @@ export function replayWeights(hordeNumber: number, badLuck = 0, steps = 0): Reco
   }
   for (let left = FARM.badLuckStep * Math.max(0, badLuck); left > 0;) {
     const low = weighted(out)[0]!;
-    const up = RARITY_ORDER[RARITY_ORDER.indexOf(low) + 1];
+    const up = BASE_RARITY_ORDER[BASE_RARITY_ORDER.indexOf(low) + 1];
     if (!up) break;
     const moved = Math.min(left, out[low]);
     out[low] -= moved;
@@ -379,7 +391,7 @@ export function replayWeights(hordeNumber: number, badLuck = 0, steps = 0): Reco
 export function rollSquadGun(
   rng: Rng,
   uid: string,
-  weights: Record<Rarity, number>,
+  weights: Record<BaseRarity, number>,
   level: number,
 ): OwnedWeapon {
   const base = pick(rng, DROP_GUNS);
@@ -428,7 +440,7 @@ export function bestRoll(
  * `score` (ID-152), stopping at the first that does.
  */
 export function dropCanBeat(
-  weights: Record<Rarity, number>,
+  weights: Record<BaseRarity, number>,
   level: number,
   score: GunScore,
 ): boolean {
@@ -452,7 +464,7 @@ const UPGRADE_TRIES = 64;
 export function rollUpgrade(
   rng: Rng,
   uid: string,
-  weights: Record<Rarity, number>,
+  weights: Record<BaseRarity, number>,
   level: number,
   beat: number,
   floor: Rarity,
@@ -460,7 +472,7 @@ export function rollUpgrade(
 ): OwnedWeapon | null {
   const rarities = weighted(weights);
   const atFloor = rarities.filter((r) => RARITY_ORDER.indexOf(r) >= RARITY_ORDER.indexOf(floor));
-  const can = (rs: Rarity[]) =>
+  const can = (rs: BaseRarity[]) =>
     rs.flatMap((rarity) =>
       DROP_GUNS.filter((base) => bestRoll(base, dropRarity(base, rarity), level, score) > beat).map(
         (base) => ({ base, rarity: dropRarity(base, rarity) }),

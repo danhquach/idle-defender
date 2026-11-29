@@ -17,10 +17,12 @@ import {
   FARM,
   HORROR,
   POWER,
+  BASE_RARITY_ORDER,
   RARITY_ORDER,
   SQUAD_CAP,
   WEAPONS,
   type JobId,
+  type BaseRarity,
   type Rarity,
 } from './data.ts';
 import { hordeXp, newGame, type GameState } from './game.ts';
@@ -82,7 +84,8 @@ const gun = (
   level?: number,
 ): OwnedWeapon => ({ uid, base, rarity, affixes: [], ...(level ? { level } : {}) });
 
-const total = (w: Record<Rarity, number>): number => RARITY_ORDER.reduce((s, r) => s + w[r], 0);
+const total = (w: Record<BaseRarity, number>): number =>
+  BASE_RARITY_ORDER.reduce((s, r) => s + w[r], 0);
 
 describe('gun level (ID-098)', () => {
   it('multiplies base damage by 1.06 a level above 1, before rarity and affixes (ID-102)', () => {
@@ -232,7 +235,7 @@ describe('first-clear and replay drops (ID-098)', () => {
       expect(d.kind).toBe('first');
       expect(d.weapon.uid).toBe('h4');
       expect(d.weapon.level).toBe(4);
-      expect(firstClearWeights(4)[d.weapon.rarity]).toBeGreaterThan(0);
+      expect(firstClearWeights(4)[d.weapon.rarity as BaseRarity]).toBeGreaterThan(0);
     }
   });
 

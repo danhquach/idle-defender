@@ -89,8 +89,12 @@ const PINS: Pins = {
   'combine-gun-only': [[{ code: 'combine-gun-only' }, 'Only guns can be combined']],
   'combine-kind': [[{ code: 'combine-kind' }, 'Combining takes guns of one kind']],
   'combine-rarity': [[{ code: 'combine-rarity' }, 'Combining takes guns of one rarity']],
-  'combine-relic': [
-    [{ code: 'combine-relic' }, 'A Relic gun is the best there is: it can’t be combined'],
+  'combine-top': [
+    [{ code: 'combine-top' }, 'A Mythic gun is the best there is: it can’t be combined'],
+  ],
+  'combine-grade': [
+    [{ code: 'combine-grade', grade: 'legendary' }, 'Research Legendary guns to combine Relics'],
+    [{ code: 'combine-grade', grade: 'mythic' }, 'Research Mythic guns to combine Legendaries'],
   ],
   'pistol-salvage': [[{ code: 'pistol-salvage' }, 'The free pistol can’t be salvaged']],
   'salvage-gun-only': [[{ code: 'salvage-gun-only' }, 'Only guns can be salvaged']],
@@ -208,6 +212,10 @@ const PINS: Pins = {
   'perk-not-equipped': [[{ code: 'perk-not-equipped' }, 'Not equipped']],
   'generator-built': [[{ code: 'generator-built' }, 'The generator is already built']],
   'unknown-tech': [[{ code: 'unknown-tech' }, 'Unknown upgrade']],
+  'tech-mode': [
+    [{ code: 'tech-mode', mode: 'nightmare' }, 'Unlock Nightmare to research'],
+    [{ code: 'tech-mode', mode: 'hell' }, 'Unlock Hell to research'],
+  ],
   'needs-tech': [
     [{ code: 'needs-tech', node: 'razor-wire' }, 'Needs Razor Wire'],
     [{ code: 'needs-tech', node: 'steel-plating' }, 'Needs Steel Plating'],

@@ -13,9 +13,18 @@ import { NOW } from './testing.ts';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
 
+// Both higher modes are open (ID-304), so a grade node is not dropped for its mode in these tests.
 const camp = (extra: Partial<GameState> = {}): GameState => {
   const g = newGame('horde');
-  return { ...g, roster: [recruit(1)], camp: { ...g.camp, recruits: 1 }, ...extra };
+  // Keys in the order a save reads them back, so a re-encode is byte-stable.
+  return {
+    ...Object.assign({ hordeNumber: 51, modes: { nightmare: 51, hell: 1 } }, g, {
+      hordeNumber: 51,
+    }),
+    roster: [recruit(1)],
+    camp: { ...g.camp, recruits: 1 },
+    ...extra,
+  };
 };
 
 function reread(game: GameState, change: (g: Loose) => void = () => {}, v = SAVE_VERSION) {
@@ -47,10 +56,10 @@ describe('save: Toxin Rounds (ID-285, no version bump)', () => {
   const TOX: TechId[] = ['toxin-rounds', 'toxin-rounds-mk2', 'toxin-rounds-mk3'];
 
   it('round-trips its three nodes and the pick at version 28', () => {
-    expect(SAVE_VERSION).toBe(28);
+    expect(SAVE_VERSION).toBe(29);
     const g = camp({ tech: TOX, kit: { ammo: 'toxin-rounds' } });
     expect(reread(g)!.game).toEqual(g);
-    expect(JSON.parse(encodeSave(g, NOW)).v).toBe(28);
+    expect(JSON.parse(encodeSave(g, NOW)).v).toBe(29);
     const code = importCode(exportCode(encodeSave(g, NOW)));
     expect(code.ok && code.save.game.kit).toEqual({ ammo: 'toxin-rounds' });
   });
@@ -97,10 +106,10 @@ describe('save: Toxin Canister (ID-286, no version bump)', () => {
   const CAN: TechId[] = ['toxin-canister', 'toxin-canister-mk2', 'toxin-canister-mk3'];
 
   it('round-trips its three nodes and the pick at version 28', () => {
-    expect(SAVE_VERSION).toBe(28);
+    expect(SAVE_VERSION).toBe(29);
     const g = camp({ tech: CAN, kit: { throwable: 'toxin-canister' } });
     expect(reread(g)!.game).toEqual(g);
-    expect(JSON.parse(encodeSave(g, NOW)).v).toBe(28);
+    expect(JSON.parse(encodeSave(g, NOW)).v).toBe(29);
     const code = importCode(exportCode(encodeSave(g, NOW)));
     expect(code.ok && code.save.game.kit).toEqual({ throwable: 'toxin-canister' });
   });
@@ -147,7 +156,7 @@ describe('save: Toxin Canister (ID-286, no version bump)', () => {
 
 describe('save: the starting pick (ID-284)', () => {
   it('is version 28; a game with no pick writes no key, and loads as before', () => {
-    expect(SAVE_VERSION).toBe(28);
+    expect(SAVE_VERSION).toBe(29);
     const g = camp();
     expect('kit' in JSON.parse(encodeSave(g, NOW)).game).toBe(false);
     expect(reread(g)!.game).toEqual(g);

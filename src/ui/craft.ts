@@ -6,7 +6,7 @@
 // little Scrap. Text reaches the page only through textContent.
 import { type OwnedWeapon } from '../core/armoury.ts';
 import { blueprintsOf, craftOdds } from '../core/craft.ts';
-import { BLUEPRINT, CRAFT, RARITY_ORDER, type WeaponId } from '../core/data.ts';
+import { BASE_RARITY_ORDER, BLUEPRINT, CRAFT, type WeaponId } from '../core/data.ts';
 import type { GameState } from '../core/game.ts';
 import { craftRefusal, stashCap } from '../core/hordeonly.ts';
 import { topBeaten } from '../core/modes.ts';
@@ -111,7 +111,7 @@ export function createCraft(opts: CraftOptions, win: CampWindow, button: HTMLEle
     range.value = String(amount);
     range.setAttribute('aria-valuetext', `${amount} Scrap`);
     const odds = craftOdds(amount);
-    for (const r of RARITY_ORDER) {
+    for (const r of BASE_RARITY_ORDER) {
       const cell = cells.get(r);
       if (!cell) continue;
       cell.querySelector('.craft-odd-pct')!.textContent = percent(odds[r]);
@@ -209,7 +209,7 @@ export function createCraft(opts: CraftOptions, win: CampWindow, button: HTMLEle
     const odds = el('ul', 'craft-odds');
     odds.setAttribute('aria-label', 'Odds of each rarity');
     cells.clear();
-    for (const r of RARITY_ORDER) {
+    for (const r of BASE_RARITY_ORDER) {
       const cell = el('li', 'craft-odd');
       cell.dataset.rarity = r;
       cell.append(el('span', 'craft-odd-name', RARITY_NAME[r]), el('span', 'craft-odd-pct'));

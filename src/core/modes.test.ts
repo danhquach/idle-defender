@@ -4,7 +4,14 @@
 import { describe, expect, it } from 'vitest';
 import { firstClearWeights, shiftUp } from './armoury.ts';
 import { rollWeapon } from './armoury.ts';
-import { BOSSES, HELL_SKILLS, HORROR, RARITY_ORDER, SQUAD_SCRAP, type BossSkill } from './data.ts';
+import {
+  BOSSES,
+  HELL_SKILLS,
+  BASE_RARITY_ORDER,
+  HORROR,
+  SQUAD_SCRAP,
+  type BossSkill,
+} from './data.ts';
 import { newGame, type GameState } from './game.ts';
 import {
   finishSquadHorde,
@@ -213,7 +220,7 @@ describe('rarity shift (ID-218)', () => {
     expect(one).toEqual({ rusty: 0, common: 12.5, military: 32.5, prototype: 32.5, relic: 22.5 });
     const total = (w: Record<string, number>) => Object.values(w).reduce((a, b) => a + b, 0);
     expect(total(shiftUp(band, 2))).toBeCloseTo(100);
-    for (const r of RARITY_ORDER) expect(shiftUp(band, 2)[r]).toBeGreaterThanOrEqual(0);
+    for (const r of BASE_RARITY_ORDER) expect(shiftUp(band, 2)[r]).toBeGreaterThanOrEqual(0);
   });
 
   it('a first clear’s Relic odds are about 35%, 55% and 71% on Normal, Nightmare and Hell', () => {

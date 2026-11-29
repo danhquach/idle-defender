@@ -57,7 +57,15 @@ function firstHit(primary: Loadout['primary']): number {
 
 describe('rarity', () => {
   it('multiplies damage: Rusty ×0.8 … Relic ×1.5; Common is the free weapon', () => {
-    const power = { rusty: 0.8, common: 1, military: 1.15, prototype: 1.3, relic: 1.5 };
+    const power = {
+      rusty: 0.8,
+      common: 1,
+      military: 1.15,
+      prototype: 1.3,
+      relic: 1.5,
+      legendary: 1.8,
+      mythic: 2.1,
+    };
     for (const r of RARITY_ORDER) {
       expect(statsOf(owned('pistol', r)).damage).toBeCloseTo(WEAPONS.pistol.damage * power[r]);
       expect(statsOf(owned('knife', r)).damage).toBeCloseTo(WEAPONS.knife.damage * power[r]);
@@ -71,11 +79,15 @@ describe('rarity', () => {
     expect(t.kind === 'tool' && t.repair).toBeCloseTo(WEAPONS.toolkit.repair * 1.3);
   });
 
-  it('carries 0, 0, 1, 2, 3 affixes, or as many as fit the weapon', () => {
-    expect(RARITY_ORDER.map((r) => affixCount('pistol', r))).toEqual([0, 0, 1, 2, 3]);
+  it('carries 0, 0, 1, 2, 3, 4, 5 affixes, or as many as fit the weapon', () => {
+    expect(RARITY_ORDER.map((r) => affixCount('pistol', r))).toEqual([0, 0, 1, 2, 3, 4, 5]);
     // A blade fits only damage and fire rate.
     expect(affixCount('knife', 'relic')).toBe(2);
     expect(affixCount('toolkit', 'relic')).toBe(3);
+    // ID-304: a blade or tool fits no more at the new grades.
+    expect(affixCount('knife', 'legendary')).toBe(2);
+    expect(affixCount('knife', 'mythic')).toBe(2);
+    expect(affixCount('toolkit', 'mythic')).toBe(3);
   });
 
   it('a rarer weapon hits harder in a fight', () => {
@@ -211,6 +223,8 @@ describe('rolling a weapon', () => {
       military: 0,
       prototype: 0,
       relic: 0,
+      legendary: 0,
+      mythic: 0,
     };
     const bases: Record<string, number> = {};
     let drops = 0;

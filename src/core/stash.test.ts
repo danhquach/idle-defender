@@ -20,12 +20,14 @@ import {
   DEFENDER_HP,
   PISTOL_DROP_FLOOR,
   POWER,
+  BASE_RARITY_ORDER,
   RARITY_ORDER,
   SQUAD_CAP,
   SQUAD_DROP,
   STASH_CAP,
   WEAPONS,
   type JobId,
+  type BaseRarity,
   type Rarity,
 } from './data.ts';
 import { newGame, type GameState } from './game.ts';
@@ -114,7 +116,8 @@ describe('the drop table by horde band (ID-067)', () => {
   });
 
   it('every band only ever adds weight at the top: the best tier on offer never falls', () => {
-    const best = (w: Record<Rarity, number>) => RARITY_ORDER.findLastIndex((r) => w[r] > 0);
+    const best = (w: Record<BaseRarity, number>) =>
+      BASE_RARITY_ORDER.findLastIndex((r) => w[r] > 0);
     for (let i = 1; i < SQUAD_DROP.length; i++) {
       expect(SQUAD_DROP[i]!.from).toBeGreaterThan(SQUAD_DROP[i - 1]!.from);
       expect(best(SQUAD_DROP[i]!.rarity)).toBeGreaterThanOrEqual(best(SQUAD_DROP[i - 1]!.rarity));
@@ -572,7 +575,7 @@ describe('best gun for everyone counts professions (ID-152)', () => {
   it('ends at a squad no single swap or stash take can improve, and a second call moves nothing', () => {
     const stash = (
       ['smg', 'rifle', 'shotgun', 'lmg', 'sniper', 'assault', 'cartridge'] as const
-    ).map((b, i) => gun(`g${i}`, b, RARITY_ORDER[i % RARITY_ORDER.length]!));
+    ).map((b, i) => gun(`g${i}`, b, BASE_RARITY_ORDER[i % BASE_RARITY_ORDER.length]!));
     let g = squadGame(4, 3, stash);
     const jobs: JobId[] = ['police', 'soldier', 'hunter', 'guard'];
     jobs.forEach((j, i) => (g = as(g, `recruit-${i + 1}`, j)));
@@ -693,7 +696,7 @@ describe('best gun for everyone arms the bench too (ID-188)', () => {
     for (let k = 0; k < 40; k++) {
       const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)]!;
       const guns = Array.from({ length: 1 + Math.floor(rng() * 8) }, (_, i) =>
-        gun(`k${k}g${i}`, pick(bases), pick(RARITY_ORDER)),
+        gun(`k${k}g${i}`, pick(bases), pick(BASE_RARITY_ORDER)),
       );
       // Odd camps keep the bench on the reserve; even ones leave it on the roster past the
       // squad's cap (an older save's shape), so both places a bench survivor sits are armed.

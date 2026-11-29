@@ -494,12 +494,13 @@ describe('the Ammo & throwables tab (ID-284)', () => {
     const { rc, st } = mount(game(0));
     rc.open();
     const tabs = [...document.querySelectorAll('.camp-tab')].map((t) => t.textContent);
-    expect(tabs).toEqual(['Upgrades · 0/14', 'Ammo & throwables · 0/23']);
+    expect(tabs).toEqual(['Upgrades · 0/14', 'Ammo & throwables · 0/23', 'Gun grades · 0/2']);
     st.game = game(0, ['razor-wire', 'incendiary-rounds', 'incendiary-rounds-mk2', 'molotov']);
     rc.refresh();
     expect([...document.querySelectorAll('.camp-tab')].map((t) => t.textContent)).toEqual([
       'Upgrades · 1/14',
       'Ammo & throwables · 3/23',
+      'Gun grades · 0/2',
     ]);
   });
 

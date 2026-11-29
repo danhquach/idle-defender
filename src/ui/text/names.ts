@@ -4,6 +4,8 @@
 import { MODE_UNLOCK_HORDE, modeBefore, type Mode } from '../../core/modes.ts';
 import {
   CARD,
+  GRADES,
+  RARITIES,
   TECH_FX,
   TOP_CRIT,
   AREAS,
@@ -319,6 +321,8 @@ export const TECH_NAME: Readonly<Record<TechId, string>> = {
   'toxin-canister-mk3': 'Canister Mk III',
   'piercing-rounds-mk2': 'Piercing Mk II',
   'piercing-rounds-mk3': 'Piercing Mk III',
+  'grade-legendary': 'Legendary guns',
+  'grade-mythic': 'Mythic guns',
 };
 
 /** Each node in one word, for a Tier 4 combo's locked face ("Needs Armour + Spiked"; ID-264). */
@@ -360,6 +364,8 @@ export const TECH_SHORT: Readonly<Record<TechId, string>> = {
   'toxin-canister-mk3': 'Canister Mk III',
   'piercing-rounds-mk2': 'Piercing Mk II',
   'piercing-rounds-mk3': 'Piercing Mk III',
+  'grade-legendary': 'Legendary',
+  'grade-mythic': 'Mythic',
 };
 
 /** A number to at most 3 decimals, no trailing zeros: 0.345, 3.5, 4. */
@@ -459,6 +465,8 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
     CARD.pierce.map((x) => Math.min(1, x * MK.pierceChance[1])),
     pc,
   )}%), in place of the ×${MK.pierceChance[0]}. Bleed: every hit an enemy survives, each one a bullet pierces too, adds a stack of ${pc(CARD.pierceBleed.share)}% of a Shambler’s HP a second for ${CARD.pierceBleed.seconds} s, up to ${CARD.pierceBleed.stacks} stacks, each with its own timer.`,
+  'grade-legendary': `Legendary guns exist: ${pc(GRADES.legendary.chance)}% of gun drops from Horde ${GRADES.legendary.from} on come Legendary, and 3 Relics of one base gun combine into a Legendary (×${RARITIES.legendary.power} power, ${RARITIES.legendary.affixes} affixes).`,
+  'grade-mythic': `Mythic guns exist: on boss hordes ${pc(GRADES.mythic.chance)}% of gun drops come Mythic, and 3 Legendaries of one base gun combine into a Mythic (×${RARITIES.mythic.power} power, ${RARITIES.mythic.affixes} affixes), which combines no further.`,
 };
 
 /** Each Research Center branch's name, the chart's rows (ID-263). */
@@ -475,4 +483,5 @@ export const TECH_BRANCH_NAME: Readonly<Record<TechBranch, string>> = {
   frag: 'Frag',
   flashbang: 'Flashbang',
   molotov: 'Molotov',
+  grades: 'Guns',
 };

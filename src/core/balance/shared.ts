@@ -161,7 +161,7 @@ export function withKit(
   const chain = (id: string): TechId[] =>
     [id, `${id}-mk2`, `${id}-mk3`].slice(0, mk + 1) as TechId[];
   const picked = [ammo, throwable].filter((id) => id !== null);
-  const tech = cleanTech([...techOf(game), ...picked.flatMap(chain)]);
+  const tech = cleanTech([...techOf(game), ...picked.flatMap(chain)], game);
   return {
     ...game,
     tech,

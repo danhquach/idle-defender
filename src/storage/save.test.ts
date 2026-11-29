@@ -512,7 +512,7 @@ describe('save: the armoury (design §6 Gear)', () => {
     const w = (s: Loose): Loose => s.game.armoury[0];
     const held = (s: Loose): Loose => s.game.roster[0].loadout.primary;
     const cases: [string, (s: Loose) => void][] = [
-      ['unknown rarity', (s) => (w(s).rarity = 'legendary')],
+      ['unknown rarity', (s) => (w(s).rarity = 'epic')],
       ['look-alike rarity', (s) => (w(s).rarity = 'milіtary')],
       ['unknown base', (s) => (w(s).base = 'flamethrower')],
       ['prototype key', (s) => (w(s).base = '__proto__')],
@@ -1095,7 +1095,7 @@ describe('save: the taller field (ID-047)', () => {
     const proto = v1(newGame(), start).replace('"layers":', '"__proto__":{"x":1},"layers":');
     expect(decodeSave(proto)).toBeNull();
     expect(({} as Record<string, unknown>).x).toBeUndefined();
-    for (const v of [0, 29, '1', '22', 1.5, null]) {
+    for (const v of [0, 30, '1', '22', 1.5, null]) {
       expect(decodeSave(JSON.stringify({ v, savedAt: NOW, game: newGame() }))).toBeNull();
     }
     // A current save never takes the v1 path: 5 slots are refused.
@@ -1345,7 +1345,7 @@ describe('save: resource inventory (ID-025)', () => {
   const full = stockOf({ scrap: 5, parts: 1, food: 2, medicine: 3, chemicals: 4, genes: 99 });
 
   it('round-trips every resource', () => {
-    expect(SAVE_VERSION).toBe(28);
+    expect(SAVE_VERSION).toBe(29);
     const game = withStock(full);
     expect(decodeSave(encodeSave(game, NOW))?.game.stock).toEqual(full);
   });
@@ -1430,6 +1430,50 @@ describe('save: patrols (ID-026)', () => {
     change(g);
     return raw(g);
   };
+
+  it('a grade above Relic in a patrol report needs a v29 save (ID-304): v28 refuses it, v29 reads it back', () => {
+    const game = (rarity: string) => {
+      const g = JSON.parse(JSON.stringify(patrolling()));
+      g.reports[1].weapons[0].rarity = rarity;
+      return g;
+    };
+    const at = (v: number, g: Loose) => decodeSave(JSON.stringify({ v, savedAt: NOW, game: g }));
+    for (const rarity of ['legendary', 'mythic']) {
+      expect(at(28, game(rarity)), `v28 ${rarity}`).toBeNull();
+      expect(at(SAVE_VERSION, game(rarity))?.game.reports[1]!.weapons[0]!.rarity).toBe(rarity);
+    }
+    // The control: a v28 report with a Relic in it loads.
+    expect(at(28, game('relic'))).not.toBeNull();
+  });
+
+  it('a patrol report weapon refuses every other rarity string, look-alikes and hostile values included (ID-304)', () => {
+    const bad: unknown[] = [
+      'epic',
+      'Legendary',
+      ' legendary',
+      'legendary\u{200b}',
+      'l\u{435}gendary',
+      '\u{202e}mythic',
+      'mythic\u{0}',
+      '__proto__',
+      'constructor',
+      'toString',
+      '',
+      'x'.repeat(10_000),
+      7,
+      null,
+      true,
+      ['legendary'],
+      { toString: 'legendary' },
+    ];
+    for (const rarity of bad) {
+      const g = JSON.parse(JSON.stringify(patrolling()));
+      g.reports[1].weapons[0].rarity = rarity;
+      g.reports[1].recovered = [{ base: 'smg', rarity, kept: false }];
+      const text = JSON.stringify({ v: SAVE_VERSION, savedAt: NOW, game: g });
+      expect(decodeSave(text), JSON.stringify(rarity).slice(0, 30)).toBeNull();
+    }
+  });
 
   it('round-trips patrols out, the count, reports and weapons found', () => {
     const g = patrolling();
@@ -1539,7 +1583,7 @@ describe('save: patrols (ID-026)', () => {
       ['fractional xp', (g) => (g.reports[0].xp = 1.5)],
       ['too many reports', (g) => (g.reports = Array(21).fill(g.reports[0]))],
       ['too many names', (g) => (g.reports[0].names = Array(101).fill('Bob'))],
-      ['unknown rarity', (g) => (g.reports[1].weapons[0].rarity = 'legendary')],
+      ['unknown rarity', (g) => (g.reports[1].weapons[0].rarity = 'epic')],
       ['string return time', (g) => (g.reports[0].returnedAt = String(NOW))],
     ];
     for (const [name, change] of cases) expect(poke(change), name).toBeNull();
@@ -2219,7 +2263,7 @@ describe('save: plazas and orders (ID-029)', () => {
   });
 
   it('is version 26 (survivors, the car, the research queue, the reserve, the stats, 1 point a level, farming, the skill pick, then no stat points, then professions, then the bench, then asking to join, then Auto best squad, then patched up, then bought slots, then difficulty modes came after plazas)', () => {
-    expect(SAVE_VERSION).toBe(28);
+    expect(SAVE_VERSION).toBe(29);
   });
 
   it('round-trips a plaza patrol out, with its buildings, focus and order', () => {

@@ -769,6 +769,9 @@ export const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
   'wall-machine-gun': WALL_GUN_ART,
   'shock-net': NET_ART,
   'tar-moat': MOAT_ART,
+  // Gun grades (ID-304): a placeholder gun until the UI ticket (ID-305) draws one on each grade's colour.
+  'grade-legendary': 'weapon-rifle',
+  'grade-mythic': 'weapon-rifle',
 };
 
 /**

@@ -381,8 +381,8 @@ export const CRAFT = {
   min: number;
   step: number;
   steps: number;
-  from: Record<Rarity, number>;
-  to: Record<Rarity, number>;
+  from: Record<BaseRarity, number>;
+  to: Record<BaseRarity, number>;
 };
 /** The most guns a save counts as crafted: a crafted gun's uid is `f<n>`, n up to this. */
 export const CRAFT_MADE_MAX = 99_999;
@@ -392,7 +392,7 @@ export const COMBINE_COUNT = 3;
  * A horde-only win's weapon (ID-067, design §6 Gear): one every win, a gun picked evenly,
  * its rarity by the weights of the last band whose `from` the horde has reached.
  */
-export const SQUAD_DROP: readonly { from: number; rarity: Record<Rarity, number> }[] = [
+export const SQUAD_DROP: readonly { from: number; rarity: Record<BaseRarity, number> }[] = [
   { from: 1, rarity: { rusty: 50, common: 50, military: 0, prototype: 0, relic: 0 } },
   { from: 4, rarity: { rusty: 25, common: 45, military: 25, prototype: 5, relic: 0 } },
   { from: 7, rarity: { rusty: 10, common: 35, military: 35, prototype: 15, relic: 5 } },
@@ -733,7 +733,10 @@ export type FreeWeaponId = (typeof FREE_WEAPONS)[number];
 
 // --- Gear (M4): owned weapons of a rarity with rolled affixes; design §6 Gear. ---
 
-export type Rarity = 'rusty' | 'common' | 'military' | 'prototype' | 'relic';
+/** The five rarities the drop, craft and patrol tables are written for (Rusty to Relic). */
+export type BaseRarity = 'rusty' | 'common' | 'military' | 'prototype' | 'relic';
+/** What a gun may be: the five base rarities, and the two grades above Relic (ID-303, ID-304). */
+export type Rarity = BaseRarity | 'legendary' | 'mythic';
 /**
  * `power` multiplies damage (and a tool's repair), `affixes` is how many it rolls
  * (fewer when its kind fits fewer), `salvage` the Scrap it turns into when the
@@ -745,14 +748,30 @@ export const RARITIES = {
   military: { power: 1.15, affixes: 1, salvage: 25 },
   prototype: { power: 1.3, affixes: 2, salvage: 50 },
   relic: { power: 1.5, affixes: 3, salvage: 100 },
+  legendary: { power: 1.8, affixes: 4, salvage: 250 },
+  mythic: { power: 2.1, affixes: 5, salvage: 600 },
 } as const satisfies Record<Rarity, { power: number; affixes: number; salvage: number }>;
-export const RARITY_ORDER: readonly Rarity[] = [
+/** The five base rarities, lowest first: what every five-cell table loops over. */
+export const BASE_RARITY_ORDER: readonly BaseRarity[] = [
   'rusty',
   'common',
   'military',
   'prototype',
   'relic',
 ];
+/** Every rarity, lowest first (ID-303: Legendary and Mythic after Relic). */
+export const RARITY_ORDER: readonly Rarity[] = [...BASE_RARITY_ORDER, 'legendary', 'mythic'];
+/**
+ * The gun grades above Relic (ID-303, ID-304), each switched on by a Research Center node (`node`).
+ * A win's gun drop rolls one extra, upgrade-only draw per gun place: Legendary from effective
+ * horde `from` on at `chance`; Mythic on boss hordes only at `chance`, and only with both nodes.
+ * A combine of `COMBINE_COUNT` guns of the grade before makes one. Starting points.
+ */
+export const GRADES = {
+  legendary: { node: 'grade-legendary', chance: 0.005, from: 10 },
+  mythic: { node: 'grade-mythic', chance: 0.002 },
+} as const;
+export type GradeId = keyof typeof GRADES;
 /**
  * A horde-only Pistol drop's lowest rarity (ID-135): every survivor has a free Common one,
  * so a dropped one is at least Military.
@@ -908,7 +927,7 @@ export const WEAPON_DROP = {
   base: number;
   perHorde: number;
   cap: number;
-  rarity: Record<Rarity, number>;
+  rarity: Record<BaseRarity, number>;
 };
 /** Owned weapons the camp keeps, in the armoury and in hands together. */
 export const ARMOURY_CAP = 30;
@@ -2484,7 +2503,7 @@ export const PATROL = {
   bonusRolls: number;
   need: number;
   bump: number;
-  rarity: readonly Record<Rarity, number>[];
+  rarity: readonly Record<BaseRarity, number>[];
   xpDanger: number;
   reports: number;
   max: number;
@@ -2570,6 +2589,9 @@ export const TECH_IDS = [
   // Piercing Rounds (ID-296): Mk II and Mk III only (not a slot card, so no unlock); appended last, as the order is save format.
   'piercing-rounds-mk2',
   'piercing-rounds-mk3',
+  // Gun grades (ID-303, ID-304): appended last, as the order is save format.
+  'grade-legendary',
+  'grade-mythic',
 ] as const;
 export type TechId = (typeof TECH_IDS)[number];
 export type TechBranch =
@@ -2584,7 +2606,8 @@ export type TechBranch =
   | 'frag'
   | 'flashbang'
   | 'molotov'
-  | 'canister';
+  | 'canister'
+  | 'grades';
 /** The chart's rows, top to bottom (their names are `TECH_BRANCH_NAME`, ui/text/names.ts). */
 export const TECH_BRANCHES: readonly TechBranch[] = [
   'wall',
@@ -2599,11 +2622,14 @@ export const TECH_BRANCHES: readonly TechBranch[] = [
   'flashbang',
   'molotov',
   'canister',
+  'grades',
 ];
 /** The Research window's tabs (ID-284) and the branches each one's chart shows as rows, in order. */
 export const TECH_TABS = {
   upgrades: ['wall', 'wire', 'ammo', 'mortars'],
   kit: ['incendiary', 'shock', 'toxin', 'piercing', 'frag', 'flashbang', 'molotov', 'canister'],
+  // Gun grades (ID-304): a tab of its own, so the Upgrades tab (and `REF_NODES`) is unchanged.
+  grades: ['grades'],
 } as const satisfies Record<string, readonly TechBranch[]>;
 export type TechTab = keyof typeof TECH_TABS;
 /** A node's numbers; its name and effect words are `TECH_NAME` / `TECH_EFFECT` (ui/text/names.ts). */
@@ -2614,8 +2640,10 @@ export interface TechNode {
   cost: number;
   /** The nodes that all have to be researched first, the same-row parent first; none for a Tier 1 node. */
   needs: readonly TechId[];
+  /** A higher mode that must be unlocked before this node can be researched (permanent, ID-304). */
+  mode?: HigherMode;
 }
-/** The nodes, one per id; the Scrap costs add up to 47,600 (Tiers 1 to 3: 9,300; ammo and throwables 21,800). */
+/** The nodes, one per id; the Scrap costs add up to 87,100 (gun grades 28,000 of it). */
 export const TECH: Readonly<Record<TechId, TechNode>> = {
   'reinforced-wall': {
     branch: 'wall',
@@ -2821,6 +2849,21 @@ export const TECH: Readonly<Record<TechId, TechNode>> = {
     tier: 3,
     cost: 2500,
     needs: ['piercing-rounds-mk2'],
+  },
+  // Gun grades (ID-303, ID-304): each also needs its mode unlocked (`mode`).
+  'grade-legendary': {
+    branch: 'grades',
+    tier: 1,
+    cost: 8000,
+    needs: [],
+    mode: 'nightmare',
+  },
+  'grade-mythic': {
+    branch: 'grades',
+    tier: 2,
+    cost: 20_000,
+    needs: ['grade-legendary'],
+    mode: 'hell',
   },
   'toxin-rounds': {
     branch: 'toxin',
