@@ -112,6 +112,8 @@
   --color-pop-crit: #ffd23f;
   --color-pop-top: #ff8c1a;
   --color-pop-weak: #6ee7ff;
+  --color-net-rim: #7fe3ff;
+  --color-art-rim: rgb(255 255 255 / 55%);
   --color-pop-resist: #9aa0a6;
   --color-pop-wall: #ff8a7a;
   --color-pop-edge: rgb(17 17 16 / 85%);
@@ -693,9 +695,13 @@ body {
 
 /* The Tar Moat's art is a long, near-black band: the icon crops it to a square (its left end,
    the wavy edge and the gloss) so it fills the tile, brightened with a light rim so it reads as
-   shiny tar and not a black bar (ID-264). */
+   shiny tar and not a black bar (ID-264). The Research Center's node and panel art (ID-298) takes
+   the same look for the tar moat and the tar slick (the slick is near black too), dimmed by the
+   art box around it, locked included. */
 .hud-card-icon[data-card='tar-moat'],
-button[data-card='tar-moat'] .hud-held-icon {
+button[data-card='tar-moat'] .hud-held-icon,
+.research-art[data-art='tar-moat'] .research-art-img,
+.research-art[data-art='tar-slick'] .research-art-img {
   object-fit: cover;
   object-position: 12% 50%;
   filter: brightness(2.4) contrast(1.25) saturate(1.4) drop-shadow(0 0 1px var(--color-text))
@@ -8998,8 +9004,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
      and below, so two nodes are 8 px apart): 36 px of header and sheet, 8 px of padding and the
      chart come to about 286 px, under the 303 px of the shortest screen, so all four branches
      show. The connectors are drawn in cell units (preserveAspectRatio none), so equal rows keep
-     every line on its node's centre; the nodes' 8 px side margin keeps their ends inside the
-     lines' 7% reach even at 640 px. */
+     every line on its node's centre; the nodes' side margin (8 px, 4 px since ID-298 made room for the pictures) keeps their ends
+     inside the lines' 7% reach even at 640 px: the line ends under the node, which is opaque. */
   .camp-scrim .research-chart {
     grid-template-columns: 48px repeat(4, minmax(0, 1fr));
     grid-template-rows: auto repeat(4, 56px);
@@ -9031,8 +9037,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
      (a locked node names its prerequisites) and " Scrap" (the cost keeps its number), and a
      name breaks only at a space or its own hyphen, never mid-word. */
   .camp-scrim .research-node {
-    margin: var(--space-4) var(--space-8);
-    padding: var(--space-2) var(--space-6);
+    margin: var(--space-4);
+    padding: var(--space-2) var(--space-4);
     gap: 0;
   }
 
@@ -9055,6 +9061,36 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     display: none;
   }
 
+  /* The picture (ID-298): 18 px beside the name only, so the state line below keeps the node's
+     full width ("Electric + Napalm" fills it); the node is a two-column grid for it. */
+  .camp-scrim .research-node {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    align-content: center;
+    column-gap: 3px;
+  }
+
+  .camp-scrim .research-art {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+
+  .camp-scrim .research-node-name {
+    grid-column: 2;
+    align-self: center;
+  }
+
+  /* The panel's picture is 40 px here (64 px on desktop and iPad). */
+  .camp-scrim .research-detail .research-art {
+    width: 40px;
+    height: 40px;
+  }
+
+  .camp-scrim .research-node-face {
+    grid-column: 1 / -1;
+  }
+
   /* Ammo & throwables (ID-284 to ID-286): seven 42 px rows of one-line nodes (a 13 px name over a
      13 px face, 1 + 1 padding, 2 border: 30 px, 4 px clear above and below, so two nodes stay 8 px
      apart, the phone's touch spacing). Eight rows do not fit the 303 px screen: measured at
@@ -9063,7 +9099,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
      the body; the eighth row (Piercing, ID-296) is reached by scrolling. The tier row sticks to
      the body's top edge (4 px up, past its padding; over the panel's own colour, above the nodes), and the sixth row is cut off by the
      body's foot, which says there is more below; a taller phone fits the rows it has room for and scrolls for the rest. The kit pane's scroll box (`research-scroll`; the Upgrades pane keeps its sideways scroll and its fade cue) is not a scroller here, or the sticky row would
-     stick to it and not to the body; the chart is 48 px + three shared columns, so it never
+     stick to it and not to the body; the chart is 68 px (the branch names) + three shared columns, so it never
      needs one. There is no room for the one-line note either, so it is hidden on this shell;
      what it says is in the detail panel ("Can be the squad's starting ammo card") and in Help.
      Its pills are the two Research tabs, 112 px wide so "Ammo & throwables · 0/23" breaks to two
@@ -9073,7 +9109,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 
   .camp-scrim .research-chart[data-tab='kit'] {
-    grid-template-columns: 48px repeat(3, minmax(0, 1fr));
+    grid-template-columns: 68px repeat(3, minmax(0, 1fr));
     grid-template-rows: auto repeat(8, 42px);
   }
 
@@ -9091,12 +9127,28 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 
   .camp-scrim .research-chart[data-tab='kit'] .research-node {
-    margin: 4px var(--space-8);
+    margin: 4px;
     padding-block: 1px;
   }
 
   .camp-scrim .research-kit-note {
     display: none;
+  }
+
+  /* The Ammo & throwables nodes (ID-298): a 20 px picture left of both lines. */
+  .camp-scrim .research-chart[data-tab='kit'] .research-node {
+    grid-template-columns: 20px minmax(0, 1fr);
+    column-gap: 3px;
+  }
+
+  .camp-scrim .research-chart[data-tab='kit'] .research-art {
+    grid-row: 1 / 3;
+    width: 20px;
+    height: 20px;
+  }
+
+  .camp-scrim .research-chart[data-tab='kit'] .research-node-face {
+    grid-column: 2;
   }
 
   .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs .camp-tab,
@@ -11952,7 +12004,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 .research-chart {
   display: grid;
   grid-template-columns: 72px repeat(4, minmax(124px, 1fr));
-  grid-template-rows: auto repeat(4, 72px);
+  grid-template-rows: auto repeat(4, 128px);
   min-width: 568px;
 }
 
@@ -11968,9 +12020,9 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
    rows are 68 px (72 px for seven): eight 72 px rows overflowed the 768 px iPad's dialog by 20 px
    (measured, ID-296); 8 x 68 + the tier row fits it. */
 .research-chart[data-tab='kit'] {
-  grid-template-columns: 72px repeat(3, minmax(124px, 1fr));
+  grid-template-columns: 88px repeat(3, minmax(124px, 1fr));
   grid-template-rows: auto repeat(8, 68px);
-  min-width: 444px;
+  min-width: 460px;
 }
 
 .research-chart[data-tab='kit'] .research-lines {
@@ -12132,6 +12184,94 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   color: var(--color-epic-text);
 }
 
+/* A node's picture (ID-298; the node's own gap sets it off), above the name on the Upgrades tab (a 124 px column has no room
+   beside a name) and left of the words on the Ammo & throwables tab. The box has its own size and
+   the sprite fills it by height or width (contain), so a tall wall frame and a wide net both fit.
+   The state dims the box, not the sprite: the Tar Moat's art keeps its own filter. The words stay
+   (the state is never colour alone). */
+.research-art {
+  display: block;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.research-art-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* Short of Scrap: a little dimmer. Locked: grey and dim. Bought and ready: full colour. */
+.research-art[data-state='short'] {
+  opacity: 0.75;
+}
+
+.research-art[data-state='locked'] {
+  opacity: 0.6;
+  filter: grayscale(1) brightness(1.25);
+}
+
+/* Art that is dark or thin against the node gets a light rim or a lift of its own, on the sprite
+   (the wrapper's state filter then applies on top: the rim greys and dims with the rest). */
+.research-art[data-art='card-oil-bomb'] .research-art-img,
+.research-art[data-art='wall-gun'] .research-art-img {
+  filter: drop-shadow(0 0 1px var(--color-art-rim));
+}
+
+.research-art[data-art='shock-net'] .research-art-img {
+  object-fit: cover;
+  filter: contrast(1.4) brightness(1.3) drop-shadow(0 0 1px var(--color-net-rim));
+}
+
+/* The Ammo & throwables tab: the picture beside the name only, so the state line below keeps the
+   node's full width (a locked face, "Needs Flashbang Mk II", then wraps to two lines at most, and
+   the node's words keep 2 px clear of its edge in a wide font; with the picture beside both
+   lines the face took three lines and touched the border, ID-298). */
+.research-chart[data-tab='kit'] .research-node {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: var(--space-6);
+}
+
+.research-chart[data-tab='kit'] .research-art {
+  grid-row: 1;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+}
+
+.research-chart[data-tab='kit'] .research-node-name {
+  grid-column: 2;
+}
+
+.research-chart[data-tab='kit'] .research-node-face {
+  grid-column: 1 / -1;
+}
+
+/* The Upgrades tab's 128 px rows (72 before ID-298): the picture above the name and the state line
+   must hold a name and a face that each wrap a line more than the Verdana test font does (Linux
+   fonts did, ID-298: Wall Machine Gun overflowed a 108 px row by 3.5 px on CI) and still keep 2 px
+   clear of the node's edge. The node's side margin is 4 px (the phone's already), which gives
+   the words 12 px more width and so fewer wraps; the connector lines end under the node. Top and
+   bottom padding is 2 px (the phone's already). */
+.research-chart[data-tab='upgrades'] .research-node {
+  margin-inline: var(--space-4);
+  padding-block: var(--space-2);
+}
+
+/* The panel's picture, bigger. */
+.research-detail .research-art {
+  width: 64px;
+  height: 64px;
+  margin: 0;
+}
+
 .research-detail {
   display: flex;
   flex: none;
@@ -12171,11 +12311,16 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   font-weight: 700;
 }
 
+/* The button fills the panel's width and wraps its words, so "Research · 400/2,500 Scrap" never
+   spills past the panel's edge in a wide font (ID-298). */
 .research-go {
-  align-self: flex-start;
+  align-self: stretch;
+  box-sizing: border-box;
+  max-width: 100%;
   min-height: 32px;
-  padding: 0 var(--space-8);
-  white-space: nowrap;
+  padding: var(--space-4) var(--space-12);
+  white-space: normal;
+  text-wrap: balance;
 }
 
 /* The chart runs past the window's edge on a phone: its inline end fades while more is to scroll

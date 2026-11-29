@@ -164,6 +164,7 @@ Wikimedia Commons page id where it has none.
   (<https://creativecommons.org/licenses/by/3.0/>). Changes: redrawn as our own polygons after its layout (a heart with two lobes and a point), recoloured red-orange, with our own bold white pulse line across it, and a dark outline added.
 - `shock-net`, `tar-moat` and `wall-gun` (ID-264): generated with FLUX.2 [klein] 4B (`black-forest-labs/flux.2-klein-4b`) through Pollinations; prompts in `art-src/manifest.json`. Plain descriptions of an electric net, a strip of spilled tar and a pedestal-mounted heavy machine gun, no maker, model or game names.
 - `wall-tech-edge`, `wall-tech-frame`, `wall-tech-plates` and `wall-tech-spikes` (ID-270): generated with FLUX.2 [klein] 4B (`black-forest-labs/flux.2-klein-4b`) through Pollinations; prompts in `art-src/manifest.json`. Plain descriptions of a riveted steel strip, frame, plates and a row of spikes, no maker, model or game names.
+- `card-electric-wire` and `card-thick-coils` (ID-298): the `card-barbed-wire` icon (a copy of its source, `art-src/gen/card-barbed-wire.jpg`, see the Meta AI note above) with our own drawn parts laid over it by `tools/art/build.py`: a cyan bolt (`card-electric-bolt`) and a spring of six loops on the middle strand (`card-thick-coils-coil`), polygons in `art-src/manifest.json`. No other source.
 
 ## Fonts
 

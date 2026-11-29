@@ -1691,7 +1691,8 @@ describe('the phone sheets (ID-276)', () => {
     expect(28 + 8 + 1 + 4 + 4 + 18 + 4 * row).toBeLessThanOrEqual(303);
     // A node is the row less 4 px above and below: at least 44 px, 8 px from the next.
     const node = rule('.camp-scrim .research-node');
-    expect(node).toMatch(/margin: var\(--space-4\) var\(--space-8\);/);
+    // 4 px at the sides too (ID-298): the node's picture needed the room, the lines end under it.
+    expect(node).toMatch(/margin: var\(--space-4\);/);
     expect(row - 2 * 4).toBeGreaterThanOrEqual(44);
     const px = (sel: string): number => +/font-size: (\d+)px;/.exec(rule(sel))![1]!;
     for (const sel of [
@@ -1717,7 +1718,8 @@ describe('the phone sheets (ID-276)', () => {
 
   it('Ammo & throwables (ID-284 to ID-286): eight 42 px rows, the tier row sticky, the sixth half cut off at 303 px', () => {
     const chart = rule(".camp-scrim .research-chart[data-tab='kit']");
-    expect(chart).toMatch(/grid-template-columns: 48px repeat\(3, minmax\(0, 1fr\)\);/);
+    // 68 px for the branch names (ID-298): "Incendiary" and "Flashbang" were clipped at 48.
+    expect(chart).toMatch(/grid-template-columns: 68px repeat\(3, minmax\(0, 1fr\)\);/);
     const rows = /grid-template-rows: auto repeat\(8, (\d+)px\);/.exec(chart);
     const row = +rows![1]!;
     expect(row).toBe(42);
@@ -1743,7 +1745,7 @@ describe('the phone sheets (ID-276)', () => {
     // Only the kit pane: the Upgrades pane keeps its sideways scroll (and its fade cue).
     expect(rules).not.toMatch(/\.camp-scrim \.research-scroll \{/);
     const node = rule(".camp-scrim .research-chart[data-tab='kit'] .research-node");
-    expect(node).toMatch(/margin: 4px var\(--space-8\);/);
+    expect(node).toMatch(/margin: 4px;/);
     expect(node).toMatch(/padding-block: 1px;/);
     expect(rule('.camp-scrim .research-kit-note')).toMatch(/display: none;/);
     // One 13 px name over one 13 px face line, 1 + 1 padding, 2 border; 4 px clear above and below,
@@ -1757,7 +1759,7 @@ describe('the phone sheets (ID-276)', () => {
     expect(pill).toMatch(/white-space: normal;/);
     // The desktop chart: three columns, eight 68 px rows (eight 72 px rows overflowed the shortest iPad's, 768 px, dialog by 20 px), the line layer across all of them.
     expect(rules).toMatch(
-      /\.research-chart\[data-tab='kit'\] \{[^}]*grid-template-columns: 72px repeat\(3, minmax\(124px, 1fr\)\);[^}]*grid-template-rows: auto repeat\(8, 68px\);/,
+      /\.research-chart\[data-tab='kit'\] \{[^}]*grid-template-columns: 88px repeat\(3, minmax\(124px, 1fr\)\);[^}]*grid-template-rows: auto repeat\(8, 68px\);/,
     );
     expect(rules).toMatch(
       /\.research-chart\[data-tab='kit'\] \.research-lines \{\s*grid-area: 2 \/ 2 \/ 10 \/ 5;/,
@@ -2163,5 +2165,57 @@ describe('the Full screen switch is drawn only in the phone shell (ID-279)', () 
     const at = rules.indexOf('@media (pointer: coarse) and (max-height: 540px) {');
     expect(rules.slice(0, at)).toMatch(/\.menu-check\.menu-fullscreen \{\s*display: none;/);
     expect(rules.slice(at)).toMatch(/\.menu-check\.menu-fullscreen \{\s*display: flex;/);
+  });
+});
+
+describe('Research node art (ID-298)', () => {
+  const block = (from: string, sel: string): string => {
+    const at = from.indexOf(sel + ' {');
+    expect(at, sel).toBeGreaterThanOrEqual(0);
+    return from.slice(at, from.indexOf('}', at));
+  };
+  const rule = (sel: string): string => block(rules, sel);
+
+  it('dims on the wrapper by state: short a little, locked grey and lifted, done and open not at all', () => {
+    expect(rule(".research-art[data-state='short']")).toMatch(/opacity: 0\.75;/);
+    const locked = rule(".research-art[data-state='locked']");
+    expect(locked).toMatch(/opacity: 0\.6;/);
+    expect(locked).toMatch(/filter: grayscale\(1\) brightness\(1\.25\);/);
+    expect(rules).not.toMatch(/\.research-art\[data-state='(done|open)'\]/);
+  });
+
+  it('dark and thin art has its own rim or lift on the sprite, under the wrapper state filter', () => {
+    const rim = rule(
+      ".research-art[data-art='card-oil-bomb'] .research-art-img,\n.research-art[data-art='wall-gun'] .research-art-img",
+    );
+    expect(rim).toMatch(/drop-shadow\(0 0 1px var\(--color-art-rim\)\)/);
+    const net = rule(".research-art[data-art='shock-net'] .research-art-img");
+    expect(net).toMatch(/object-fit: cover;/);
+    expect(net).toMatch(
+      /filter: contrast\(1\.4\) brightness\(1\.3\) drop-shadow\(0 0 1px var\(--color-net-rim\)\);/,
+    );
+    // The tar sprites share the moat card's look: in its selector list, not a copy.
+    expect(rules).toMatch(
+      /\.research-art\[data-art='tar-moat'\] \.research-art-img,\s*\.research-art\[data-art='tar-slick'\] \.research-art-img \{\s*object-fit: cover;/,
+    );
+  });
+
+  it('the Research button fills the panel and wraps, so it never spills out of it', () => {
+    const go = rule('.research-go');
+    expect(go).toMatch(/align-self: stretch;/);
+    expect(go).toMatch(/max-width: 100%;/);
+    expect(go).toMatch(/white-space: normal;/);
+  });
+
+  it('the phone shell: 18 px art beside the name, 20 px on the kit tab, 40 px in the panel', () => {
+    const shell = rules.slice(rules.indexOf('@media (pointer: coarse) and (max-height: 540px) {'));
+    const px = (sel: string): string => block(shell, sel);
+    expect(px('.camp-scrim .research-art')).toMatch(/width: 18px;\s*height: 18px;/);
+    expect(px(".camp-scrim .research-chart[data-tab='kit'] .research-art")).toMatch(
+      /width: 20px;\s*height: 20px;/,
+    );
+    expect(px('.camp-scrim .research-detail .research-art')).toMatch(
+      /width: 40px;\s*height: 40px;/,
+    );
   });
 });

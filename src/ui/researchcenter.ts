@@ -17,6 +17,7 @@ import { techOf, techReady, techState, unlocksOf } from '../core/techtree.ts';
 import { createCampWindow } from './campwindow.ts';
 import type { Answer } from './confirm.ts';
 import { el, thousands } from './hud.ts';
+import { ART_URLS, techArt } from './sprites.ts';
 import { refusedText, TECH_BRANCH_NAME, TECH_EFFECT, TECH_NAME, TECH_SHORT } from './text/index.ts';
 
 /** Why Research is greyed in a fight. */
@@ -348,6 +349,27 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     return face;
   }
 
+  /**
+   * A node's picture (ID-298): a box that dims with the node's state (the wrapper, so a
+   * picture with a filter of its own, the Tar Moat's, keeps it) around the sprite. Decorative:
+   * the name and the state words say it all.
+   */
+  function artEl(id: TechId, state: NodeState): HTMLElement {
+    const art = techArt(id);
+    const box = el('span', 'research-art');
+    box.dataset.art = art;
+    box.dataset.state = state;
+    box.setAttribute('aria-hidden', 'true');
+    const img = doc.createElement('img');
+    img.className = 'research-art-img';
+    img.alt = '';
+    img.decoding = 'sync';
+    img.draggable = false;
+    img.src = ART_URLS[art]!;
+    box.append(img);
+    return box;
+  }
+
   function drawChart(v: View, game: GameState): void {
     const branches: readonly TechBranch[] = TECH_TABS[v.tab];
     const nodes: Element[] = [connectors(doc, techOf(game), v.selected, v.tab)];
@@ -383,7 +405,11 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
         b.style.gridRow = String(row + 2);
         b.style.gridColumn = String(node.tier + 1);
         b.setAttribute('aria-pressed', String(id === v.selected));
-        b.append(el('span', 'research-node-name', TECH_NAME[id]), faceEl(face.text));
+        b.append(
+          artEl(id, face.state),
+          el('span', 'research-node-name', TECH_NAME[id]),
+          faceEl(face.text),
+        );
         b.addEventListener('click', () => pick(v, id));
         // A combo's lines light up while its node (or a parent) is hovered or focused.
         for (const on of ['pointerenter', 'focus'] as const)
@@ -427,6 +453,7 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     );
     const offer = researchOffer(game, v.selected, can);
     const parts: HTMLElement[] = [
+      artEl(v.selected, nodeFace(game, v.selected).state),
       el('h3', 'research-name', TECH_NAME[v.selected]),
       el(
         'p',

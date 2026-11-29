@@ -48,7 +48,10 @@ import {
   TIER_ART,
   TRAP_ART,
   TURRET_ART,
+  TECH_ART,
+  techArt,
 } from './sprites.ts';
+import { TECH, TECH_IDS, TECH_TABS } from '../core/data.ts';
 import { DEATH } from './death.ts';
 import { SHOCK } from './render.ts';
 import { PROFESSION_NAME } from './text/index.ts';
@@ -165,6 +168,8 @@ describe('art coverage', () => {
       ...Object.values(SHOP_ICON),
       ...Object.values(SKILL_ICON),
       ...Object.values(CARD_ICON),
+      // Every Research Center node has art (ID-298); it throws for one without.
+      ...TECH_IDS.map(techArt),
       ...Object.values(RESOURCE_ICON),
       ...Object.values(GUN_ICON),
       ...LOCATION_IDS.map((l) => MAP_ART[l]),
@@ -544,5 +549,30 @@ describe('survivor looks (ID-074)', () => {
       expect(look).toBeLessThan(LOOKS);
       expect(GUNNER_LOOKS[look]).toBeDefined();
     }
+  });
+});
+
+describe('Research Center art (ID-298)', () => {
+  it('every node has art that ships; the Upgrades nodes all differ', () => {
+    for (const id of TECH_IDS) expect(ART_URLS[techArt(id)], id).toBeTruthy();
+    const upgrades = TECH_IDS.filter((id) =>
+      (TECH_TABS.upgrades as readonly string[]).includes(TECH[id].branch),
+    ).map(techArt);
+    expect(upgrades).toHaveLength(14);
+    expect(new Set(upgrades).size).toBe(upgrades.length);
+  });
+
+  it('only a kit node falls back to its card; an Upgrades node needs its own row', () => {
+    for (const id of TECH_IDS) {
+      const kit = (TECH_TABS.kit as readonly string[]).includes(TECH[id].branch);
+      if (!kit) expect(Object.hasOwn(TECH_ART, id), `${id} has a TECH_ART row`).toBe(true);
+      else expect(Object.hasOwn(TECH_ART, id), `${id} follows its card`).toBe(false);
+    }
+  });
+
+  it('a kit node takes its card icon, whatever its Mk', () => {
+    expect(techArt('toxin-canister-mk3')).toBe(CARD_ICON['toxin-canister']);
+    expect(techArt('piercing-rounds-mk2')).toBe(CARD_ICON['piercing-rounds']);
+    expect(techArt('molotov')).toBe(techArt('molotov-mk2'));
   });
 });

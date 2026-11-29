@@ -4170,7 +4170,7 @@ is unrelated: this feature is `tech` in the code.)
 - **The window.** A second camp window with one tab, "Upgrades · n/14". A chart: four branch rows
   (Wall, Barbed Wire, Ammo, Mortars), four tier columns (ID-264: the combos in the fourth, with a purple edge and one line from each parent: right-angled, through the gutters, faint until the node or a parent is selected or hovered, dashed purple until the source is researched and then solid green), a line from each node to what it unlocks
   (green once its source is researched), and a detail panel (name, tier and branch, effect, "Needs:
-  ✓/○ ...", "Unlocks: ...", the Research button). A node says its state in words: "✓ Researched",
+  ✓/○ ...", "Unlocks: ...", the Research button). Every node, on both tabs, and the panel show a small picture of what it upgrades (ID-298): the wall's steel and the wire's looks by tier, the mortar and the slick, a card's icon for each Ammo & throwables node, the combo's gun, net or moat; the picture dims and greys with the state (short a little, locked more) while the state words stay. A node says its state in words: "✓ Researched",
   its price, "1,200/1,800 Scrap" when short (dashed), "Needs Razor Wire" when locked (dashed; a combo says "Needs Armour + Spiked", short names from `TECH_SHORT`). The detail's missing parent is bold. Below 860 px container width (iPad portrait and phone) the panel sits under the chart; on a phone the chart also scrolls sideways.
 - **Buying.** Between hordes only (the result screen counts); browsing works any time. In a fight the
   button is greyed with "Research between hordes" in words under it. A purchase asks first ("Research
