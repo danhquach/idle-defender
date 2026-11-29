@@ -54,6 +54,8 @@ import {
   WALL,
   SHOP,
   SKILL_FLASH,
+  IGNITE_FLASH,
+  IGNITE_CAP,
   SKILLS,
   SWOLLEN,
   BRUTE,
@@ -760,13 +762,13 @@ export interface Moat {
   litAt?: number;
   refillAt?: number;
 }
-/** A bomb or flashbang going off at `(x, y)`, drawn for `SKILL_FLASH` seconds. */
+/** A bomb or flashbang going off at `(x, y)`, drawn for `SKILL_FLASH` seconds (an 'ignite' burst for `IGNITE_FLASH`). */
 export interface Blast {
-  skill: 'airstrike' | 'flashbang' | 'toxin' | 'canister';
+  skill: 'airstrike' | 'flashbang' | 'toxin' | 'canister' | 'ignite';
   x: number;
   y: number;
   at: number;
-  /** A Flashbang's reach in px when its Mk widened it (ID-284), a Toxin burst's (ID-285); absent = `CARD.flashbang.radius`. */
+  /** A Flashbang's reach in px when its Mk widened it (ID-284), a Toxin or ignite burst's (ID-285, ID-295); absent = `CARD.flashbang.radius`. */
   radius?: number;
 }
 /** Multipliers from upgrade cards; all start at 1. */
@@ -1540,7 +1542,7 @@ function step(s: HordeState, rng: Rng): void {
   fireTurrets(s, rng);
   fireWallGun(s);
   shockNet(s);
-  fly(s);
+  fly(s, rng);
   land(s);
   landSlabs(s);
   blowFrags(s);
@@ -2455,7 +2457,7 @@ export function hitDamage(
  * the next within `PIERCE.reach`. Spent, or past its range, it is gone. A squad
  * bullet's hit also sets off the behaviour cards taken (design §8, `cardHit`).
  */
-function fly(s: HordeState): void {
+function fly(s: HordeState, rng: Rng): void {
   const bounces: Bullet[] = [];
   // Worked out once a step: an SMG's trait asks for it on every hit (ID-101).
   const front = wallFront(s);
@@ -2516,7 +2518,8 @@ function fly(s: HordeState): void {
       travel -= hit.at;
       s.impacts.push({ x: b.x, y: b.y, hit: true, at: s.time + STEP });
       traitHit(s, front, b, hit.enemy);
-      if (!b.owner.startsWith('turret:')) cardHit(s, b, hit.enemy, first, dealt, bounces, ignore);
+      if (!b.owner.startsWith('turret:'))
+        cardHit(s, b, hit.enemy, first, dealt, bounces, ignore, rng);
       if (b.pierce <= 0) return false;
       b.pierce -= 1;
       b.left = Math.min(b.left, PIERCE.reach);
@@ -2601,18 +2604,15 @@ function cardHit(
   first: boolean,
   dealt: number,
   bounces: Bullet[],
-  ignore = 0,
+  ignore: number,
+  rng: Rng,
 ): void {
   if (took(s, 'incendiary-rounds')) {
-    e.burnUntil = s.time + CARD.burn.seconds;
-    e.burnDps = burnDpsOf(s);
-    // The synergy (ID-132): a hit on an enemy in an unlit slick sets the slick alight.
-    for (const slick of slicksUnder(s, e)) lightSlick(s, slick);
-    // Toxin Canister (ID-286): a hit on an enemy standing in a cloud sets it off at the next gas step.
-    for (const c of s.clouds ?? []) if (inOne(c, e)) c.litAt ??= s.time;
-    // Tar Moat (ID-264): a hit on an enemy standing in a full moat lights it.
-    const strip = s.moat ? moatStrip(s) : null;
-    if (strip && inStrip(strip, e)) lightMoat(s);
+    ignite(s, e);
+    // Incendiary Mk III (ID-295): the roll is drawn only here, so no other fight's RNG moves.
+    if (mkOf(s, 'incendiary-rounds') === 2 && chance(rng, CARD.burn.burst.chance)) {
+      igniteBurst(s, b, e);
+    }
   }
   if (took(s, 'shock-rounds')) shock(s, e);
   if (mkOf(s, 'shock-rounds') === 2) chain(s, b, e, dealt, ignore);
@@ -2658,6 +2658,48 @@ function cardHit(
     hit: [e.id],
     ricochet: true,
   });
+}
+
+/**
+ * Sets `e` alight at the card's level now (a restart, never a stack) and what fire lights under it
+ * (ID-295 shares this with the burst): an unlit Oil Bomb slick (ID-132), a Toxin Canister cloud
+ * (ID-286, set off at the next gas step) and a full Tar Moat (ID-264).
+ */
+function ignite(s: HordeState, e: Enemy): void {
+  e.burnUntil = s.time + CARD.burn.seconds;
+  e.burnDps = burnDpsOf(s);
+  for (const slick of slicksUnder(s, e)) lightSlick(s, slick);
+  for (const c of s.clouds ?? []) if (inOne(c, e)) c.litAt ??= s.time;
+  const strip = s.moat ? moatStrip(s) : null;
+  if (strip && inStrip(strip, e)) lightMoat(s);
+}
+
+/** An Incendiary Mk III burst's damage as a share of a Shambler's HP now (ID-295). */
+export const igniteBurstOf = (s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale'>): number =>
+  CARD.burn.burst.share * shamblerHp(s);
+
+/**
+ * Incendiary Mk III's burst (ID-295), centred on `at`, the enemy a squad bullet just hit: `share` of
+ * this wave's Shambler HP (armour ignored as a Frag's blast is; Cauterise applies) on every living
+ * enemy within `radius` px, in the camp or out, and each starts burning as if hit. `at` itself is
+ * reached only if it still stands (a killing hit already counted its kill). A burst kill is the
+ * shooter's. It rolls nothing and sets off no card effect, so it never bursts again. The look is
+ * capped at `IGNITE_CAP` at once; the damage never is.
+ */
+function igniteBurst(s: HordeState, b: Bullet, at: Enemy): void {
+  const fx = CARD.burn.burst;
+  if (s.blasts.filter((x) => x.skill === 'ignite').length < IGNITE_CAP) {
+    s.blasts.push({ skill: 'ignite', x: at.x, y: at.y, at: s.time, radius: fx.radius });
+  }
+  const dmg = igniteBurstOf(s);
+  for (const e of s.enemies) {
+    if (e.hp <= 0 || Math.hypot(e.x - at.x, e.y - at.y) > fx.radius + EPS) continue;
+    const hit = taken(s, e, dmg);
+    popOn(s, e, hit);
+    e.hp = Math.max(0, e.hp - hit);
+    if (e.hp <= 0) s.feats.push({ kind: 'kill', by: b.owner, at: s.time });
+    ignite(s, e);
+  }
 }
 
 /**
@@ -3826,7 +3868,9 @@ function burn(s: HordeState): void {
     e.burnt = (e.burnt ?? 0) + dmg;
   }
   s.fires = s.fires.filter((f) => !due(s.time, f.until));
-  s.blasts = s.blasts.filter((b) => s.time - b.at < SKILL_FLASH);
+  s.blasts = s.blasts.filter(
+    (b) => s.time - b.at < (b.skill === 'ignite' ? IGNITE_FLASH : SKILL_FLASH),
+  );
   // Oil Bomb (ID-132): a lit slick burns everyone inside until it burns out.
   s.slicks = s.slicks.filter((k) => !due(s.time, k.until));
   // A Molotov's fire overlapping an unlit slick sets it alight (ID-181), whichever landed

@@ -48,6 +48,9 @@ const NONE = camp([]);
 /** Mk II researched, Mk III not: its node can be bought, so the Research button shows (ID-294). */
 const SHOCK2 = camp(['shock-rounds', 'shock-rounds-mk2']);
 const SHOCK3 = camp(['shock-rounds', 'shock-rounds-mk2', 'shock-rounds-mk3']);
+/** The same for Incendiary Rounds (ID-295). */
+const FIRE2 = camp(['incendiary-rounds', 'incendiary-rounds-mk2']);
+const FIRE3 = camp(['incendiary-rounds', 'incendiary-rounds-mk2', 'incendiary-rounds-mk3']);
 const THROW_ONLY = camp(
   ['frag-grenades', 'flashbang', 'molotov', 'molotov-mk2', 'toxin-canister'],
   {
@@ -546,6 +549,21 @@ test('the pinned seed still puts Shock Rounds in the first offer of the Mk III c
   expect(firstOffer(loaded, SHOCK_SEED)).toContain('shock-rounds');
 });
 
+/** ID-295: pinned (the core is deterministic); the test below asserts it still offers Incendiary Rounds. */
+const FIRE_SEED = NOW + 8;
+const FIRE_OFFER: OfferSpec = {
+  game: FIRE3,
+  seed: FIRE_SEED,
+  card: 'incendiary-rounds',
+  title: 'Incendiary Rounds',
+  word: 'ignite and explode',
+};
+
+test('the pinned seed still puts Incendiary Rounds in the first offer of the Mk III camp', () => {
+  const loaded = decodeSave(encodeSave(FIRE3, NOW))!.game;
+  expect(firstOffer(loaded, FIRE_SEED)).toContain('incendiary-rounds');
+});
+
 /** A card shown as a level-up offer card: whole, inside the window and the screen, clear of its neighbours. */
 async function offerLaidOut(
   page: Page,
@@ -616,15 +634,34 @@ async function offerLaidOut(
  * inside the dialog and the screen, no box clipping them or spilling out, the Research button reachable
  * and on top.
  */
-async function mk3Detail(page: Page, width: number, height: number): Promise<void> {
-  await open(page, SHOCK2, width, height);
+interface NodeSpec {
+  game: GameState;
+  node: string;
+  words: string[];
+}
+const SHOCK_NODE: NodeSpec = {
+  game: SHOCK2,
+  node: 'shock-rounds-mk3',
+  words: ['Chain lightning', 'within 80 px', '2 jumps'],
+};
+/** ID-295: Incendiary Mk III's node names ignite and explode (the node's text is the same at every size). */
+const FIRE_NODE: NodeSpec = {
+  game: FIRE2,
+  node: 'incendiary-rounds-mk3',
+  words: ['Ignite and explode', '10% chance', 'within 40 px'],
+};
+async function mk3Detail(
+  page: Page,
+  width: number,
+  height: number,
+  spec: NodeSpec = SHOCK_NODE,
+): Promise<void> {
+  await open(page, spec.game, width, height);
   await page.locator('.research-button').click();
   await page.locator('#camp-tab-kit').click();
-  await page.locator('#camp-panel-kit [data-id="shock-rounds-mk3"]').click();
+  await page.locator(`#camp-panel-kit [data-id="${spec.node}"]`).click();
   const effect = page.locator('#camp-panel-kit .research-effect');
-  await expect(effect).toContainText('Chain lightning');
-  await expect(effect).toContainText('within 80 px');
-  await expect(effect).toContainText('2 jumps');
+  for (const w of spec.words) await expect(effect).toContainText(w);
   await effect.scrollIntoViewIfNeeded();
   const box = await boxOf(effect);
   const dialog = await rectOf(page, '.camp-dialog');
@@ -686,6 +723,37 @@ for (const [name, width, height] of SHAPES) {
     await offerLaidOut(page, width, height, false, SHOCK_OFFER);
   });
 }
+
+for (const [name, width, height] of SHAPES) {
+  test(`Research: Incendiary Mk III names ignite and explode: ${name} (${width}x${height})`, async ({
+    page,
+  }) => {
+    await mk3Detail(page, width, height, FIRE_NODE);
+  });
+  test(`Level-up offer: Incendiary Rounds (Mk III) names ignite and explode: ${name} (${width}x${height})`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await offerLaidOut(page, width, height, false, FIRE_OFFER);
+  });
+}
+
+test.describe('phone shell: Incendiary Mk III', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const [name, width, height] of PHONES) {
+    test(`Research: Incendiary Mk III names ignite and explode: ${name} (${width}x${height})`, async ({
+      page,
+    }) => {
+      await mk3Detail(page, width, height, FIRE_NODE);
+    });
+    test(`Level-up offer: Incendiary Rounds (Mk III) names ignite and explode: ${name} (${width}x${height})`, async ({
+      page,
+    }) => {
+      test.setTimeout(180_000);
+      await offerLaidOut(page, width, height, true, FIRE_OFFER);
+    });
+  }
+});
 
 test.describe('phone shell: Shock Mk III', () => {
   test.use({ hasTouch: true, isMobile: true });
