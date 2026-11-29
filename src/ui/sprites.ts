@@ -9,6 +9,7 @@ import type {
   ShopItem,
   SkillId,
   Tier,
+  TechId,
   TrapKind,
   WeaponId,
   WEAPONS,
@@ -126,6 +127,8 @@ export const ART_IDS = [
   'card-concussion-rounds',
   'card-frag-grenades',
   'card-barbed-wire',
+  'card-electric-wire',
+  'card-thick-coils',
   'card-aim-for-the-head',
   'card-hollow-point-rounds',
   'card-kevlar-vests',
@@ -744,6 +747,40 @@ export function avatarOf(d: Pick<DefenderSpec, 'id' | 'loadout'>): ArtId {
 export const WALL_GUN_ART: ArtId = 'wall-gun';
 export const NET_ART: ArtId = 'shock-net';
 export const MOAT_ART: ArtId = 'tar-moat';
+
+/**
+ * The picture on each Upgrades node of the Research Center (ID-298): what it upgrades, from
+ * the art the game already has. Hand-loads shows the Extended Mags card (its Heavy Rounds
+ * look is the card icon the Hollow Points card owns); Electric Wire and Thick Coils are the Barbed Wire
+ * icon with a bolt through it, and with round coil loops on its strands. Every other node's art follows its card (`techArt`).
+ */
+const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
+  'reinforced-wall': 'card-reinforce',
+  'steel-plating': 'wall-tech-plates',
+  'spiked-wall': 'wall-tech-spikes',
+  'razor-wire': 'card-barbed-wire',
+  'thick-coils': 'card-thick-coils',
+  'electric-wire': 'card-electric-wire',
+  'hand-loads': 'card-extended-mags',
+  'armour-piercing': 'card-breaching-rounds',
+  'quick-mortars': 'mortar',
+  'wide-slick': 'tar-slick',
+  'napalm-mortar': 'card-oil-bomb',
+  'wall-machine-gun': WALL_GUN_ART,
+  'shock-net': NET_ART,
+  'tar-moat': MOAT_ART,
+};
+
+/**
+ * A Research Center node's art: its table entry, or for the Ammo & throwables tab the card
+ * it belongs to (the id without its `-mk2` / `-mk3`), so a node added later has art with no
+ * table row. Throws for a node with none; a unit test walks every node.
+ */
+export function techArt(id: TechId): ArtId {
+  const art = TECH_ART[id] ?? CARD_ICON[id.replace(/-mk[23]$/, '') as UpgradeId];
+  if (!art) throw new Error(`no research art for ${id}`);
+  return art;
+}
 
 /** A turret with its wall broken (offline) shows dark, like one with no charge. */
 export const TURRET_ART: Readonly<Record<TurretState, ArtId>> = {

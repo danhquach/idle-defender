@@ -68,7 +68,8 @@ Manifest asset keys (unknown keys stop the build):
   generation, drawn by the build as those polygons in order on a DRAW_PX canvas,
   each filled flat with a dark outline, every shape kept however small, for a
   plain shape the model would not draw as asked; besides id, kind and draw it takes
-  only overlay and group, never a generation's keys such as model or prompt),
+  only overlay, group and part (a drawn part is overlaid like any other, ID-298), never a
+  generation's keys such as model or prompt),
   px (ID-219: a picture's width in px, for one shown small, such as a World map
   area card; default PICTURE_PX),
   outside (ID-103: true on a sprite the project owner generated outside this build,
@@ -120,7 +121,7 @@ CONCEPTS = ROOT / "art-concepts"
 REQUIRED = {"id", "kind", "model", "seed", "size", "prompt"}
 DRAWN_REQUIRED = {"id", "kind", "draw"}
 # A drawn sprite has no generation, so it takes none of a generation's keys.
-DRAWN_KEYS = DRAWN_REQUIRED | {"overlay", "group"}
+DRAWN_KEYS = DRAWN_REQUIRED | {"overlay", "group", "part"}
 # A drawn sprite's canvas (its points are in these px) and how much finer it is drawn
 # before being scaled down, for smooth edges.
 DRAW_PX, DRAW_FINE = 512, 4
@@ -652,7 +653,9 @@ def main(only: list[str]) -> None:
             if over:
                 pastes = [
                     (
-                        prepare(sources[o["part"]], by_id[o["part"]]),
+                        drawn(by_id[o["part"]])
+                        if "draw" in by_id[o["part"]]
+                        else prepare(sources[o["part"]], by_id[o["part"]]),
                         o["at"],
                         o["size"],
                         o.get("turn", 0),

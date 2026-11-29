@@ -378,13 +378,39 @@ describe('the window', () => {
     expect(q('.camp-done').textContent).toBe('Resume');
   });
 
+  it("gives every node one picture, and the panel the picked node's, in the node's state (ID-298)", () => {
+    expect(tabNodes('upgrades')).toHaveLength(14);
+    expect(tabNodes('kit')).toHaveLength(23);
+    const { rc } = mount(game(300, ['reinforced-wall']));
+    rc.open();
+    for (const n of document.querySelectorAll<HTMLElement>('#camp-panel-upgrades .research-node')) {
+      const imgs = n.querySelectorAll<HTMLImageElement>('.research-art-img');
+      expect(imgs, n.dataset.id).toHaveLength(1);
+      expect(imgs[0]!.getAttribute('alt')).toBe('');
+      expect(imgs[0]!.getAttribute('src'), n.dataset.id).toBeTruthy();
+      expect(n.querySelector<HTMLElement>('.research-art')!.dataset.state).toBe(n.dataset.state);
+    }
+    // The words are unchanged by the picture.
+    expect(node('steel-plating').textContent).toBe('Steel Plating300/600 Scrap');
+    const panel = document.querySelector<HTMLElement>('#camp-panel-upgrades .research-detail')!;
+    expect(panel.firstElementChild!.className).toBe('research-art');
+    expect(panel.querySelector<HTMLElement>('.research-art')!.dataset.state).toBe('short');
+    node('quick-mortars').click();
+    expect(panel.querySelector<HTMLElement>('.research-art')!.dataset.state).toBe('open');
+  });
+
   it('puts no HTML in the page: every label goes in as text', () => {
     const { rc } = mount(game(0));
     rc.open();
-    expect(document.querySelectorAll('.research-body img, .research-body script').length).toBe(0);
+    expect(document.querySelectorAll('.research-body script').length).toBe(0);
+    // The only pictures are the nodes' art (ID-298): an empty alt, set as properties, never markup.
+    for (const img of document.querySelectorAll('.research-body img')) {
+      expect(img.className).toBe('research-art-img');
+      expect(img.getAttribute('alt')).toBe('');
+    }
     for (const n of document.querySelectorAll('.research-node')) {
-      // The name, the face and, inside it, the "Needs " and " Scrap" spans: text, never markup.
-      for (const e of n.querySelectorAll('*')) {
+      // The art box, the name, the face and, inside it, the "Needs " and " Scrap" spans: text, never markup.
+      for (const e of n.querySelectorAll('*:not(.research-art, .research-art *)')) {
         expect(e.tagName).toBe('SPAN');
         expect(e.children.length === 0 || e.classList.contains('research-node-face')).toBe(true);
       }

@@ -48,7 +48,9 @@ import {
   TIER_ART,
   TRAP_ART,
   TURRET_ART,
+  techArt,
 } from './sprites.ts';
+import { TECH_IDS } from '../core/data.ts';
 import { DEATH } from './death.ts';
 import { SHOCK } from './render.ts';
 import { PROFESSION_NAME } from './text/index.ts';
@@ -165,6 +167,8 @@ describe('art coverage', () => {
       ...Object.values(SHOP_ICON),
       ...Object.values(SKILL_ICON),
       ...Object.values(CARD_ICON),
+      // Every Research Center node has art (ID-298); it throws for one without.
+      ...TECH_IDS.map(techArt),
       ...Object.values(RESOURCE_ICON),
       ...Object.values(GUN_ICON),
       ...LOCATION_IDS.map((l) => MAP_ART[l]),
@@ -544,5 +548,19 @@ describe('survivor looks (ID-074)', () => {
       expect(look).toBeLessThan(LOOKS);
       expect(GUNNER_LOOKS[look]).toBeDefined();
     }
+  });
+});
+
+describe('Research Center art (ID-298)', () => {
+  it('every node has art that ships; the Upgrades nodes all differ', () => {
+    for (const id of TECH_IDS) expect(ART_URLS[techArt(id)], id).toBeTruthy();
+    const upgrades = TECH_IDS.slice(0, 14).map(techArt);
+    expect(new Set(upgrades).size).toBe(upgrades.length);
+  });
+
+  it('a kit node takes its card icon, whatever its Mk', () => {
+    expect(techArt('toxin-canister-mk3')).toBe(CARD_ICON['toxin-canister']);
+    expect(techArt('piercing-rounds-mk2')).toBe(CARD_ICON['piercing-rounds']);
+    expect(techArt('molotov')).toBe(techArt('molotov-mk2'));
   });
 });
