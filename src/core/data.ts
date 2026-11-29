@@ -1469,7 +1469,16 @@ export const CARD = {
    * Incendiary Rounds: burn per second, per level, for `seconds`, as a share of this wave's
    * Shambler HP (ID-124), so it keeps up with the hordes as Molotov's fire does.
    */
-  burn: { share: [0.03, 0.06, 0.09], seconds: 3 },
+  burn: {
+    share: [0.03, 0.06, 0.09],
+    seconds: 3,
+    /**
+     * Incendiary Mk III's ignite and explode (ID-295; starting values for balance): each hit has
+     * `chance` to burst for `share` of this wave's Shambler HP on every living enemy within
+     * `radius` px, and each of them starts burning. The same at every card level.
+     */
+    burst: { chance: 0.1, share: 0.2, radius: 40 },
+  },
   /**
    * Shock Rounds: s a hit paralyses for, per level (`heavy` of it for the big kinds); an
    * enemy can't be paralysed again until `immune` s after its last paralysis ends.
@@ -2116,6 +2125,9 @@ export const AUTO_AIM = { min: 4, look: 0.25 } as const;
 export const THROW_FALL = 0.5;
 /** How long a skill's explosion stays on screen, in seconds (ID-107: its fireball, smoke and scorch). */
 export const SKILL_FLASH = 1.2;
+/** How long an Incendiary Mk III burst shows (ID-295), in fight seconds, and how many show at once. */
+export const IGNITE_FLASH = 0.5;
+export const IGNITE_CAP = 12;
 
 // --- Commander perks (ID-020). Design §5. ---
 

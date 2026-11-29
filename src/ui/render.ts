@@ -15,6 +15,7 @@ import {
   SEGMENT_HEIGHT,
   SEGMENTS,
   SKILL_FLASH,
+  IGNITE_FLASH,
   SKILLS,
   DAMAGE_POP,
   SPEWER,
@@ -3730,9 +3731,10 @@ export function slickLook(
 
 /**
  * How wide a fireball stands on screen (ID-107), world units at zoom 1: an Airstrike bomb's,
- * and a Frag Grenade's, the same blast smaller (PM).
+ * and a Frag Grenade's, the same blast smaller (PM); an Incendiary Mk III burst's (ID-295) is the size of
+ * its 40 px reach, bigger than a body's flames.
  */
-export const FIREBALL_WIDTH = { airstrike: 150, frag: 95 } as const;
+export const FIREBALL_WIDTH = { airstrike: 150, frag: 95, ignite: 55 } as const;
 
 /**
  * One explosion on screen (ID-107): its kind, where, its fireball width, life share, and
@@ -3750,7 +3752,8 @@ interface Explosion {
 /**
  * Every explosion going off in `scene` (ID-107), as `cam` sees it (held still with Reduce
  * motion): each Airstrike bomb's and landed Frag Grenade's fireball, each Flashbang's
- * white pop.
+ * white pop, each Toxin burst's and Canister's own colour, and each Incendiary Mk III burst's
+ * small fireball (ID-295).
  */
 function explosions(
   scene: Pick<Scene, 'blasts' | 'grenades' | 'time'>,
@@ -3771,6 +3774,19 @@ function explosions(
     if (look) out.push({ kind, x, y, width, u, look });
   };
   for (const b of scene.blasts) {
+    // An Incendiary Mk III burst (ID-295) is a short fire burst the size of its reach.
+    if (b.skill === 'ignite') {
+      add(
+        'fire',
+        b.x,
+        b.y,
+        b.radius ?? CARD.burn.burst.radius,
+        FIREBALL_WIDTH.ignite,
+        (scene.time - b.at) / IGNITE_FLASH,
+        b.at,
+      );
+      continue;
+    }
     const u = (scene.time - b.at) / SKILL_FLASH;
     // A Flashbang's blast is as wide as it was thrown (ID-284); a Toxin burst (ID-285) is green.
     if (b.skill === 'toxin') {

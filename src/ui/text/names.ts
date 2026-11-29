@@ -395,7 +395,7 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
   'incendiary-rounds-mk3': `Burn ${mkPct(MK.burn[1])} (${per(
     CARD.burn.share.map((x) => x * MK.burn[1]),
     pc,
-  )}%), in place of the ${mkPct(MK.burn[0])}.`,
+  )}%), in place of the ${mkPct(MK.burn[0])}. Ignite and explode: each hit has a ${Math.round(CARD.burn.burst.chance * 100)}% chance to burst for ${Math.round(CARD.burn.burst.share * 100)}% of a Shambler’s HP on every enemy within ${CARD.burn.burst.radius} px and set them on fire.`,
   'shock-rounds': 'Can be the squad’s starting ammo card.',
   'shock-rounds-mk2': `Paralysis ${mkPct(MK.shock[0])} (${per(
     CARD.shock.seconds.map((x) => x * MK.shock[0]),

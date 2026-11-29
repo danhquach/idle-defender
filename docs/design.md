@@ -1793,7 +1793,7 @@ spacing real hordes have (see the ID-077 note below).
   | Extended Mags | stat | rare | Every squad gun's magazine holds **×1.33** the rounds (rounded), from its next reload (a survivor who joins mid-fight, too: they come with a standard magazine loaded) | ×1.67 | ×2 |
   | Piercing Rounds | behaviour | rare | Each squad shot has a **25%** chance of +1 pierce, rolled on the fight's seeded RNG as it's fired (every pellet of a shot alike) | 50% | 75% (ID-124; was 35%, 70%, always) |
   | Ricochet | behaviour | rare | A bullet's first hit bounces one new bullet to the nearest other enemy within 150 px, at **10%** damage; a bounce never bounces | 18% | 25% |
-  | Incendiary Rounds | behaviour | rare | The enemy hit burns **3%** of this wave's Shambler HP a second for 3 s (ID-124; was a flat 1 DPS); a new hit resets it at the new hit's rate, never stacks | 6% | 9% (was 3 DPS) |
+  | Incendiary Rounds | behaviour | rare | The enemy hit burns **3%** of this wave's Shambler HP a second for 3 s (ID-124; was a flat 1 DPS); a new hit resets it at the new hit's rate, never stacks. At Mk III (ID-295) a hit may also burst; see Research Center: ammo and throwables | 6% | 9% (was 3 DPS) |
   | Shock Rounds | behaviour | rare | A squad bullet hit paralyses the enemy for **0.2 s** (half for a Brute, Swollen or Horror): it stops moving and attacking, then carries on. No damage. A hit during a paralysis doesn't extend it, and after a paralysis ends the enemy can't be paralysed again for **1 s**. With Shock Mk III researched (ID-294, §11) every hit also arcs on: see "Shock Mk III: chain lightning" | 0.3 s | 0.4 s |
   | Toxin Rounds (ID-285) | behaviour | rare | Ammo slot. A squad bullet hit poisons the enemy for **4 s**: **2%** of this wave's Shambler HP a second (`toxDps`, armour ignored, no white hit flash), fixed at the hit like Incendiary's burn. A new hit restarts the 4 s at the card's numbers then; it never stacks. An enemy that **dies while poisoned** bursts for **15%** of this wave's Shambler HP (`toxBurst`, armour ignored, like Frag Grenades) on every living enemy within **50 px**, and poisons them for 4 s at the dead one's rate. That poison carries **no burst** of its own, so a burst never chains. No synergy with the Oil Bomb or the Tar Moat: poison is not fire, so it lights neither | 3% | 4% |
   | Flashbang (ID-139; a skill before) | behaviour | rare | Throwable slot. Each survivor on the line carries **3** and gets one back every **10 s**, up to 3 (ID-178); the squad throws at most one every **1.5 s**, aimed as Frag Grenades is (within **600 px**, the most others within **100 px**, landing **0.6 s** later). It stuns (no moving, no attacking) every enemy within **100 px** for **3 s**. An enemy can't be stunned again until **3 s** after its stun ends, and isn't aimed at till then, so a group or a boss is never held for good. **Cost:** the squad's guns reach **15%** less while it is held (the glare). Its throws take no one's hands | 4 s | 5 s |
@@ -4278,7 +4278,7 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
 |---|---|---|---|---|
 | Incendiary Rounds (`incendiary-rounds`) | Incendiary · 1 | **500** | - | Can be the squad's starting ammo card |
 | Incendiary Mk II (`incendiary-rounds-mk2`) | Incendiary · 2 | **1,000** | the unlock | Burn **+15%** (3.45 / 6.9 / 10.35% of a Shambler's HP a second) |
-| Incendiary Mk III (`incendiary-rounds-mk3`) | Incendiary · 3 | **2,500** | Mk II | Burn **+30%** (3.9 / 7.8 / 11.7%), in place of the +15% |
+| Incendiary Mk III (`incendiary-rounds-mk3`) | Incendiary · 3 | **2,500** | Mk II | Burn **+30%** (3.9 / 7.8 / 11.7%), in place of the +15%, and **ignite and explode** (ID-295): each hit has a **10%** chance to burst for **20%** of this wave's Shambler HP on every enemy within **40 px**, and each of them starts burning |
 | Shock Rounds (`shock-rounds`) | Shock · 1 | **500** | - | Can be the starting ammo card |
 | Shock Mk II (`shock-rounds-mk2`) | Shock · 2 | **1,000** | the unlock | Paralysis **+15%** (0.23 / 0.345 / 0.46 s; half for the heavy kinds) |
 | Shock Mk III (`shock-rounds-mk3`) | Shock · 3 | **2,500** | Mk II | Paralysis **+30%** (0.26 / 0.39 / 0.52 s), in place of the +15%, and **chain lightning** (ID-294): each hit arcs to the nearest other enemy within **80 px**, up to **2** jumps, each for **50%** of the hit's damage and a shock |
@@ -4340,7 +4340,7 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
 - **Mk, in the fight.** One helper, `mkOf(state, card)` (0, 1 or 2 from `tech`), read where the card
   acts, so a card from an offer and one from the starting pick are the same card: Incendiary
   `burnDps` × 1.15 / 1.3; Shock Rounds' `seconds` × 1.15 / 1.3 before the heavy kinds' half (the 1 s
-  immunity is unchanged) and, at Mk III, chain lightning (ID-294, below); `fragDamage` × 1.15 / 1.3 and, at Mk III, the burst reach and the aim's
+  immunity is unchanged) and, at Mk III, chain lightning (ID-294, below); Incendiary at Mk III also bursts (ID-295, below); `fragDamage` × 1.15 / 1.3 and, at Mk III, the burst reach and the aim's
   cluster count at `CARD.frag.radius` × 1.1; a Flashbang's stun + 0.5 / 1 s, added to the seconds the
   grenade is thrown with, and at Mk III the landing reach and the aim's count at 110 px (the 3 s
   immunity, which starts when the longer stun ends, and the 15% glare are unchanged); Molotov
@@ -4606,6 +4606,30 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
     both say "chain lightning"; the held chip shows the same words (it now also shows any Mk's numbers).
   - *Tests.* `core/shockchain.test.ts`, `ui/arc.test.ts`, the node, card and chip words, and
     `e2e/research-kit.spec.ts` (the Mk III node's detail and the Shock offer card at every size).
+- **Incendiary Mk III: ignite and explode (ID-295).** Mk III alone (`mkOf(s, 'incendiary-rounds') === 2`, so
+  only while the card is held; Mk II and an unresearched fight are unchanged byte for byte, no RNG drawn).
+  Numbers are `CARD.burn.burst`: `chance` **0.1**, `share` **0.2**, `radius` **40** px; the same at every
+  card level; starting values for balance.
+  - *The roll.* Every squad bullet hit on an enemy draws once on the fight's RNG (each shotgun pellet that
+    hits, each enemy a bullet pierces and a Ricochet bounce roll on their own), whether or not the hit
+    killed. A Shock Rounds chain jump (ID-294), a turret's round and the Wall Machine Gun's never roll.
+  - *The burst.* Centred on the enemy hit, it deals **20%** of this wave's Shambler HP to every living
+    enemy within 40 px (centre to centre, inclusive: 40 is reached, 41 not), **in the camp or out** (no wall
+    line, unlike the chain: a Toxin burst or Frag blast has none either). The enemy hit is reached only
+    if it still stands, so a killing hit's burst hits its neighbours and its kill is counted once.
+    Armour doesn't reduce it (as Frag Grenades), Cauterise's scorch does add to it, and a hit that
+    reaches an enemy shows a white damage number. A burst kill credits the shooter (kill feat), as
+    the chain does and unlike a Frag or Toxin burst. Each enemy it reaches starts burning as if hit: 3 s at
+    the card's rate now, a restart and never a stack, and it lights what fire lights under it: an Oil
+    Bomb slick, a Tar Moat and a Toxin Canister cloud (ID-132, ID-264, ID-286). The hit itself still burns
+    and lights as before.
+  - *No chain.* A burst rolls nothing and sets off no card effect of its own (no shock, no poison, no push,
+    no Ricochet), so it never causes another burst.
+  - *Look.* A fire burst at the hit (`Blast` `skill: 'ignite'`, the `'fire'` look), a fireball the size of
+    its 40 px reach (`FIREBALL_WIDTH.ignite` 55 px), bigger than a body's flames, for **0.5 s**
+    (`IGNITE_FLASH`; other blasts keep 1.2 s). At most **12** show at once (`IGNITE_CAP`, a draw limit
+    only: damage is never capped). Reduce motion holds it still.
+  - *Tests.* `core/ignite.test.ts`, the node, card and chip words, and `e2e/research-kit.spec.ts`.
 
 ### Balance pass *(ID-102)*
 

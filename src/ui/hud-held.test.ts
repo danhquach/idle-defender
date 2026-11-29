@@ -79,6 +79,13 @@ describe('heldCards (ID-113)', () => {
     const [, fire] = heldCards({ ...base, tech: ['incendiary-rounds', 'incendiary-rounds-mk2'] });
     expect(fire!.effect).toContain('3.45%');
     expect(heldCards(base)[1]!.effect).toContain('3%');
+    // Incendiary Mk III names ignite and explode on the chip (ID-295); Mk II does not.
+    const mk3 = heldCards({
+      ...base,
+      tech: ['incendiary-rounds', 'incendiary-rounds-mk2', 'incendiary-rounds-mk3'],
+    })[1]!;
+    expect(mk3.effect.toLowerCase()).toContain('ignite and explode');
+    expect(fire!.effect).not.toContain('explode');
   });
 
   it('spells out each card’s effect at the level held, with its numbers', () => {

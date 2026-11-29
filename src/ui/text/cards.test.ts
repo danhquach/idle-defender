@@ -73,6 +73,18 @@ describe('Research Center in the card words (ID-263)', () => {
       'chain',
     );
     expect(effectAt('shock-rounds', 1)!.post).not.toContain('chain');
+    // Ignite and explode (ID-295) is named at Mk III only.
+    const ign = effectAt('incendiary-rounds', 1, [
+      'incendiary-rounds',
+      'incendiary-rounds-mk2',
+      'incendiary-rounds-mk3',
+    ])!;
+    expect(ign.post.toLowerCase()).toContain('ignite and explode');
+    expect(ign.post).toContain('10% ignite and explode: 20% within 40 px');
+    expect(
+      effectAt('incendiary-rounds', 1, ['incendiary-rounds', 'incendiary-rounds-mk2'])!.post,
+    ).not.toContain('explode');
+    expect(effectAt('incendiary-rounds', 1)!.post).not.toContain('explode');
     const fl = effectAt('flashbang', 3, ['flashbang', 'flashbang-mk2', 'flashbang-mk3'])!;
     expect(fl.value).toBe('6 s');
     expect(fl.pre).toContain('within 110 px');

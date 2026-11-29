@@ -238,7 +238,11 @@ export function effectAt(
       return {
         pre: 'Hits set enemies on fire: ',
         value: pct2(lv(CARD.burn.share) * mkFactor(tech, 'incendiary-rounds', TECH_FX.mk.burn)),
-        post: ` of a Shambler’s HP a second for ${CARD.burn.seconds} s`,
+        post:
+          ` of a Shambler’s HP a second for ${CARD.burn.seconds} s` +
+          (mkTech(tech, 'incendiary-rounds') === 2
+            ? `; ${Math.round(CARD.burn.burst.chance * 100)}% ignite and explode: ${Math.round(CARD.burn.burst.share * 100)}% within ${CARD.burn.burst.radius} px`
+            : ''),
       };
     case 'shock-rounds':
       return {
