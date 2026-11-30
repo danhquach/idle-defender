@@ -4863,6 +4863,276 @@ games stay byte for byte what they were. Every number is a starting value for th
   unknown rarity (`save.test.ts`, twice, and `save-stash.test.ts`); ID-304 switches them to
   another string. An older save loads with neither node and no gun above Relic. Details are ID-304's.
 
+### Research Center: Logistics *(design, ID-311; architect proposal, reviewed by the PM, QA and Dev reviewers in autonomous mode)*
+
+Research that makes the loop between hordes quicker and richer: more card-pick tools, more Scrap,
+more finds, faster growth, and four tools that take over a chore. No node adds damage or HP.
+Unresearched games stay byte for byte what they were. Every number is a starting value.
+
+- **The nodes.** 32, in five branches (**Card pick, Scrap, Finds, Growth, Tools**) on a tab of their
+  own. Ten chains of two or three (a numeral is the tier; II needs I, III needs II) and four tools
+  that need nothing. Each ticket appends its own ids last to `TECH_IDS` in the order below when it
+  merges (append only; `tech` is read by id, so the order between tickets does not matter). A ticket
+  that appends ids also updates the pins that count them: the `TECH_IDS` length pins
+  (`techtree.test.ts`, `save-tech.test.ts`), the cost-total pin, the last-two-ids pin in
+  `grades.test.ts` and the tab's branch list; a rebase onto another Logistics ticket counts them
+  again. In the table a tool reads "Tools · slot 1" to "slot 4" (a tool's number is its chart
+  slot, not a tier).
+
+| Node (id) | Branch · tier | Scrap | Needs | Effect | Ticket |
+|---|---|---|---|---|---|
+| Extra Reroll I (`extra-reroll-1`) | Card pick · 1 | **300** | - | **4** Rerolls a horde (3 today) | ID-312 |
+| Extra Reroll II (`extra-reroll-2`) | Card pick · 2 | **800** | Extra Reroll I | **5** Rerolls a horde | ID-312 |
+| Extra Reroll III (`extra-reroll-3`) | Card pick · 3 | **2,000** | Extra Reroll II | **6** Rerolls a horde | ID-312 |
+| Extra Ban I (`extra-ban-1`) | Card pick · 1 | **500** | - | **2** Bans a horde (1 today) | ID-312 |
+| Extra Ban II (`extra-ban-2`) | Card pick · 2 | **1,500** | Extra Ban I | **3** Bans a horde | ID-312 |
+| Scrap Find I (`scrap-find-1`) | Scrap · 1 | **300** | - | Each win has a **10%** chance to pay **+50%** of its win Scrap | ID-313 |
+| Scrap Find II (`scrap-find-2`) | Scrap · 2 | **800** | Scrap Find I | **20%** chance, in place of the 10% | ID-313 |
+| Scrap Find III (`scrap-find-3`) | Scrap · 3 | **1,800** | Scrap Find II | **30%** chance | ID-313 |
+| Scrap Haul I (`scrap-haul-1`) | Scrap · 1 | **600** | - | Win Scrap **+10%** | ID-313 |
+| Scrap Haul II (`scrap-haul-2`) | Scrap · 2 | **1,500** | Scrap Haul I | Win Scrap **+20%**, in place of the +10% | ID-313 |
+| Scrap Haul III (`scrap-haul-3`) | Scrap · 3 | **3,500** | Scrap Haul II | Win Scrap **+30%** | ID-313 |
+| Recruiter I (`recruiter-1`) | Finds · 1 | **500** | - | A survivor joins a first clear at **20%** (15% today), a replay win at **6%** (5% today) | ID-314 |
+| Recruiter II (`recruiter-2`) | Finds · 2 | **1,200** | Recruiter I | **25%** and **7%** | ID-314 |
+| Recruiter III (`recruiter-3`) | Finds · 3 | **2,500** | Recruiter II | **30%** and **8%** | ID-314 |
+| Gun Runner I (`gun-runner-1`) | Finds · 1 | **500** | - | Each of a win's 2 bonus-gun rolls hits at **55%** (50% today) | ID-314 |
+| Gun Runner II (`gun-runner-2`) | Finds · 2 | **1,200** | Gun Runner I | **60%** | ID-314 |
+| Gun Runner III (`gun-runner-3`) | Finds · 3 | **2,500** | Gun Runner II | **65%** | ID-314 |
+| Draftsman I (`draftsman-1`) | Finds · 1 | **400** | - | A win drops a blueprint at **20%** (15% today) | ID-314 |
+| Draftsman II (`draftsman-2`) | Finds · 2 | **1,000** | Draftsman I | **25%** | ID-314 |
+| Draftsman III (`draftsman-3`) | Finds · 3 | **2,000** | Draftsman II | **30%** | ID-314 |
+| Field Training I (`field-training-1`) | Growth · 1 | **600** | - | Survivor XP from a horde **+10%** | ID-315 |
+| Field Training II (`field-training-2`) | Growth · 2 | **1,500** | Field Training I | **+20%**, in place of the +10% | ID-315 |
+| Field Training III (`field-training-3`) | Growth · 3 | **3,500** | Field Training II | **+30%** | ID-315 |
+| Swift Patrols I (`swift-patrols-1`) | Growth · 1 | **500** | - | World map trips **10%** shorter (27 / 54 / 108 min); the map Reroll costs **45%** of a win's Scrap (50% today) | ID-315 |
+| Swift Patrols II (`swift-patrols-2`) | Growth · 2 | **1,200** | Swift Patrols I | **20%** shorter (24 / 48 / 96 min); Reroll **40%** | ID-315 |
+| Swift Patrols III (`swift-patrols-3`) | Growth · 3 | **2,500** | Swift Patrols II | **30%** shorter (21 / 42 / 84 min); Reroll **35%** | ID-315 |
+| Bargain Crafting I (`bargain-crafting-1`) | Growth · 1 | **800** | - | A craft costs **15%** less Scrap (20 to 220 becomes 17 to 187); a salvaged blueprint pays **7** Scrap (5 today) | ID-315 |
+| Bargain Crafting II (`bargain-crafting-2`) | Growth · 2 | **2,000** | Bargain Crafting I | **30%** less (14 to 154); a salvaged blueprint pays **10** | ID-315 |
+| Auto Best Gun (`auto-best-gun`) | Tools · slot 1 | **300** | - | Unlocks the "Auto" switch beside Best gun: after each win the squad and bench re-equip as the button would | ID-319 |
+| Bulk Upgrade (`bulk-upgrade`) | Tools · slot 2 | **400** | - (open from the start) | Unlocks the "Upgrade squad" button in Weapons: every squad gun up one step in one go | ID-317 |
+| Auto Combine (`auto-combine`) | Tools · slot 3 | **600** | - (open from the start) | Unlocks the "Combine all" button in Weapons: every set of 3 combines, again and again while new sets form | ID-316 |
+| Auto Salvage (`auto-salvage`) | Tools · slot 4 | **800** | - (open from the start) | Unlocks the "Auto Salvage" setting in Weapons: new guns of a chosen grade or lower turn into Scrap as they arrive | ID-318 |
+
+- **Costs.** All 32 cost **40,100** (Card pick 5,100, Scrap 8,500, Finds 11,800, Growth 12,600,
+  Tools 2,100), so the whole tree goes from 87,100 to **127,200**. Fitted to what a win pays
+  (`SQUAD_SCRAP`: 10 + 5 × the horde; 110 at Horde 20, 160 at 30, 260 at 50) and to the reference
+  player's Scrap earned in all (`refEarned`, the worst-luck floor: about 400 by Horde 10, 770 by 15,
+  1,270 by 20, 2,110 by 25, 3,270 by 30, 5,940 by 40, 9,520 by 50). A tool (300 to 800) costs what
+  that player has earned by Horde 9 to 16, about when the stash first fills; a first node (300 to
+  800) the same; a second (800 to 2,000) what is earned by Horde 16 to 25; a third (1,800 to 3,500)
+  by Horde 24 to 32, so most third nodes are bought late in Normal or in Nightmare, where a win pays
+  398 and up. Scrap Haul is priced as an investment, not a quick return: Haul I pays back in about
+  55 wins at Horde 20 (+11 a win) and 15 at Nightmare 1 (+39); Scrap Find gives half as much on
+  average (+5% a node) and costs about half. Research stays instant, permanent and without refund.
+- **Card pick (ID-312).** The horde's Rerolls are `REROLL.perHorde` (3) + the highest Extra Reroll
+  researched (`TECH_FX.rerolls` 1 / 2 / 3) + 1 a Skip + Second Look's, less those used: one count,
+  as today (`rerollsLeft`). The horde's Bans are `BAN.perHorde` (1) + the highest Extra Ban
+  (`TECH_FX.bans` 1 / 2), less those used (`bansLeft`). Both read the fight's own `tech` (set by
+  `startSquadHorde`), so a node bought on a result screen counts from the next horde. No RNG at the
+  grant: a Reroll draws from the fight's stream when it is used, as today. Nothing carries over. The
+  buttons need no new words ("Reroll · 6", "Ban · 3"). With 3 Bans the offer must still fill
+  its three cards on the smallest pool (Horde 1, wave 1); ID-312 tests it. First lever if picks
+  feel solved: Extra Reroll III removed (II tops out at 5).
+- **Scrap (ID-313).** One helper says what a win pays, and both `finishHorde` and the result
+  screen's Scrap line read it, so they never differ. With `win` = `winScrap(n, mode)` (the mode's
+  multiple already in it): Haul adds `floor(win × 10 / 100)` (or 20, 30); a Scrap Find hit adds
+  `floor(win / 2)`; whole-number sums, so no float rounds a figure up. Both are worked out from `win` and added, never multiplied with each other
+  (Horde 30, Haul III and a hit: 160 + 48 + 80 = 288; Nightmare 1: 398 + 119 + 199 = 716). Rounded
+  down so the words never promise more than is paid. A first clear, a replay and a replay past the
+  drop cap all count; a loss pays nothing. Not touched: salvage of thrown-away guns, a patrol's
+  Scrap find and the map Reroll's price (both read `winScrap` and stay as they are).
+  - **Scrap Find's roll.** One draw a won horde from a stream of its own (the horde's seed XOR a
+    new `SCRAP_STREAM` constant, different from every existing `*_STREAM`; a unit test checks that
+    all the stream constants are distinct), made **only when a Scrap Find node is
+    researched**. Both, on purpose: a stream of its own means no gun, joiner, blueprint, theme or
+    grade draw moves for a researched player either, and a win replayed from the same seed pays the
+    same; making it only when owned means an unresearched game creates nothing. The three nodes
+    move the threshold on the same draw (under 0.1 / 0.2 / 0.3), so a win that paid with I pays
+    with II and III.
+  - **The result screen** shows the parts on the Scrap line: "+160 Scrap · Haul +48 · Scrap Find
+    +80", then the stash's salvage as today.
+- **Finds (ID-314).** Each node raises the threshold on a roll that is already made; no node adds a
+  draw, and no cap changes.
+  - **Recruiter:** `SQUAD_JOIN.chance` 0.15 becomes 0.20 / 0.25 / 0.30 and `SQUAD_JOIN.replay` 0.05
+    becomes 0.06 / 0.07 / 0.08, in `joiners` (it is handed `tech`). `second` (0.2) and `max` (40)
+    stay; the sure joiner under `SQUAD_CAP` is unchanged. The same first draw of `JOIN_STREAM`, so
+    whoever joined before still joins.
+  - **Gun Runner:** horde-only wins always drop one gun (`SQUAD_DROP`); the 10 to 30% of
+    `WEAPON_DROP` is the full game's and is not used here, so there is no cap to raise. The node
+    raises `SQUAD_BONUS.chance` 0.5 to 0.55 / 0.60 / 0.65 for both bonus rolls, added to a
+    Scavenger's share (up to 0.3) and held at 1 as today. Expected bonus guns a win: 1.0 becomes
+    1.1 / 1.2 / 1.3. The win's own drop is rolled first and never moves. A first bonus roll that
+    newly hits rolls its gun from `DROP_STREAM`, which moves the second bonus roll's draws, exactly
+    as a Scavenger does today; the grade stream keeps a place for each roll, so it is unmoved.
+    Patrol finds are not changed.
+  - **Draftsman:** `BLUEPRINT.chance` 0.15 becomes 0.20 / 0.25 / 0.30 in `rollBlueprint` (handed the
+    chance), the same first draw of its own stream; still one a win at most, `cap` 99. A patrol's
+    blueprint find is its area's loot table and is not changed.
+- **Growth (ID-315).**
+  - **Field Training** multiplies a horde's survivor XP in `squadXpGains`: the unrounded XP ×
+    (100 + 10 / 20 / 30) / 100, multiplied before the shares (a Teacher's and a Student's, as
+    today), rounded down once.
+    It counts for a win, a far replay and a loss's share; the bench's 25% share follows, as it is
+    taken from the fighters' XP. Patrol XP (`patrolXp`) is not changed, so a report stays what its
+    seed says.
+  - **Swift Patrols** shortens a trip when it is **sent**: `tripMs` × 0.9 / 0.8 / 0.7, rounded to
+    the millisecond (the three dangers come to whole minutes: Safe 27 / 24 / 21, Risky 54 / 48 /
+    42, Dangerous 108 / 96 / 84). A patrol already out keeps its `backAt`. Finds, XP, injuries and
+    the clock rules are unchanged. The map Reroll's `MAP_REROLL.share` 0.5 becomes 0.45 / 0.40 /
+    0.35, still rounded up to 5 and never under 10 (best horde 30: 80 becomes 75 / 65 / 60; best
+    horde 50: 130 becomes 120 / 105 / 95).
+  - **Bargain Crafting.** The Craft slider keeps its amounts (20 to 220 in steps of 20) and the
+    rarity odds still read the amount chosen; the Scrap paid is `ceil(amount × 85 / 100)` or
+    `ceil(amount × 70 / 100)` (20 pays 17 / 14, 120 pays 102 / 84, 220 pays 187 / 154), checked by
+    `craftRefusal` and shown on the button ("Craft · 154 Scrap", the full price struck through
+    beside it). A blueprint salvaged by hand pays 7 / 10 in place of `BLUEPRINT.salvage` (5); one
+    lost at the cap of 99 still pays nothing. No loop pays: the cheapest craft at II costs 14 and a
+    blueprint (worth 10), and its gun salvages for 13.5 on average.
+- **Tools.** Each node only unlocks a button or a setting; until it is researched the control is
+  not drawn. None draws RNG. None runs in a fight.
+  - **Combine all (Auto Combine, ID-316).** A button in the Weapons window's stash heading, between
+    hordes only (the result screen counts; in a fight it is greyed with Combine's own wait note).
+    - *What it combines:* stash guns only, never a gun in a survivor's hands (squad, bench or out
+      on patrol), never the free pistol, never a blade or tool. **Only guns at +0**: a gun with an
+      upgrade step is left out of every set, so no Scrap spent on steps is lost (combine by hand
+      still takes one).
+    - *Order:* the sets as `combineSets` lists them (`WEAPONS` order, then rarity from the
+      lowest); take the first set with 3 or more that can combine, combine its **3 weakest**
+      (`gunPower`, ties in stash order: the hand Combine's own pick) through `combineGuns`, list
+      the sets again, and go on until none is left. So it cascades: 9 Common SMGs make 3 Military,
+      which make 1 Prototype; a new gun joins its set like any other and is used only if it is
+      among that set's 3 weakest. A set of 7 combines twice and leaves 1.
+    - *Limits:* a Relic set combines only with Legendary guns researched and a Legendary set only
+      with Mythic guns; Mythic never. Each combine is 3 in, 1 out, so the stash only shrinks: a
+      full stash, or one over its cap from an older save, never refuses it, and nothing is thrown
+      away. At most `floor((stashCap − 1) / 2)` combines.
+    - *RNG:* none of the game's. `combineGuns` seeds each new gun's affixes from its three inputs'
+      uids, so the confirm's preview is the result, and the same stash always gives the same guns
+      as combining by hand in this order.
+    - *The confirm* lists what will be left, not the steps: "Combine 14 guns into 4 (5 combines)?
+      Makes: Lv 12 Prototype SMG · Lv 12 Military Carbine ×2 · Lv 9 Military Shotgun. The 14 guns
+      are gone for good." with Combine and Keep. It is worked out again after the answer; if the
+      plan changed, nothing happens. Then: "Combined 14 guns into 4." With no set to combine the
+      button is greyed: "Nothing to combine (sets of 3 at +0)".
+  - **Upgrade squad (Bulk Upgrade, ID-317).** A button in the Weapons window's squad heading,
+    between hordes only (the single Upgrade still works in a fight).
+    - *What it does:* each squad survivor's primary gun (`loadout.primary` of each `squadOf` survivor; a secondary
+      is not upgraded) goes up **one upgrade
+      step** (+1; "level" in the ticket means this step, a gun's level being its horde's), each for
+      its own `upgradeCost` (10 × the new step × the gun's level). One press, one step each.
+    - *Skipped:* a gun at +5 (`GUN_UPGRADE.max`), the free pistol, the bench's guns and the stash.
+    - *Scrap short:* the cheapest steps go first (ties in squad order) until the next does not
+      fit, which upgrades the most guns the Scrap allows.
+    - *The confirm:* "Upgrade 6 squad guns by +1 for 1,240 Scrap? You have 3,400." Short: "Upgrade
+      4 of 6 squad guns by +1 for 820 Scrap? You have 900. The cheapest go first; 2 don't fit."
+      With guns at the top step it adds "1 is already at +5." Checked again after the answer.
+      Then: "Upgraded 6 squad guns · 1,240 Scrap spent, 2,160 left." Greyed with words when
+      nothing can be done: "Every squad gun is at +5", or "Scrap short: the cheapest step is 120".
+  - **Auto Salvage (ID-318).** A setting in the Weapons window's stash heading: **Off** (the
+    default once researched), **Rusty**, **Common and lower**, **Military and lower**.
+    - *What it salvages:* guns as they **arrive**: a win's drop and bonus guns, and the guns a
+      patrol report brings. A gun of the chosen grade or lower is turned into Scrap (`gunSalvage`:
+      5 / 10 / 25) and never enters the stash.
+    - *What it never salvages:* a gun already owned (changing the setting sweeps nothing; the
+      stash's own bulk Salvage does that by hand); a gun that would be an upgrade for a squad
+      survivor (the drop's own "upgrade" test, `squadGain`), whatever its grade (a gun better
+      only for a bench survivor can be salvaged); a theme's first-clear gun;
+      a crafted or combined gun; anything above Military.
+    - *Order:* the guns are rolled exactly as today first (every draw, the grades too), then the
+      setting takes its guns out, then the rest go into the stash through `stashWith`. So no draw,
+      uid, bad-luck count or "upgrade" result moves.
+    - *A full stash:* a kept gun still pushes out the stash's weakest, salvaged as today. A gun is
+      paid once, as auto-salvaged or as thrown away, never both.
+    - *Combine sets:* no exception. A salvaged gun is not there to combine, and the setting says
+      so under it: "Salvaged guns can't be combined. Keeps upgrades for the squad only." (Three Commons salvage for 30; the Military
+      they would make for 25.)
+    - *The result screen and the patrol report* show the gun's tile greyed with "Salvaged · +10
+      Scrap", and its Scrap is in the salvage part of the Scrap line.
+  - **Auto Best Gun (ID-319).** A switch, "Auto", beside "Best gun for everyone" (the Roster, and
+    the result and start screens' Squad heading), **off** once researched.
+    - *When it runs:* after each **win**, first clear or replay, once the win's guns are in the
+      stash (after Auto Salvage) and after "Auto" best squad has settled who fights:
+      `bestGuns(game)`, the button's own function with the same horde in mind, so the choice is
+      the button's and a tap on the button afterwards moves nothing.
+    - *What it never does:* run after a loss, a patrol report, a craft, a combine or an accepted
+      joiner; change who is in the squad; salvage, combine or upgrade; take a gun from a survivor
+      out on patrol; make the stash grow.
+    - *The result screen* says what moved in the button's own words, under the squad: "Auto Best
+      gun · Equipped: Mara → Military SMG · Sam → Common Shotgun"; nothing when nothing moved.
+- **Where they show.** A fourth tab, **"Logistics · n/32"**, after "Gun grades · n/2" (the ticket
+  says third; Gun grades took that place in ID-305). The label counts the nodes built so far:
+  "n/5" after ID-312, 32 once all eight tickets are in. The same chart and detail panel: 11 rows in
+  five labelled groups (Card pick: Reroll, Ban; Scrap: Find, Haul; Finds: Recruiter, Gun Runner,
+  Draftsman; Growth: Training, Patrols, Crafting; Tools), up to 4 columns, no column headings (a
+  node's numeral is its tier). The Tools row holds its four nodes side by side with no lines, each
+  "Open from the start" as Piercing Mk II is. In the code a row is a `TechBranch`
+  (`TECH_TABS.logistics` gains each ticket's rows as it merges: 2 after ID-312, 11 once all eight
+  are in; no empty row is ever drawn) and the five groups are a small table beside it. On the
+  phone shell the rows scroll up and down as the Ammo & throwables chart does. Every confirm on
+  this tab repeats the node's effect. Each node gets a picture (art reviewer gate), and ID-312
+  ships the layout test at desktop 16:10, 16:9 and 21:9, iPad and phone.
+- **Feature reveal.** The Feature reveal table (ID-306) is not in this doc yet; the Logistics tab
+  brings this row to it: **shown once the cheapest Logistics node is affordable (300 Scrap) or any
+  Logistics node is researched**, worked out from the save, no flag, UI only. Each tool's button
+  or setting shows only once its node is researched. If ID-312 lands before ID-307, the tab shows
+  from the start, as Gun grades does.
+- **Balance.** An unresearched game is byte for byte what it was: every hook reads `tech`, the
+  Scrap Find stream is not made without its node, no existing draw moves, the two settings are
+  absent, and the golden digests and every balance file are untouched. The scripted player buys
+  nothing. The reference player does not buy Logistics: `REF_NODES` is the four Upgrades branches,
+  so it and every `withRef` fixture stay as they are. That is right, because the reference player
+  measures fight power for the research HP ramp, and Logistics adds none in the fight; it is paid
+  for from the 35% of Scrap that player does not spend on research. What does reach a fight's
+  outcome, and what its ticket does:
+  - **Extra Reroll and Extra Ban** (ID-312): a better build in the fight. No balance file: the
+    fixtures own no node; unit tests pin 3 Rerolls and 1 Ban unresearched and the counts per node.
+  - **Field Training** (ID-315): levels come sooner. One probe: squad levels at Horde 30 and 50 with III against none. Stronger
+    is fine; no ramp change. First lever: 5 / 10 / 15%.
+  - **Gun Runner, Recruiter, the Scrap nodes** reach a fight only through more guns, survivors and
+    Scrap over many wins. No balance check; the levers are the node numbers.
+- **Save.** The 32 ids join `tech` with no version bump of their own (read tolerantly by id, as
+  ID-285's were); an older build drops ids it does not know. `readTech`'s list cap is twice the node
+  count and follows `TECH_IDS.length`: 78 today, **142** with all 32. Two new fields on the game,
+  each written only while set, as `autoSquad` is:
+  - `autoSalvage` (ID-318): exactly `'rusty'`, `'common'` or `'military'`; absent is Off.
+  - `autoBestGun` (ID-319): exactly `true`; absent is off.
+
+  Each reader is an allow-list (exact strings, never an index by unchecked text); anything else (a
+  number, an object, a long, bidi, zero-width or look-alike string, another rarity) reads as off
+  and never refuses the save, and a value whose node is not in the cleaned `tech` reads as off.
+  Each of the two tickets takes the next free `SAVE_VERSION` when it merges (**v30** and **v31** if
+  nothing else lands first); a
+  save marked older that carries the key is refused, as with `autoSquad`. An older save loads with
+  both off. Hostile-payload tests and the `security-devops` audit go with each.
+- **Acceptance, by ticket.**
+  - **ID-312 (#630), first:** the tab at every size, nothing cut off, four tabs fit on the phone;
+    5 nodes; Reroll and Ban counts per node, from the next horde; unresearched 3 and 1; digests
+    untouched.
+  - **ID-313 (#631):** Haul and Find pay the table's numbers, rounded down; the finish and the
+    result screen agree; no stream without the node; same seed, same pay; a win that hits at 10%
+    hits at 30%; `SCRAP_STREAM` differs from every other stream constant (the distinctness test).
+  - **ID-314 (#632):** each chance per node; a seed that gave a joiner or blueprint unresearched
+    still gives it, and a first bonus roll that hit still hits with the same gun; the win's own
+    drop and every grade draw are the same with and without Gun Runner; the second bonus roll may
+    change, as with a Scavenger.
+  - **ID-315 (#633):** XP per node with one rounding, bench share following; trip minutes at send,
+    a patrol out unchanged; Reroll prices at best hordes 1, 30, 50; craft prices 17 / 14 to
+    187 / 154 with odds unchanged; blueprint salvage 7 / 10; the Field Training probe reported.
+  - **ID-316 (#634):** cascades; held and +1 guns untouched; the preview equals the result; equals
+    the hand combines in order; grade nodes respected; stash at and over its cap; nothing to
+    combine.
+  - **ID-317 (#635):** one step each; +5 and pistol skipped; Scrap short takes the cheapest first
+    and the confirm counts them; nothing in a fight; Scrap moved between ask and answer commits
+    nothing.
+  - **ID-318 (#636):** each setting value; drops, bonus guns and patrol guns; never a squad upgrade, a
+    theme gun or an owned gun (a bench-only upgrade can go); a full stash pays once; draws and uids unchanged with the setting
+    on; the result screen's thrown and salvaged guns equal what `finishHorde` stores (one filter,
+    read by both); the save reader's hostile payloads; the next free `SAVE_VERSION` when it merges.
+  - **ID-319 (#637):** off by default; equals the button's result; wins only; order after Auto
+    Salvage and "Auto" best squad; a second run moves nothing; the save reader's hostile payloads;
+    the next free `SAVE_VERSION` when it merges.
+
 ### Balance pass *(ID-102)*
 
 One pass over farming, harder hordes, horde-only skills, gun roles, stat
