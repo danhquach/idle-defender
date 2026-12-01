@@ -126,6 +126,7 @@ import {
 } from './buildscene.ts';
 import {
   AUTO_KEY,
+  BEST_GUN_KEY,
   HOLD_MS,
   REPAIRS_KEY,
   bestGunsLine,
@@ -1481,6 +1482,43 @@ export function start(root: HTMLElement, art: Art): void {
     e.preventDefault();
     open.close();
   });
+
+  // "Best gun for everyone" by its key (ID-321): between hordes only, so it is not a
+  // fight key. It presses the button of the screen the player is on, so each screen
+  // answers as its own button does (the result screen's toast, the Roster's and the
+  // Weapons tab's status line). It listens in the capture phase because the camp
+  // window keeps its keys to itself (campwindow.ts stops them on the way up), and
+  // the camp window's scrim sits on the body, outside `root`. The menu, the intro
+  // and an open confirm are checked here. A typing field keeps its keys.
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (!HORDE_ONLY || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (fightKeyName(e) !== BEST_GUN_KEY) return;
+      if (horde && !resultUp()) return;
+      if (intro.isOpen() || menu.isOpen()) return;
+      if (document.querySelector('.confirm-scrim')) return;
+      const t = e.target;
+      if (
+        t instanceof HTMLInputElement ||
+        t instanceof HTMLTextAreaElement ||
+        t instanceof HTMLSelectElement ||
+        (t instanceof HTMLElement && t.isContentEditable)
+      )
+        return;
+      const tab = campWindow.current();
+      const b =
+        tab === 'roster'
+          ? document.querySelector<HTMLButtonElement>('.rv-best')
+          : tab === 'weapons'
+            ? document.querySelector<HTMLButtonElement>('.inv-best')
+            : tab === null
+              ? root.querySelector<HTMLButtonElement>('[data-best-guns]')
+              : null;
+      if (b && !b.disabled) b.click();
+    },
+    true,
+  );
 
   // In a fight with the menu shut, Space holds or resumes it and A S D set its speed
   // (ID-062). A typing field or a list keeps its keys; a focused button doesn't take

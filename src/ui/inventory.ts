@@ -55,6 +55,8 @@ import { recommendedPower, squadPower } from '../core/squadpower.ts';
 import { survivorDps } from '../core/stats.ts';
 import {
   BAND_WORD,
+  BEST_GUN_KEY,
+  BEST_GUNS,
   BEST_GUNS_LEAD,
   BEST_GUNS_TAIL,
   bestGunsLine,
@@ -1751,6 +1753,11 @@ export function createInventory(
   const best = el('button', 'hud-button inv-best');
   shortLabel(best, BEST_GUNS_LEAD, BEST_GUNS_TAIL);
   best.type = 'button';
+  best.title = `${BEST_GUNS} (${BEST_GUN_KEY})`;
+  best.setAttribute('aria-keyshortcuts', BEST_GUN_KEY);
+  const bestKey = el('kbd', 'menu-key', BEST_GUN_KEY);
+  bestKey.setAttribute('aria-hidden', 'true');
+  best.append(bestKey);
   best.addEventListener('click', () => {
     const r = opts.onBestGuns?.();
     if (r) say(r.ok ? bestGunsLine(r.moves) : refusedText(r), !r.ok);
@@ -3007,7 +3014,7 @@ export function createInventory(
       const { game, resumes, canCombine = false, horde = null, canBuy = false } = opts.state();
       win.setResumes(resumes);
       best.disabled = !canCombine;
-      best.title = canCombine ? '' : GUNS_WAIT;
+      best.title = canCombine ? `${BEST_GUNS} (${BEST_GUN_KEY})` : GUNS_WAIT;
       if (
         game === listed &&
         canCombine === listedCombine &&

@@ -707,6 +707,13 @@ export const OFFER_KEY_GUARD_MS = 300;
 /** The Airstrike's Auto toggle key (ID-140), in both builds: clear of the skill, speed and card keys. */
 export const AUTO_KEY = 'E';
 
+/**
+ * The "Best gun for everyone" key (ID-321), between hordes only: clear of the fight keys
+ * (A S D, Q W, E, F), the card pick's keys (R S B) and Space. By key position, as the
+ * fight's keys are (`fightKeyName`), so it is G on any layout.
+ */
+export const BEST_GUN_KEY = 'G';
+
 /** How long the Airstrike's button or key is held to turn Auto on or off (ID-232), in ms. */
 export const HOLD_MS = 500;
 /** How long the "Auto on" / "Auto off" note shows above the skill bar (ID-232), in ms. */
@@ -4287,6 +4294,11 @@ export function createHud(
   function bestGunsButton(): HTMLButtonElement {
     const b = squadAction('debrief-best-guns', BEST_GUNS, 'bestGuns');
     b.dataset.bestGuns = '';
+    b.title = `${BEST_GUNS} (${BEST_GUN_KEY})`;
+    b.setAttribute('aria-keyshortcuts', BEST_GUN_KEY);
+    const key = el('kbd', 'menu-key', BEST_GUN_KEY);
+    key.setAttribute('aria-hidden', 'true');
+    b.append(key);
     return b;
   }
 

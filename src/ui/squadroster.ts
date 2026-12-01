@@ -42,6 +42,8 @@ import {
 import { isShortTouch, watchShortTouch } from './landscape.ts';
 import type { Answer } from './confirm.ts';
 import {
+  BEST_GUN_KEY,
+  BEST_GUNS,
   BEST_GUNS_LEAD,
   BEST_GUNS_TAIL,
   bestGunsLine,
@@ -345,6 +347,11 @@ export function createRoster(
   shortLabel(bestButton, BEST_GUNS_LEAD, BEST_GUNS_TAIL);
   bestButton.type = 'button';
   bestButton.dataset.key = 'best';
+  bestButton.title = `${BEST_GUNS} (${BEST_GUN_KEY})`;
+  bestButton.setAttribute('aria-keyshortcuts', BEST_GUN_KEY);
+  const bestKey = el('kbd', 'menu-key', BEST_GUN_KEY);
+  bestKey.setAttribute('aria-hidden', 'true');
+  bestButton.append(bestKey);
   const tabs = el('ul', 'rv-tabs');
   tabs.setAttribute('aria-label', 'Squad');
   // The bench (ID-147): its own row under the squad's, with a label over each row.
@@ -567,7 +574,7 @@ export function createRoster(
     }
     win.setResumes(resumes);
     bestButton.disabled = !canGear;
-    bestButton.title = canGear ? '' : GUNS_WAIT;
+    bestButton.title = canGear ? `${BEST_GUNS} (${BEST_GUN_KEY})` : GUNS_WAIT;
 
     const now = Date.now();
     const marks = rosterTiles(game, now, fight);

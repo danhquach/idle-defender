@@ -1058,7 +1058,12 @@ close-quarter weapons come out only when an enemy is close.
     free and unlimited, and a gun is not given back for the pistol into a
     full stash (the reason is shown in the status line). In a fight the slot
     says guns change between hordes.
-  - **Best gun for everyone** acts at once (ID-152): each gun is scored in
+  - **Best gun for everyone** acts at once (ID-152). Its key is **G** (ID-321, by key
+    position, so any layout): between hordes only, on the result or start screen and
+    while the Roster or Weapons tab is open, it presses that screen's button, so the
+    answer comes the same way (toast or status line). During a fight, with the menu
+    or intro open, over a confirm, or while typing, the key does nothing. Every
+    button shows the key (a key hint, its title and `aria-keyshortcuts`). Each gun is scored in
     the hands of the survivor who would hold it (DPS with their level and
     profession, as Squad Power counts it: a fighting job's own guns count for
     more). It keeps making the one change that raises the squad's total the
