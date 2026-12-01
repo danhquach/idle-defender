@@ -196,9 +196,10 @@ describe('the debrief layout (ID-067)', () => {
       // No gun rows, no select: guns change in the Roster (ID-196).
       expect(root.querySelector('select:not(#hud-horde-select)')).toBeNull();
       // Best gun for everyone still sits beside the heading: guns change with no card too.
-      expect(root.querySelector('.debrief-squad-head .debrief-best-guns')!.textContent).toBe(
-        'Best gun for everyone',
-      );
+      expect(
+        root.querySelector('.debrief-squad-head .debrief-best-guns .debrief-action-label')!
+          .textContent,
+      ).toBe('Best gun for everyone');
     });
 
     it('only the cards shown are drawn on a win, each an avatar and a name', () => {

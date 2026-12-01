@@ -459,7 +459,9 @@ describe('the Inventory in the game (app.ts, ID-079)', () => {
     invButton.click();
     const best = invScrim.querySelector<HTMLButtonElement>('.inv-best')!;
     const status = () => invScrim.querySelector('.inv-status')!.textContent;
-    expect(best.textContent).toBe(BEST_GUNS);
+    // The button's name is its label; the G key hint (ID-321) is not part of it.
+    expect(best.getAttribute('aria-label')).toBe(BEST_GUNS);
+    expect(best.getAttribute('aria-keyshortcuts')).toBe('G');
     expect(best.disabled).toBe(false);
     best.click();
     expect(status()).toBe(`Equipped: ${recruit(1).name} → Relic Carbine`);
@@ -626,6 +628,49 @@ describe('the Roster in the game (app.ts, ID-086, ID-108, ID-146)', () => {
     );
   });
 
+  it('the G key runs Best gun for everyone on the start screen and in the Roster (ID-321)', () => {
+    const relic = rollWeapon(createRng(1), 'h1', 'rifle', 'relic');
+    const mil = rollWeapon(createRng(2), 'c1', 'smg', 'military');
+    const { root, scrim, rosterButton, saved } = seeded([mil, relic]);
+    const pressG = (init: KeyboardEventInit = {}) =>
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'g', code: 'KeyG', bubbles: true, ...init }),
+      );
+    // The start screen's button names the key.
+    const start = root.querySelector<HTMLButtonElement>('[data-best-guns]')!;
+    expect(start.getAttribute('aria-keyshortcuts')).toBe('G');
+    expect(start.title).toBe('Best gun for everyone (G)');
+    expect(start.querySelector('kbd')!.textContent).toBe('G');
+    // A held key's repeat does nothing.
+    pressG({ repeat: true });
+    expect(saved().armoury).toHaveLength(2);
+    pressG();
+    expect(saved().armoury).toEqual([]);
+    expect(saved().roster.map((d) => d.loadout.primary)).not.toContain('pistol');
+    // In the Roster the same key answers on its status line, as its button does.
+    // The press is aimed inside the window, whose own key handler keeps its keys:
+    // the game's capture listener still hears it first (ID-321).
+    rosterButton.click();
+    expect(scrim.querySelector<HTMLButtonElement>('.rv-best')!.title).toBe(
+      'Best gun for everyone (G)',
+    );
+    scrim
+      .querySelector<HTMLButtonElement>('.rv-best')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'g', code: 'KeyG', bubbles: true }));
+    expect(scrim.querySelector('.rv-status')!.textContent).toBe(
+      'Everyone already holds the best gun they can get.',
+    );
+  });
+
+  it('the G key does nothing in a fight (ID-321)', () => {
+    const mil = rollWeapon(createRng(2), 'c1', 'smg', 'military');
+    const { button, saved } = seeded([mil]);
+    button().click();
+    step(16);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', code: 'KeyG', bubbles: true }));
+    expect(saved().armoury).toHaveLength(1);
+  });
+
   it('mid-fight the Roster holds the fight; guns stay locked and no stat UI shows', () => {
     const { scrim, rosterButton, button, key } = seeded();
     button().click();
@@ -778,7 +823,9 @@ describe('the Roster and the result screen together (app.ts, ID-086, ID-108)', (
   it('Best gun for everyone beside the result screen’s Squad heading: equipped, saved, said', () => {
     const { root, saved } = wonWithPoints();
     const best = root.querySelector<HTMLButtonElement>('.debrief-squad-head .debrief-best-guns')!;
-    expect(best.textContent).toBe(BEST_GUNS);
+    // The G key hint (ID-321) rides on the button without joining its name.
+    expect(best.getAttribute('aria-keyshortcuts')).toBe('G');
+    expect(best.title).toBe(`${BEST_GUNS} (G)`);
     // The phone shell's icon (ID-288) with the words in their own span, the button's name.
     expect(best.querySelector('svg.rail-icon')).not.toBeNull();
     expect(best.querySelector('.debrief-action-label')!.textContent).toBe(BEST_GUNS);
