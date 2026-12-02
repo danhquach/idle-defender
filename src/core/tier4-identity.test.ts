@@ -66,7 +66,8 @@ const NODE_22: Record<string, [string, number]> = {
   // ID-286: taken from the branch on CI after the pool change (the ID-285 entries were stale).
   'bare-h9': ['b38d9479:6787', 2297896252],
   'empty-h9': ['b38d9479:6787', 2297896252],
-  // ID-320: tier13-h9's Node 22 digest is to be taken from CI (its ID-286 value went stale).
+  // ID-320: taken from the branch on CI after the re-record above (its ID-286 value went stale).
+  'tier13-h9': ['4af7e96c:7015', 364507742],
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

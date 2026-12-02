@@ -76,8 +76,8 @@ const GOLDEN: Record<string, string> = {
 const NODE_22: Record<string, string> = {
   // ID-286: taken from the branch on CI after the pool change (the ID-285 entries were stale).
   'h20-L18-lost': '54af7d36:20809',
-  // ID-320: h20-L40's Node 22 digest is to be taken from CI (its ID-286 value went stale with
-  // the re-record above), as h45 and h50 were left in ID-265.
+  // ID-320: taken from the branch on CI after the re-record above (its ID-286 value went stale).
+  'h20-L40-won': 'ded6e2cc:20226',
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */
