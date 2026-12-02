@@ -1915,7 +1915,7 @@ spacing real hordes have (see the ID-077 note below).
 
   | Card | Kind | Rarity | Lv 1 | Lv 2 | Lv 3 (max) |
   |---|---|---|---|---|---|
-  | Speed Loaders | stat | common | Every squad gun's reload time **−10%** (it reloads in 90% of the time) | −20% | −30% |
+  | Speed Loaders | stat | common | Every squad gun's reload time **−10%** (it reloads in 90% of the time), and the squad's throw gap (1.5 s) by the same share (ID-320) | −20% | −30% |
   | Extended Mags | stat | rare | Every squad gun's magazine holds **×1.33** the rounds (rounded), from its next reload (a survivor who joins mid-fight, too: they come with a standard magazine loaded) | ×1.67 | ×2 |
   | Piercing Rounds | behaviour | rare | Each squad shot has a **25%** chance of +1 pierce, rolled on the fight's seeded RNG as it's fired (every pellet of a shot alike). Research Mk II and Mk III (ID-296, §11) raise the chance; at Mk III every squad bullet hit also makes the enemy bleed | 50% | 75% (ID-124; was 35%, 70%, always) |
   | Ricochet | behaviour | rare | A bullet's first hit bounces one new bullet to the nearest other enemy within 150 px, at **10%** damage; a bounce never bounces | 18% | 25% |
@@ -2171,7 +2171,8 @@ spacing real hordes have (see the ID-077 note below).
   fight, so the card's fires burn **10%** for **4/6/8 s**.
 
   **Repeatable cards (uncapped):** Sharpshooter (**+10%** damage a pick),
-  Rapid Fire (**+7.5%** fire rate; +8% before ID-125), Long Sight (**+6%** range) and Reinforce
+  Rapid Fire (**+7.5%** fire rate; +8% before ID-125), Long Sight (**+6%** range, and
+  **−2%** spread a pick, its own bonus capped at **−20%**, ID-320) and Reinforce
   (**+10%** of each segment's max HP at the start of the horde; the segment
   gains the same HP) are common and can be picked any number of times. The
   steps add (five Sharpshooters are +50%), then multiply once with other

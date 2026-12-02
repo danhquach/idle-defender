@@ -143,7 +143,7 @@ describe('Ripper (pistol + knife)', () => {
 
   it('cards: damage and rate count on a strike, Long Sight leaves the reach alone', () => {
     const s = fight(base, [spec('j', 'knife'), 'wall-walk', GATE]);
-    s.mods = { damage: 1.2, fireRate: 1.25, range: 1.15 };
+    s.mods = { damage: 1.2, fireRate: 1.25, range: 1.15, spread: 1 };
     enemy(s, { ...tough, x: 520, y: GATE_Y });
     const after = tick(s, STEP);
     expect(after.enemies[0]!.hp).toBe(988);

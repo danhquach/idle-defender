@@ -104,7 +104,7 @@ describe('heldCards (ID-113)', () => {
       holding({ sharpshooter: 3, 'speed-loaders': 2, 'patch-up': 1 }),
     );
     expect(sharp!.effect).toBe('+30% damage');
-    expect(loaders!.effect).toBe('Reload time −20%');
+    expect(loaders!.effect).toBe('Reload and throw delay −20%');
     // A card with no number that changes keeps its words.
     expect(patch!.effect).toBe('Repair every wall segment by 30% of its max HP');
     expect(sharp!.kind).toBe('Common stat');

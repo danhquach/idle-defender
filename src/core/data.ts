@@ -1479,6 +1479,12 @@ export const CARD = {
    * Reinforce's share of each segment's max HP at the start of the horde.
    */
   step: { damage: 0.1, fireRate: 0.075, range: 0.06, reinforce: 0.1 },
+  /**
+   * Long Sight's accuracy (ID-320): share off every gun's spread cone per pick, its own
+   * bonus (multiplied after the level and profession bonus in `spreadOf`), capped so a
+   * run that stacks the card can never narrow the cone to nothing.
+   */
+  sight: { spread: 0.02, spreadCap: 0.2 },
   /** Patch Up: share of each segment's max HP it repairs. */
   patchUp: 0.3,
   ricochet: { range: 150, share: [0.1, 0.18, 0.25] },
@@ -1516,7 +1522,7 @@ export const CARD = {
    * `radius` px and poisons them (that poison carries no burst, so it never chains).
    */
   toxin: { share: [0.02, 0.03, 0.04], seconds: 4, burst: 0.15, radius: 50 },
-  /** Speed Loaders: squad reload time factor, per level. */
+  /** Speed Loaders: squad reload time factor, per level; the same factor shortens the throw gap (ID-320). */
   loaders: [0.9, 0.8, 0.7],
   /** Extended Mags: squad magazine size factor, per level. */
   mags: [4 / 3, 5 / 3, 2],
@@ -1606,7 +1612,8 @@ export const CARD = {
   /**
    * The throwable slot's supply (ID-178): each survivor carries up to `carry` throws; a throw
    * uses one, and one comes back each `every` s of the held card, up to `carry`. The squad
-   * throws at most one every `gap` s, so a burst spreads over the field instead of one spot.
+   * throws at most one every `gap` s (Speed Loaders shorten it, ID-320), so a burst
+   * spreads over the field instead of one spot.
    */
   throws: { carry: 3, gap: 1.5 },
   /**

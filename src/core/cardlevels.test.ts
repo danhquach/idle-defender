@@ -434,6 +434,13 @@ describe('repeatable cards (ID-097)', () => {
     expect(picked(quiet(), 'sharpshooter', 5).mods.damage).toBeCloseTo(1.5, 9);
   });
 
+  it('Long Sight also tightens the spread cone by 2% a pick, capped at 20% (ID-320)', () => {
+    expect(quiet().mods.spread).toBeUndefined();
+    expect(picked(quiet(), 'long-sight', 1).mods.spread).toBeCloseTo(0.98, 9);
+    expect(picked(quiet(), 'long-sight', 5).mods.spread).toBeCloseTo(0.9, 9);
+    expect(picked(quiet(), 'long-sight', 15).mods.spread).toBeCloseTo(0.8, 9);
+  });
+
   it('the summed steps multiply once with other sources (Heavy Rounds)', () => {
     let s = quiet();
     s.research = ['hollow-points'];
@@ -952,6 +959,22 @@ describe('one throwable slot: Frag Grenades, Flashbang or Molotov (ID-139)', () 
         expect(t.grenades, id).toHaveLength(1);
         expect(t.grenades[0]!.item).toBe(id);
         expect(t.nextThrowAt).toBeCloseTo(t.grenades[0]!.at + CARD.throws.gap, 9);
+      }
+    });
+
+    it('Speed Loaders shorten the wait between throws by their factor (ID-320)', () => {
+      for (const [level, factor] of [
+        [1, 0.9],
+        [2, 0.8],
+        [3, 0.7],
+      ] as const) {
+        let s = at('molotov', 1);
+        s = picked(s, 'speed-loaders', level);
+        crowd(s, 3);
+        s.nextThrowAt = 0;
+        const t = tick(s, STEP);
+        expect(t.grenades).toHaveLength(1);
+        expect(t.nextThrowAt).toBeCloseTo(t.grenades[0]!.at + CARD.throws.gap * factor, 9);
       }
     });
 

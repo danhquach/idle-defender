@@ -782,6 +782,8 @@ export interface Mods {
   damage: number;
   fireRate: number;
   range: number;
+  /** Spread cone factor (ID-320, Long Sight); absent until one is picked, so a game without it is unchanged. */
+  spread?: number;
 }
 export type Card = { kind: 'upgrade'; id: UpgradeId } | { kind: 'recruit'; defender: DefenderSpec };
 export type Outcome = 'fighting' | 'won' | 'lost';
@@ -2189,6 +2191,10 @@ export const magazineOf = (
       (d ? 1 + magazineBonus(d, id) : 1),
   );
 
+/** Speed Loaders' factor at its level (ID-320): it cuts reload time and the throw gap alike. */
+const loadersFactor = (s: Parameters<typeof cardLevel>[0]): number =>
+  took(s, 'speed-loaders') ? atLevel(s, 'speed-loaders', CARD.loaders) : 1;
+
 /**
  * Seconds `d` takes to reload gun `id` in this fight: Speed Loaders (design §8) cut it,
  * Heavy Rounds (ID-136) add to it.
@@ -2198,9 +2204,7 @@ export const reloadIn = (
   d: Parameters<typeof reloadTime>[0],
   id: Held,
 ): number =>
-  reloadTime(d, id) *
-  (took(s, 'speed-loaders') ? atLevel(s, 'speed-loaders', CARD.loaders) : 1) *
-  (took(s, 'hollow-points') ? CARD.heavyRounds.reload : 1);
+  reloadTime(d, id) * loadersFactor(s) * (took(s, 'hollow-points') ? CARD.heavyRounds.reload : 1);
 
 /** Seconds of Field Repairs' fire-rate cost still to run (ID-137), 0 when none is running. */
 export const repairsLeft = (s: Pick<HordeState, 'time' | 'repairsUntil'>): number =>
@@ -2926,7 +2930,7 @@ function throwHeld(s: HordeState): void {
   s.feats.push({ kind: 'throw', by: aim.by, at: s.time });
   if (carried(thrower) === CARD.throws.carry) thrower.throwBackAt = s.time + c.every;
   thrower.throws = carried(thrower) - 1;
-  s.nextThrowAt = s.time + CARD.throws.gap;
+  s.nextThrowAt = s.time + CARD.throws.gap * loadersFactor(s);
 }
 
 /** The throws survivor `d` carries now (ID-178). */
@@ -3388,7 +3392,7 @@ function fire(s: HordeState, rng: Rng): void {
         y: use.y,
         target,
         speed: gunOf(id).speed,
-        spread: spreadOf(defender, id),
+        spread: spreadOf(defender, id) * (s.mods.spread ?? 1),
         range: gunRange(s, defender.walking ? { kind: 'ground' } : post, id),
         damage: hit,
         pierce: pierceOf(id) + extraPierce(s, rng) + sniperPierce(id, rng),

@@ -735,6 +735,9 @@ function applyUpgrade(s: HordeState, id: UpgradeId): void {
       break;
     case 'long-sight':
       s.mods.range = 1 + CARD.step.range * stack(s, 'long-sight');
+      // Its accuracy too (ID-320): a capped share off the spread cone, per pick.
+      s.mods.spread =
+        1 - Math.min(CARD.sight.spread * stack(s, 'long-sight'), CARD.sight.spreadCap);
       break;
     case 'patch-up':
       repair((seg) => Math.min(seg.maxHp, seg.hp + CARD.patchUp * seg.maxHp));
