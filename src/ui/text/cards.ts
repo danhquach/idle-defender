@@ -86,12 +86,12 @@ export const CARD_NAME: Readonly<Record<UpgradeId, string>> = {
 export const CARD_TEXT: Readonly<Record<UpgradeId, string>> = {
   sharpshooter: 'More damage',
   'rapid-fire': 'Faster fire',
-  'long-sight': 'More range',
+  'long-sight': 'More range and accuracy',
   'patch-up': 'Repair every wall segment by 30% of its max HP',
   reinforce: 'More wall max HP',
   'piercing-rounds': 'Squad bullets go through 1 more enemy',
   ricochet: 'A bullet’s first hit bounces to the nearest other enemy',
-  'speed-loaders': 'Guns reload faster',
+  'speed-loaders': 'Guns reload and throws come faster',
   'extended-mags': 'Gun magazines hold more rounds',
   'incendiary-rounds': 'Bullets set the enemy they hit on fire for 3 s',
   'shock-rounds': 'Bullet hits briefly paralyse the enemy',
@@ -182,11 +182,15 @@ export function effectAt(
     case 'rapid-fire':
       return { pre: '', value: `+${pct(CARD.step.fireRate * n)}`, post: ' fire rate' };
     case 'long-sight':
-      return { pre: '', value: `+${pct(CARD.step.range * n)}`, post: ' range' };
+      return {
+        pre: '',
+        value: `+${pct(CARD.step.range * n)}`,
+        post: ` range, −${pct(Math.min(CARD.sight.spread * n, CARD.sight.spreadCap))} spread`,
+      };
     case 'reinforce':
       return { pre: '', value: `+${pct(CARD.step.reinforce * n)}`, post: ' wall max HP' };
     case 'speed-loaders':
-      return { pre: 'Reload time ', value: `−${pct(1 - lv(CARD.loaders))}`, post: '' };
+      return { pre: 'Reload and throw delay ', value: `−${pct(1 - lv(CARD.loaders))}`, post: '' };
     case 'extended-mags':
       return { pre: 'Magazines hold ', value: `×${factor(lv(CARD.mags))}`, post: ' the rounds' };
     case 'aim-for-the-head':

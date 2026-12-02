@@ -45,14 +45,17 @@ const ARMS: Record<string, { n: number; level: number; tech?: TechId[] }> = {
  * joins every fight's offer pool, so every arm's offers reshuffle; re-recorded (Node 25) after checking
  * that the old values come back with Toxin left out of `SQUAD_CARDS`. ID-286: Toxin Canister joins the pool
  * too (its id is in the state's text, tier13-h9's play reshuffles); re-recorded (Node 25) after checking that
- * the ID-285 values come back with the Canister left out of `SQUAD_CARDS`.
+ * the ID-285 values come back with the Canister left out of `SQUAD_CARDS`. ID-320: the two tier13
+ * arms re-recorded (Node 25): their plays pick Long Sight or Speed Loaders, whose new effects
+ * (tighter spread, a shorter throw gap) change those fights; with the effects backed out, the
+ * recorded values above reproduce exactly. The bare and empty arms are unchanged.
  */
 const RECORDED: Record<string, [string, number]> = {
   'bare-h4': ['b8be995c:5383', 1257596436],
   'bare-h9': ['f9ea044d:6792', 2297896252],
   'empty-h9': ['f9ea044d:6792', 2297896252],
-  'tier13-h4': ['a256e227:5776', 2486717073],
-  'tier13-h9': ['c3fc8e84:6987', 108742954],
+  'tier13-h4': ['102b1f4:5768', 3182493940],
+  'tier13-h9': ['6905daf2:7020', 364507742],
 };
 
 /**
@@ -63,7 +66,8 @@ const NODE_22: Record<string, [string, number]> = {
   // ID-286: taken from the branch on CI after the pool change (the ID-285 entries were stale).
   'bare-h9': ['b38d9479:6787', 2297896252],
   'empty-h9': ['b38d9479:6787', 2297896252],
-  'tier13-h9': ['fbb6c932:6982', 108742954],
+  // ID-320: taken from the branch on CI after the re-record above (its ID-286 value went stale).
+  'tier13-h9': ['4af7e96c:7015', 364507742],
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */
