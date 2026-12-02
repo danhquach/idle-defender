@@ -17,7 +17,7 @@ import type { ModeProgress } from '../core/modes.ts';
 import { modeOpen, techOf, techReady, techState, unlocksOf } from '../core/techtree.ts';
 import { createCampWindow } from './campwindow.ts';
 import type { Answer } from './confirm.ts';
-import { el, thousands } from './hud.ts';
+import { CAMP_KEYS, campKeyCap, el, thousands } from './hud.ts';
 import { ART_URLS, techArt } from './sprites.ts';
 import {
   MODE_NAME,
@@ -285,11 +285,18 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
   const button = el('button', 'research-button');
   button.type = 'button';
   button.setAttribute('aria-haspopup', 'dialog');
-  button.title = 'Research';
+  // Its key (ID-322): named in the title and to a screen reader, a cap on fine pointers.
+  button.title = `Research (${CAMP_KEYS.research})`;
+  button.setAttribute('aria-keyshortcuts', CAMP_KEYS.research);
   const dot = el('span', 'research-dot');
   dot.setAttribute('aria-hidden', 'true');
   dot.hidden = true;
-  button.append(flask(doc), el('span', 'research-label', 'Research'), dot);
+  button.append(
+    flask(doc),
+    el('span', 'research-label', 'Research'),
+    dot,
+    campKeyCap(doc, CAMP_KEYS.research),
+  );
   button.setAttribute('aria-label', 'Research');
   button.addEventListener('click', () => win.open('upgrades', button));
   root.append(button);
@@ -568,7 +575,7 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
       const name = ready ? 'Research, an upgrade is affordable' : 'Research';
       if (button.getAttribute('aria-label') !== name) {
         button.setAttribute('aria-label', name);
-        button.title = name;
+        button.title = `${name} (${CAMP_KEYS.research})`;
       }
       button.dataset.ready = String(ready);
       relabel(game);

@@ -1063,7 +1063,17 @@ close-quarter weapons come out only when an enemy is close.
     while the Roster or Weapons tab is open, it presses that screen's button, so the
     answer comes the same way (toast or status line). During a fight, with the menu
     or intro open, over a confirm, or while typing, the key does nothing. Every
-    button shows the key (a key hint, its title and `aria-keyshortcuts`). Each gun is scored in
+    button shows the key (a key hint, its title and `aria-keyshortcuts`). The camp's
+    other buttons have keys too (ID-322, by key position, the same guards, and nothing
+    with the Research window open, G included): **T** Roster, **I** Weapons, **L**
+    Research, **M** World map, **H** Start Horde (whatever the button reads: Start,
+    Replay or Retry). With no window open a key presses its button, so the answer is
+    the tap's (Start Horde's ease included; a disabled button does nothing). With the
+    camp window open, T, I and M switch to their tab (I from Craft too; the tab on show
+    stays open), while L and H, whose buttons the window covers, do nothing. Each key
+    shows on its button on fine pointers only: a small cap on the top bar button's
+    bottom-right corner (no button grows), after Start Horde's label; the title and
+    `aria-keyshortcuts` name it. Each gun is scored in
     the hands of the survivor who would hold it (DPS with their level and
     profession, as Squad Power counts it: a fighting job's own guns count for
     more). It keeps making the one change that raises the squad's total the

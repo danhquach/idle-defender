@@ -496,7 +496,9 @@ describe('World map words (ID-219)', () => {
     expect(b.getAttribute('aria-haspopup')).toBe('dialog');
     setMapButton(b, { label: 'World map', out: 0, ready: false });
     expect(b.getAttribute('aria-label')).toBe('World map');
-    expect(b.title).toBe('World map');
+    // Its key (ID-322) rides on the title; the name stays the label.
+    expect(b.title).toBe('World map (M)');
+    expect(b.getAttribute('aria-keyshortcuts')).toBe('M');
     expect(b.querySelector('svg.map-globe')).not.toBeNull();
     expect(b.querySelector('.map-badge')).toBeNull();
     setMapButton(b, { label: 'World map · 2 out', out: 2, ready: false });

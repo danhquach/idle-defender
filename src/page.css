@@ -548,6 +548,47 @@ body {
   }
 }
 
+/* The camp buttons' keys (ID-322). On the top bar a cap sits on the button's bottom-right
+   corner (the top-right one holds the map badge and the research dot), opaque over the
+   border, so no button grows and nothing beside it moves. Start Horde's rides after its
+   label, as Best gun's. The letter is drawn from data-cap, so a button's text stays its
+   name. Hidden on touch screens. */
+.camp-key::before {
+  content: attr(data-cap);
+}
+
+.roster-button .camp-key,
+.inv-button .camp-key,
+.research-button .camp-key,
+.map-button .camp-key {
+  position: absolute;
+  right: -5px;
+  bottom: -7px;
+  box-sizing: border-box;
+  min-width: 14px;
+  padding: 0 3px;
+  background: var(--color-surface-sunken);
+  line-height: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.hud-start-row .camp-key {
+  margin-left: var(--space-8);
+}
+
+/* On the accent-filled Start button the cap takes the button's own text colour. */
+.hud-start-row .btn-primary .camp-key {
+  border-color: currentcolor;
+  color: inherit;
+}
+
+@media (pointer: coarse) {
+  .camp-key {
+    display: none;
+  }
+}
+
 .hud-offer-empty {
   margin: var(--space-12) 0 0;
   color: var(--color-text-subtle);
@@ -7474,7 +7515,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .hud-speed .menu-key,
   .hud-skill .menu-key,
   .hud-repairs .menu-key,
-  .menu-button .menu-key {
+  .menu-button .menu-key,
+  .camp-key {
     display: none;
   }
 
@@ -8583,7 +8625,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
   .menu-button .menu-key,
   .hud-speed .menu-key,
-  .hud-skill-key {
+  .hud-skill-key,
+  .camp-key {
     display: none;
   }
 

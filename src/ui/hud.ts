@@ -714,6 +714,32 @@ export const AUTO_KEY = 'E';
  */
 export const BEST_GUN_KEY = 'G';
 
+/**
+ * The camp buttons' keys (ID-322), between hordes only, as G is: Roster, Weapons, Research,
+ * World map and Start Horde. By key position (`fightKeyName`), clear of the fight keys
+ * (A S D, Q W, E, F), the card pick's keys (R S B), G and Space.
+ */
+export const CAMP_KEYS = {
+  roster: 'T',
+  weapons: 'I',
+  research: 'L',
+  map: 'M',
+  start: 'H',
+} as const;
+
+/**
+ * A camp button's key cap (ID-322): a key hint the screen reader skips (the button names its
+ * key in `aria-keyshortcuts`), hidden on touch screens by the CSS. The CSS draws the letter
+ * from `data-cap`, so the button's text stays its name alone.
+ */
+export function campKeyCap(doc: Document, key: string): HTMLElement {
+  const cap = doc.createElement('kbd');
+  cap.className = 'menu-key camp-key';
+  cap.dataset.cap = key;
+  cap.setAttribute('aria-hidden', 'true');
+  return cap;
+}
+
 /** How long the Airstrike's button or key is held to turn Auto on or off (ID-232), in ms. */
 export const HOLD_MS = 500;
 /** How long the "Auto on" / "Auto off" note shows above the skill bar (ID-232), in ms. */
@@ -2227,7 +2253,9 @@ export function setMapButton(
   const name = map.ready ? `${map.label}, report ready` : map.label;
   if (b.getAttribute('aria-label') === name) return;
   b.setAttribute('aria-label', name);
-  b.title = name;
+  // Set on the first draw too (no aria-label yet), so the key (ID-322) is always named.
+  b.title = `${name} (${CAMP_KEYS.map})`;
+  b.setAttribute('aria-keyshortcuts', CAMP_KEYS.map);
   b.dataset.ready = String(map.ready);
   const doc = b.ownerDocument;
   const parts: Node[] = [globe(doc)];
@@ -2238,6 +2266,7 @@ export function setMapButton(
     badge.textContent = map.ready ? '!' : String(map.out);
     parts.push(badge);
   }
+  parts.push(campKeyCap(doc, CAMP_KEYS.map));
   b.replaceChildren(...parts);
 }
 
@@ -3191,6 +3220,13 @@ export function createHud(
   }
   const back = el('button', 'hud-button');
   back.type = 'button';
+  // Start Horde's key (ID-322), horde-only: the cap rides after the label, kept by each redraw.
+  const startCap = squad ? campKeyCap(document, CAMP_KEYS.start) : null;
+  if (startCap) back.setAttribute('aria-keyshortcuts', CAMP_KEYS.start);
+  const backText = (text: string): void => {
+    back.replaceChildren(text, ...(startCap ? [startCap] : []));
+    if (startCap) back.title = `${text} (${CAMP_KEYS.start})`;
+  };
   back.addEventListener('click', () => {
     // Hide at once so a double click can't finish the same horde twice.
     if (result.hidden || back.disabled) return;
@@ -4140,7 +4176,7 @@ export function createHud(
       if (result.hidden) return;
       const o = choice();
       sync();
-      back.textContent = o.button;
+      backText(o.button);
       if (p.retitle) {
         resultTitle.textContent = o.start.title;
         drawHead(o.start.chips, false);
@@ -4893,7 +4929,7 @@ export function createHud(
       else joinBox.remove();
       // A new screen starts scannable: its details closed (ID-186).
       setDetails(false);
-      back.textContent = screen.button;
+      backText(screen.button);
       drawPicker(screen.picker);
       drawSkills(screen.skills);
       drawKit(screen.kit);

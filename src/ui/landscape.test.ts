@@ -288,7 +288,7 @@ describe('page.css and the page keep step with the module', () => {
     const at = css.indexOf(`@media ${SHORT_TOUCH} {`);
     const touch = css.slice(at, css.indexOf('\n}\n', at));
     expect(touch).toMatch(
-      /\.menu-button \.menu-key,\s*\.hud-speed \.menu-key,\s*\.hud-skill-key \{\s*display: none;/,
+      /\.menu-button \.menu-key,\s*\.hud-speed \.menu-key,\s*\.hud-skill-key,\s*\.camp-key \{\s*display: none;/,
     );
   });
 
