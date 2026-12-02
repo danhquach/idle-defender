@@ -110,6 +110,9 @@ export const ART_IDS = [
   'icon-cash',
   'icon-bank',
   'icon-genes',
+  // Research Logistics (ID-312): a die and a struck-out ring, drawn.
+  'icon-reroll',
+  'icon-ban',
   // Upgrade card icons (ID-103).
   'card-incendiary-rounds',
   'card-sharpshooter',
@@ -772,6 +775,12 @@ export const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
   // Gun grades (ID-305): a gun each, drawn on its grade's plate (the chart's `data-grade`).
   'grade-legendary': 'weapon-assault',
   'grade-mythic': 'weapon-sniper',
+  // Logistics (ID-312): a drawn die for a Reroll, a struck-out ring for a Ban.
+  'extra-reroll-1': 'icon-reroll',
+  'extra-reroll-2': 'icon-reroll',
+  'extra-reroll-3': 'icon-reroll',
+  'extra-ban-1': 'icon-ban',
+  'extra-ban-2': 'icon-ban',
 };
 
 /**

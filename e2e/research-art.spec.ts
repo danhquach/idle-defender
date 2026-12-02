@@ -24,6 +24,7 @@ const PHONES: readonly [string, number, number][] = [
   ['phone landscape 915', 915, 412],
   ['phone landscape 667', 667, 375],
   ['phone landscape 640', 640, 360],
+  ['phone landscape 568', 568, 320],
 ];
 /** The two screens the Research body must fit without scrolling the page. */
 const NO_SCROLL: readonly [number, number][] = [
@@ -31,7 +32,7 @@ const NO_SCROLL: readonly [number, number][] = [
   [1024, 768],
 ];
 
-type Tab = 'upgrades' | 'kit' | 'grades';
+type Tab = 'upgrades' | 'kit' | 'grades' | 'logistics';
 /** The nodes a tab shows (the game's own table, as the chart counts them). */
 const tabNodes = (tab: Tab): TechId[] =>
   TECH_IDS.filter((id) => (TECH_TABS[tab] as readonly string[]).includes(TECH[id].branch));
@@ -65,10 +66,13 @@ const gradeCamp = (modes: GameState['modes'], tech: TechId[], scrap: number): Ga
 });
 const GRADES_A = gradeCamp(undefined, [], 8000);
 const GRADES_B = gradeCamp({ nightmare: 51 }, ['grade-legendary'], 1000);
+/** Logistics (ID-312): Extra Reroll I bought (done), Extra Ban I affordable (open), Extra Reroll II short, Extra Reroll III locked. */
+const LOGISTICS = camp(['extra-reroll-1'], 500);
 const SEEDS: Record<Tab, GameState[]> = {
   upgrades: [UPGRADES],
   kit: [KIT],
   grades: [GRADES_A, GRADES_B],
+  logistics: [LOGISTICS],
 };
 
 /** A picture that has not loaded has no size to measure: wait for every one on show. */
@@ -373,10 +377,10 @@ async function checkPlates(page: Page): Promise<void> {
 }
 
 /** The tabs of the Research window sit inside its dialog, apart, their words inside them. */
-async function checkTabs(page: Page): Promise<void> {
-  const tabs = await page.evaluate(() => {
+async function checkTabs(page: Page, tab: Tab, phone: boolean): Promise<void> {
+  const tabs = await page.evaluate((id) => {
     const own = document
-      .querySelector<HTMLElement>('#camp-tab-grades')!
+      .querySelector<HTMLElement>(`#camp-tab-${id}`)!
       .closest<HTMLElement>('.camp-dialog')!;
     const dialog = own.getBoundingClientRect();
     return [...own.querySelectorAll<HTMLElement>('.camp-tab:not([hidden])')].map((t) => {
@@ -400,20 +404,143 @@ async function checkTabs(page: Page): Promise<void> {
             w.y >= r.y - 0.5 &&
             w.bottom <= r.bottom + 0.5,
         ),
+        h: r.height,
       };
     });
-  });
+  }, tab);
+  // The four Research tabs (Logistics since ID-312), each with its count.
   expect(tabs.map((t) => t.label.split(' · ')[0])).toEqual([
     'Upgrades',
     'Ammo & throwables',
     'Gun grades',
+    'Logistics',
   ]);
+  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '5']);
+  // On the phone the tabs are pills: 44 px tall, 8 px apart.
+  if (phone)
+    for (const t of tabs) expect(t.h, `${t.label} is 44 px tall`).toBeGreaterThanOrEqual(44);
   for (const t of tabs) {
     expect(t.inDialog, `${t.label} is inside the dialog`).toBe(true);
     expect(t.wordsInside, `${t.label}'s words are inside it`).toBe(true);
   }
   for (let i = 1; i < tabs.length; i++)
-    expect(tabs[i]!.x, 'tabs do not overlap').toBeGreaterThanOrEqual(tabs[i - 1]!.right - 0.5);
+    expect(tabs[i]!.x - tabs[i - 1]!.right, 'tabs do not overlap').toBeGreaterThanOrEqual(
+      phone ? 8 - 0.5 : -0.5,
+    );
+}
+
+/**
+ * The Logistics tab's own layout (ID-312): its group name sits over its two rows, in a column of its
+ * own, clear of the branch names and the nodes; no column headings; a node a tier in its row; the
+ * rows are one under the other, 8 px apart on the phone.
+ */
+async function checkLogistics(page: Page, phone: boolean): Promise<void> {
+  const r = await page.evaluate(() => {
+    const pane = document.querySelector<HTMLElement>('#camp-panel-logistics')!;
+    const box = (e: Element) => {
+      const b = e.getBoundingClientRect();
+      return { x: b.x, y: b.y, w: b.width, h: b.height };
+    };
+    const group = pane.querySelector('.research-group')!;
+    const groupBox = box(group);
+    const range = document.createRange();
+    range.selectNodeContents(group);
+    const words = [...range.getClientRects()].map((w) => ({
+      x: w.x,
+      right: w.right,
+      y: w.y,
+      bottom: w.bottom,
+    }));
+    const byId = (id: string) => box(pane.querySelector(`[data-id="${id}"]`)!);
+    return {
+      heads: pane.querySelectorAll('.research-tier').length,
+      groups: [...pane.querySelectorAll('.research-group')].map((g) => g.textContent),
+      groupBox,
+      words,
+      branches: [...pane.querySelectorAll('.research-branch')].map((b) => ({
+        t: b.textContent,
+        ...box(b),
+      })),
+      r1: byId('extra-reroll-1'),
+      r2: byId('extra-reroll-2'),
+      r3: byId('extra-reroll-3'),
+      b1: byId('extra-ban-1'),
+      b2: byId('extra-ban-2'),
+    };
+  });
+  expect(r.heads, 'no column headings').toBe(0);
+  expect(r.groups).toEqual(['Card pick']);
+  expect(r.branches.map((b) => b.t)).toEqual(['Reroll', 'Ban']);
+  // The group's words stay inside its cell, which spans both rows.
+  for (const w of r.words) {
+    expect(w.x).toBeGreaterThanOrEqual(r.groupBox.x - 0.5);
+    expect(w.right).toBeLessThanOrEqual(r.groupBox.x + r.groupBox.w + 0.5);
+  }
+  // Centred on the two rows it covers.
+  const middle = (r.r1.y + r.b1.y + r.b1.h) / 2;
+  expect(
+    Math.abs(r.groupBox.y + r.groupBox.h / 2 - middle),
+    'the group is centred on both rows',
+  ).toBeLessThanOrEqual(2);
+  // Left to right: group, branch names, nodes; none overlapping the next column.
+  for (const b of r.branches) {
+    expect(b.x).toBeGreaterThanOrEqual(r.groupBox.x + r.groupBox.w - 0.5);
+    expect(b.x + b.w).toBeLessThanOrEqual(r.r1.x + 0.5);
+  }
+  // A tier a column, a branch a row.
+  expect(r.r2.x).toBeGreaterThan(r.r1.x + r.r1.w - 1);
+  expect(r.r3.x).toBeGreaterThan(r.r2.x + r.r2.w - 1);
+  expect(r.b2.x).toBeCloseTo(r.r2.x, 0);
+  expect(r.b1.x).toBeCloseTo(r.r1.x, 0);
+  expect(r.b1.y).toBeGreaterThan(r.r1.y + r.r1.h - 1);
+  // Phone touch spacing: nodes at least 8 px apart, a row's node 36 px or more across.
+  if (phone) {
+    expect(r.b1.y - (r.r1.y + r.r1.h)).toBeGreaterThanOrEqual(8 - 0.5);
+    expect(r.r2.x - (r.r1.x + r.r1.w)).toBeGreaterThanOrEqual(8 - 0.5);
+    expect(r.r1.w, 'a node is 36 px or more across').toBeGreaterThanOrEqual(36);
+  }
+}
+
+/**
+ * The status line after a purchase (the four phone pills leave it no room beside them on a narrow
+ * sheet, so it drops under them): the whole sentence is on show, not clipped to an ellipsis, inside
+ * the dialog and clear of the pills.
+ */
+async function checkStatus(page: Page): Promise<void> {
+  await page.locator('#camp-panel-logistics [data-id="extra-ban-1"]').click();
+  await page.locator('#camp-panel-logistics .research-go').click();
+  await page.locator('.confirm-yes').click();
+  const status = page.locator('.camp-dialog .research-status:visible');
+  await expect(status).toContainText('Researched Extra Ban I');
+  const r = await status.evaluate((e) => {
+    const box = e.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(e);
+    const words = [...range.getClientRects()].filter((w) => w.width > 0);
+    const dialog = e.closest('.camp-dialog')!.getBoundingClientRect();
+    const pills = [...e.closest('.camp-dialog')!.querySelectorAll('.camp-tab:not([hidden])')].map(
+      (t) => t.getBoundingClientRect(),
+    );
+    const clear = (a: DOMRect, b: DOMRect): boolean =>
+      a.right <= b.left + 0.5 ||
+      a.left >= b.right - 0.5 ||
+      a.bottom <= b.top + 0.5 ||
+      a.top >= b.bottom - 0.5;
+    return {
+      clipped: e.scrollWidth > e.clientWidth + 1,
+      inDialog:
+        box.left >= dialog.left - 0.5 &&
+        box.right <= dialog.right + 0.5 &&
+        box.bottom <= dialog.bottom + 0.5,
+      wordsInBox: words.every((w) => w.left >= box.left - 0.5 && w.right <= box.right + 0.5),
+      overPills: words.some((w) => pills.some((p) => !clear(w as DOMRect, p))),
+      text: e.textContent,
+    };
+  });
+  expect(r.clipped, `"${r.text}" is not clipped`).toBe(false);
+  expect(r.inDialog, 'the status is inside the dialog').toBe(true);
+  expect(r.wordsInBox, 'its words are inside its box').toBe(true);
+  expect(r.overPills, 'its words are clear of the pills').toBe(false);
 }
 
 async function check(
@@ -445,7 +572,11 @@ async function check(
       expect(alts).toEqual(tabNodes(tab).map(() => ''));
       if (tab === 'grades') {
         await checkPlates(p);
-        await checkTabs(p);
+        await checkTabs(p, tab, phone);
+      }
+      if (tab === 'logistics') {
+        await checkTabs(p, tab, phone);
+        await checkLogistics(p, phone);
       }
       // Picking another node moves the panel's picture to it, in that node's state.
       const last = p.locator(`#camp-panel-${tab} .research-node`).last();
@@ -461,13 +592,14 @@ async function check(
       expect(again.issues, 'after picking the last node').toEqual([]);
     }
     checkStates(looks, tab);
+    if (tab === 'logistics') await checkStatus(page);
   } finally {
     for (const p of extra) if (p !== page) await p.context().close();
   }
 }
 
 for (const [name, width, height] of SHAPES) {
-  for (const tab of ['upgrades', 'kit', 'grades'] as const) {
+  for (const tab of ['upgrades', 'kit', 'grades', 'logistics'] as const) {
     test(`Research node art, ${tab} tab, ${name} ${width}x${height}`, async ({ page }) => {
       await check(page, tab, width, height, false);
     });
@@ -477,7 +609,7 @@ for (const [name, width, height] of SHAPES) {
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true });
   for (const [name, width, height] of PHONES) {
-    for (const tab of ['upgrades', 'kit', 'grades'] as const) {
+    for (const tab of ['upgrades', 'kit', 'grades', 'logistics'] as const) {
       test(`Research node art, ${tab} tab, ${name} ${width}x${height}`, async ({ page }) => {
         await check(page, tab, width, height, true);
       });
@@ -487,7 +619,7 @@ test.describe('on a phone', () => {
 
 test.describe('the Research window fits without a scroll', () => {
   for (const [width, height] of NO_SCROLL) {
-    for (const tab of ['upgrades', 'kit', 'grades'] as const) {
+    for (const tab of ['upgrades', 'kit', 'grades', 'logistics'] as const) {
       test(`Research ${tab} tab fits ${width}x${height}`, async ({ page }) => {
         await open(page, tab, width, height);
         // Nothing needs a scroll: the last node, the panel's button and the dialog's foot are all on screen.

@@ -3,9 +3,11 @@
 // its core table, so a new id without a name fails tsc).
 import { MODE_UNLOCK_HORDE, modeBefore, type Mode } from '../../core/modes.ts';
 import {
+  BAN,
   CARD,
   GRADES,
   RARITIES,
+  REROLL,
   TECH_FX,
   TOP_CRIT,
   AREAS,
@@ -29,6 +31,7 @@ import {
   type Profession,
   type ResearchId,
   type TechBranch,
+  type TechGroup,
   type TechId,
 } from '../../core/data.ts';
 import { perkOfEntry, type QueueId } from '../../core/research.ts';
@@ -323,6 +326,11 @@ export const TECH_NAME: Readonly<Record<TechId, string>> = {
   'piercing-rounds-mk3': 'Piercing Mk III',
   'grade-legendary': 'Legendary guns',
   'grade-mythic': 'Mythic guns',
+  'extra-reroll-1': 'Extra Reroll I',
+  'extra-reroll-2': 'Extra Reroll II',
+  'extra-reroll-3': 'Extra Reroll III',
+  'extra-ban-1': 'Extra Ban I',
+  'extra-ban-2': 'Extra Ban II',
 };
 
 /** Each node in one word, for a Tier 4 combo's locked face ("Needs Armour + Spiked"; ID-264). */
@@ -366,6 +374,11 @@ export const TECH_SHORT: Readonly<Record<TechId, string>> = {
   'piercing-rounds-mk3': 'Piercing Mk III',
   'grade-legendary': 'Legendary',
   'grade-mythic': 'Mythic',
+  'extra-reroll-1': 'Reroll I',
+  'extra-reroll-2': 'Reroll II',
+  'extra-reroll-3': 'Reroll III',
+  'extra-ban-1': 'Ban I',
+  'extra-ban-2': 'Ban II',
 };
 
 /** A number to at most 3 decimals, no trailing zeros: 0.345, 3.5, 4. */
@@ -376,6 +389,10 @@ const pc = (x: number): string => String(Number((x * 100).toFixed(2)));
 const per = (xs: readonly number[], f: (x: number) => string): string => xs.map(f).join(' / ');
 const MK = TECH_FX.mk;
 const mkPct = (f: number): string => `+${Math.round((f - 1) * 100)}%`;
+
+/** "4 Rerolls a horde, in place of 3." for a node that raises a per-horde count from `from` to `to` (ID-312). */
+const countWords = (noun: string, to: number, from: number, first: boolean): string =>
+  `${to} ${noun} a horde, in place of ${first ? '' : 'the '}${from}.`;
 
 /** What each Research Center node does, in the detail panel and a confirm (ID-263, ID-284). */
 export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
@@ -467,6 +484,32 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
   )}%), in place of the ×${MK.pierceChance[0]}. Bleed: every hit an enemy survives, each one a bullet pierces too, adds a stack of ${pc(CARD.pierceBleed.share)}% of a Shambler’s HP a second for ${CARD.pierceBleed.seconds} s, up to ${CARD.pierceBleed.stacks} stacks, each with its own timer.`,
   'grade-legendary': `Legendary guns exist: ${pc(GRADES.legendary.chance)}% of gun drops from Horde ${GRADES.legendary.from} on come Legendary, and 3 Relics of one base gun combine into a Legendary (×${RARITIES.legendary.power} power, ${RARITIES.legendary.affixes} affixes).`,
   'grade-mythic': `Mythic guns exist: on boss hordes ${pc(GRADES.mythic.chance)}% of gun drops come Mythic, and 3 Legendaries of one base gun combine into a Mythic (×${RARITIES.mythic.power} power, ${RARITIES.mythic.affixes} affixes), which combines no further.`,
+  // Logistics (ID-312): the counts are read from the tables, so the words can't drift.
+  'extra-reroll-1': countWords(
+    'Rerolls',
+    REROLL.perHorde + TECH_FX.rerolls['extra-reroll-1'],
+    REROLL.perHorde,
+    true,
+  ),
+  'extra-reroll-2': countWords(
+    'Rerolls',
+    REROLL.perHorde + TECH_FX.rerolls['extra-reroll-2'],
+    REROLL.perHorde + TECH_FX.rerolls['extra-reroll-1'],
+    false,
+  ),
+  'extra-reroll-3': countWords(
+    'Rerolls',
+    REROLL.perHorde + TECH_FX.rerolls['extra-reroll-3'],
+    REROLL.perHorde + TECH_FX.rerolls['extra-reroll-2'],
+    false,
+  ),
+  'extra-ban-1': countWords('Bans', BAN.perHorde + TECH_FX.bans['extra-ban-1'], BAN.perHorde, true),
+  'extra-ban-2': countWords(
+    'Bans',
+    BAN.perHorde + TECH_FX.bans['extra-ban-2'],
+    BAN.perHorde + TECH_FX.bans['extra-ban-1'],
+    false,
+  ),
 };
 
 /** Each Research Center branch's name, the chart's rows (ID-263). */
@@ -484,4 +527,11 @@ export const TECH_BRANCH_NAME: Readonly<Record<TechBranch, string>> = {
   flashbang: 'Flashbang',
   molotov: 'Molotov',
   grades: 'Guns',
+  reroll: 'Reroll',
+  ban: 'Ban',
+};
+
+/** Each group of the Logistics tab's rows (ID-312). */
+export const TECH_GROUP_NAME: Readonly<Record<TechGroup, string>> = {
+  'card-pick': 'Card pick',
 };

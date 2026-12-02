@@ -8,6 +8,7 @@ import {
   TECH,
   TECH_IDS,
   TECH_TABS,
+  TECH_GROUPS,
   type TechBranch,
   type TechId,
   type TechTab,
@@ -25,6 +26,7 @@ import {
   refusedText,
   TECH_BRANCH_NAME,
   TECH_EFFECT,
+  TECH_GROUP_NAME,
   TECH_NAME,
   TECH_SHORT,
 } from './text/index.ts';
@@ -37,6 +39,7 @@ const TAB_NAME: Readonly<Record<TechTab, string>> = {
   upgrades: 'Upgrades',
   kit: 'Ammo & throwables',
   grades: 'Gun grades',
+  logistics: 'Logistics',
 };
 const TABS = Object.keys(TECH_TABS) as TechTab[];
 
@@ -61,7 +64,21 @@ const COLUMN_NAME: Readonly<Record<TechTab, readonly string[]>> = {
   upgrades: ['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4'],
   kit: ['Unlock', 'Mk II', 'Mk III'],
   grades: ['Legendary', 'Mythic'],
+  // Logistics (ID-312): no headings, a node's numeral is its tier (the columns: `columnsOf`).
+  logistics: [],
 };
+
+/** How many tier columns a tab draws: its headings, or (Logistics) its highest tier. */
+const columnsOf = (tab: TechTab): number =>
+  isLogistics(tab)
+    ? Math.max(...tabNodes(tab).map((id) => TECH[id].tier))
+    : COLUMN_NAME[tab].length;
+
+/** The Logistics tab has no column headings and a group column before its branch names (ID-312). */
+const isLogistics = (tab: TechTab): boolean => tab === 'logistics';
+/** The first grid row and column a tab's nodes use: after the tier row and the branch-name column (and the group column). */
+const firstRow = (tab: TechTab): number => (isLogistics(tab) ? 1 : 2);
+const firstColumn = (tab: TechTab): number => (isLogistics(tab) ? 3 : 2);
 
 /** Where the starting pick is made (ID-284), over the chart of the second tab. */
 export const KIT_NOTE = 'Pick your starting ammo and throwable on the squad screen.';
@@ -130,14 +147,15 @@ export function researchOffer(
 
 /**
  * The confirm before a purchase; a Tier 3 or Tier 4 node repeats what it does, and so does every
- * node of the Ammo & throwables tab, the unlocks too, and Hand-loads (ID-284).
+ * node of the Ammo & throwables tab, the unlocks too, and Hand-loads (ID-284); and every Logistics node (ID-312).
  */
 export const researchQuestion = (id: TechId, cost: number, scrap: number): string => {
   const node = TECH[id];
   const repeats =
     node.tier >= 3 ||
     id === 'hand-loads' ||
-    (TECH_TABS.kit as readonly TechBranch[]).includes(node.branch);
+    (TECH_TABS.kit as readonly TechBranch[]).includes(node.branch) ||
+    (TECH_TABS.logistics as readonly TechBranch[]).includes(node.branch);
   const effect = repeats ? `${TECH_EFFECT[id]} ` : '';
   return `Research ${TECH_NAME[id]} for ${thousands(cost)} Scrap? ${effect}You have ${thousands(scrap)}.`;
 };
@@ -216,7 +234,7 @@ export function connectors(
   const nodes = tabNodes(tab);
   const svg = doc.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', 'research-lines');
-  svg.setAttribute('viewBox', `0 0 ${COLUMN_NAME[tab].length} ${branches.length}`);
+  svg.setAttribute('viewBox', `0 0 ${columnsOf(tab)} ${branches.length}`);
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('aria-hidden', 'true');
   const rowOf = (id: TechId): number => branches.indexOf(TECH[id].branch);
@@ -324,7 +342,9 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
         ? 'Ammo and throwables chart'
         : tab === 'grades'
           ? 'Gun grades chart'
-          : 'Upgrade chart',
+          : tab === 'logistics'
+            ? 'Logistics chart'
+            : 'Upgrade chart',
     );
     const detail = el('section', 'research-detail');
     detail.setAttribute('aria-live', 'polite');
@@ -405,14 +425,24 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
   function drawChart(v: View, game: GameState): void {
     const branches: readonly TechBranch[] = TECH_TABS[v.tab];
     const nodes: Element[] = [connectors(doc, techOf(game), v.selected, v.tab)];
-    COLUMN_NAME[v.tab].forEach((name, i) => {
-      const head = el('span', 'research-tier', name);
-      head.style.gridColumn = String(i + 2);
-      nodes.push(head);
-    });
+    if (!isLogistics(v.tab))
+      COLUMN_NAME[v.tab].forEach((name, i) => {
+        const head = el('span', 'research-tier', name);
+        head.style.gridColumn = String(i + 2);
+        nodes.push(head);
+      });
+    // The Logistics groups: a name over its rows, in a column of its own (ID-312).
+    if (isLogistics(v.tab))
+      for (const group of TECH_GROUPS) {
+        const at = branches.indexOf(group.branches[0]!);
+        const name = el('span', 'research-group', TECH_GROUP_NAME[group.id]);
+        name.style.gridRow = `${at + firstRow(v.tab)} / span ${group.branches.length}`;
+        nodes.push(name);
+      }
     branches.forEach((branch, row) => {
       const label = el('span', 'research-branch', TECH_BRANCH_NAME[branch]);
-      label.style.gridRow = String(row + 2);
+      label.style.gridRow = String(row + firstRow(v.tab));
+      if (isLogistics(v.tab)) label.style.gridColumn = '2';
       nodes.push(label);
       // A row with no unlock (Piercing Rounds, ID-296): a muted dash, not a node, not announced.
       if (
@@ -434,8 +464,8 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
         b.dataset.state = face.state;
         // A Tier 4 combo: its edge is purple, as its lines are.
         if (node.tier === 4) b.dataset.combo = 'true';
-        b.style.gridRow = String(row + 2);
-        b.style.gridColumn = String(node.tier + 1);
+        b.style.gridRow = String(row + firstRow(v.tab));
+        b.style.gridColumn = String(node.tier + firstColumn(v.tab) - 1);
         b.setAttribute('aria-pressed', String(id === v.selected));
         b.append(
           artEl(id, face.state),
@@ -451,6 +481,10 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
         nodes.push(b);
       }
     });
+    // Logistics: the lines layer spans the tier columns and every row (they are implicit tracks).
+    if (isLogistics(v.tab))
+      (nodes[0] as SVGElement).style.gridArea =
+        `1 / 3 / ${branches.length + 1} / ${columnsOf(v.tab) + 3}`;
     v.chart.replaceChildren(...nodes);
     v.scroll.dispatchEvent(new Event('scroll'));
   }

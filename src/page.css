@@ -9130,7 +9130,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .camp-scrim .camp-dialog[data-tab='craft'],
   .camp-scrim .camp-dialog[data-tab='upgrades'],
   .camp-scrim .camp-dialog[data-tab='kit'],
-  .camp-scrim .camp-dialog[data-tab='grades'] {
+  .camp-scrim .camp-dialog[data-tab='grades'],
+  .camp-scrim .camp-dialog[data-tab='logistics'] {
     position: relative;
     container-type: inline-size;
     width: 100%;
@@ -9457,12 +9458,175 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
   .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs .camp-tab,
   .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs .camp-tab,
-  .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs .camp-tab {
+  .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs .camp-tab,
+  .camp-scrim .camp-dialog[data-tab='logistics'] .camp-tabs .camp-tab {
     width: 112px;
     min-width: 112px;
     font-size: 11px;
     line-height: 13px;
     white-space: normal;
+  }
+
+  /* A sheet under 700 px (a 667, 640 or 568 px phone) has no room for the status line beside four
+     Research pills (4 x 112 px + gaps leave about 56 px at 640, none at 568): the pills narrow to
+     100 px ("Ammo & throwables · 0/23" still breaks cleanly in two to three lines) and the status
+     drops to a line of its own under them, the whole sheet wide; the header grows by that line
+     (16 px; it stays when the status is empty, so a purchase never makes the chart jump). The phone
+     sheet hides Resume. A wider phone keeps the one row. */
+  @container (max-width: 700px) {
+    .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-head,
+    .camp-scrim .camp-dialog[data-tab='kit'] .camp-head,
+    .camp-scrim .camp-dialog[data-tab='grades'] .camp-head,
+    .camp-scrim .camp-dialog[data-tab='logistics'] .camp-head {
+      flex-wrap: wrap;
+      row-gap: 0;
+      height: auto;
+      margin-bottom: 8px;
+    }
+
+    .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs,
+    .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs,
+    .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs,
+    .camp-scrim .camp-dialog[data-tab='logistics'] .camp-tabs {
+      flex: 1 1 100%;
+    }
+
+    .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs .camp-tab,
+    .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs .camp-tab,
+    .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs .camp-tab,
+    .camp-scrim .camp-dialog[data-tab='logistics'] .camp-tabs .camp-tab {
+      width: 100px;
+      min-width: 100px;
+    }
+
+    .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-head > .camp-foot,
+    .camp-scrim .camp-dialog[data-tab='kit'] .camp-head > .camp-foot,
+    .camp-scrim .camp-dialog[data-tab='grades'] .camp-head > .camp-foot,
+    .camp-scrim .camp-dialog[data-tab='logistics'] .camp-head > .camp-foot {
+      order: 2;
+      margin-top: 4px;
+    }
+
+    .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tools,
+    .camp-scrim .camp-dialog[data-tab='kit'] .camp-tools,
+    .camp-scrim .camp-dialog[data-tab='grades'] .camp-tools,
+    .camp-scrim .camp-dialog[data-tab='logistics'] .camp-tools {
+      order: 3;
+    }
+  }
+
+  /* A wider sheet keeps the status beside the four Research pills, about 270 px at 862 px: too
+     short for "Researched Extra Ban I · 500 Scrap spent, 0 left." in a Linux font (CI, ID-312). It
+     takes two 12 px lines there, the whole 24 px band under the header's line, so a long message
+     is all on show and still shifts nothing. */
+  @container (width > 700px) {
+    .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-head > .camp-foot,
+    .camp-scrim .camp-dialog[data-tab='kit'] .camp-head > .camp-foot,
+    .camp-scrim .camp-dialog[data-tab='grades'] .camp-head > .camp-foot,
+    .camp-scrim .camp-dialog[data-tab='logistics'] .camp-head > .camp-foot {
+      height: 24px;
+      margin-top: 28px;
+    }
+
+    .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-head .camp-status > *,
+    .camp-scrim .camp-dialog[data-tab='kit'] .camp-head .camp-status > *,
+    .camp-scrim .camp-dialog[data-tab='grades'] .camp-head .camp-status > *,
+    .camp-scrim .camp-dialog[data-tab='logistics'] .camp-head .camp-status > * {
+      line-height: 12px;
+      white-space: normal;
+    }
+  }
+
+  /* The narrowest sheet (a 568 px phone: 480 px between the rails, ID-312's review): the Upgrades,
+     Ammo & throwables and Logistics charts give back what the sheet can spare: a narrower name
+     column, 2 px side margins and padding, and a 16 px picture on the kit's nodes (the Upgrades
+     picture stays 18 px: a gun grade's plate is the same size). Linux fonts are wider than the
+     Mac's, so that alone is not enough (CI, ID-312): "Wall Machine Gun" needs about 86 px for two
+     lines and "Needs Napalm + Spiked" about 101 px, so the Upgrades chart is 508 px at least and
+     scrolls sideways (the body's safety net, with its fade cue) by about 36 px; a kit or Logistics
+     name such as "Incendiary Rounds" or "Extra Reroll III" takes two lines, so their rows are
+     54 px (two 13 px name lines over a 13 px face, 4 px clear above and below; every row the same
+     height, as the connectors are drawn in cell units), and the kit's branch column is its 68 px
+     again ("Incendiary" fits). Only a sheet under 500 px wide; the others are as they were. */
+  @container (max-width: 500px) {
+    .camp-scrim .research-chart[data-tab='upgrades'] {
+      grid-template-columns: 44px repeat(4, minmax(0, 1fr));
+      min-width: 508px;
+    }
+
+    .camp-scrim .research-chart[data-tab='kit'] {
+      grid-template-rows: auto repeat(8, 54px);
+    }
+
+    .camp-scrim .research-chart[data-tab='upgrades'] .research-node,
+    .camp-scrim .research-chart[data-tab='kit'] .research-node {
+      margin-inline: 2px;
+      padding-inline: 2px;
+      column-gap: 2px;
+    }
+
+    .camp-scrim .research-chart[data-tab='kit'] .research-node {
+      grid-template-columns: 16px minmax(0, 1fr);
+    }
+
+    .camp-scrim .research-chart[data-tab='kit'] .research-art {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  /* Logistics (ID-312): the group and branch names in two 52 px columns, one 42 px row a branch (as the
+     kit's: a 13 px name over a 13 px face, 4 px clear above and below, so two nodes stay 8 px apart);
+     the nodes are the kit's, a 20 px picture left of both lines. The rows scroll up and down in the
+     body when there are more than fit (later tickets add rows), so the pane's own scroll box is not
+     a scroller. */
+  .camp-scrim #camp-panel-logistics .research-scroll {
+    overflow: visible;
+  }
+
+  .camp-scrim .research-chart[data-tab='logistics'] {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-rows: 42px;
+    grid-template-columns: 52px 52px;
+    grid-template-rows: none;
+  }
+
+  .camp-scrim .research-group {
+    min-width: 0;
+    font-size: 11px;
+    letter-spacing: 0;
+    line-height: 13px;
+    text-transform: none;
+  }
+
+  .camp-scrim .research-chart[data-tab='logistics'] .research-node {
+    grid-template-columns: 20px minmax(0, 1fr);
+    margin: 4px;
+    padding-block: 1px;
+    column-gap: 3px;
+  }
+
+  .camp-scrim .research-chart[data-tab='logistics'] .research-art {
+    grid-row: 1 / 3;
+    width: 20px;
+    height: 20px;
+  }
+
+  .camp-scrim .research-chart[data-tab='logistics'] .research-node-face {
+    grid-column: 2;
+  }
+
+  /* The 568 px phone's Logistics (see the narrowest sheet above): 54 px rows for a two-line name,
+     and 2 px side padding and gap so "Extra Reroll II" fits on its face line. */
+  @container (max-width: 500px) {
+    .camp-scrim .research-chart[data-tab='logistics'] {
+      grid-auto-rows: 54px;
+    }
+
+    .camp-scrim .research-chart[data-tab='logistics'] .research-node {
+      padding-inline: 2px;
+      column-gap: 2px;
+    }
   }
 
   /* The World map (ID-278): the four areas side by side, each a short picture, its drops and the
@@ -12443,7 +12607,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 }
 
 .research-tier,
-.research-branch {
+.research-branch,
+.research-group {
   align-self: center;
   color: var(--color-text-muted);
   font-size: var(--text-xs);
@@ -12469,6 +12634,59 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
 .research-branch {
   grid-column: 1;
+}
+
+/* Logistics (ID-312): the dialog as the other tabs', the group's name in a column of its own over
+   its rows, then the branch names and a column a tier (the tier columns and the rows are implicit: a
+   node is placed by its tier and branch, and the script spans the lines layer over them). No column headings: a node's numeral is its tier. The rows are 68 px as the kit's
+   are, and a node is the kit's too (the picture beside the name only, the state line under both). */
+.camp-dialog[data-tab='logistics'] {
+  width: min(900px, 100%);
+}
+
+.research-group {
+  grid-column: 1;
+}
+
+.research-chart[data-tab='logistics'] {
+  grid-auto-columns: minmax(124px, 1fr);
+  grid-auto-rows: 68px;
+  grid-template-columns: 64px 56px;
+  grid-template-rows: none;
+  min-width: 460px;
+}
+
+/* A name that wraps splits in halves, not "Extra Reroll" over a lone "I". */
+.research-chart[data-tab='logistics'] .research-node-name {
+  text-wrap: balance;
+}
+
+.research-chart[data-tab='logistics'] .research-branch {
+  grid-column: 2;
+}
+
+.research-chart[data-tab='logistics'] .research-node {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: var(--space-6);
+}
+
+.research-chart[data-tab='logistics'] .research-art {
+  grid-row: 1;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+}
+
+.research-chart[data-tab='logistics'] .research-node-name {
+  grid-column: 2;
+}
+
+.research-chart[data-tab='logistics'] .research-node-face {
+  grid-column: 1 / -1;
 }
 
 .research-node {

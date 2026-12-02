@@ -1593,6 +1593,7 @@ describe('the phone sheets (ID-276)', () => {
         ".camp-scrim .camp-dialog[data-tab='upgrades']",
         ".camp-scrim .camp-dialog[data-tab='kit']",
         ".camp-scrim .camp-dialog[data-tab='grades']",
+        ".camp-scrim .camp-dialog[data-tab='logistics']",
       ].join(',\n  '),
     );
     expect(sheet).toMatch(/width: 100%;/);
@@ -1769,7 +1770,7 @@ describe('the phone sheets (ID-276)', () => {
     expect(13 + 13 + 1 + 1 + 2).toBeLessThanOrEqual(row - 8);
     // The two Research pills are wide enough for two lines of 11 px, not an ellipsis.
     const pill = rule(
-      ".camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs .camp-tab",
+      ".camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='logistics'] .camp-tabs .camp-tab",
     );
     expect(pill).toMatch(/width: 112px;/);
     expect(pill).toMatch(/white-space: normal;/);
@@ -1780,6 +1781,55 @@ describe('the phone sheets (ID-276)', () => {
     expect(rules).toMatch(
       /\.research-chart\[data-tab='kit'\] \.research-lines \{\s*grid-area: 2 \/ 2 \/ 10 \/ 5;/,
     );
+  });
+
+  it('Logistics (ID-312): its chart has implicit rows (68 px, 42 px on the phone) and no tier row; a fourth 112 px pill', () => {
+    // The base chart's explicit rows (a tier row and four) must not reach it: none.
+    expect(rules).toMatch(
+      /\.research-chart\[data-tab='logistics'\] \{[^}]*grid-auto-rows: 68px;[^}]*grid-template-columns: 64px 56px;[^}]*grid-template-rows: none;/,
+    );
+    const chart = rule(".camp-scrim .research-chart[data-tab='logistics']");
+    expect(px(chart, 'grid-auto-rows')).toBe(42);
+    expect(chart).toMatch(/grid-template-rows: none;/);
+    // One 13 px name over one 13 px face line, 1 + 1 padding, 2 border: 4 px clear above and below
+    // in a 42 px row, so two nodes stay 8 px apart (the phone's touch spacing).
+    const node = rule(".camp-scrim .research-chart[data-tab='logistics'] .research-node");
+    expect(node).toMatch(/margin: 4px;[^}]*padding-block: 1px;/);
+    expect(13 + 13 + 2 * px(node, 'padding-block') + 2).toBeLessThanOrEqual(
+      px(chart, 'grid-auto-rows') - 2 * px(node, 'margin'),
+    );
+    // The pill is the other three's: two lines of 11 px, not an ellipsis, 44 px tall like every pill.
+    expect(shell).toMatch(
+      /\.camp-dialog\[data-tab='grades'\] \.camp-tabs \.camp-tab,\s*\.camp-scrim \.camp-dialog\[data-tab='logistics'\] \.camp-tabs \.camp-tab \{\s*width: 112px;/,
+    );
+    // A sheet under 700 px: four 112 px pills leave the status line about 56 px at 640 and none at
+    // 568, so the pills are 100 px and the status takes a line of its own under them.
+    const narrow = shell.slice(shell.indexOf('@container (max-width: 700px) {'));
+    expect(narrow).toMatch(/flex-wrap: wrap;[^}]*height: auto;/);
+    expect(narrow).toMatch(/\.camp-tabs \{\s*flex: 1 1 100%;/);
+    expect(narrow).toMatch(/width: 100px;\s*min-width: 100px;/);
+    expect(narrow).toMatch(/\.camp-foot \{\s*order: 2;\s*margin-top: 4px;/);
+    // A wider sheet keeps the status beside the pills, on up to two 12 px lines (Linux fonts, CI).
+    const wide = shell.slice(shell.indexOf('@container (width > 700px) {'));
+    expect(wide).toMatch(/\.camp-foot \{\s*height: 24px;\s*margin-top: 28px;/);
+    expect(wide).toMatch(/line-height: 12px;\s*white-space: normal;/);
+    expect(rule('.camp-tabs .camp-tab,\n  .menu-scrim .menu-tabs .menu-tab')).toMatch(
+      /height: 44px;/,
+    );
+  });
+
+  it('a 568 px phone (ID-312): the Upgrades and kit charts give back width inside a sheet under 500 px', () => {
+    const narrow = shell.slice(shell.indexOf('@container (max-width: 500px) {'));
+    // Linux fonts (CI): Upgrades scrolls sideways a little rather than put a name on three lines;
+    // kit and Logistics names take two lines in 54 px rows (all rows equal, for the connectors).
+    expect(narrow).toMatch(
+      /data-tab='upgrades'\] \{\s*grid-template-columns: 44px repeat\(4, minmax\(0, 1fr\)\);\s*min-width: 508px;/,
+    );
+    expect(narrow).toMatch(/data-tab='kit'\] \{\s*grid-template-rows: auto repeat\(8, 54px\);/);
+    expect(narrow).toMatch(/data-tab='logistics'\] \{\s*grid-auto-rows: 54px;/);
+    expect(narrow).toMatch(/margin-inline: 2px;\s*padding-inline: 2px;/);
+    // The picture on the Upgrades nodes stays 18 px: a gun grade's plate is the same size.
+    expect(narrow).not.toMatch(/data-tab='upgrades'\] \.research-art/);
   });
 
   it('World map (ID-278): four areas in a row, a 44 px button, the countdown clear of the name', () => {
