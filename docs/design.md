@@ -5078,7 +5078,7 @@ Unresearched games stay byte for byte what they were. Every number is a starting
       gun · Equipped: Mara → Military SMG · Sam → Common Shotgun"; nothing when nothing moved.
 - **Where they show.** A fourth tab, **"Logistics · n/32"**, after "Gun grades · n/2" (the ticket
   says third; Gun grades took that place in ID-305). The label counts the nodes built so far:
-  "n/5" after ID-312, 32 once all eight tickets are in. The same chart and detail panel: 11 rows in
+  "n/5" after ID-312, "n/11" after ID-313, 32 once all eight tickets are in. The same chart and detail panel: 11 rows in
   five labelled groups (Card pick: Reroll, Ban; Scrap: Find, Haul; Finds: Recruiter, Gun Runner,
   Draftsman; Growth: Training, Patrols, Crafting; Tools), up to 4 columns, no column headings (a
   node's numeral is its tier). The Tools row holds its four nodes side by side with no lines, each
@@ -5093,6 +5093,15 @@ Unresearched games stay byte for byte what they were. Every number is a starting
     beside the name, the state line under both). The Reroll and Ban nodes show a drawn die and a
     drawn struck-out ring (`icon-reroll`, `icon-ban`). The tab shows from the start, as Gun grades
     does, and the top-bar dot lights from 300 Scrap (Extra Reroll I is open from the start).
+  - *Built (ID-313):* the Scrap group (rows Find and Haul, six nodes, 8,500 Scrap) under Card pick,
+    the same chart with four rows. `winPay(horde)` is the one helper both `finishSquadHorde` and the
+    result screen read; it reads the fight's own `tech` (a node bought on a result screen counts
+    from the next horde). `squadScrap`'s Haul and Find parts are written only when paid, and under
+    the Scrap cap they shrink Find first, then Haul. On the result line the first figure is the win
+    with its salvage as before ("+300 Scrap (20 from salvage) · Haul +48 · Scrap Find +80 · now N");
+    the chip beside the horde's name says the same without the salvage note and the balance
+    ("+300 Scrap · Haul +48 · Scrap Find +80"), and its hover hint is the whole line. Pictures: the existing coin-stack icon for Find and the
+    scrap-pile icon for Haul.
 - **Feature reveal.** The Feature reveal table (ID-306) is not in this doc yet; the Logistics tab
   brings this row to it: **shown once the cheapest Logistics node is affordable (300 Scrap) or any
   Logistics node is researched**, worked out from the save, no flag, UI only. Each tool's button

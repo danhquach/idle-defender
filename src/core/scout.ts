@@ -81,7 +81,7 @@ export interface WorldMap {
 }
 
 /** The stream an area draw rolls from. */
-const AREA_STREAM = 0x3ac5e7f1;
+export const AREA_STREAM = 0x3ac5e7f1;
 
 /** Area draw `n` of a map with `seed`, of a kind not in `taken`. */
 function drawArea(seed: number, n: number, taken: readonly AreaId[]): MapArea {
@@ -351,7 +351,7 @@ export interface MapReport {
 }
 
 /** The stream a patrol's rolls come from. */
-const PATROL_STREAM = 0x71c3a9e5;
+export const PATROL_STREAM = 0x71c3a9e5;
 
 /** One member's find: `loot`, by the area's table (mostly `MAP_PATROL.mostly` to 1). */
 function rollLoot(rng: Rng, area: AreaId): AreaLoot {

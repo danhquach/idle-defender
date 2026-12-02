@@ -7,7 +7,7 @@ import { createRng, pick, type Rng } from './rng.ts';
 export const rollJob = (rng: Rng): JobId => pick(rng, JOB_IDS);
 
 /** The stream a profession rolls from, so it never moves any other roll. */
-const JOB_STREAM = 0x2f6b1c3d;
+export const JOB_STREAM = 0x2f6b1c3d;
 
 /** FNV-1a: a 32-bit seed from `text`. */
 export function textSeed(text: string): number {

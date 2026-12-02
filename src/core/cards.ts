@@ -491,6 +491,9 @@ export const TECH_CARDS: Readonly<Record<TechBranch, readonly UpgradeId[]>> = {
   // Logistics (ID-312): Rerolls and Bans, not cards.
   reroll: [],
   ban: [],
+  // Logistics (ID-313): Scrap, not cards.
+  'scrap-find': [],
+  'scrap-haul': [],
 };
 
 /**
@@ -604,7 +607,7 @@ export const secondLookRerolls = (
  * What the highest researched node of `table` adds (ID-312: Extra Reroll and Extra Ban); 0 with none.
  * Read from the fight's own `tech`, so a node bought on a result screen counts from the next horde.
  */
-const techExtra = (
+export const techExtra = (
   tech: readonly TechId[] | undefined,
   table: Readonly<Partial<Record<TechId, number>>>,
 ): number => Math.max(0, ...(tech ?? []).map((id) => (Object.hasOwn(table, id) ? table[id]! : 0)));

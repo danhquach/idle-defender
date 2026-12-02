@@ -475,6 +475,8 @@ describe('the top-bar button and its dot', () => {
       'quick-mortars',
       'extra-reroll-1',
       'extra-ban-1',
+      'scrap-find-1',
+      'scrap-haul-1',
     ] as const;
     st.game = game(199, [...tier1]);
     rc.refresh();
@@ -511,7 +513,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 0/14',
       'Ammo & throwables · 0/23',
       'Gun grades · 0/2',
-      'Logistics · 0/5',
+      'Logistics · 0/11',
     ]);
     st.game = game(0, ['razor-wire', 'incendiary-rounds', 'incendiary-rounds-mk2', 'molotov']);
     rc.refresh();
@@ -519,7 +521,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 1/14',
       'Ammo & throwables · 3/23',
       'Gun grades · 0/2',
-      'Logistics · 0/5',
+      'Logistics · 0/11',
     ]);
   });
 
@@ -726,27 +728,33 @@ describe('the Logistics tab (ID-312)', () => {
     return m;
   };
 
-  it('is the fourth tab, counting its own five nodes', () => {
-    expect(tabLabel('logistics', 2, 5)).toBe('Logistics · 2/5');
+  it('is the fourth tab, counting its own eleven nodes', () => {
+    expect(tabLabel('logistics', 2, 11)).toBe('Logistics · 2/11');
     expect(tabNodes('logistics')).toEqual([
       'extra-reroll-1',
       'extra-reroll-2',
       'extra-reroll-3',
       'extra-ban-1',
       'extra-ban-2',
+      'scrap-find-1',
+      'scrap-find-2',
+      'scrap-find-3',
+      'scrap-haul-1',
+      'scrap-haul-2',
+      'scrap-haul-3',
     ]);
     const { rc, st } = mount(game(0));
     rc.open();
-    expect(logiTab().textContent).toBe('Logistics · 0/5');
+    expect(logiTab().textContent).toBe('Logistics · 0/11');
     expect(Object.keys(TECH_TABS)).toEqual(['upgrades', 'kit', 'grades', 'logistics']);
     st.game = game(0, ['extra-reroll-1', 'extra-reroll-2', 'extra-ban-1']);
     rc.refresh();
-    expect(logiTab().textContent).toBe('Logistics · 3/5');
+    expect(logiTab().textContent).toBe('Logistics · 3/11');
     // The other tabs count what they did.
     expect(document.querySelector('#camp-tab-upgrades')!.textContent).toBe('Upgrades · 0/14');
   });
 
-  it('draws two rows (Reroll, Ban) under one group (Card pick), no column headings, a node a tier', () => {
+  it('draws four rows in two groups (Card pick: Reroll, Ban; Scrap: Find, Haul), no column headings, a node a tier', () => {
     openLogi(game(900));
     const pane = '#camp-panel-logistics';
     expect(document.querySelectorAll(`${pane} .research-tier`)).toHaveLength(0);
@@ -755,7 +763,10 @@ describe('the Logistics tab (ID-312)', () => {
         g.textContent,
         (g as HTMLElement).style.gridRow,
       ]),
-    ).toEqual([['Card pick', '1 / span 2']]);
+    ).toEqual([
+      ['Card pick', '1 / span 2'],
+      ['Scrap', '3 / span 2'],
+    ]);
     expect(
       [...document.querySelectorAll(`${pane} .research-branch`)].map((b) => [
         b.textContent,
@@ -764,6 +775,8 @@ describe('the Logistics tab (ID-312)', () => {
     ).toEqual([
       ['Reroll', '1'],
       ['Ban', '2'],
+      ['Find', '3'],
+      ['Haul', '4'],
     ]);
     // A node sits in its branch's row, in the column of its tier (after the group and name columns).
     const at = [...document.querySelectorAll<HTMLElement>(`${pane} .research-node`)].map((n) => [
@@ -777,15 +790,21 @@ describe('the Logistics tab (ID-312)', () => {
       ['extra-reroll-3', '1', '5'],
       ['extra-ban-1', '2', '3'],
       ['extra-ban-2', '2', '4'],
+      ['scrap-find-1', '3', '3'],
+      ['scrap-find-2', '3', '4'],
+      ['scrap-find-3', '3', '5'],
+      ['scrap-haul-1', '4', '3'],
+      ['scrap-haul-2', '4', '4'],
+      ['scrap-haul-3', '4', '5'],
     ]);
     expect(document.querySelector(`${pane} .research-chart`)!.getAttribute('aria-label')).toBe(
       'Logistics chart',
     );
-    // The lines layer spans the three tier columns and both rows; one line per prerequisite.
+    // The lines layer spans the three tier columns and all four rows; one line per prerequisite.
     const svg = document.querySelector<SVGElement>(`${pane} .research-lines`)!;
-    expect(svg.style.gridArea).toBe('1 / 3 / 3 / 6');
-    expect(svg.getAttribute('viewBox')).toBe('0 0 3 2');
-    expect(svg.querySelectorAll('line, path')).toHaveLength(3);
+    expect(svg.style.gridArea).toBe('1 / 3 / 5 / 6');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 3 4');
+    expect(svg.querySelectorAll('line, path')).toHaveLength(7);
   });
 
   it('shows each node in its state, with a picture, and its effect in the panel', () => {
@@ -815,6 +834,34 @@ describe('the Logistics tab (ID-312)', () => {
     expect(TECH_EFFECT['extra-reroll-3']).toBe('6 Rerolls a horde, in place of the 5.');
     expect(TECH_EFFECT['extra-ban-1']).toBe('2 Bans a horde, in place of 1.');
     expect(TECH_EFFECT['extra-ban-2']).toBe('3 Bans a horde, in place of the 2.');
+  });
+
+  it('shows the Scrap nodes with a picture each, and says their numbers from the table (ID-313)', () => {
+    openLogi(game(900, ['scrap-find-1']));
+    const art = (id: TechId) => node(id).querySelector('.research-art')!.getAttribute('data-art');
+    expect((['scrap-find-1', 'scrap-find-2', 'scrap-find-3'] as TechId[]).map(art)).toEqual([
+      'icon-cash',
+      'icon-cash',
+      'icon-cash',
+    ]);
+    expect((['scrap-haul-1', 'scrap-haul-2', 'scrap-haul-3'] as TechId[]).map(art)).toEqual([
+      'icon-scrap',
+      'icon-scrap',
+      'icon-scrap',
+    ]);
+    expect(node('scrap-find-1').dataset.state).toBe('done');
+    expect(node('scrap-find-2').dataset.state).toBe('open');
+    expect(node('scrap-haul-1').dataset.state).toBe('open');
+    expect(node('scrap-haul-2').dataset.state).toBe('locked');
+    expect(TECH_EFFECT['scrap-find-1']).toBe('Each win has a 10% chance to pay +50% of its Scrap.');
+    expect(TECH_EFFECT['scrap-find-2']).toBe('20% chance, in place of the 10%.');
+    expect(TECH_EFFECT['scrap-find-3']).toBe('30% chance, in place of the 20%.');
+    expect(TECH_EFFECT['scrap-haul-1']).toBe('Win Scrap +10%.');
+    expect(TECH_EFFECT['scrap-haul-2']).toBe('Win Scrap +20%, in place of the +10%.');
+    expect(TECH_EFFECT['scrap-haul-3']).toBe('Win Scrap +30%, in place of the +20%.');
+    expect(researchQuestion('scrap-haul-1', 600, 1000)).toBe(
+      'Research Scrap Haul I for 600 Scrap? Win Scrap +10%. You have 1,000.',
+    );
   });
 
   it('asks with the effect repeated on every node, even Tier 1', () => {

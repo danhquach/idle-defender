@@ -331,6 +331,12 @@ export const TECH_NAME: Readonly<Record<TechId, string>> = {
   'extra-reroll-3': 'Extra Reroll III',
   'extra-ban-1': 'Extra Ban I',
   'extra-ban-2': 'Extra Ban II',
+  'scrap-find-1': 'Scrap Find I',
+  'scrap-find-2': 'Scrap Find II',
+  'scrap-find-3': 'Scrap Find III',
+  'scrap-haul-1': 'Scrap Haul I',
+  'scrap-haul-2': 'Scrap Haul II',
+  'scrap-haul-3': 'Scrap Haul III',
 };
 
 /** Each node in one word, for a Tier 4 combo's locked face ("Needs Armour + Spiked"; ID-264). */
@@ -379,6 +385,12 @@ export const TECH_SHORT: Readonly<Record<TechId, string>> = {
   'extra-reroll-3': 'Reroll III',
   'extra-ban-1': 'Ban I',
   'extra-ban-2': 'Ban II',
+  'scrap-find-1': 'Find I',
+  'scrap-find-2': 'Find II',
+  'scrap-find-3': 'Find III',
+  'scrap-haul-1': 'Haul I',
+  'scrap-haul-2': 'Haul II',
+  'scrap-haul-3': 'Haul III',
 };
 
 /** A number to at most 3 decimals, no trailing zeros: 0.345, 3.5, 4. */
@@ -393,6 +405,16 @@ const mkPct = (f: number): string => `+${Math.round((f - 1) * 100)}%`;
 /** "4 Rerolls a horde, in place of 3." for a node that raises a per-horde count from `from` to `to` (ID-312). */
 const countWords = (noun: string, to: number, from: number, first: boolean): string =>
   `${to} ${noun} a horde, in place of ${first ? '' : 'the '}${from}.`;
+
+/** "Each win has a 10% chance to pay +50% of its Scrap." (Scrap Find I, ID-313); a later tier names the chance it replaces. */
+const findWords = (chance: number, from: number | null): string =>
+  from === null
+    ? `Each win has a ${pc(chance)}% chance to pay +${TECH_FX.scrapFindShare}% of its Scrap.`
+    : `${pc(chance)}% chance, in place of the ${pc(from)}%.`;
+
+/** "Win Scrap +10%." (Scrap Haul I, ID-313); a later tier names the share it replaces. */
+const haulWords = (pct: number, from: number | null): string =>
+  from === null ? `Win Scrap +${pct}%.` : `Win Scrap +${pct}%, in place of the +${from}%.`;
 
 /** What each Research Center node does, in the detail panel and a confirm (ID-263, ID-284). */
 export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
@@ -510,6 +532,13 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
     BAN.perHorde + TECH_FX.bans['extra-ban-1'],
     false,
   ),
+  // Logistics (ID-313): the numbers are read from the tables, so the words can't drift.
+  'scrap-find-1': findWords(TECH_FX.scrapFind['scrap-find-1'], null),
+  'scrap-find-2': findWords(TECH_FX.scrapFind['scrap-find-2'], TECH_FX.scrapFind['scrap-find-1']),
+  'scrap-find-3': findWords(TECH_FX.scrapFind['scrap-find-3'], TECH_FX.scrapFind['scrap-find-2']),
+  'scrap-haul-1': haulWords(TECH_FX.haul['scrap-haul-1'], null),
+  'scrap-haul-2': haulWords(TECH_FX.haul['scrap-haul-2'], TECH_FX.haul['scrap-haul-1']),
+  'scrap-haul-3': haulWords(TECH_FX.haul['scrap-haul-3'], TECH_FX.haul['scrap-haul-2']),
 };
 
 /** Each Research Center branch's name, the chart's rows (ID-263). */
@@ -529,9 +558,12 @@ export const TECH_BRANCH_NAME: Readonly<Record<TechBranch, string>> = {
   grades: 'Guns',
   reroll: 'Reroll',
   ban: 'Ban',
+  'scrap-find': 'Find',
+  'scrap-haul': 'Haul',
 };
 
 /** Each group of the Logistics tab's rows (ID-312). */
 export const TECH_GROUP_NAME: Readonly<Record<TechGroup, string>> = {
   'card-pick': 'Card pick',
+  scrap: 'Scrap',
 };

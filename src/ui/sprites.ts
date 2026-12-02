@@ -781,6 +781,13 @@ export const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
   'extra-reroll-3': 'icon-reroll',
   'extra-ban-1': 'icon-ban',
   'extra-ban-2': 'icon-ban',
+  // Logistics (ID-313): the Scrap icon for Haul, the cash icon for a lucky Find.
+  'scrap-find-1': 'icon-cash',
+  'scrap-find-2': 'icon-cash',
+  'scrap-find-3': 'icon-cash',
+  'scrap-haul-1': 'icon-scrap',
+  'scrap-haul-2': 'icon-scrap',
+  'scrap-haul-3': 'icon-scrap',
 };
 
 /**

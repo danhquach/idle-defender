@@ -56,10 +56,11 @@ function camp(tech?: TechId[], scrap = 99_999, next = 1): GameState {
 const fight = (tech?: TechId[], seed = 7): HordeState => startSquadHorde(camp(tech), seed, NOW);
 
 describe('the nodes', () => {
-  it('are five in the Logistics tab, two rows (Reroll, Ban) in one group (Card pick), appended last', () => {
-    expect(TECH_TABS.logistics).toEqual(['reroll', 'ban']);
-    expect(TECH_GROUPS).toEqual([{ id: 'card-pick', branches: ['reroll', 'ban'] }]);
-    expect(TECH_IDS.slice(-5)).toEqual([ER1, ER2, ER3, EB1, EB2]);
+  it('are five in the Logistics tab, two rows (Reroll, Ban) in the first group (Card pick), appended in order', () => {
+    expect(TECH_TABS.logistics.slice(0, 2)).toEqual(['reroll', 'ban']);
+    expect(TECH_GROUPS[0]).toEqual({ id: 'card-pick', branches: ['reroll', 'ban'] });
+    // ID-313 appends six more after them.
+    expect(TECH_IDS.slice(-11, -6)).toEqual([ER1, ER2, ER3, EB1, EB2]);
   });
 
   it('cost 300 / 800 / 2,000 and 500 / 1,500 Scrap (5,100 in all), each tier needing the one below', () => {

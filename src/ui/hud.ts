@@ -2512,11 +2512,35 @@ export const scrapChipText = (scrap: { total: number }): string =>
   `+${thousands(scrap.total)} Scrap`;
 
 /**
- * "+35 Scrap (20 from salvage) · now 655": what a win paid and the balance after it, for the
- * result line (ID-179).
+ * The chip's text (ID-313): the win's own figure, then Scrap Haul's and a Scrap Find hit's parts
+ * when they were paid: "+300 Scrap · Haul +48 · Scrap Find +80"; "+35 Scrap" with neither.
  */
-export const scrapLine = (scrap: { total: number; salvage: number; now: number }): string =>
-  `${scrapChipText(scrap)}${scrap.salvage > 0 ? ` (${thousands(scrap.salvage)} from salvage)` : ''} · now ${thousands(scrap.now)}`;
+export const scrapChip = (scrap: { total: number; haul?: number; find?: number }): string => {
+  const haul = scrap.haul ?? 0;
+  const find = scrap.find ?? 0;
+  return (
+    scrapChipText({ total: scrap.total - haul - find }) +
+    (haul > 0 ? ` · Haul +${thousands(haul)}` : '') +
+    (find > 0 ? ` · Scrap Find +${thousands(find)}` : '')
+  );
+};
+
+/**
+ * "+35 Scrap (20 from salvage) · now 655": what a win paid and the balance after it, for the
+ * result line (ID-179). With Scrap Haul or a Scrap Find hit (ID-313) the parts follow the win's own
+ * figure: "+300 Scrap (20 from salvage) · Haul +48 · Scrap Find +80 · now 1,000".
+ */
+export const scrapLine = (scrap: {
+  total: number;
+  salvage: number;
+  now: number;
+  haul?: number;
+  find?: number;
+}): string => {
+  const salvage = scrap.salvage > 0 ? ` (${thousands(scrap.salvage)} from salvage)` : '';
+  const [first, ...parts] = scrapChip(scrap).split(' · ');
+  return [`${first}${salvage}`, ...parts, `now ${thousands(scrap.now)}`].join(' · ');
+};
 
 const SCRAP_NOW = /· now [\d,]+/;
 
@@ -2775,7 +2799,7 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
                 },
               ]
             : []),
-          { text: scrapChipText(scrap), tone: 'ok', title: scrapLine(scrap) },
+          { text: scrapChip(scrap), tone: 'ok', title: scrapLine(scrap) },
           ...(xpChip ? [{ text: xpChip, tone: 'ok' as const }] : []),
           ...(benchXp ? [{ text: benchXp, tone: 'ok' as const }] : []),
           // Good news on a win (ID-196): green, not the boss chip's red.

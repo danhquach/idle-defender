@@ -36,6 +36,7 @@ import {
 import {
   AMMO_CARDS,
   grantCard,
+  techExtra,
   isModeCard,
   isTechCard,
   THROWABLE_CARDS,
@@ -90,6 +91,7 @@ import {
   RADIO_HORDES,
   SQUAD_JOIN,
   SURVIVOR_COMBINE,
+  TECH_FX,
   THEME,
   THEME_IDS,
   THEMES,
@@ -937,7 +939,7 @@ export function startSquadHorde(
 }
 
 /** The stream a horde's joiners roll from (ID-147): its seed's own, apart from the drop's. */
-const JOIN_STREAM = 0x27d4eb2f;
+export const JOIN_STREAM = 0x27d4eb2f;
 
 /**
  * The survivors a first clear adds (ID-066, ID-147), the next free recruits, each with their
@@ -1122,7 +1124,7 @@ export function combineSurvivors(
 }
 
 /** The stream a horde's rest rolls come from (ID-147). */
-const REST_STREAM = 0x165667b1;
+export const REST_STREAM = 0x165667b1;
 
 /**
  * The camp's Paramedic points (ID-155): each Paramedic in `camp`, squad or bench, resting or
@@ -1358,6 +1360,30 @@ export const winScrap = (n: number, mode: Mode = 'normal'): number => {
   return MODES[mode].scrap === 1 ? pay : Math.round(pay * MODES[mode].scrap);
 };
 
+/** Scrap Find's own stream (ID-313): its roll moves no other draw, and a replayed win pays the same. */
+export const SCRAP_STREAM = 0x4d2e9a17;
+
+/**
+ * What a horde-only win of `horde` pays in all (ID-313), the one place both `finishSquadHorde`
+ * and the result screen read: the `win` (`winScrap`), Scrap Haul's `haul` (a share of it) and Scrap
+ * Find's `find` (half of it, on a hit). Whole numbers, each worked out from `win` and added, so no
+ * float rounds a figure up. Read from the fight's own `tech`; the roll is made only with a Scrap
+ * Find node, so an unresearched game draws nothing.
+ */
+export function winPay(horde: Pick<HordeState, 'seed' | 'hordeNumber' | 'mode' | 'tech'>): {
+  win: number;
+  haul: number;
+  find: number;
+  total: number;
+} {
+  const win = winScrap(horde.hordeNumber, horde.mode);
+  const haul = Math.floor((win * techExtra(horde.tech, TECH_FX.haul)) / 100);
+  const odds = techExtra(horde.tech, TECH_FX.scrapFind);
+  const hit = odds > 0 && chance(createRng((horde.seed ^ SCRAP_STREAM) >>> 0), odds);
+  const find = hit ? Math.floor((win * TECH_FX.scrapFindShare) / 100) : 0;
+  return { win, haul, find, total: win + haul + find };
+}
+
 /**
  * The Scrap guns thrown away from a full stash are salvaged for (ID-179): by rarity, and
  * half the Scrap their upgrade steps cost (`gunSalvage`, ID-207).
@@ -1443,7 +1469,7 @@ function finishHorde(
   if (horde.outcome !== 'won') return { next: settle(g), joined: [], noJoin: 'lost' };
   const { drop, theme, guns, thrown } = winStash(game, horde);
   // A win pays Scrap, and so does each gun thrown away (ID-179); no RNG, no fight changes.
-  g.stock = scrapAfter(game.stock, winScrap(horde.hordeNumber, horde.mode) + salvageOf(thrown));
+  g.stock = scrapAfter(game.stock, winPay(horde).total + salvageOf(thrown));
   // A theme beaten for the first time (ID-238) is kept, and its gun goes in the stash with the drop's.
   if (theme) g.themes = withCleared(game, theme.id);
   // Past `FARM.maxReplays` a replay drops nothing and the count stays (its XP is paid).
@@ -1521,7 +1547,7 @@ export interface SquadResult {
   /** The weapon the win drops, and what the stash throws away for it; null on a loss. */
   drop: SquadDrop | null;
   /** The Scrap the win paid (ID-179), and how much of it came from guns thrown away; 0 on a loss. */
-  scrap: { total: number; salvage: number; now: number };
+  scrap: { total: number; salvage: number; now: number; haul?: number; find?: number };
   /**
    * Who "Auto" (ID-154) moved after this fight, against the squad the fight would leave
    * without it; null when it is off or moved nobody.
@@ -1577,12 +1603,25 @@ export function squadScrap(
     | 'stock'
     | 'tech'
   >,
-  horde: Pick<HordeState, 'outcome' | 'seed' | 'hordeNumber' | 'mode' | 'tookPart' | 'bosses'>,
-): { total: number; salvage: number; now: number } {
+  horde: Pick<
+    HordeState,
+    'outcome' | 'seed' | 'hordeNumber' | 'mode' | 'tookPart' | 'bosses' | 'tech'
+  >,
+): { total: number; salvage: number; now: number; haul?: number; find?: number } {
   if (horde.outcome !== 'won') return { total: 0, salvage: 0, now: game.stock.scrap };
-  const win = winScrap(horde.hordeNumber, horde.mode);
-  const total = scrapGain(game.stock, win + salvageOf(winStash(game, horde).thrown));
-  return { total, salvage: Math.max(0, total - win), now: game.stock.scrap + total };
+  const pay = winPay(horde);
+  const total = scrapGain(game.stock, pay.total + salvageOf(winStash(game, horde).thrown));
+  // Under the Scrap cap the parts shrink from the last added: Find first, then Haul.
+  const find = Math.min(pay.find, Math.max(0, total - pay.win - pay.haul));
+  const haul = Math.min(pay.haul, Math.max(0, total - pay.win));
+  return {
+    total,
+    salvage: Math.max(0, total - pay.total),
+    now: game.stock.scrap + total,
+    // Written only when paid, so an unresearched game's result is as it was.
+    ...(haul > 0 ? { haul } : {}),
+    ...(find > 0 ? { find } : {}),
+  };
 }
 
 /** Who "Auto" moved (ID-154): `next` against the same fight finished with it off. */
@@ -1708,7 +1747,7 @@ function upgradeFrom(
 }
 
 /** The stream a horde's drop rolls from: its seed's own, so the fight never moves it. */
-const DROP_STREAM = 0x5bd1e995;
+export const DROP_STREAM = 0x5bd1e995;
 
 /**
  * The weapon horde `horde` drops into `game`'s stash (ID-067, ID-098), or null on a loss.

@@ -32,9 +32,9 @@ export const BLUEPRINT_GUNS: readonly WeaponId[] = DROP_GUNS.filter(
 );
 
 /** The stream a horde's blueprint rolls from: its own, so no gun drop ever moves. */
-const BLUEPRINT_STREAM = 0x2c1b3c6d;
+export const BLUEPRINT_STREAM = 0x2c1b3c6d;
 /** The stream a craft rolls from, with the horde and the guns crafted so far. */
-const CRAFT_STREAM = 0x68e31da4;
+export const CRAFT_STREAM = 0x68e31da4;
 
 /**
  * The blueprint horde seed `seed` drops, or null (`BLUEPRINT.chance`; at most one a horde). The

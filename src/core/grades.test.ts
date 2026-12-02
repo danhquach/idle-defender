@@ -225,8 +225,8 @@ describe('the research gates (ID-304)', () => {
       needs: ['grade-legendary'],
       mode: 'hell',
     });
-    // Appended after the grades' two ids: the Logistics nodes (ID-312) come last, and later tickets' after.
-    expect(TECH_IDS.slice(-7, -5)).toEqual(BOTH);
+    // Appended after the grades' two ids: the Logistics nodes (ID-312: 5, ID-313: 6) come last, and later tickets' after.
+    expect(TECH_IDS.slice(-13, -11)).toEqual(BOTH);
   });
 
   it('a mode-locked node never lights the top bar dot; an open one does', () => {

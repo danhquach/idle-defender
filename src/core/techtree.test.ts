@@ -22,8 +22,8 @@ const withScrap = (scrap: number, tech?: TechId[]): GameState => {
 };
 
 describe('the table', () => {
-  it('has 44 nodes in 15 branches, costing 92,200 in all (ID-312: 5, 5,100, the Logistics card pick; ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
-    expect(TECH_IDS.length).toBe(44);
+  it('has 50 nodes in 17 branches, costing 100,700 in all (ID-313: 6, 8,500, Scrap Find and Haul; ID-312: 5, 5,100, the Logistics card pick; ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
+    expect(TECH_IDS.length).toBe(50);
     expect(Object.keys(TECH).sort()).toEqual([...TECH_IDS].sort());
     expect(TECH_BRANCHES).toEqual([
       'wall',
@@ -41,8 +41,10 @@ describe('the table', () => {
       'grades',
       'reroll',
       'ban',
+      'scrap-find',
+      'scrap-haul',
     ]);
-    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(92200);
+    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(100700);
     const kit = TECH_IDS.filter((id) => TECH_TABS.kit.includes(TECH[id].branch as never));
     expect(kit.length).toBe(23);
     expect(kit.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(33300);
@@ -69,7 +71,7 @@ describe('the table', () => {
       'canister',
     ]);
     expect(TECH_TABS.grades).toEqual(['grades']);
-    expect(TECH_TABS.logistics).toEqual(['reroll', 'ban']);
+    expect(TECH_TABS.logistics).toEqual(['reroll', 'ban', 'scrap-find', 'scrap-haul']);
     expect([
       ...TECH_TABS.upgrades,
       ...TECH_TABS.kit,
@@ -126,6 +128,13 @@ describe('the table', () => {
       'extra-reroll-3',
       'extra-ban-1',
       'extra-ban-2',
+      // ID-313: Scrap Find and Scrap Haul, appended last.
+      'scrap-find-1',
+      'scrap-find-2',
+      'scrap-find-3',
+      'scrap-haul-1',
+      'scrap-haul-2',
+      'scrap-haul-3',
     ]);
   });
 
@@ -317,9 +326,11 @@ describe('techReady (the top bar’s dot)', () => {
       'flashbang',
       'molotov',
       'toxin-canister',
-      // The Logistics first nodes (300 and 500) are bought too: their Tier 2 (800, 1,500) is dearer than 600.
+      // The Logistics first nodes (300 to 600) are bought too: their Tier 2 (800, 1,500) is dearer than 600.
       'extra-reroll-1',
       'extra-ban-1',
+      'scrap-find-1',
+      'scrap-haul-1',
     ];
     // The new unlocks open a node at 500: the dot is lit by them too.
     expect(
