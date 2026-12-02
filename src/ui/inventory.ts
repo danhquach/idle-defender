@@ -56,6 +56,8 @@ import { survivorDps } from '../core/stats.ts';
 import {
   BAND_WORD,
   BEST_GUN_KEY,
+  CAMP_KEYS,
+  campKeyCap,
   BEST_GUNS,
   BEST_GUNS_LEAD,
   BEST_GUNS_TAIL,
@@ -1742,7 +1744,10 @@ export function createInventory(
   const openButton = el('button', 'inv-button', 'Weapons');
   openButton.type = 'button';
   openButton.setAttribute('aria-haspopup', 'dialog');
-  openButton.append(railIcon(doc, 'weapons'));
+  // Its key (ID-322): named in the title and to a screen reader, a cap on fine pointers.
+  openButton.title = `Weapons (${CAMP_KEYS.weapons})`;
+  openButton.setAttribute('aria-keyshortcuts', CAMP_KEYS.weapons);
+  openButton.append(railIcon(doc, 'weapons'), campKeyCap(doc, CAMP_KEYS.weapons));
   openButton.addEventListener('click', () => api.open());
   root.append(openButton);
 

@@ -43,6 +43,8 @@ import { isShortTouch, watchShortTouch } from './landscape.ts';
 import type { Answer } from './confirm.ts';
 import {
   BEST_GUN_KEY,
+  CAMP_KEYS,
+  campKeyCap,
   BEST_GUNS,
   BEST_GUNS_LEAD,
   BEST_GUNS_TAIL,
@@ -336,7 +338,10 @@ export function createRoster(
   const button = el('button', 'roster-button', 'Roster');
   button.type = 'button';
   button.setAttribute('aria-haspopup', 'dialog');
-  button.append(railIcon(doc, 'roster'));
+  // Its key (ID-322): named in the title and to a screen reader, a cap on fine pointers.
+  button.title = `Roster (${CAMP_KEYS.roster})`;
+  button.setAttribute('aria-keyshortcuts', CAMP_KEYS.roster);
+  button.append(railIcon(doc, 'roster'), campKeyCap(doc, CAMP_KEYS.roster));
   button.addEventListener('click', () => api.open());
   root.append(button);
 

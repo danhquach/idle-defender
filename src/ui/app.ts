@@ -127,6 +127,7 @@ import {
 import {
   AUTO_KEY,
   BEST_GUN_KEY,
+  CAMP_KEYS,
   HOLD_MS,
   REPAIRS_KEY,
   bestGunsLine,
@@ -1483,20 +1484,41 @@ export function start(root: HTMLElement, art: Art): void {
     open.close();
   });
 
-  // "Best gun for everyone" by its key (ID-321): between hordes only, so it is not a
-  // fight key. It presses the button of the screen the player is on, so each screen
-  // answers as its own button does (the result screen's toast, the Roster's and the
-  // Weapons tab's status line). It listens in the capture phase because the camp
-  // window keeps its keys to itself (campwindow.ts stops them on the way up), and
-  // the camp window's scrim sits on the body, outside `root`. The menu, the intro
-  // and an open confirm are checked here. A typing field keeps its keys.
+  // The camp's keys, between hordes only, so none is a fight key: G for "Best gun for
+  // everyone" (ID-321), and T I L M H for the Roster, Weapons, Research, World map and
+  // Start Horde buttons (ID-322). Each presses the button the player would tap, so the
+  // answer comes the same way (G: the result screen's toast, or the Roster's or Weapons
+  // tab's status line; H: Start Horde's own click, with its ease). They listen in the
+  // capture phase because the camp window keeps its keys to itself (campwindow.ts stops
+  // them on the way up), and its scrim sits on the body, outside `root`. Nothing with the
+  // menu, the intro, a confirm or the Research window open, or in a typing field.
+  // With the camp window open, T, I and M switch to their tab (the tab's own open, as the
+  // phone rail does; a click there would close a lit sheet), and L and H, whose buttons
+  // the window covers, do nothing.
+  const campKeyTabs: Record<string, (from: HTMLElement) => void> = {
+    [CAMP_KEYS.roster]: (b) => roster?.open(undefined, b),
+    [CAMP_KEYS.weapons]: (b) => inventory.open(undefined, b),
+    [CAMP_KEYS.map]: (b) => mapTab?.open(b),
+  };
+  const campKeyButtons: Record<string, () => HTMLElement | null> = {
+    [CAMP_KEYS.roster]: () => root.querySelector(':scope > .roster-button'),
+    [CAMP_KEYS.weapons]: () => inventory.button,
+    [CAMP_KEYS.research]: () => researchCenter?.button ?? null,
+    [CAMP_KEYS.map]: () => mapOpen,
+    [CAMP_KEYS.start]: () => root.querySelector('.hud-start-row > .hud-button'),
+  };
+  const pressable = (b: HTMLElement | null): b is HTMLButtonElement =>
+    b instanceof HTMLButtonElement && !b.disabled && !b.closest('[hidden]');
   document.addEventListener(
     'keydown',
     (e) => {
-      if (!HORDE_ONLY || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (fightKeyName(e) !== BEST_GUN_KEY) return;
+      // A game no longer on the page (a test's earlier boot) keeps its listener: it stays out.
+      if (!HORDE_ONLY || !root.isConnected || e.repeat || e.ctrlKey || e.metaKey || e.altKey)
+        return;
+      const name = fightKeyName(e);
+      if (name !== BEST_GUN_KEY && !Object.hasOwn(campKeyButtons, name)) return;
       if (horde && !resultUp()) return;
-      if (intro.isOpen() || menu.isOpen()) return;
+      if (intro.isOpen() || menu.isOpen() || researchCenter?.isOpen()) return;
       if (document.querySelector('.confirm-scrim')) return;
       const t = e.target;
       if (
@@ -1507,15 +1529,22 @@ export function start(root: HTMLElement, art: Art): void {
       )
         return;
       const tab = campWindow.current();
-      const b =
-        tab === 'roster'
-          ? document.querySelector<HTMLButtonElement>('.rv-best')
-          : tab === 'weapons'
-            ? document.querySelector<HTMLButtonElement>('.inv-best')
-            : tab === null
-              ? root.querySelector<HTMLButtonElement>('[data-best-guns]')
-              : null;
-      if (b && !b.disabled) b.click();
+      if (name === BEST_GUN_KEY) {
+        const b =
+          tab === 'roster'
+            ? document.querySelector<HTMLButtonElement>('.rv-best')
+            : tab === 'weapons'
+              ? document.querySelector<HTMLButtonElement>('.inv-best')
+              : tab === null
+                ? root.querySelector<HTMLButtonElement>('[data-best-guns]')
+                : null;
+        if (b && !b.disabled) b.click();
+        return;
+      }
+      const b = campKeyButtons[name]!();
+      if (!pressable(b)) return;
+      if (tab === null) b.click();
+      else campKeyTabs[name]?.(b);
     },
     true,
   );

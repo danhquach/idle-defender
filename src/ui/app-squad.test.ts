@@ -671,6 +671,152 @@ describe('the Roster in the game (app.ts, ID-086, ID-108, ID-146)', () => {
     expect(saved().armoury).toHaveLength(1);
   });
 
+  describe('the camp buttons’ keys (ID-322)', () => {
+    const press = (code: string, init: KeyboardEventInit = {}, at: EventTarget = document) =>
+      at.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: code.slice(3).toLowerCase(),
+          code,
+          bubbles: true,
+          ...init,
+        }),
+      );
+    /** The tab on show in each open window: the camp window's, then Research's ('upgrades'). */
+    const shown = () =>
+      [...document.querySelectorAll<HTMLElement>('.camp-scrim')]
+        .filter((s) => !s.hidden)
+        .map((s) => s.querySelector<HTMLElement>('[role="dialog"]')!.dataset.tab);
+    const escape = () =>
+      document
+        .querySelector('.camp-scrim:not([hidden]) [role="dialog"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    it('each button names its key: title, aria-keyshortcuts and a key cap, its name unchanged', () => {
+      const { root, button } = seeded();
+      const keys: [string, string, string][] = [
+        ['.roster-button', 'T', 'Roster (T)'],
+        ['.inv-button', 'I', 'Weapons (I)'],
+        ['.research-button', 'L', 'Research (L)'],
+        ['.map-button', 'M', 'World map (M)'],
+      ];
+      for (const [sel, key, title] of keys) {
+        const b = root.querySelector<HTMLButtonElement>(`:scope > ${sel}`)!;
+        expect(b.title).toBe(title);
+        expect(b.getAttribute('aria-keyshortcuts')).toBe(key);
+        const cap = b.querySelector<HTMLElement>('kbd.camp-key')!;
+        expect(cap.dataset.cap).toBe(key);
+        expect(cap.getAttribute('aria-hidden')).toBe('true');
+        expect(cap.textContent).toBe('');
+      }
+      expect(root.querySelector('.roster-button')!.textContent).toBe('Roster');
+      expect(root.querySelector('.inv-button')!.textContent).toBe('Weapons');
+      expect(button().textContent).toBe('Start Normal 2');
+      expect(button().title).toBe('Start Normal 2 (H)');
+      expect(button().getAttribute('aria-keyshortcuts')).toBe('H');
+      expect(button().querySelector<HTMLElement>('kbd.camp-key')!.dataset.cap).toBe('H');
+      // A redraw of the label (another horde picked) keeps the cap and names the key.
+      const pick = root.querySelector<HTMLSelectElement>('.hud-result select')!;
+      pick.value = [...pick.options].find((o) => o.textContent!.startsWith('Normal 1'))!.value;
+      pick.dispatchEvent(new Event('change'));
+      expect(button().textContent).toBe('Replay Normal 1');
+      expect(button().title).toBe('Replay Normal 1 (H)');
+      expect(button().querySelector('kbd.camp-key')).not.toBeNull();
+    });
+
+    it('T I L M open their windows; with the camp window open T I M switch tabs, L and H wait', () => {
+      const { result } = seeded();
+      press('KeyT');
+      expect(shown()).toEqual(['roster']);
+      press('KeyI');
+      expect(shown()).toEqual(['weapons']);
+      // The same tab again changes nothing (never closes it).
+      press('KeyI');
+      expect(shown()).toEqual(['weapons']);
+      press('KeyM');
+      expect(shown()).toEqual(['map']);
+      press('KeyT');
+      expect(shown()).toEqual(['roster']);
+      // Research and Start Horde sit under the window: their keys do nothing.
+      press('KeyL');
+      press('KeyH');
+      expect(shown()).toEqual(['roster']);
+      expect(result().hidden).toBe(false);
+      escape();
+      expect(shown()).toEqual([]);
+      press('KeyL');
+      expect(shown()).toEqual(['upgrades']);
+      // Over Research no camp key acts, G included (it would press the start screen's button).
+      for (const code of ['KeyT', 'KeyI', 'KeyM', 'KeyH', 'KeyG']) press(code);
+      expect(shown()).toEqual(['upgrades']);
+      expect(result().hidden).toBe(false);
+      escape();
+      press('KeyM');
+      expect(shown()).toEqual(['map']);
+    });
+
+    it('G over Research leaves the stash alone', () => {
+      const mil = rollWeapon(createRng(2), 'c1', 'smg', 'military');
+      const { saved } = seeded([mil]);
+      press('KeyL');
+      press('KeyG');
+      expect(saved().armoury).toHaveLength(1);
+    });
+
+    it('H starts the horde through Start Horde’s own click', () => {
+      const { result, button } = seeded();
+      const clicked = vi.fn();
+      button().addEventListener('click', clicked);
+      press('KeyH');
+      expect(clicked).toHaveBeenCalledTimes(1);
+      expect(result().hidden).toBe(true);
+    });
+
+    it('a disabled Start Horde stays put, and over a confirm no key acts', () => {
+      const { result, button } = seeded();
+      const clicked = vi.fn();
+      button().addEventListener('click', clicked);
+      button().disabled = true;
+      press('KeyH');
+      expect(clicked).not.toHaveBeenCalled();
+      button().disabled = false;
+      // The guard reads the confirm's scrim on the page.
+      const confirm = document.createElement('div');
+      confirm.className = 'confirm-scrim';
+      document.body.append(confirm);
+      for (const code of ['KeyT', 'KeyI', 'KeyL', 'KeyM', 'KeyH']) press(code);
+      confirm.remove();
+      expect(clicked).not.toHaveBeenCalled();
+      expect(shown()).toEqual([]);
+      expect(result().hidden).toBe(false);
+    });
+
+    it('none acts on a held key’s repeat, with a modifier, while typing, over the menu or in a fight', () => {
+      const { root, result, button } = seeded();
+      for (const code of ['KeyT', 'KeyI', 'KeyL', 'KeyM', 'KeyH']) {
+        press(code, { repeat: true });
+        press(code, { ctrlKey: true });
+        press(code, { altKey: true });
+        press(code, { metaKey: true });
+      }
+      const field = document.createElement('input');
+      document.body.append(field);
+      for (const code of ['KeyT', 'KeyI', 'KeyL', 'KeyM', 'KeyH']) press(code, {}, field);
+      field.remove();
+      expect(shown()).toEqual([]);
+      expect(result().hidden).toBe(false);
+      root.querySelector<HTMLButtonElement>('.menu-button')!.click();
+      for (const code of ['KeyT', 'KeyI', 'KeyL', 'KeyM', 'KeyH']) press(code);
+      expect(shown()).toEqual([]);
+      expect(result().hidden).toBe(false);
+      document.querySelector<HTMLButtonElement>('.menu-scrim .menu-close')!.click();
+      expect(document.querySelector<HTMLElement>('.menu-scrim')!.hidden).toBe(true);
+      button().click();
+      step(16);
+      for (const code of ['KeyT', 'KeyI', 'KeyL', 'KeyM', 'KeyH']) press(code);
+      expect(shown()).toEqual([]);
+    });
+  });
+
   it('mid-fight the Roster holds the fight; guns stay locked and no stat UI shows', () => {
     const { scrim, rosterButton, button, key } = seeded();
     button().click();
