@@ -1809,6 +1809,10 @@ describe('the phone sheets (ID-276)', () => {
     expect(narrow).toMatch(/\.camp-tabs \{\s*flex: 1 1 100%;/);
     expect(narrow).toMatch(/width: 100px;\s*min-width: 100px;/);
     expect(narrow).toMatch(/\.camp-foot \{\s*order: 2;\s*margin-top: 4px;/);
+    // A wider sheet keeps the status beside the pills, on up to two 12 px lines (Linux fonts, CI).
+    const wide = shell.slice(shell.indexOf('@container (width > 700px) {'));
+    expect(wide).toMatch(/\.camp-foot \{\s*height: 24px;\s*margin-top: 28px;/);
+    expect(wide).toMatch(/line-height: 12px;\s*white-space: normal;/);
     expect(rule('.camp-tabs .camp-tab,\n  .menu-scrim .menu-tabs .menu-tab')).toMatch(
       /height: 44px;/,
     );
@@ -1816,12 +1820,13 @@ describe('the phone sheets (ID-276)', () => {
 
   it('a 568 px phone (ID-312): the Upgrades and kit charts give back width inside a sheet under 500 px', () => {
     const narrow = shell.slice(shell.indexOf('@container (max-width: 500px) {'));
+    // Linux fonts (CI): Upgrades scrolls sideways a little rather than put a name on three lines;
+    // kit and Logistics names take two lines in 54 px rows (all rows equal, for the connectors).
     expect(narrow).toMatch(
-      /data-tab='upgrades'\] \{\s*grid-template-columns: 44px repeat\(4, minmax\(0, 1fr\)\);/,
+      /data-tab='upgrades'\] \{\s*grid-template-columns: 44px repeat\(4, minmax\(0, 1fr\)\);\s*min-width: 508px;/,
     );
-    expect(narrow).toMatch(
-      /data-tab='kit'\] \{\s*grid-template-columns: 56px repeat\(3, minmax\(0, 1fr\)\);/,
-    );
+    expect(narrow).toMatch(/data-tab='kit'\] \{\s*grid-template-rows: auto repeat\(8, 54px\);/);
+    expect(narrow).toMatch(/data-tab='logistics'\] \{\s*grid-auto-rows: 54px;/);
     expect(narrow).toMatch(/margin-inline: 2px;\s*padding-inline: 2px;/);
     // The picture on the Upgrades nodes stays 18 px: a gun grade's plate is the same size.
     expect(narrow).not.toMatch(/data-tab='upgrades'\] \.research-art/);

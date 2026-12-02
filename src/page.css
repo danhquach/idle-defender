@@ -9515,18 +9515,47 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     }
   }
 
-  /* The narrowest sheet (a 568 px phone: 480 px between the rails, ID-312's review): the Upgrades and
-     Ammo & throwables charts give back what the sheet can spare so a name such as "Wall Machine Gun"
-     takes two lines and "Incendiary Rounds" one, inside their nodes: a narrower name column, 2 px
-     side margins and padding, and a 16 px picture on the kit's nodes (the Upgrades picture stays 18 px: a gun grade's plate is the same size). Only a sheet under 500 px wide; the others are as
-     they were. */
+  /* A wider sheet keeps the status beside the four Research pills, about 270 px at 862 px: too
+     short for "Researched Extra Ban I · 500 Scrap spent, 0 left." in a Linux font (CI, ID-312). It
+     takes two 12 px lines there, the whole 24 px band under the header's line, so a long message
+     is all on show and still shifts nothing. */
+  @container (width > 700px) {
+    .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-head > .camp-foot,
+    .camp-scrim .camp-dialog[data-tab='kit'] .camp-head > .camp-foot,
+    .camp-scrim .camp-dialog[data-tab='grades'] .camp-head > .camp-foot,
+    .camp-scrim .camp-dialog[data-tab='logistics'] .camp-head > .camp-foot {
+      height: 24px;
+      margin-top: 28px;
+    }
+
+    .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-head .camp-status > *,
+    .camp-scrim .camp-dialog[data-tab='kit'] .camp-head .camp-status > *,
+    .camp-scrim .camp-dialog[data-tab='grades'] .camp-head .camp-status > *,
+    .camp-scrim .camp-dialog[data-tab='logistics'] .camp-head .camp-status > * {
+      line-height: 12px;
+      white-space: normal;
+    }
+  }
+
+  /* The narrowest sheet (a 568 px phone: 480 px between the rails, ID-312's review): the Upgrades,
+     Ammo & throwables and Logistics charts give back what the sheet can spare: a narrower name
+     column, 2 px side margins and padding, and a 16 px picture on the kit's nodes (the Upgrades
+     picture stays 18 px: a gun grade's plate is the same size). Linux fonts are wider than the
+     Mac's, so that alone is not enough (CI, ID-312): "Wall Machine Gun" needs about 86 px for two
+     lines and "Needs Napalm + Spiked" about 101 px, so the Upgrades chart is 508 px at least and
+     scrolls sideways (the body's safety net, with its fade cue) by about 36 px; a kit or Logistics
+     name such as "Incendiary Rounds" or "Extra Reroll III" takes two lines, so their rows are
+     54 px (two 13 px name lines over a 13 px face, 4 px clear above and below; every row the same
+     height, as the connectors are drawn in cell units), and the kit's branch column is its 68 px
+     again ("Incendiary" fits). Only a sheet under 500 px wide; the others are as they were. */
   @container (max-width: 500px) {
     .camp-scrim .research-chart[data-tab='upgrades'] {
       grid-template-columns: 44px repeat(4, minmax(0, 1fr));
+      min-width: 508px;
     }
 
     .camp-scrim .research-chart[data-tab='kit'] {
-      grid-template-columns: 56px repeat(3, minmax(0, 1fr));
+      grid-template-rows: auto repeat(8, 54px);
     }
 
     .camp-scrim .research-chart[data-tab='upgrades'] .research-node,
@@ -9585,6 +9614,19 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
   .camp-scrim .research-chart[data-tab='logistics'] .research-node-face {
     grid-column: 2;
+  }
+
+  /* The 568 px phone's Logistics (see the narrowest sheet above): 54 px rows for a two-line name,
+     and 2 px side padding and gap so "Extra Reroll II" fits on its face line. */
+  @container (max-width: 500px) {
+    .camp-scrim .research-chart[data-tab='logistics'] {
+      grid-auto-rows: 54px;
+    }
+
+    .camp-scrim .research-chart[data-tab='logistics'] .research-node {
+      padding-inline: 2px;
+      column-gap: 2px;
+    }
   }
 
   /* The World map (ID-278): the four areas side by side, each a short picture, its drops and the
