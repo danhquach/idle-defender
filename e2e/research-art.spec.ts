@@ -66,8 +66,11 @@ const gradeCamp = (modes: GameState['modes'], tech: TechId[], scrap: number): Ga
 });
 const GRADES_A = gradeCamp(undefined, [], 8000);
 const GRADES_B = gradeCamp({ nightmare: 51 }, ['grade-legendary'], 1000);
-/** Logistics (ID-312): Extra Reroll I bought (done), Extra Ban I affordable (open), Extra Reroll II short, Extra Reroll III locked. */
-const LOGISTICS = camp(['extra-reroll-1'], 500);
+/**
+ * Logistics (ID-312, ID-313): Extra Reroll I and Scrap Find I bought (done), Extra Ban I affordable
+ * (open), Extra Reroll II and Scrap Haul I short, Extra Reroll III locked.
+ */
+const LOGISTICS = camp(['extra-reroll-1', 'scrap-find-1'], 500);
 const SEEDS: Record<Tab, GameState[]> = {
   upgrades: [UPGRADES],
   kit: [KIT],
@@ -415,7 +418,7 @@ async function checkTabs(page: Page, tab: Tab, phone: boolean): Promise<void> {
     'Gun grades',
     'Logistics',
   ]);
-  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '5']);
+  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '11']);
   // On the phone the tabs are pills: 44 px tall, 8 px apart.
   if (phone)
     for (const t of tabs) expect(t.h, `${t.label} is 44 px tall`).toBeGreaterThanOrEqual(44);
@@ -430,9 +433,10 @@ async function checkTabs(page: Page, tab: Tab, phone: boolean): Promise<void> {
 }
 
 /**
- * The Logistics tab's own layout (ID-312): its group name sits over its two rows, in a column of its
- * own, clear of the branch names and the nodes; no column headings; a node a tier in its row; the
- * rows are one under the other, 8 px apart on the phone.
+ * The Logistics tab's own layout (ID-312, ID-313): each group name sits over its two rows (Card pick
+ * over Reroll and Ban, Scrap over Find and Haul), in a column of its own, clear of the branch names
+ * and the nodes; no column headings; a node a tier in its row; the rows are one under the other,
+ * 8 px apart on the phone.
  */
 async function checkLogistics(page: Page, phone: boolean): Promise<void> {
   const r = await page.evaluate(() => {
@@ -443,19 +447,23 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
     };
     const group = pane.querySelector('.research-group')!;
     const groupBox = box(group);
-    const range = document.createRange();
-    range.selectNodeContents(group);
-    const words = [...range.getClientRects()].map((w) => ({
-      x: w.x,
-      right: w.right,
-      y: w.y,
-      bottom: w.bottom,
-    }));
+    const groupBoxes = [...pane.querySelectorAll('.research-group')].map(box);
+    const words = [...pane.querySelectorAll('.research-group')].flatMap((g) => {
+      const range = document.createRange();
+      range.selectNodeContents(g);
+      return [...range.getClientRects()].map((w) => ({
+        x: w.x,
+        right: w.right,
+        y: w.y,
+        bottom: w.bottom,
+      }));
+    });
     const byId = (id: string) => box(pane.querySelector(`[data-id="${id}"]`)!);
     return {
       heads: pane.querySelectorAll('.research-tier').length,
       groups: [...pane.querySelectorAll('.research-group')].map((g) => g.textContent),
       groupBox,
+      groupBoxes,
       words,
       branches: [...pane.querySelectorAll('.research-branch')].map((b) => ({
         t: b.textContent,
@@ -466,22 +474,41 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
       r3: byId('extra-reroll-3'),
       b1: byId('extra-ban-1'),
       b2: byId('extra-ban-2'),
+      f1: byId('scrap-find-1'),
+      f2: byId('scrap-find-2'),
+      f3: byId('scrap-find-3'),
+      h1: byId('scrap-haul-1'),
+      h2: byId('scrap-haul-2'),
+      h3: byId('scrap-haul-3'),
     };
   });
   expect(r.heads, 'no column headings').toBe(0);
-  expect(r.groups).toEqual(['Card pick']);
-  expect(r.branches.map((b) => b.t)).toEqual(['Reroll', 'Ban']);
-  // The group's words stay inside its cell, which spans both rows.
+  expect(r.groups).toEqual(['Card pick', 'Scrap']);
+  expect(r.branches.map((b) => b.t)).toEqual(['Reroll', 'Ban', 'Find', 'Haul']);
+  // The groups' words stay inside their cells, which span two rows each.
   for (const w of r.words) {
     expect(w.x).toBeGreaterThanOrEqual(r.groupBox.x - 0.5);
     expect(w.right).toBeLessThanOrEqual(r.groupBox.x + r.groupBox.w + 0.5);
   }
-  // Centred on the two rows it covers.
+  // Each centred on the two rows it covers.
   const middle = (r.r1.y + r.b1.y + r.b1.h) / 2;
   expect(
     Math.abs(r.groupBox.y + r.groupBox.h / 2 - middle),
     'the group is centred on both rows',
   ).toBeLessThanOrEqual(2);
+  const scrapMiddle = (r.f1.y + r.h1.y + r.h1.h) / 2;
+  expect(
+    Math.abs(r.groupBoxes[1]!.y + r.groupBoxes[1]!.h / 2 - scrapMiddle),
+    'the Scrap group is centred on its two rows',
+  ).toBeLessThanOrEqual(2);
+  // The Scrap rows: a tier a column as above, and the four rows one under the other.
+  expect(r.f2.x).toBeGreaterThan(r.f1.x + r.f1.w - 1);
+  expect(r.f3.x).toBeGreaterThan(r.f2.x + r.f2.w - 1);
+  expect(r.h1.x).toBeCloseTo(r.r1.x, 0);
+  expect(r.h2.x).toBeCloseTo(r.r2.x, 0);
+  expect(r.h3.x).toBeCloseTo(r.r3.x, 0);
+  expect(r.f1.y).toBeGreaterThan(r.b1.y + r.b1.h - 1);
+  expect(r.h1.y).toBeGreaterThan(r.f1.y + r.f1.h - 1);
   // Left to right: group, branch names, nodes; none overlapping the next column.
   for (const b of r.branches) {
     expect(b.x).toBeGreaterThanOrEqual(r.groupBox.x + r.groupBox.w - 0.5);
@@ -496,6 +523,8 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
   // Phone touch spacing: nodes at least 8 px apart, a row's node 36 px or more across.
   if (phone) {
     expect(r.b1.y - (r.r1.y + r.r1.h)).toBeGreaterThanOrEqual(8 - 0.5);
+    expect(r.f1.y - (r.b1.y + r.b1.h)).toBeGreaterThanOrEqual(8 - 0.5);
+    expect(r.h1.y - (r.f1.y + r.f1.h)).toBeGreaterThanOrEqual(8 - 0.5);
     expect(r.r2.x - (r.r1.x + r.r1.w)).toBeGreaterThanOrEqual(8 - 0.5);
     expect(r.r1.w, 'a node is 36 px or more across').toBeGreaterThanOrEqual(36);
   }

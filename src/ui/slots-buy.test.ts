@@ -11,6 +11,7 @@ import {
   buyText,
   createScrapChip,
   shortCount,
+  scrapChip,
   scrapChipText,
   scrapLine,
   slotOffer,
@@ -200,6 +201,22 @@ describe('Scrap on the screens', () => {
     expect(scrapLine({ total: 1055, salvage: 20, now: 12655 })).toBe(
       '+1,055 Scrap (20 from salvage) · now 12,655',
     );
+    // Scrap Haul and a Scrap Find hit (ID-313) show their parts after the win's own figure.
+    expect(scrapLine({ total: 288, salvage: 0, now: 1000, haul: 48, find: 80 })).toBe(
+      '+160 Scrap · Haul +48 · Scrap Find +80 · now 1,000',
+    );
+    expect(scrapLine({ total: 428, salvage: 20, now: 1000, haul: 48, find: 80 })).toBe(
+      '+300 Scrap (20 from salvage) · Haul +48 · Scrap Find +80 · now 1,000',
+    );
+    expect(scrapLine({ total: 176, salvage: 0, now: 500, haul: 16 })).toBe(
+      '+160 Scrap · Haul +16 · now 500',
+    );
+    expect(scrapChipText({ total: 288 })).toBe('+288 Scrap');
+    // The chip shows the parts too (ID-313); with none it is as it was.
+    expect(scrapChip({ total: 288, haul: 48, find: 80 })).toBe(
+      '+160 Scrap · Haul +48 · Scrap Find +80',
+    );
+    expect(scrapChip({ total: 35 })).toBe('+35 Scrap');
     expect(buyText('squad', 500, 120)).toBe('Bought 1 squad slot · 500 Scrap spent, 120 left.');
     expect(buyQuestion('squad', 1200, 2500)).toBe(
       'Buy 1 squad slot for 1,200 Scrap? You have 2,500.',
@@ -210,9 +227,9 @@ describe('Scrap on the screens', () => {
     const paid = squadResult(g, s).scrap;
     expect(screen.lines).toContain(scrapLine(paid));
     // The chip stays short; the full line (balance included) is the result line.
-    expect(screen.debrief?.chips.map((c) => c.text)).toContain(scrapChipText(paid));
+    expect(screen.debrief?.chips.map((c) => c.text)).toContain(scrapChip(paid));
     // The page shows the debrief, not the lines: the chip's hover hint carries the full line.
-    expect(screen.debrief?.chips.find((c) => c.text === scrapChipText(paid))?.title).toBe(
+    expect(screen.debrief?.chips.find((c) => c.text === scrapChip(paid))?.title).toBe(
       scrapLine(paid),
     );
     expect(paid.now).toBe(g.stock.scrap + paid.total);
