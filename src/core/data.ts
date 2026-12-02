@@ -2599,6 +2599,12 @@ export const TECH_IDS = [
   // Gun grades (ID-303, ID-304): appended last, as the order is save format.
   'grade-legendary',
   'grade-mythic',
+  // Logistics (ID-312, design "Research Center: Logistics"): appended last, as the order is save format.
+  'extra-reroll-1',
+  'extra-reroll-2',
+  'extra-reroll-3',
+  'extra-ban-1',
+  'extra-ban-2',
 ] as const;
 export type TechId = (typeof TECH_IDS)[number];
 export type TechBranch =
@@ -2614,7 +2620,9 @@ export type TechBranch =
   | 'flashbang'
   | 'molotov'
   | 'canister'
-  | 'grades';
+  | 'grades'
+  | 'reroll'
+  | 'ban';
 /** The chart's rows, top to bottom (their names are `TECH_BRANCH_NAME`, ui/text/names.ts). */
 export const TECH_BRANCHES: readonly TechBranch[] = [
   'wall',
@@ -2630,6 +2638,8 @@ export const TECH_BRANCHES: readonly TechBranch[] = [
   'molotov',
   'canister',
   'grades',
+  'reroll',
+  'ban',
 ];
 /** The Research window's tabs (ID-284) and the branches each one's chart shows as rows, in order. */
 export const TECH_TABS = {
@@ -2637,8 +2647,16 @@ export const TECH_TABS = {
   kit: ['incendiary', 'shock', 'toxin', 'piercing', 'frag', 'flashbang', 'molotov', 'canister'],
   // Gun grades (ID-304): a tab of its own, so the Upgrades tab (and `REF_NODES`) is unchanged.
   grades: ['grades'],
+  // Logistics (ID-312): the quality-of-life nodes, a row per branch, grown a few rows a ticket.
+  logistics: ['reroll', 'ban'],
 } as const satisfies Record<string, readonly TechBranch[]>;
 export type TechTab = keyof typeof TECH_TABS;
+/** A labelled group of the Logistics tab's rows (names: `TECH_GROUP_NAME`, ui/text/names.ts). */
+export type TechGroup = 'card-pick';
+/** The Logistics tab's groups, top to bottom, each over its rows (a row is a branch of `TECH_TABS.logistics`). */
+export const TECH_GROUPS: readonly { id: TechGroup; branches: readonly TechBranch[] }[] = [
+  { id: 'card-pick', branches: ['reroll', 'ban'] },
+];
 /** A node's numbers; its name and effect words are `TECH_NAME` / `TECH_EFFECT` (ui/text/names.ts). */
 export interface TechNode {
   branch: TechBranch;
@@ -2650,7 +2668,7 @@ export interface TechNode {
   /** A higher mode that must be unlocked before this node can be researched (permanent, ID-304). */
   mode?: HigherMode;
 }
-/** The nodes, one per id; the Scrap costs add up to 87,100 (gun grades 28,000 of it). */
+/** The nodes, one per id; the Scrap costs add up to 92,200 (gun grades 28,000 of it, Logistics 5,100). */
 export const TECH: Readonly<Record<TechId, TechNode>> = {
   'reinforced-wall': {
     branch: 'wall',
@@ -2890,6 +2908,12 @@ export const TECH: Readonly<Record<TechId, TechNode>> = {
     cost: 2500,
     needs: ['toxin-rounds-mk2'],
   },
+  // Logistics (ID-312): Card pick, five nodes, 5,100 Scrap.
+  'extra-reroll-1': { branch: 'reroll', tier: 1, cost: 300, needs: [] },
+  'extra-reroll-2': { branch: 'reroll', tier: 2, cost: 800, needs: ['extra-reroll-1'] },
+  'extra-reroll-3': { branch: 'reroll', tier: 3, cost: 2000, needs: ['extra-reroll-2'] },
+  'extra-ban-1': { branch: 'ban', tier: 1, cost: 500, needs: [] },
+  'extra-ban-2': { branch: 'ban', tier: 2, cost: 1500, needs: ['extra-ban-1'] },
 };
 /** The card a Tier 4 node puts in the fight's pool (ID-264); its id is the node's. */
 export const TECH_CARD = {
@@ -2901,6 +2925,9 @@ export const TECH_CARD = {
 export const TECH_FX = {
   /** Wall HP share added; the highest researched counts, not the sum. */
   wallHp: { 'reinforced-wall': 0.15, 'steel-plating': 0.3 },
+  /** Rerolls and Bans a horde added to `REROLL.perHorde` / `BAN.perHorde` (ID-312); the highest researched counts, not the sum. */
+  rerolls: { 'extra-reroll-1': 1, 'extra-reroll-2': 2, 'extra-reroll-3': 3 },
+  bans: { 'extra-ban-1': 1, 'extra-ban-2': 2 },
   /** Share of this wave's Shambler HP a second a climbing Crawler loses. */
   spikes: 0.2,
   /** Barbed Wire's bleed factor, and its row HP factor. */

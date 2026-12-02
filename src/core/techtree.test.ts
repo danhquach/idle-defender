@@ -22,8 +22,8 @@ const withScrap = (scrap: number, tech?: TechId[]): GameState => {
 };
 
 describe('the table', () => {
-  it('has 39 nodes in 13 branches, costing 87,100 in all (ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
-    expect(TECH_IDS.length).toBe(39);
+  it('has 44 nodes in 15 branches, costing 92,200 in all (ID-312: 5, 5,100, the Logistics card pick; ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
+    expect(TECH_IDS.length).toBe(44);
     expect(Object.keys(TECH).sort()).toEqual([...TECH_IDS].sort());
     expect(TECH_BRANCHES).toEqual([
       'wall',
@@ -39,8 +39,10 @@ describe('the table', () => {
       'molotov',
       'canister',
       'grades',
+      'reroll',
+      'ban',
     ]);
-    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(87100);
+    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(92200);
     const kit = TECH_IDS.filter((id) => TECH_TABS.kit.includes(TECH[id].branch as never));
     expect(kit.length).toBe(23);
     expect(kit.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(33300);
@@ -48,7 +50,8 @@ describe('the table', () => {
     expect(TECH_IDS.slice(0, 14)[13]).toBe('tar-moat');
     expect(
       TECH_IDS.filter(
-        (id) => TECH[id].tier < 4 && !kit.includes(id) && TECH[id].branch !== 'grades',
+        (id) =>
+          TECH[id].tier < 4 && (TECH_TABS.upgrades as readonly string[]).includes(TECH[id].branch),
       ).reduce((sum, id) => sum + TECH[id].cost, 0),
     ).toBe(9300);
   });
@@ -66,9 +69,13 @@ describe('the table', () => {
       'canister',
     ]);
     expect(TECH_TABS.grades).toEqual(['grades']);
-    expect([...TECH_TABS.upgrades, ...TECH_TABS.kit, ...TECH_TABS.grades]).toEqual([
-      ...TECH_BRANCHES,
-    ]);
+    expect(TECH_TABS.logistics).toEqual(['reroll', 'ban']);
+    expect([
+      ...TECH_TABS.upgrades,
+      ...TECH_TABS.kit,
+      ...TECH_TABS.grades,
+      ...TECH_TABS.logistics,
+    ]).toEqual([...TECH_BRANCHES]);
   });
 
   it('an unlock is its card (the node id is the card id) and no card of the pool is gated by it', () => {
@@ -113,6 +120,12 @@ describe('the table', () => {
       // ID-304: the gun grades are appended last.
       'grade-legendary',
       'grade-mythic',
+      // ID-312: the Logistics card pick, appended last.
+      'extra-reroll-1',
+      'extra-reroll-2',
+      'extra-reroll-3',
+      'extra-ban-1',
+      'extra-ban-2',
     ]);
   });
 
@@ -304,6 +317,9 @@ describe('techReady (the top bar’s dot)', () => {
       'flashbang',
       'molotov',
       'toxin-canister',
+      // The Logistics first nodes (300 and 500) are bought too: their Tier 2 (800, 1,500) is dearer than 600.
+      'extra-reroll-1',
+      'extra-ban-1',
     ];
     // The new unlocks open a node at 500: the dot is lit by them too.
     expect(

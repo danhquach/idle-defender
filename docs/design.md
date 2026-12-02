@@ -5088,6 +5088,11 @@ Unresearched games stay byte for byte what they were. Every number is a starting
   phone shell the rows scroll up and down as the Ammo & throwables chart does. Every confirm on
   this tab repeats the node's effect. Each node gets a picture (art reviewer gate), and ID-312
   ships the layout test at desktop 16:10, 16:9 and 21:9, iPad and phone.
+  - *Built (ID-312):* the groups are `TECH_GROUPS` (a group name in a column of its own, centred on
+    its rows), the rows 68 px (42 px on the phone), the node the Ammo & throwables tab's (picture
+    beside the name, the state line under both). The Reroll and Ban nodes show a drawn die and a
+    drawn struck-out ring (`icon-reroll`, `icon-ban`). The tab shows from the start, as Gun grades
+    does, and the top-bar dot lights from 300 Scrap (Extra Reroll I is open from the start).
 - **Feature reveal.** The Feature reveal table (ID-306) is not in this doc yet; the Logistics tab
   brings this row to it: **shown once the cheapest Logistics node is affordable (300 Scrap) or any
   Logistics node is researched**, worked out from the save, no flag, UI only. Each tool's button

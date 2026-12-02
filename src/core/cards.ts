@@ -488,6 +488,9 @@ export const TECH_CARDS: Readonly<Record<TechBranch, readonly UpgradeId[]>> = {
   canister: [],
   // Gun grades (ID-304): a node that changes drops and combines, not the offer.
   grades: [],
+  // Logistics (ID-312): Rerolls and Bans, not cards.
+  reroll: [],
+  ban: [],
 };
 
 /**
@@ -597,16 +600,29 @@ export const secondLookRerolls = (
   state: Pick<HordeState, 'perks' | 'perkLevels' | 'wave'>,
 ): number => Math.floor(perkScale(state, 'second-look') * state.wave + EPS);
 
-/** Rerolls left this horde: 3, plus a skip's and Second Look's, less those used (ID-210). */
+/**
+ * What the highest researched node of `table` adds (ID-312: Extra Reroll and Extra Ban); 0 with none.
+ * Read from the fight's own `tech`, so a node bought on a result screen counts from the next horde.
+ */
+const techExtra = (
+  tech: readonly TechId[] | undefined,
+  table: Readonly<Partial<Record<TechId, number>>>,
+): number => Math.max(0, ...(tech ?? []).map((id) => (Object.hasOwn(table, id) ? table[id]! : 0)));
+
+/** Rerolls left this horde: 3, plus the highest Extra Reroll, a skip's and Second Look's, less those used (ID-210, ID-312). */
 export const rerollsLeft = (state: HordeState): number =>
   Math.max(
     0,
-    REROLL.perHorde + REROLL.perSkip * state.skips + secondLookRerolls(state) - state.rerolls,
+    REROLL.perHorde +
+      techExtra(state.tech, TECH_FX.rerolls) +
+      REROLL.perSkip * state.skips +
+      secondLookRerolls(state) -
+      state.rerolls,
   );
 
-/** Bans left this horde (ID-210). */
-export const bansLeft = (state: Pick<HordeState, 'bans'>): number =>
-  Math.max(0, BAN.perHorde - state.bans);
+/** Bans left this horde: 1, plus the highest Extra Ban, less those used (ID-210, ID-312). */
+export const bansLeft = (state: Pick<HordeState, 'bans' | 'tech'>): number =>
+  Math.max(0, BAN.perHorde + techExtra(state.tech, TECH_FX.bans) - state.bans);
 
 /** Why the open offer can't be rerolled, or null when it can. */
 export function rerollLock(state: HordeState): Refusal | null {

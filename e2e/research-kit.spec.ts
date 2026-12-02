@@ -506,9 +506,9 @@ test.describe('phone shell', () => {
     }) => {
       await open(page, NONE, width, height);
       await chartLaidOut(page, width, height, true);
-      // The three Research tabs (Gun grades since ID-305) are pills on the sheet: 44 px tall, 8 px apart.
+      // The four Research tabs (Gun grades since ID-305, Logistics since ID-312) are pills on the sheet: 44 px tall, 8 px apart.
       const pills = await boxes(page, '.camp-head .camp-tab');
-      expect(pills).toHaveLength(3);
+      expect(pills).toHaveLength(4);
       for (const p of pills) expect(p.h).toBeGreaterThanOrEqual(44);
       for (let i = 1; i < pills.length; i++)
         expect(pills[i]!.x - (pills[i - 1]!.x + pills[i - 1]!.w)).toBeGreaterThanOrEqual(8);

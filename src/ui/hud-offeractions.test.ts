@@ -101,6 +101,20 @@ describe('the buttons under the cards', () => {
     expect(words(reroll())).toBe(`Reroll · ${REROLL.perHorde + 1}`);
   });
 
+  it('show the researched Extra Reroll and Extra Ban counts, the words as ever (ID-312)', () => {
+    const { hud, reroll, ban } = mount();
+    hud.update(
+      withOffer({
+        tech: ['extra-reroll-1', 'extra-reroll-2', 'extra-reroll-3', 'extra-ban-1', 'extra-ban-2'],
+      }),
+    );
+    expect(words(reroll())).toBe('Reroll · 6');
+    expect(words(ban())).toBe('Ban · 3');
+    hud.update(withOffer({ tech: ['extra-reroll-1', 'extra-ban-1'], rerolls: 1, bans: 1 }));
+    expect(words(reroll())).toBe('Reroll · 3');
+    expect(words(ban())).toBe('Ban · 1');
+  });
+
   it('redraw when a reroll deals the very same cards', () => {
     const { hud, reroll } = mount();
     hud.update(withOffer());

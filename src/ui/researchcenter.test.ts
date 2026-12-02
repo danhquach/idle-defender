@@ -95,7 +95,11 @@ describe('texts', () => {
     );
     for (const id of TECH_IDS) {
       const asks = researchQuestion(id, TECH[id].cost, 9999);
-      const repeats = TECH[id].tier >= 3 || id === 'hand-loads' || tabNodes('kit').includes(id);
+      const repeats =
+        TECH[id].tier >= 3 ||
+        id === 'hand-loads' ||
+        tabNodes('kit').includes(id) ||
+        tabNodes('logistics').includes(id);
       expect(asks.includes(TECH_EFFECT[id]), id).toBe(repeats);
     }
   });
@@ -463,13 +467,22 @@ describe('the top-bar button and its dot', () => {
     st.game = game(1e6, [...TECH_IDS]);
     rc.refresh();
     expect(dotOn()).toBe(false);
-    st.game = game(199, ['reinforced-wall', 'razor-wire', 'hand-loads', 'quick-mortars']);
+    // The Logistics first nodes (300, 500) light the dot too, so they are bought here.
+    const tier1 = [
+      'reinforced-wall',
+      'razor-wire',
+      'hand-loads',
+      'quick-mortars',
+      'extra-reroll-1',
+      'extra-ban-1',
+    ] as const;
+    st.game = game(199, [...tier1]);
     rc.refresh();
     expect(dotOn()).toBe(false);
-    st.game = game(300, ['reinforced-wall', 'razor-wire', 'hand-loads', 'quick-mortars']);
+    st.game = game(300, [...tier1]);
     rc.refresh();
     expect(dotOn()).toBe(false);
-    st.game = game(600, ['reinforced-wall', 'razor-wire', 'hand-loads', 'quick-mortars']);
+    st.game = game(600, [...tier1]);
     rc.refresh();
     expect(dotOn()).toBe(true);
     q('.research-button').click();
@@ -494,13 +507,19 @@ describe('the Ammo & throwables tab (ID-284)', () => {
     const { rc, st } = mount(game(0));
     rc.open();
     const tabs = [...document.querySelectorAll('.camp-tab')].map((t) => t.textContent);
-    expect(tabs).toEqual(['Upgrades · 0/14', 'Ammo & throwables · 0/23', 'Gun grades · 0/2']);
+    expect(tabs).toEqual([
+      'Upgrades · 0/14',
+      'Ammo & throwables · 0/23',
+      'Gun grades · 0/2',
+      'Logistics · 0/5',
+    ]);
     st.game = game(0, ['razor-wire', 'incendiary-rounds', 'incendiary-rounds-mk2', 'molotov']);
     rc.refresh();
     expect([...document.querySelectorAll('.camp-tab')].map((t) => t.textContent)).toEqual([
       'Upgrades · 1/14',
       'Ammo & throwables · 3/23',
       'Gun grades · 0/2',
+      'Logistics · 0/5',
     ]);
   });
 
@@ -694,5 +713,136 @@ describe('the Ammo & throwables tab (ID-284)', () => {
     expect(rc.isOpen()).toBe(true);
     rc.close();
     expect(rc.isOpen()).toBe(false);
+  });
+});
+
+describe('the Logistics tab (ID-312)', () => {
+  const logiTab = (): HTMLButtonElement =>
+    document.querySelector<HTMLButtonElement>('#camp-tab-logistics')!;
+  const openLogi = (initial: GameState) => {
+    const m = mount(initial);
+    m.rc.open();
+    logiTab().click();
+    return m;
+  };
+
+  it('is the fourth tab, counting its own five nodes', () => {
+    expect(tabLabel('logistics', 2, 5)).toBe('Logistics · 2/5');
+    expect(tabNodes('logistics')).toEqual([
+      'extra-reroll-1',
+      'extra-reroll-2',
+      'extra-reroll-3',
+      'extra-ban-1',
+      'extra-ban-2',
+    ]);
+    const { rc, st } = mount(game(0));
+    rc.open();
+    expect(logiTab().textContent).toBe('Logistics · 0/5');
+    expect(Object.keys(TECH_TABS)).toEqual(['upgrades', 'kit', 'grades', 'logistics']);
+    st.game = game(0, ['extra-reroll-1', 'extra-reroll-2', 'extra-ban-1']);
+    rc.refresh();
+    expect(logiTab().textContent).toBe('Logistics · 3/5');
+    // The other tabs count what they did.
+    expect(document.querySelector('#camp-tab-upgrades')!.textContent).toBe('Upgrades · 0/14');
+  });
+
+  it('draws two rows (Reroll, Ban) under one group (Card pick), no column headings, a node a tier', () => {
+    openLogi(game(900));
+    const pane = '#camp-panel-logistics';
+    expect(document.querySelectorAll(`${pane} .research-tier`)).toHaveLength(0);
+    expect(
+      [...document.querySelectorAll(`${pane} .research-group`)].map((g) => [
+        g.textContent,
+        (g as HTMLElement).style.gridRow,
+      ]),
+    ).toEqual([['Card pick', '1 / span 2']]);
+    expect(
+      [...document.querySelectorAll(`${pane} .research-branch`)].map((b) => [
+        b.textContent,
+        (b as HTMLElement).style.gridRow,
+      ]),
+    ).toEqual([
+      ['Reroll', '1'],
+      ['Ban', '2'],
+    ]);
+    // A node sits in its branch's row, in the column of its tier (after the group and name columns).
+    const at = [...document.querySelectorAll<HTMLElement>(`${pane} .research-node`)].map((n) => [
+      n.dataset.id,
+      n.style.gridRow,
+      n.style.gridColumn,
+    ]);
+    expect(at).toEqual([
+      ['extra-reroll-1', '1', '3'],
+      ['extra-reroll-2', '1', '4'],
+      ['extra-reroll-3', '1', '5'],
+      ['extra-ban-1', '2', '3'],
+      ['extra-ban-2', '2', '4'],
+    ]);
+    expect(document.querySelector(`${pane} .research-chart`)!.getAttribute('aria-label')).toBe(
+      'Logistics chart',
+    );
+    // The lines layer spans the three tier columns and both rows; one line per prerequisite.
+    const svg = document.querySelector<SVGElement>(`${pane} .research-lines`)!;
+    expect(svg.style.gridArea).toBe('1 / 3 / 3 / 6');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 3 2');
+    expect(svg.querySelectorAll('line, path')).toHaveLength(3);
+  });
+
+  it('shows each node in its state, with a picture, and its effect in the panel', () => {
+    openLogi(game(500, ['extra-reroll-1']));
+    expect(node('extra-reroll-1').dataset.state).toBe('done');
+    expect(node('extra-reroll-2').dataset.state).toBe('short');
+    expect(node('extra-reroll-3').dataset.state).toBe('locked');
+    expect(node('extra-ban-1').dataset.state).toBe('open');
+    expect(node('extra-ban-1').querySelector('.research-art')!.getAttribute('data-art')).toBe(
+      'icon-ban',
+    );
+    expect(node('extra-reroll-2').querySelector('.research-art')!.getAttribute('data-art')).toBe(
+      'icon-reroll',
+    );
+    node('extra-ban-1').click();
+    const detail = document.querySelector('#camp-panel-logistics .research-detail')!;
+    expect(detail.querySelector('.research-name')!.textContent).toBe('Extra Ban I');
+    expect(detail.querySelector('.research-effect')!.textContent).toBe(
+      '2 Bans a horde, in place of 1.',
+    );
+    expect(detail.querySelector('.research-needs')!.textContent).toBe('Needs: nothing');
+  });
+
+  it('says the new counts, from the table', () => {
+    expect(TECH_EFFECT['extra-reroll-1']).toBe('4 Rerolls a horde, in place of 3.');
+    expect(TECH_EFFECT['extra-reroll-2']).toBe('5 Rerolls a horde, in place of the 4.');
+    expect(TECH_EFFECT['extra-reroll-3']).toBe('6 Rerolls a horde, in place of the 5.');
+    expect(TECH_EFFECT['extra-ban-1']).toBe('2 Bans a horde, in place of 1.');
+    expect(TECH_EFFECT['extra-ban-2']).toBe('3 Bans a horde, in place of the 2.');
+  });
+
+  it('asks with the effect repeated on every node, even Tier 1', () => {
+    expect(researchQuestion('extra-reroll-1', 300, 1000)).toBe(
+      'Research Extra Reroll I for 300 Scrap? 4 Rerolls a horde, in place of 3. You have 1,000.',
+    );
+    expect(researchQuestion('extra-ban-2', 1500, 2000)).toBe(
+      'Research Extra Ban II for 1,500 Scrap? 3 Bans a horde, in place of the 2. You have 2,000.',
+    );
+  });
+
+  it('buys through the same confirm and redraws the tab', async () => {
+    const { calls, q } = openLogi(game(300));
+    node('extra-reroll-1').click();
+    expect(q('#camp-panel-logistics .research-go').textContent).toBe('Research · 300 Scrap');
+    q('#camp-panel-logistics .research-go').click();
+    await flush();
+    expect(calls).toEqual(['extra-reroll-1']);
+  });
+
+  it('lights the top-bar dot from the start: Extra Reroll I (300 Scrap) is open', () => {
+    // Every other node bought (the Upgrades' 200 would light it at 299 too).
+    const others = TECH_IDS.filter((id) => !tabNodes('logistics').includes(id));
+    const { rc, st } = mount(game(300, others));
+    rc.refresh();
+    expect(document.querySelector<HTMLElement>('.research-dot')!.hidden).toBe(false);
+    st.game = game(299, others);
+    rc.refresh();
+    expect(document.querySelector<HTMLElement>('.research-dot')!.hidden).toBe(true);
   });
 });
