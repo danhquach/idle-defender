@@ -85,7 +85,7 @@ for (const [name, width, height] of SHAPES) {
     // The G key hint (ID-321) shows, inside the button.
     const key = page.locator('.hud-debrief .debrief-best-guns kbd');
     await expect(key).toBeVisible();
-    await expect(key).toHaveText('X');
+    await expect(key).toHaveText('G');
     expect(inside(await rectOf(page, '.hud-debrief .debrief-best-guns kbd'), b)).toBe(true);
     await expect(page.locator('.hud-debrief .debrief-best-guns svg')).toBeHidden();
     await expect(page.locator('.hud-result-scroll .debrief-goal')).toBeVisible();
