@@ -13,7 +13,16 @@ import { newGame, type GameState } from '../src/core/game.ts';
 import { tick, type UpgradeId } from '../src/core/horde.ts';
 import { startSquadHorde } from '../src/core/hordeonly.ts';
 import { decodeSave, encodeSave } from '../src/storage/save.ts';
-import { fmt, inside, intersect, openIntro, rectOf, type Box } from './helpers.ts';
+import {
+  fmt,
+  inside,
+  intersect,
+  openIntro,
+  pauseClock,
+  playUntil,
+  rectOf,
+  type Box,
+} from './helpers.ts';
 
 const SHAPES: readonly [string, number, number][] = [
   ['desktop 16:10', 1440, 900],
@@ -616,13 +625,13 @@ async function offerLaidOut(
   phone: boolean,
   spec: OfferSpec = TOXIN_OFFER(),
 ): Promise<void> {
-  await page.clock.setFixedTime(spec.seed);
+  await pauseClock(page, spec.seed);
   await open(page, spec.game, width, height);
   await page.getByRole('button', { name: /^Start Normal 3$/ }).click();
   // 5x (key D), muted already: the first level-up comes quickly.
   await page.keyboard.press('d');
   const icon = page.locator(`.hud-cards img.hud-card-icon[data-card="${spec.card}"]`);
-  await expect(icon).toBeVisible({ timeout: 120_000 });
+  await playUntil(page, () => icon.isVisible(), `the ${spec.title} offer`);
   const panel = await rectOf(page, '.hud-cards');
   const screen = { x: 0, y: 0, w: width, h: height };
   expect(inside(panel, screen), `offer ${fmt(panel)} on screen`).toBe(true);
