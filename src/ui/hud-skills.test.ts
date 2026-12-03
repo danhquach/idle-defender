@@ -7,7 +7,9 @@ import { SKILLS, type SkillId } from '../core/data.ts';
 import { newGame } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { useSkill } from '../core/skills.ts';
-import { AIM_PROMPT, SKILL_KEYS, skillButtons, skillHelp, skillPicker, skillSlots } from './hud.ts';
+import { AIM_PROMPT, SKILL_KEYS } from './hudbase.ts';
+import { skillButtons, skillSlots } from './hudstatus.ts';
+import { skillHelp, skillPicker } from './hudpickers.ts';
 
 const NOW = 1_700_000_000_000;
 const fight = (...pick: SkillId[]) => startSquadHorde({ ...newGame(), skillPick: pick }, 1, NOW);

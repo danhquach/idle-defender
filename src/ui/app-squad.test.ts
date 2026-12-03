@@ -25,19 +25,11 @@ import { LEVEL_ONE_TEXT } from './statlines.ts';
 import { start } from './app.ts';
 import { ASK_CHANGED } from './confirm.ts';
 import { answerConfirm, confirmPanel, confirmQuestion, flush, skipIntro } from './testing.ts';
-import {
-  AIM_HELD_PROMPT,
-  AIM_PROMPT,
-  AUTO_NOTE_MS,
-  BEST_GUNS,
-  BEST_GUNS_NONE,
-  blueprintLine,
-  HOLD_MS,
-  STRIKE_HINT_MS,
-} from './hud.ts';
+import { AIM_HELD_PROMPT, AIM_PROMPT, AUTO_NOTE_MS, HOLD_MS, STRIKE_HINT_MS } from './hudbase.ts';
+import { BEST_GUNS, BEST_GUNS_NONE, blueprintLine } from './hudsquad.ts';
 import { BLUEPRINT_GUNS, rollBlueprint } from '../core/craft.ts';
 import { project } from './projection.ts';
-import { GUNS_WAIT } from './inventory.ts';
+import { GUNS_WAIT } from './invview.ts';
 import { SHORT_TOUCH } from './landscape.ts';
 import { drawScene } from './render.ts';
 import type { Art } from './sprites.ts';

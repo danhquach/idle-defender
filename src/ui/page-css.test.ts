@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PANEL_SPACE } from './build.ts';
-import { BOSS_LOOK, COLOR } from './render.ts';
+import { BOSS_LOOK } from './renderenemy.ts';
+import { COLOR } from './renderbase.ts';
 import { SHORT_TOUCH } from './landscape.ts';
 import { HUD_SPACE_SHORT } from './projection.ts';
 

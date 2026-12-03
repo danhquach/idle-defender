@@ -12,25 +12,27 @@ import { xpForLevel } from '../core/stats.ts';
 import { horrorAbility, waveCount, xpToNext } from '../core/waves.ts';
 import {
   benchXpText,
-  createHud,
-  defenderLabel,
-  enemiesLeft,
   EVACUATION_TITLE,
   joinedCard,
   lossXpText,
   NEW_BADGE,
-  powerLine,
   SQUAD_LOSS_RULE,
   SQUAD_NO_LEVEL_UPS,
   squadScreen,
   squadStart,
+} from './hudsquad.ts';
+import { createHud } from './hud.ts';
+import { defenderLabel } from './hudbase.ts';
+import {
+  enemiesLeft,
   squadStatus,
   SWAP_NOTE,
   swapNote,
   SWAPS_TIP,
   swapsText,
   xpBar,
-} from './hud.ts';
+} from './hudstatus.ts';
+import { powerLine } from './hudpickers.ts';
 import type { Swap } from '../core/horde.ts';
 import { ART_URLS } from './sprites.ts';
 import { noJoinText } from './joining.ts';

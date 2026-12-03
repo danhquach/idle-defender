@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { newHorde } from '../core/horde.ts';
 import { setup } from '../core/testing.ts';
 import { stockOf } from '../core/data.ts';
-import { createHud, LOCKED_NOTE } from './hud.ts';
+import { createHud } from './hud.ts';
+import { LOCKED_NOTE } from './hudstatus.ts';
 import { BUTTON_VARIANTS, costLine, setVariant } from './kit.ts';
 
 const button = (): HTMLButtonElement => {

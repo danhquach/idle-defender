@@ -1,6 +1,6 @@
 // An Airstrike bomb's drop (ID-107, ID-290): dropped from the sky straight down onto its spot,
 // nose down, speeding up as it falls. A pure look function (testable, and loaded by the browser
-// layout test); `drawThrown` in render.ts draws it.
+// layout test); `drawThrown` in rendershots.ts draws it.
 import { project, type Camera } from './projection.ts';
 
 /**

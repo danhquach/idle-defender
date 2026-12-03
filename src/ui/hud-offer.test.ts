@@ -7,7 +7,9 @@ import { UPGRADE_IDS, UPGRADES } from '../core/cards.ts';
 import { CARD_MAX_LEVEL, TECH_IDS } from '../core/data.ts';
 import { newHorde, type Card, type HordeState } from '../core/horde.ts';
 import { setup } from '../core/testing.ts';
-import { cardText, createHud, PICK_MS } from './hud.ts';
+import { cardText } from './hudcards.ts';
+import { createHud } from './hud.ts';
+import { PICK_MS } from './hudbase.ts';
 import { ART_URLS, avatarOf, CARD_ICON } from './sprites.ts';
 import { CARD_NAME } from './text/index.ts';
 

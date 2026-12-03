@@ -5,7 +5,7 @@
 // tabs), the inert field behind it and where the keyboard goes back to. A tab owns its panel and
 // says what happens when it is shown, hidden or asked to step back. Text reaches the page
 // only through textContent.
-import { el } from './hud.ts';
+import { el } from './hudbase.ts';
 import { isShortTouch, watchShortTouch } from './landscape.ts';
 import { holdField, releaseField } from './shield.ts';
 

@@ -129,8 +129,32 @@ import {
   BEST_GUN_KEY,
   CAMP_KEYS,
   HOLD_MS,
+  BUY_WAIT,
+  defenderLabel,
+  fightKeyName,
+  SKILL_KEYS,
+  STRIKE_HINT_MS,
+  OFFER_KEYS,
+  SPEED_KEYS,
+  type ResultScreen,
+} from './hudbase.ts';
+import {
   REPAIRS_KEY,
+  withScrapNow,
+  withStashNow,
+  createScrapChip,
+  offerHolds,
+  skillSlots,
+} from './hudstatus.ts';
+import {
   bestGunsLine,
+  joinedCard,
+  joinMoves,
+  markBench,
+  squadScreen,
+  squadStart,
+} from './hudsquad.ts';
+import {
   buyQuestion,
   buyText,
   bulkSalvageQuestion,
@@ -140,31 +164,10 @@ import {
   salvageQuestion,
   salvageText,
   upgradeText,
-  withScrapNow,
-  withStashNow,
-  BUY_WAIT,
-  createHud,
-  createScrapChip,
-  defenderLabel,
-  hordePicker,
-  joinedCard,
-  joinMoves,
-  markBench,
-  offerHolds,
-  powerLine,
-  resultScreen,
-  fightKeyName,
-  SKILL_KEYS,
-  STRIKE_HINT_MS,
-  skillPicker,
-  kitPicker,
-  skillSlots,
-  OFFER_KEYS,
-  SPEED_KEYS,
-  squadScreen,
-  type ResultScreen,
-  squadStart,
-} from './hud.ts';
+} from './hudoffers.ts';
+import { createHud } from './hud.ts';
+import { hordePicker, powerLine, skillPicker, kitPicker } from './hudpickers.ts';
+import { resultScreen } from './hudresult.ts';
 import { createHold } from './hold.ts';
 import { createDebugPanel, type DebugActions, type DebugSpeed, type DebugView } from './debug.ts';
 import { createIntro } from './intro.ts';
@@ -176,7 +179,7 @@ import {
   researchText,
 } from './researchcenter.ts';
 import { CRAFT_WAIT, createCraft, type CraftTab } from './craft.ts';
-import { createMapButton, setMapButton } from './hud.ts';
+import { createMapButton, setMapButton } from './hudstatus.ts';
 import { mapButton } from './maptext.ts';
 import { createMapView, MAP_WAIT, type MapTab } from './mapview.ts';
 import {
@@ -189,7 +192,8 @@ import {
   takeReport,
   withMap,
 } from '../core/scout.ts';
-import { COMBINE_WAIT, createInventory, GUNS_WAIT } from './inventory.ts';
+import { COMBINE_WAIT, GUNS_WAIT } from './invview.ts';
+import { createInventory } from './inventory.ts';
 import { createMenu, SAVE_STATUS } from './menu.ts';
 import { recruitNotice } from './roster.ts';
 import { createRoster, SQUAD_WAIT, TREAT_WAIT, type Roster } from './squadroster.ts';
@@ -206,14 +210,9 @@ import {
   type SlotHit,
   type View,
 } from './projection.ts';
-import {
-  drawScene,
-  forgetBackdrop,
-  forgetWallAim,
-  type Aim,
-  type CampView,
-  type Scene,
-} from './render.ts';
+import { drawScene, forgetBackdrop } from './render.ts';
+import { forgetWallAim } from './renderwall.ts';
+import { type Aim, type CampView, type Scene } from './renderbase.ts';
 import { fightSpeed } from './fastforward.ts';
 import { createTurnPrompt, goLandscape, isShortTouch, SHORT_TOUCH } from './landscape.ts';
 import { RAIL_BUTTONS } from './shield.ts';

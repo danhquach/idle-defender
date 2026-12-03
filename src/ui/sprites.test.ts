@@ -53,7 +53,7 @@ import {
 } from './sprites.ts';
 import { TECH, TECH_IDS, TECH_TABS } from '../core/data.ts';
 import { DEATH } from './death.ts';
-import { SHOCK } from './render.ts';
+import { SHOCK } from './rendereffects.ts';
 import { PROFESSION_NAME } from './text/index.ts';
 
 const root = new URL('../../', import.meta.url);

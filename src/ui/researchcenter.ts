@@ -18,7 +18,7 @@ import type { ModeProgress } from '../core/modes.ts';
 import { modeOpen, techOf, techReady, techState, unlocksOf } from '../core/techtree.ts';
 import { createCampWindow } from './campwindow.ts';
 import type { Answer } from './confirm.ts';
-import { CAMP_KEYS, campKeyCap, el, thousands } from './hud.ts';
+import { CAMP_KEYS, campKeyCap, el, thousands } from './hudbase.ts';
 import { ART_URLS, techArt } from './sprites.ts';
 import {
   MODE_NAME,

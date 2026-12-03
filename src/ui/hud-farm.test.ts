@@ -11,27 +11,19 @@ import { joiners, squadResult, startSquadHorde, type SquadDrop } from '../core/h
 import { noJoinText } from './joining.ts';
 import { injuryBand, powerBand, recommendedPower, squadPower } from '../core/squadpower.ts';
 import { horrorAbility, waveCount } from '../core/waves.ts';
+import { BAND_WORD, gunLabel, levelLabel } from './hudbase.ts';
+import { createHud, INJURY_LEAD, INJURY_TIP, INJURY_TONE, INJURY_WORD } from './hud.ts';
 import {
-  BAND_WORD,
-  createHud,
   EVACUATION_TITLE,
   DROP_KIND,
   dropTile,
   farmText,
-  gunLabel,
-  hordePicker,
-  INJURY_LEAD,
-  INJURY_TIP,
-  INJURY_TONE,
-  INJURY_WORD,
-  PICKER_HORDES,
-  levelLabel,
   lossXpText,
-  powerLine,
   squadDropLines,
   squadScreen,
   squadStart,
-} from './hud.ts';
+} from './hudsquad.ts';
+import { hordePicker, PICKER_HORDES, powerLine } from './hudpickers.ts';
 import { levelName } from './text/index.ts';
 
 const NOW = 1_700_000_000_000;

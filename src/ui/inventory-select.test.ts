@@ -12,16 +12,16 @@ import {
   bulkSalvageText,
   salvageAsks,
   salvageGuns,
-} from './hud.ts';
+} from './hudoffers.ts';
+import { createInventory } from './inventory.ts';
 import {
-  createInventory,
   SELECT_DONE,
   SELECT_HELD,
   SELECT_LOCK_MS,
   SELECT_NONE,
   SELECT_NOT_GUN,
   SELECT_ON,
-} from './inventory.ts';
+} from './invpanels.ts';
 
 const gun = (uid: string, extra: Partial<OwnedWeapon> = {}): OwnedWeapon => ({
   uid,

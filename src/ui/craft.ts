@@ -12,7 +12,7 @@ import { blueprintSalvage, craftCost, craftRefusal, stashCap } from '../core/hor
 import { topBeaten } from '../core/modes.ts';
 import type { CampWindow } from './campwindow.ts';
 import { askConfirm } from './confirm.ts';
-import { el } from './hud.ts';
+import { el } from './hudbase.ts';
 import { ART_URLS, GUN_ICON, type GunId } from './sprites.ts';
 import {
   lockText,

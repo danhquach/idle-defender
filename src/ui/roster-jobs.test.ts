@@ -11,7 +11,7 @@ import { JOB_IDS, UNTRAINED, type JobId, type WeaponId } from '../core/data.ts';
 import { newGame, type GameState, type RosterDefender } from '../core/game.ts';
 import { equipGun, finishSquadHorde, startSquadHorde } from '../core/hordeonly.ts';
 import { jobBonus, levelBonus, xpForLevel } from '../core/stats.ts';
-import { squadScreen } from './hud.ts';
+import { squadScreen } from './hudsquad.ts';
 import { joinCards } from './joining.ts';
 import { JOB_SHORT, jobLine, NO_BONUS, NO_STACK, statRows, untrainedLine } from './jobtext.ts';
 import { createRoster, rosterTiles } from './squadroster.ts';

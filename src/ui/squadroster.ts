@@ -41,21 +41,11 @@ import {
 } from './campwindow.ts';
 import { isShortTouch, watchShortTouch } from './landscape.ts';
 import type { Answer } from './confirm.ts';
-import {
-  BEST_GUN_KEY,
-  CAMP_KEYS,
-  campKeyCap,
-  BEST_GUNS,
-  BEST_GUNS_LEAD,
-  BEST_GUNS_TAIL,
-  bestGunsLine,
-  dpsCaption,
-  el,
-  movesText,
-  shortCount,
-  slotOffer,
-} from './hud.ts';
-import { GUNS_WAIT } from './inventory.ts';
+import { BEST_GUN_KEY, CAMP_KEYS, campKeyCap, dpsCaption, el } from './hudbase.ts';
+import { BEST_GUNS, BEST_GUNS_LEAD, BEST_GUNS_TAIL, bestGunsLine, movesText } from './hudsquad.ts';
+import { shortCount } from './hudstatus.ts';
+import { slotOffer } from './hudoffers.ts';
+import { GUNS_WAIT } from './invview.ts';
 
 import {
   JOB_SHORT,

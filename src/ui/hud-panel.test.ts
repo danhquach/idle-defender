@@ -10,17 +10,10 @@ import { newGame, type GameState } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { recommendedPower, squadPower } from '../core/squadpower.ts';
 import { xpForLevel } from '../core/stats.ts';
-import {
-  createHud,
-  EVACUATION_TITLE,
-  hordePicker,
-  POWER_METER_END,
-  powerLine,
-  SQUAD_NO_LEVEL_UPS,
-  squadScreen,
-  squadStart,
-  type ResultScreen,
-} from './hud.ts';
+import { createHud } from './hud.ts';
+import { EVACUATION_TITLE, SQUAD_NO_LEVEL_UPS, squadScreen, squadStart } from './hudsquad.ts';
+import { hordePicker, POWER_METER_END, powerLine } from './hudpickers.ts';
+import { type ResultScreen } from './hudbase.ts';
 
 const NOW = 1_700_000_000_000;
 const noop = (): void => {};

@@ -40,7 +40,8 @@ import {
 import { isGun, weaponOf, type Loadout } from '../core/loadout.ts';
 import { freeCar, patrolDue, type Patrol } from '../core/patrol.ts';
 import { levelOf } from '../core/stats.ts';
-import { campPickText, defenderLabel, el, survivorText } from './hud.ts';
+import { campPickText, survivorText } from './hudresult.ts';
+import { defenderLabel, el } from './hudbase.ts';
 import { costLine, setVariant } from './kit.ts';
 import { levelText } from './statlines.ts';
 import {

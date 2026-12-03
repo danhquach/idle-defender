@@ -17,28 +17,20 @@ import { BROOD_BOSS, enemy, horror, setup } from '../core/testing.ts';
 import {
   bossBars,
   bossCue,
-  bossFates,
-  bossName,
-  clockTime,
-  defenderLabel,
-  fallingText,
   FIRE_TAG,
   SCORCH_TAG,
-  payoutText,
-  resultScreen,
-  shopButtons,
-  skillButtons,
-  startLabel,
-  statusText,
-  stockText,
   swarmCue,
   swarmEdge,
   swarmMarker,
   SWARM_CUE,
   SWARM_EDGE,
-} from './hud.ts';
+} from './hudcues.ts';
+import { bossFates, bossName, defenderLabel } from './hudbase.ts';
+import { clockTime, payoutText, resultScreen, stockText } from './hudresult.ts';
+import { fallingText, shopButtons, skillButtons, statusText } from './hudstatus.ts';
+import { startLabel } from './hud.ts';
 import { loadoutFrom } from '../core/loadout.ts';
-import { cardText } from './hud.ts';
+import { cardText } from './hudcards.ts';
 import { PERK_NAME } from './text/index.ts';
 
 const horde = (): HordeState => newHorde(1, setup());

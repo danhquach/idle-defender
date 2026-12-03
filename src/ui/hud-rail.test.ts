@@ -8,7 +8,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { SKILLS, SKILL_IDS } from '../core/data.ts';
 import { newGame } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
-import { coolFrac, createHud, skillButtons } from './hud.ts';
+import { coolFrac, skillButtons } from './hudstatus.ts';
+import { createHud } from './hud.ts';
 
 const NOW = 1_700_000_000_000;
 const noop = (): void => {};

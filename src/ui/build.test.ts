@@ -34,7 +34,8 @@ import {
   turretLines,
   type SlotLine,
 } from './build.ts';
-import { clockTime, postName } from './hud.ts';
+import { clockTime } from './hudresult.ts';
+import { postName } from './hudbase.ts';
 import { refusedText, RESEARCH_NAME } from './text/index.ts';
 
 /** The Lab section's lines, the queue, then each research node's, as the panel lists them. */

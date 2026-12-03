@@ -4390,7 +4390,7 @@ is unrelated: this feature is `tech` in the code.)
   that puts this player where today's unresearched player stands.
 - **Tier 4 cards (ID-264).** Rules in the epic card table (§8): Wall Machine Gun is a share (`CARD.wallGun.share`) of the horde's demand rate delivered from the wall, Shock Net and Tar Moat are dead in comfortable wins and pay only under pressure; the PM kept the ticket's placement (net in the 250-400 px band, moat on the wall's front). Byte identity: a game without the cards has none of `nextGunAt`, `nextNetAt`, `moat`, `gunDps` or `nettedUntil` on its state or enemies; `tier4-identity.test.ts` pins the digests. The probe is below.
 - **The wall gun's look (ID-271).** Its rounds draw as survivor tracers but in their own mint-teal (`COLOR.wallGunTracer`), a hue no gun, crit, burn, shock or poison effect uses. Its pedestal stands still while the gun turns about its mount to face its newest round's line, at most 10 rad/s and within about 55° of level, and holds that aim between bursts. The muzzle flash and the rounds start at the barrel tip. Draw only: the simulation, damage and save are unchanged.
-- **The wall gun's muzzle flash (ID-280).** A heavy mounted gun's: a hot orange star bigger than the LMG's (`FLASH_STYLE.wallGun`, `ui/render.ts`), in place of the turrets' cold blue cross its `turret:` owner id used to give it.
+- **The wall gun's muzzle flash (ID-280).** A heavy mounted gun's: a hot orange star bigger than the LMG's (`FLASH_STYLE.wallGun`, `ui/rendershots.ts`), in place of the turrets' cold blue cross its `turret:` owner id used to give it.
 - **Tier 4 probe (ID-264, scratch script, 20 seeds, `squadAt(n, n)`; the pressured arm is Horde 9 with common rifles at level 4, 0/20 won bare).** Wins, mean fight s, the gun's HP share of the horde's whole HP:
 
 | Arm | Horde 4 | Horde 9 | Horde 9 pressured |
@@ -4647,7 +4647,7 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
     Airstrike). A **Swollen's blast on the wall** takes it off the field outside `removeDead`, so it
     does not burst. A card swap to another ammo card leaves the poison and its burst on the enemies.
   - *Look.* A cooler, darker green wash on the body (hue about 135°, apart from the acid, the boss's
-    poison and the wall gun's mint) and three rising bubbles (`TOXIN`, `toxinLook` in `ui/render.ts`),
+    poison and the wall gun's mint) and three rising bubbles (`TOXIN`, `toxinLook` in `ui/rendereffects.ts`),
     drawn on the living and on a dying body; the burst is a green pop (`BlastKind` `'toxic'`:
     ring, flash, rising puffs). Reduce motion holds the bubbles still. The card icon is a drawn green
     droplet over the cartridge, like Shock Rounds' bolt (`art-src/manifest.json`, `card-toxin-rounds`).
@@ -4705,7 +4705,7 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
     `haze`.
   - *The look and the chart.* All violet (hue about 285°), the one hue nothing else uses: Toxin's
     green is 135°, acid and the boss's poison about 75°, the wall gun's mint 160°, fire orange.
-    **The cloud** (`cloudLook` / `paintCloud` in `render.ts`, on the ground under every sprite so the enemies
+    **The cloud** (`cloudLook` / `paintCloud` in `rendereffects.ts`, on the ground under every sprite so the enemies
     inside stay in view): flat across its 70 px radius squashed by `TILT`, see-through (no filled disc: ten soft
     puffs at about 22% that fade to clear at their rim, drifting slowly), no puddle art and no ring round its edge
     (ID-300: the ring read as a target marker): seven of the puffs sit evenly round the inside of the edge, their
@@ -6251,7 +6251,7 @@ original outline.
     for the explosions) seeds 11801 (glob) and 11812 (splash); the stain
     (11824) is an edit of the splash (manifest group `acid-splash`). A first
     stain edit that turned olive with long drips was set aside.
-  - **A paralysed enemy's shock** (ID-120, `SHOCK` in `src/ui/render.ts`) is
+  - **A paralysed enemy's shock** (ID-120, `SHOCK` in `src/ui/rendereffects.ts`) is
     generated art in place of the drawn zigzag, for exactly as long as the
     paralysis (`shockUntil`); paralysis time, immunity and the twitch are
     unchanged. Each 0.06 s flicker draws two crackles (one on a body under

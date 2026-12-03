@@ -17,15 +17,8 @@ import {
   toggleSquad,
   treatSurvivor,
 } from '../core/hordeonly.ts';
-import {
-  benchLine,
-  CHANGE_SQUAD,
-  movesText,
-  patchNote,
-  restNote,
-  squadScreen,
-  squadStart,
-} from './hud.ts';
+import { benchLine, movesText, patchNote, restNote, squadScreen, squadStart } from './hudsquad.ts';
+import { CHANGE_SQUAD } from './hudoffers.ts';
 import { wonNote } from './testing.ts';
 import { answerText, noJoinText } from './joining.ts';
 import { JOB_SHORT } from './jobtext.ts';

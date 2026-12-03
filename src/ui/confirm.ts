@@ -6,7 +6,7 @@
 // on the document in the capture phase, so they never reach the dialog underneath (Esc
 // cancels only the confirm) nor the game's shortcuts. The question reaches the page only as
 // text. Focus starts on Confirm (Enter confirms), stays inside, and goes back to the opener.
-import { el } from './hud.ts';
+import { el } from './hudbase.ts';
 import { refreshFields } from './shield.ts';
 import type { Refused } from './text/index.ts';
 

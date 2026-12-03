@@ -12,7 +12,8 @@ import { equipGun, type GunChoice } from '../core/hordeonly.ts';
 import type { MapPatrol } from '../core/scout.ts';
 import { gunTiles } from './gunpick.ts';
 import { MAP_GUN_AWAY } from './maptext.ts';
-import { canDrag, createInventory, dropAction, inventoryView } from './inventory.ts';
+import { canDrag, dropAction, inventoryView } from './invview.ts';
+import { createInventory } from './inventory.ts';
 import { refusedText, type Refused } from './text/index.ts';
 
 const gun = (uid: string, base: WeaponId, rarity: Rarity): OwnedWeapon => ({

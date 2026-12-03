@@ -11,13 +11,13 @@ import { setup } from '../core/testing.ts';
 import {
   AUTO_KEY,
   AUTO_NOTE_MS,
-  createHud,
   fightKeyName,
   HOLD_MS,
   SKILL_KEYS,
   SPEED_KEYS,
   STRIKE_HINT,
-} from './hud.ts';
+} from './hudbase.ts';
+import { createHud } from './hud.ts';
 
 const NOW = 1_700_000_000_000;
 const noop = (): void => {};

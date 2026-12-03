@@ -28,15 +28,9 @@ import {
   percent,
   salvageLabel,
 } from './craft.ts';
-import {
-  blueprintLine,
-  createHud,
-  dropTile,
-  squadDropLines,
-  squadScreen,
-  stashNowText,
-  withStashNow,
-} from './hud.ts';
+import { blueprintLine, dropTile, squadDropLines, squadScreen } from './hudsquad.ts';
+import { createHud } from './hud.ts';
+import { stashNowText, withStashNow } from './hudstatus.ts';
 import { createInventory } from './inventory.ts';
 import { answerConfirm, confirmPanel, confirmQuestion } from './testing.ts';
 import { WEAPON_NAME } from './text/index.ts';

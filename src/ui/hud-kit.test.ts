@@ -7,7 +7,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import type { TechId } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
-import { createHud, kitPicker, squadStart } from './hud.ts';
+import { createHud } from './hud.ts';
+import { kitPicker } from './hudpickers.ts';
+import { squadStart } from './hudsquad.ts';
 import { KIT_LABEL, KIT_NONE, KIT_RULE } from './text/index.ts';
 
 const noop = (): void => {};

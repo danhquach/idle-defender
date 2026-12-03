@@ -17,14 +17,9 @@ import { newGame, type GameState, type RosterDefender } from '../core/game.ts';
 import { equipGun, type GunChoice } from '../core/hordeonly.ts';
 import type { MapPatrol } from '../core/scout.ts';
 import { CLASS_SHAPE } from './classicon.ts';
-import {
-  createInventory,
-  DRAG_SLOP,
-  ICON_KEY,
-  ICON_KEY_LABEL,
-  inventoryView,
-  slotFace,
-} from './inventory.ts';
+import { createInventory, DRAG_SLOP } from './inventory.ts';
+import { ICON_KEY, ICON_KEY_LABEL, slotFace } from './invpanels.ts';
+import { inventoryView } from './invview.ts';
 
 const gun = (
   uid: string,

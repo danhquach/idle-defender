@@ -11,7 +11,9 @@ import { clampVolume, VOLUMES, type SoundSettings, type Volume } from '../storag
 import { FIELD_GREW, LEVELS_REWORKED } from './build.ts';
 import { versionText } from './version.ts';
 import { canToggleFullscreen, isFullscreen, setFullscreen } from './landscape.ts';
-import { AUTO_KEY, ENEMY_NAME, el, skillHelp, SPEED_KEYS, SQUAD_LOSS_RULE } from './hud.ts';
+import { AUTO_KEY, ENEMY_NAME, el, SPEED_KEYS } from './hudbase.ts';
+import { skillHelp } from './hudpickers.ts';
+import { SQUAD_LOSS_RULE } from './hudsquad.ts';
 import { classBadge } from './classicon.ts';
 import { railIcon } from './railicon.ts';
 import { isShortTouch, watchShortTouch } from './landscape.ts';

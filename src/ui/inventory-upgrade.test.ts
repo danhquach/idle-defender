@@ -11,16 +11,10 @@ import { type OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { combineGuns, upgradeGun } from '../core/hordeonly.ts';
-import { upgradeOffer, upgradeText } from './hud.ts';
-import {
-  combinePreview,
-  createInventory,
-  inventoryView,
-  slotLabel,
-  UPGRADE_LOCK_MS,
-  UPGRADE_NOT_GUN_TEXT,
-  UPGRADE_PISTOL_TEXT,
-} from './inventory.ts';
+import { upgradeOffer, upgradeText } from './hudoffers.ts';
+import { combinePreview, inventoryView, slotLabel } from './invview.ts';
+import { createInventory } from './inventory.ts';
+import { UPGRADE_LOCK_MS, UPGRADE_NOT_GUN_TEXT, UPGRADE_PISTOL_TEXT } from './invpanels.ts';
 import { levelName } from './text/index.ts';
 
 const gun = (uid: string, extra: Partial<OwnedWeapon> = {}): OwnedWeapon => ({

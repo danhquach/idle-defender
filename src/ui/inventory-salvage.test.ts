@@ -9,15 +9,15 @@ import type { OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { salvageGun } from '../core/hordeonly.ts';
-import { salvageAsks, salvageOffer, salvageQuestion, salvageText } from './hud.ts';
+import { salvageAsks, salvageOffer, salvageQuestion, salvageText } from './hudoffers.ts';
+import { createInventory } from './inventory.ts';
+import { inventoryView } from './invview.ts';
 import {
-  createInventory,
-  inventoryView,
   SALVAGE_HELD_TEXT,
   SALVAGE_LOCK_MS,
   SALVAGE_NOT_GUN_TEXT,
   SALVAGE_PISTOL_TEXT,
-} from './inventory.ts';
+} from './invpanels.ts';
 
 const gun = (uid: string, extra: Partial<OwnedWeapon> = {}): OwnedWeapon => ({
   uid,

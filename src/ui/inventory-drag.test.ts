@@ -12,18 +12,15 @@ import { combineGuns, equipGun } from '../core/hordeonly.ts';
 import {
   canDrag,
   COMBINE_NOT_GUN,
-  createInventory,
   DRAG_NOTE,
   DRAG_NOTE_TOUCH,
-  DRAG_SLOP,
   dropAction,
   equipMessage,
   GUNS_WAIT,
   inventoryView,
-  LONG_PRESS,
   STASH_FULL,
-  TOUCH_SLOP,
-} from './inventory.ts';
+} from './invview.ts';
+import { createInventory, DRAG_SLOP, LONG_PRESS, TOUCH_SLOP } from './inventory.ts';
 
 /** What a Relic says while Legendary guns are not researched (ID-305). */
 const RELIC_WHY = 'Research Legendary guns to combine Relics';

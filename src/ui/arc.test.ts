@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ARC_FLASH } from '../core/data.ts';
 import type { Arc } from '../core/horde.ts';
 import { project } from './projection.ts';
-import { ARC, arcLook, drawArcs } from './render.ts';
+import { ARC, arcLook, drawArcs } from './renderwall.ts';
 
 const arc: Arc = { fromX: 300, fromY: 200, x: 360, y: 230, at: 1 };
 const cam = (zoom: number) => ({ x: 0, y: 0, zoom });
