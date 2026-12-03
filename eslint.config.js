@@ -79,5 +79,16 @@ export default tseslint.config(
     files: ['src/core/**/*.ts'],
     rules: pureCore,
   },
+  // Files stay small enough to read: split a big file by job, as listed in the
+  // code map (docs/architecture.md), instead of letting it grow (ID-332).
+  {
+    files: ['**/*.{js,mjs,ts}'],
+    rules: { 'max-lines': ['error', { max: 2500, skipBlankLines: true, skipComments: true }] },
+  },
+  // Exemption removed by ID-331 (#665), which splits horde.ts by job.
+  {
+    files: ['src/core/horde.ts'],
+    rules: { 'max-lines': 'off' },
+  },
   prettier,
 );

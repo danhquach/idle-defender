@@ -19,6 +19,10 @@ src/main.ts ─► src/ui/app.ts ─► src/core/**     (pure simulation)
 - `src/storage/**`: reads and writes the browser. Imports core; never the UI.
 - `src/ui/**`: the page. Imports core and storage. Text reaches the page only via
   `textContent` / DOM nodes (`innerHTML` is banned by ESLint).
+- File size: ESLint `max-lines` fails any file over 2,500 lines, not counting blank lines
+  and comments (ID-332). New code goes in the module that owns the job on this page; a
+  file near the cap is split by job in its own refactor ticket. `core/horde.ts` is exempt
+  until ID-331 (#665) splits it.
 
 ## The build that ships: horde-only
 
