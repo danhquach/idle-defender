@@ -88,6 +88,7 @@ import {
   readAirstrikeHintSeen,
   readHowToSeen,
   readReduceMotion,
+  readShowFps,
   readSound,
   readSpeed,
   SPEEDS,
@@ -97,6 +98,7 @@ import {
   writeHowToSeen,
   writeMute,
   writeReduceMotion,
+  writeShowFps,
   writeSpeed,
   writeVolume,
   type Speed,
@@ -216,6 +218,7 @@ import { type Aim, type CampView, type Scene } from './renderbase.ts';
 import { fightSpeed } from './fastforward.ts';
 import { createTurnPrompt, goLandscape, isShortTouch, SHORT_TOUCH } from './landscape.ts';
 import { RAIL_BUTTONS } from './shield.ts';
+import { createFpsLabel, createFpsMeter, fpsText } from './fps.ts';
 import { TITLE_PICTURE, type Art } from './sprites.ts';
 import { refusalText, refusedText, type Refused } from './text/index.ts';
 
@@ -289,6 +292,11 @@ export function start(root: HTMLElement, art: Art): void {
     storage,
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
   );
+  // The frame-rate readout (ID-328), off unless the player turns it on.
+  let showFps = readShowFps(storage);
+  const fpsLabel = createFpsLabel(root);
+  fpsLabel.hidden = !showFps;
+  const fpsMeter = createFpsMeter();
   // The page's CSS motion follows the setting too (ID-121).
   document.documentElement.toggleAttribute('data-reduce-motion', animator.reduced);
   // When the fight ended (ms): read once, so the screen and the rest timers agree.
@@ -1078,6 +1086,14 @@ export function start(root: HTMLElement, art: Art): void {
     onLoad: replaceCamp,
     onNewCamp: replaceCamp,
     reduceMotion: animator.reduced,
+    showFps,
+    onShowFps: (on) => {
+      showFps = on;
+      fpsLabel.hidden = !on;
+      fpsLabel.textContent = '';
+      fpsMeter.reset();
+      writeShowFps(storage, on);
+    },
     onReduceMotion: (on) => {
       animator.reduced = on;
       document.documentElement.toggleAttribute('data-reduce-motion', on);
@@ -1731,10 +1747,15 @@ export function start(root: HTMLElement, art: Art): void {
   let last: number | null = null;
   document.addEventListener('visibilitychange', () => {
     last = null;
+    fpsMeter.reset();
     sound.hidden(document.hidden);
   });
 
   function frame(now: number): void {
+    if (showFps) {
+      const reading = fpsMeter.frame(now);
+      if (reading) fpsLabel.textContent = fpsText(reading);
+    }
     const paused = document.hidden || dialogOpen() || held || turnPrompt.showing();
     const dt = frameStep(last, now, paused);
     last = paused ? null : now;

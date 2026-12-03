@@ -63,7 +63,7 @@ const pureCore = {
 };
 
 export default tseslint.config(
-  { ignores: ['dist/', 'coverage/', 'node_modules/', '.claude/'] },
+  { ignores: ['dist/', 'coverage/', 'node_modules/', '.claude/', '.cache/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

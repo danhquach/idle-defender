@@ -1,4 +1,4 @@
-// ID-039, ID-062, ID-080, ID-085, ID-106, ID-140: Reduce motion, the fight speed, sound, chatter, the how-to card and Airstrike auto-aim are stored on their own
+// ID-039, ID-062, ID-080, ID-085, ID-106, ID-140, ID-328: Reduce motion, Show FPS, the fight speed, sound, chatter, the how-to card and Airstrike auto-aim are stored on their own
 // and read back through an allow-list.
 import { describe, expect, it } from 'vitest';
 import {
@@ -15,7 +15,9 @@ import {
   readHowToSeen,
   readRosterFolds,
   readReduceMotion,
+  readShowFps,
   readSound,
+  SHOW_FPS_KEY,
   readSpeed,
   SPEED_KEY,
   VOLUME_DEFAULTS,
@@ -28,6 +30,7 @@ import {
   writeMute,
   writeRosterFold,
   writeReduceMotion,
+  writeShowFps,
   writeSpeed,
   writeVolume,
 } from './settings.ts';
@@ -531,5 +534,44 @@ describe('the Roster folds (ID-256)', () => {
         true,
       ),
     ).not.toThrow();
+  });
+});
+
+describe('Show FPS setting (ID-328)', () => {
+  it('is off unless stored on, and round-trips', () => {
+    expect(readShowFps(memory())).toBe(false);
+    expect(readShowFps(null)).toBe(false);
+    const s = memory();
+    writeShowFps(s, true);
+    expect(s.data.get(SHOW_FPS_KEY)).toBe('1');
+    expect(readShowFps(s)).toBe(true);
+    writeShowFps(s, false);
+    expect(s.data.get(SHOW_FPS_KEY)).toBe('0');
+    expect(readShowFps(s)).toBe(false);
+  });
+
+  it('reads anything but the exact stored "1" as off', () => {
+    const hostile = [
+      '1 ',
+      ' 1',
+      'true',
+      'on',
+      '01',
+      '１',
+      '1\u200b',
+      '\u202e1',
+      '{"__proto__":{"x":1}}',
+      'null',
+      '',
+      '1'.repeat(100_000),
+    ];
+    for (const v of hostile) expect(readShowFps(memory({ [SHOW_FPS_KEY]: v }))).toBe(false);
+    expect(({} as Record<string, unknown>).x).toBeUndefined();
+  });
+
+  it('storage that throws or is missing never breaks it', () => {
+    expect(readShowFps(throwing)).toBe(false);
+    expect(() => writeShowFps(throwing, true)).not.toThrow();
+    expect(() => writeShowFps(null, true)).not.toThrow();
   });
 });

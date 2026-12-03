@@ -18,6 +18,7 @@ import { baseOf } from '../core/armoury.ts';
 import { buildingsOf, TECH, TECH_TABS, type AreaId } from '../core/data.ts';
 import type { DefenderSpec, TurretState, UpgradeId } from '../core/horde.ts';
 import { isGun } from '../core/loadout.ts';
+import { SHEET } from './texture.ts';
 
 export const ART_IDS = [
   'shambler-walk-a',
@@ -900,6 +901,76 @@ export const BASE_ART = {
 export type Art = Readonly<Record<ArtId, HTMLImageElement>>;
 
 /**
+ * `canvas` as a loaded image (a `data:` URL, which the page's CSP allows), or null if it can't
+ * be. A page canvas stands in where there is no `OffscreenCanvas` (Safari before 16.4).
+ */
+export async function asImage(
+  canvas: OffscreenCanvas | HTMLCanvasElement,
+): Promise<HTMLImageElement | null> {
+  try {
+    let url: string;
+    if ('toDataURL' in canvas) url = canvas.toDataURL('image/png');
+    else {
+      if (typeof canvas.convertToBlob !== 'function') return null;
+      const blob = await canvas.convertToBlob({ type: 'image/png' });
+      url = await new Promise<string>((ok, fail) => {
+        const reader = new FileReader();
+        reader.onload = () => (typeof reader.result === 'string' ? ok(reader.result) : fail());
+        reader.onerror = () => fail();
+        reader.readAsDataURL(blob);
+      });
+    }
+    const image = new Image();
+    await new Promise<void>((ok, fail) => {
+      image.onload = () => ok();
+      image.onerror = () => fail();
+      image.src = url;
+    });
+    return image;
+  } catch {
+    return null;
+  }
+}
+
+/** Each texture's sheet: the image once loaded, null while it loads or where it can't be made. */
+const sheets = new WeakMap<HTMLImageElement, HTMLImageElement | null>();
+
+/**
+ * `img`'s sheet, or null until it has loaded: the first call once `img` has loaded starts it
+ * (`loadArt` starts the wall textures' at once). Made once, on an `OffscreenCanvas` or else a
+ * page canvas; one that can't be made (no canvas context, a failed decode) stays null, and the
+ * face draws tile by tile, with a visible join at each tile's edge.
+ */
+export function sheetOf(img: HTMLImageElement): HTMLImageElement | null {
+  const known = sheets.get(img);
+  if (known !== undefined) return known;
+  if (!img.complete || img.naturalWidth === 0) return null;
+  sheets.set(img, null);
+  const w = img.width * SHEET.tiles;
+  const h = img.height * SHEET.tiles;
+  let canvas: OffscreenCanvas | HTMLCanvasElement;
+  if (typeof OffscreenCanvas !== 'undefined') canvas = new OffscreenCanvas(w, h);
+  else {
+    canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const g = canvas.getContext('2d') as
+    OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null;
+  if (!g) return null;
+  for (let i = 0; i < SHEET.tiles; i++) {
+    for (let j = 0; j < SHEET.tiles; j++) g.drawImage(img, i * img.width, j * img.height);
+  }
+  void asImage(canvas).then((sheet) => {
+    if (sheet) sheets.set(img, sheet);
+  });
+  return null;
+}
+
+/** The art drawn as tiling textures on wall, fence and building faces (`fillTexture`), whose sheets `loadArt` starts. */
+export const TEXTURE_ART: readonly ArtId[] = ART_IDS.filter((id) => /-(top|front)$/.test(id));
+
+/**
  * Loads every sprite; rejects naming the ones that failed or took longer than
  * `LOAD_TIMEOUT_MS`. Waits on the load event, not `decode()`, which some browsers
  * leave pending for a page loaded in the background. `LAZY_ART` starts loading but is
@@ -933,8 +1004,11 @@ export async function loadArt(): Promise<Art> {
     img.src = ART_URLS[id] ?? '';
     return [id, img] as const;
   });
-  return Object.fromEntries([
+  const art = Object.fromEntries([
     ...loaded.map((r) => (r as PromiseFulfilledResult<readonly [ArtId, HTMLImageElement]>).value),
     ...lazy,
   ]) as Art;
+  // The wall textures' sheets (ID-328), started now so a fight's first frames draw from them.
+  for (const id of TEXTURE_ART) sheetOf(art[id]);
+  return art;
 }

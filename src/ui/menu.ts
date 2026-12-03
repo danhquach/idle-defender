@@ -239,6 +239,9 @@ export interface MenuOptions {
   onNewCamp: (game: GameState) => void;
   reduceMotion: boolean;
   onReduceMotion: (on: boolean) => void;
+  /** The frame-rate readout (ID-328); a change is applied and stored by the caller. */
+  showFps: boolean;
+  onShowFps: (on: boolean) => void;
   /** The sound settings at load (ID-080); a change is applied and stored by the caller. */
   sound: SoundSettings;
   onVolume: (which: Volume, level: number) => void;
@@ -400,6 +403,25 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
   );
   motionLabel.append(motion, motionText);
 
+  // Show FPS (ID-328): the frame rate bottom-left, to see how a big fight runs.
+  const fps = el('input', 'menu-check-box');
+  fps.type = 'checkbox';
+  fps.id = 'menu-show-fps';
+  fps.checked = opts.showFps;
+  fps.addEventListener('change', () => opts.onShowFps(fps.checked));
+  const fpsLabel = el('label', 'menu-check');
+  fpsLabel.htmlFor = fps.id;
+  const fpsText = el('span', '');
+  fpsText.append(
+    el('b', 'menu-check-title', 'Show FPS'),
+    el(
+      'span',
+      'menu-note',
+      "Frames a second and the slowest frame (ms), bottom-left. The frame rate stops at your screen's refresh rate, so the slowest frame shows a stutter it hides.",
+    ),
+  );
+  fpsLabel.append(fps, fpsText);
+
   // Chatter (ID-085): survivors' speech bubbles in a fight, Off, Low or Full.
   const chatter = el('select', 'build-select menu-select');
   chatter.id = 'menu-chatter';
@@ -477,7 +499,7 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
 
   // Full screen (ID-279): only on a touch screen whose browser has the Fullscreen API (not
   // iPhone Safari). It follows the browser: leaving full screen by the back gesture unticks it.
-  const settingsRows: HTMLElement[] = [motionLabel, chatterBox];
+  const settingsRows: HTMLElement[] = [motionLabel, fpsLabel, chatterBox];
   let syncFullscreen = (): void => undefined;
   if (canToggleFullscreen(window)) {
     const full = el('input', 'menu-check-box');

@@ -1008,6 +1008,22 @@ button[data-card='tar-moat'] .hud-held-icon,
   pointer-events: none;
 }
 
+/* The frame-rate readout (ID-328, Menu → Settings): the bottom-left corner, off the field. */
+.fps-readout {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-faint);
+  pointer-events: none;
+}
+
+.fps-readout[hidden] {
+  display: none;
+}
+
 .hud[hidden],
 .hud-bar[hidden],
 .hud-shop[hidden],
@@ -8521,6 +8537,13 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 }
 
 @media (pointer: coarse) and (max-height: 540px) {
+  /* The frame-rate readout (ID-328): the bottom-left of the field, clear of the left rail
+     (the strip's right end is the held cards'). */
+  .fps-readout {
+    left: 52px;
+    bottom: 4px;
+  }
+
   .hud {
     /* The strip's right part: the held cards; the info takes the rest. */
     --strip-held: clamp(64px, 24vw, 240px);
