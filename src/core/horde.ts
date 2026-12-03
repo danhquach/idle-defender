@@ -2602,6 +2602,74 @@ function traitHit(s: HordeState, front: number, b: Bullet, e: Enemy): void {
   e.x = x;
 }
 
+/**
+ * The first of `around(s, e, radius)` whose id `hit` doesn't hold (ID-329): one pass, with no
+ * list made or sorted, as a Ricochet looks for its next target on every first hit.
+ */
+function nearestBut(
+  s: HordeState,
+  e: Enemy,
+  radius: number,
+  hit: readonly number[],
+): Enemy | undefined {
+  let best: Enemy | undefined;
+  let bestD = Infinity;
+  for (const o of s.enemies) {
+    if (o === e || o.hp <= 0) continue;
+    const d = Math.hypot(o.x - e.x, o.y - e.y);
+    if (!(d <= radius + EPS) || hit.includes(o.id)) continue;
+    if (!best || d < bestD || (d === bestD && o.id < best.id)) {
+      best = o;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+/**
+ * Throw targets' crowds (ID-329): the living enemies filed in cells `radius` wide, so
+ * `crowdAround` counts those near one enemy from its own and the next cells, not the field.
+ * Built once per throw: nothing moves while a throw picks its target.
+ */
+export function crowdCells(s: HordeState, radius: number): Map<number, Enemy[]> {
+  const size = radius + 2 * EPS;
+  const cells = new Map<number, Enemy[]>();
+  for (const o of s.enemies) {
+    if (o.hp <= 0) continue;
+    // A key two far cells share only adds candidates.
+    const key = Math.floor(o.x / size) * 65536 + Math.floor(o.y / size);
+    const cell = cells.get(key);
+    if (cell) cell.push(o);
+    else cells.set(key, [o]);
+  }
+  return cells;
+}
+
+/**
+ * How many `around(s, e, radius)` holds that `skip` doesn't, from `crowdCells(s, radius)`.
+ * Cells a hair wider than the reach, so a pair within it is never two cells apart.
+ */
+export function crowdAround(
+  cells: Map<number, Enemy[]>,
+  e: Enemy,
+  radius: number,
+  skip?: (e: Enemy) => boolean,
+): number {
+  const size = radius + 2 * EPS;
+  const cx = Math.floor(e.x / size);
+  const cy = Math.floor(e.y / size);
+  let count = 0;
+  for (let ox = -1; ox <= 1; ox++) {
+    for (let oy = -1; oy <= 1; oy++) {
+      for (const o of cells.get((cx + ox) * 65536 + cy + oy) ?? []) {
+        if (o === e || !(Math.hypot(o.x - e.x, o.y - e.y) <= radius + EPS)) continue;
+        if (!skip?.(o)) count++;
+      }
+    }
+  }
+  return count;
+}
+
 /** The living enemies other than `e` within `radius` of it, nearest first (ties → lowest id). */
 function around(s: HordeState, e: Enemy, radius: number): Enemy[] {
   const near: { enemy: Enemy; d: number }[] = [];
@@ -2670,7 +2738,7 @@ function cardHit(
       (e.horror?.skills.includes('regen') ? CARD.cauterise.bossSeconds : CARD.cauterise.seconds);
   }
   if (!first || b.ricochet || !took(s, 'ricochet')) return;
-  const next = around(s, e, CARD.ricochet.range).find((o) => !b.hit.includes(o.id));
+  const next = nearestBut(s, e, CARD.ricochet.range, b.hit);
   if (!next) return;
   const aim = leadPoint(b.x, b.y, next, b.speed);
   const d = Math.hypot(aim.x - b.x, aim.y - b.y) || 1;
@@ -2970,6 +3038,8 @@ function throwAt(
   skip?: (e: Enemy) => boolean,
 ): Grenade | undefined {
   let best: { e: Enemy; by: Thrower; near: number } | undefined;
+  // Filed on the first enemy in reach, so a throw with nobody in reach files no one.
+  let cells: Map<number, Enemy[]> | undefined;
   for (const e of s.enemies) {
     if (e.hp <= 0 || e.inCamp || skip?.(e)) continue;
     let by: Thrower | undefined;
@@ -2979,9 +3049,7 @@ function throwAt(
       if (dist <= range + EPS && dist < byD) [by, byD] = [d, dist];
     }
     if (!by) continue;
-    const near = skip
-      ? around(s, e, radius).filter((o) => !skip(o)).length
-      : around(s, e, radius).length;
+    const near = crowdAround((cells ??= crowdCells(s, radius)), e, radius, skip);
     const better =
       !best ||
       near > best.near ||
@@ -4019,12 +4087,79 @@ function hunt(s: HordeState, e: Enemy, speed: number, reached: Map<number, Defen
 /** How far short of its stop line `e` halts: a Spewer at `SPEWER.stop`, the rest at it. */
 const standOff = (e: Enemy): number => (e.kind === 'spewer' ? SPEWER.stop : 0);
 
+/**
+ * The living Screamers filed by where they stand (ID-329), in cells a Screamer's reach wide,
+ * so an enemy looks only at those in its own and the next cells, not at every one. A Screamer
+ * moves on its own turn in `move`; `refile` puts it in its new cell before the next enemy looks.
+ */
+interface Screamers {
+  cells: Map<number, Enemy[]>;
+  keyOf: Map<Enemy, number>;
+}
+
+/** A hair wider than a Screamer's reach, so one in reach is never two cells away. */
+const SCREAM_CELL = SCREAMER.radius + 2 * EPS;
+/** The cells `screamed` looks in: its own, then the eight around it. */
+const SCREAM_ORDER: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [0, -1],
+  [0, 1],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+];
+/** A cell's key; one two far cells share only adds candidates. */
+const screamKey = (cx: number, cy: number): number => cx * 65536 + cy;
+const screamCell = (e: Enemy): number =>
+  screamKey(Math.floor(e.x / SCREAM_CELL), Math.floor(e.y / SCREAM_CELL));
+
+function fileScreamers(s: HordeState): Screamers {
+  const filed: Screamers = { cells: new Map(), keyOf: new Map() };
+  for (const e of s.enemies) {
+    if (e.kind !== 'screamer' || e.hp <= 0) continue;
+    const key = screamCell(e);
+    filed.keyOf.set(e, key);
+    const cell = filed.cells.get(key);
+    if (cell) cell.push(e);
+    else filed.cells.set(key, [e]);
+  }
+  return filed;
+}
+
+/** Moves Screamer `e` to the cell it stands in now; anyone else is left alone. */
+function refile(filed: Screamers, e: Enemy): void {
+  const was = filed.keyOf.get(e);
+  if (was === undefined) return;
+  const key = screamCell(e);
+  if (key === was) return;
+  const old = filed.cells.get(was)!;
+  old.splice(old.indexOf(e), 1);
+  filed.keyOf.set(e, key);
+  const cell = filed.cells.get(key);
+  if (cell) cell.push(e);
+  else filed.cells.set(key, [e]);
+}
+
 /** Design §9: a Screamer speeds up the other enemies near it; several don't stack. */
-function screamed(screamers: readonly Enemy[], e: Enemy): number {
-  const near = screamers.some(
-    (o) => o !== e && Math.hypot(o.x - e.x, o.y - e.y) <= SCREAMER.radius + EPS,
-  );
-  return near ? 1 + SCREAMER.speed : 1;
+function screamed(filed: Screamers, e: Enemy): number {
+  if (filed.keyOf.size === 0) return 1;
+  // A Screamer within reach stands in this cell or the next one in each direction.
+  const cx = Math.floor(e.x / SCREAM_CELL);
+  const cy = Math.floor(e.y / SCREAM_CELL);
+  // Its own cell first: in a crowd the nearest Screamer is most often there.
+  for (const [ox, oy] of SCREAM_ORDER) {
+    const cell = filed.cells.get(screamKey(cx + ox, cy + oy));
+    if (!cell) continue;
+    for (const o of cell) {
+      if (o !== e && Math.hypot(o.x - e.x, o.y - e.y) <= SCREAMER.radius + EPS) {
+        return 1 + SCREAMER.speed;
+      }
+    }
+  }
+  return 1;
 }
 
 /**
@@ -4058,10 +4193,14 @@ function climb(s: HordeState, e: Enemy, stop: ReturnType<typeof stopLine>, speed
 function move(s: HordeState): Moves {
   const sliding = new Map<number, Slide>();
   const reached = new Map<number, Defender>();
-  const screamers = s.enemies.filter((e) => e.kind === 'screamer' && e.hp > 0);
+  const screamers = fileScreamers(s);
   const wire = barbedWire(s);
   const wireSlow = wire === null ? 0 : atLevel(s, 'barbed-wire', CARD.wire.slow);
+  let last: Enemy | null = null;
   for (const e of s.enemies) {
+    // The one before has had its turn: a Screamer among them stands somewhere new.
+    if (last) refile(screamers, last);
+    last = e;
     if (stunned(s, e)) continue;
     const slowed =
       wire !== null &&
@@ -4321,51 +4460,118 @@ export function separate(s: Pick<HordeState, 'enemies'>): void {
   const cap = SEPARATION_SPEED * STEP;
   const es = s.enemies;
   const n = es.length;
-  const radius = es.map(radiusOf);
-  const widest = radius.reduce((a, r) => Math.max(a, r), 0);
-  // Sweep along x (ID-105): only bodies within `radius + widest` in x can overlap, so a
-  // swarm costs about n log n, not every pair. Pairs that overlap are then applied in
-  // index order (i, then j), as the all-pairs loop did, so each body's pushes add up in
-  // the same order and every fight plays the same.
-  const byX = es.map((_, i) => i).sort((p, q) => es[p]!.x - es[q]!.x);
-  const pairs: { i: number; j: number; d: number }[] = [];
-  for (let p = 0; p < n; p++) {
-    const k = byX[p]!;
-    const far = radius[k]! + widest;
-    for (let q = p + 1; q < n; q++) {
-      const m = byX[q]!;
-      if (es[m]!.x - es[k]!.x >= far) break;
-      const i = Math.min(k, m);
-      const j = Math.max(k, m);
-      const a = es[i]!;
-      const b = es[j]!;
-      if (a.inCamp !== b.inCamp) continue;
+  const radius = new Float64Array(n);
+  for (let i = 0; i < n; i++) radius[i] = radiusOf(es[i]!);
+  // A grid of Shambler-sized cells (ID-329): each body is filed in every cell its box
+  // touches, so only bodies sharing a cell can overlap, and a crowd packed at the wall costs
+  // about n (the x sweep of ID-105 still met a whole column there). Cells past the grid's
+  // edge fold into its edge cells (more candidates, never a missed pair); a body that is not
+  // on the field's numbers (never in play) joins none. Each body's pairs are applied in index
+  // order (i, then j), as the all-pairs loop did, so each body's pushes add up in the same
+  // order and every fight plays the same.
+  // Read once: enemies come in many shapes, so each property read off one is slow.
+  const xs = new Float64Array(n);
+  const ys = new Float64Array(n);
+  const camp = new Uint8Array(n);
+  let minX = Infinity;
+  let maxX = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const e = es[i]!;
+    xs[i] = e.x;
+    ys[i] = e.y;
+    camp[i] = e.inCamp ? 1 : 0;
+    if (!Number.isFinite(e.x) || !Number.isFinite(e.y)) continue;
+    minX = Math.min(minX, e.x);
+    maxX = Math.max(maxX, e.x);
+  }
+  if (minX > maxX) return;
+  const left = minX - SEPARATION_CELL;
+  const cols = Math.min(SEPARATION_GRID.cols, Math.ceil((maxX - left) / SEPARATION_CELL) + 2);
+  const rows = SEPARATION_GRID.rows;
+  const col = (x: number): number =>
+    Math.min(cols - 1, Math.max(0, Math.floor((x - left) / SEPARATION_CELL)));
+  const row = (y: number): number =>
+    Math.min(rows - 1, Math.max(0, Math.floor(y / SEPARATION_CELL) + 1));
+  // Each body's cell box (inclusive), then the cells' lists of bodies in index order.
+  const box = new Int32Array(4 * n).fill(-1);
+  const start = new Int32Array(cols * rows + 1);
+  for (let i = 0; i < n; i++) {
+    const x = xs[i]!;
+    const y = ys[i]!;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    const r = radius[i]!;
+    const x0 = (box[4 * i] = col(x - r));
+    const x1 = (box[4 * i + 1] = col(x + r));
+    const y0 = (box[4 * i + 2] = row(y - r));
+    const y1 = (box[4 * i + 3] = row(y + r));
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) start[x * rows + y + 1]!++;
+  }
+  for (let c = 1; c < start.length; c++) start[c]! += start[c - 1]!;
+  const fill = start.slice(0, -1);
+  const members = new Int32Array(start[start.length - 1]!);
+  for (let i = 0; i < n; i++) {
+    if (box[4 * i]! < 0) continue;
+    for (let x = box[4 * i]!; x <= box[4 * i + 1]!; x++) {
+      for (let y = box[4 * i + 2]!; y <= box[4 * i + 3]!; y++) members[fill[x * rows + y]!++] = i;
+    }
+  }
+  const push = new Float64Array(n);
+  const pushed = new Uint8Array(n);
+  const seen = new Int32Array(n);
+  // Each body's candidates: those after it that share a cell, in index order.
+  const near = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (box[4 * i]! < 0) continue;
+    let count = 0;
+    for (let x = box[4 * i]!; x <= box[4 * i + 1]!; x++) {
+      for (let y = box[4 * i + 2]!; y <= box[4 * i + 3]!; y++) {
+        const c = x * rows + y;
+        for (let k = start[c]!; k < start[c + 1]!; k++) {
+          const j = members[k]!;
+          if (j <= i || seen[j] === i + 1) continue;
+          seen[j] = i + 1;
+          // Kept in index order as it fills (a short list: a plain insertion).
+          let at = count++;
+          while (at > 0 && near[at - 1]! > j) {
+            near[at] = near[at - 1]!;
+            at--;
+          }
+          near[at] = j;
+        }
+      }
+    }
+    for (let k = 0; k < count; k++) {
+      const j = near[k]!;
+      if (camp[i] !== camp[j]) continue;
       const reach = radius[i]! + radius[j]!;
-      const dx = a.x - b.x;
-      const dy = a.y - b.y;
+      const dx = xs[i]! - xs[j]!;
+      const dy = ys[i]! - ys[j]!;
       // Most pairs are far apart: skip them before the square root.
       if (dx >= reach || -dx >= reach || dy >= reach || -dy >= reach) continue;
       const overlap = reach - Math.hypot(dx, dy);
       if (overlap <= 0) continue;
-      const aUp = a.y < b.y || (a.y === b.y && a.id < b.id);
+      const aUp = dy < 0 || (dy === 0 && es[i]!.id < es[j]!.id);
       const d = Math.min(overlap / 2, cap);
-      pairs.push({ i, j, d: aUp ? -d : d });
+      const signed = aUp ? -d : d;
+      push[i] = push[i]! + signed;
+      push[j] = push[j]! - signed;
+      pushed[i] = pushed[j] = 1;
     }
   }
-  pairs.sort((u, v) => u.i - v.i || u.j - v.j);
-  const push = new Float64Array(n);
-  const pushed = new Uint8Array(n);
-  for (const { i, j, d } of pairs) {
-    push[i] = push[i]! + d;
-    push[j] = push[j]! - d;
-    pushed[i] = pushed[j] = 1;
-  }
-  es.forEach((e, i) => {
-    if (!pushed[i]) return;
+  for (let i = 0; i < n; i++) {
+    if (!pushed[i]) continue;
     const r = radius[i]!;
-    e.y = Math.min(FIELD.height - r, Math.max(r, e.y + push[i]!));
-  });
+    es[i]!.y = Math.min(FIELD.height - r, Math.max(r, ys[i]! + push[i]!));
+  }
 }
+
+/** The side of a cell in `separate`'s grid: a Shambler's width, so most bodies touch 1 to 4 cells. */
+const SEPARATION_CELL = 2 * ENEMY_RADIUS;
+/**
+ * `separate`'s grid size in cells: the field's height plus a cell above and below, and up to
+ * 512 columns (12,288 px); anything past them folds into the edge cells.
+ */
+const SEPARATION_GRID = { cols: 512, rows: Math.ceil(FIELD.height / SEPARATION_CELL) + 2 };
 
 /**
  * Enemies at their stop line hit the segment in front. One still getting closer to a
@@ -4455,11 +4661,13 @@ function addPop(
   top = false,
 ): void {
   if (!(amount > 0)) return;
+  const filed = popsByKey(s.pops);
+  const same = filed.byKey.get(key);
   // Newest last: none older than the merge window can take it.
-  for (let i = s.pops.length - 1; i >= 0; i--) {
-    const p = s.pops[i]!;
+  for (let i = (same?.length ?? 0) - 1; i >= 0; i--) {
+    const p = same![i]!;
     if (s.time - p.at >= DAMAGE_POP.merge) break;
-    if (p.key === key && p.crit === crit && (p.fit ?? null) === fit && (p.top ?? false) === top) {
+    if (p.crit === crit && (p.fit ?? null) === fit && (p.top ?? false) === top) {
       p.amount += amount;
       return;
     }
@@ -4476,7 +4684,57 @@ function addPop(
     }
   }
   s.pops.push(pop);
-  if (s.pops.length > DAMAGE_POP.cap) s.pops.shift();
+  if (same) same.push(pop);
+  else filed.byKey.set(key, [pop]);
+  if (s.pops.length > DAMAGE_POP.cap) {
+    // The oldest of all is the oldest on its key.
+    const gone = s.pops.shift()!;
+    const list = filed.byKey.get(gone.key)!;
+    list.shift();
+    if (list.length === 0) filed.byKey.delete(gone.key);
+  }
+  filed.length = s.pops.length;
+  filed.first = s.pops[0];
+  filed.last = pop;
+}
+
+/**
+ * A fight's damage numbers by key, oldest first (ID-329), so `addPop` looks only at its own
+ * key's, not at every number on the field. Kept beside the list it was made from, never in the
+ * state; made again when that list's length or ends changed other than through `addPop`. So
+ * only `addPop` may change `s.pops` in place; anything else replaces the list.
+ */
+interface PopIndex {
+  byKey: Map<string, Pop[]>;
+  length: number;
+  first: Pop | undefined;
+  last: Pop | undefined;
+}
+const popIndexes = new WeakMap<Pop[], PopIndex>();
+
+function popsByKey(pops: Pop[]): PopIndex {
+  const kept = popIndexes.get(pops);
+  if (
+    kept &&
+    kept.length === pops.length &&
+    kept.first === pops[0] &&
+    kept.last === pops[pops.length - 1]
+  ) {
+    return kept;
+  }
+  const made: PopIndex = {
+    byKey: new Map(),
+    length: pops.length,
+    first: pops[0],
+    last: pops[pops.length - 1],
+  };
+  for (const p of pops) {
+    const list = made.byKey.get(p.key);
+    if (list) list.push(p);
+    else made.byKey.set(p.key, [p]);
+  }
+  popIndexes.set(pops, made);
+  return made;
 }
 
 /** The least time between two hit marks on one segment (ID-072); its flash lasts 0.25 s. */

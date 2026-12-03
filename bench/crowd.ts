@@ -2,13 +2,8 @@
 // backdrop canvases, as `ui/app.ts` draws it) with a full squad, its effects and a crowd kept at
 // N enemies, timed frame by frame. `tools/crowd-bench.mjs` builds it, opens it and reads
 // `window.crowdBench`. Never part of the game's build.
-import { CARD, FIELD, SQUAD_CAP_MAX, SQUAD_SPAWN_X, TECH_IDS } from '../src/core/data.ts';
-import { reachHorde, setSquadSize, grantCard } from '../src/core/debug.ts';
-import { chooseCard } from '../src/core/cards.ts';
-import { newGame } from '../src/core/game.ts';
-import { tick, type Enemy, type HordeState, type UpgradeId } from '../src/core/horde.ts';
-import { startSquadHorde } from '../src/core/hordeonly.ts';
-import { createRng, type Rng } from '../src/core/rng.ts';
+import { tick, type HordeState } from '../src/core/horde.ts';
+import { createRng } from '../src/core/rng.ts';
 import { Animator } from '../src/ui/anim.ts';
 import { frameStep } from '../src/ui/app.ts';
 import { chatter, newChat, type ChatState } from '../src/ui/chatter.ts';
@@ -16,21 +11,7 @@ import { frameCamera } from '../src/ui/projection.ts';
 import { drawScene, forgetBackdrop } from '../src/ui/render.ts';
 import { createFpsLabel, createFpsMeter, fpsText } from '../src/ui/fps.ts';
 import { loadArt, sheetOf, TEXTURE_ART, type Art } from '../src/ui/sprites.ts';
-
-/** The horde the bench fights: a late one, so the crowd has every kind in it. */
-const HORDE = 40;
-/** The squad's cards: piercing (bleed, with its Mk III), throwables and more bullets. */
-const CARDS: readonly UpgradeId[] = [
-  'piercing-rounds',
-  'molotov',
-  'frag-grenades',
-  'ricochet',
-  'rapid-fire',
-  'oil-bomb',
-];
-/** Each new enemy carries one of these looks in turn; plain ones too. */
-export const LOOKS = ['burn', 'toxin', 'bleed'] as const;
-export type Look = (typeof LOOKS)[number];
+import { crowdTemplates, fight, keep, type Look } from './crowd-fight.ts';
 
 /** What the bench leaves out, to find what costs most (all on by default). */
 export interface BenchOptions {
@@ -161,64 +142,6 @@ const p95 = (xs: readonly number[]): number => {
 };
 const round = (x: number, places = 2): number => Number(x.toFixed(places));
 
-/** A fight with a full squad on a late horde, its cards held and every tech researched. */
-function fight(seed: number, opts: BenchOptions): HordeState {
-  let game = newGame('horde', seed);
-  const reached = reachHorde(game, HORDE);
-  if (!reached.ok) throw new Error(reached.reason);
-  const squad = setSquadSize(reached.game, opts.squad ?? SQUAD_CAP_MAX, seed);
-  if (!squad.ok) throw new Error(squad.reason);
-  game = { ...squad.game, tech: [...TECH_IDS] };
-  let s = startSquadHorde(game, seed, 0, HORDE);
-  for (const id of opts.cards === false ? [] : CARDS) {
-    const r = grantCard(s, id);
-    if (r.ok) s = r.state;
-  }
-  return s;
-}
-
-/** Keeps the fight running: the squad and the wall whole, offers picked, the crowd at `n`. */
-function keep(
-  s: HordeState,
-  n: number,
-  templates: Enemy[],
-  rng: Rng,
-  looks: readonly Look[] = LOOKS,
-): void {
-  while (s.offer) Object.assign(s, chooseCard(s, 0));
-  s.replace = null;
-  for (const d of s.defenders) d.hp = d.maxHp;
-  for (const layer of s.layers) for (const seg of layer.segments) seg.hp = seg.maxHp;
-  if (templates.length === 0) return;
-  // The crowd is the bench's own from here: the horde's waves send nobody more.
-  s.nextSpawnAt = s.time + 3600;
-  // A spread of the crowd from the wall's edge to the spawn edge, as a late horde fills it.
-  const minX = (s.layers[0]?.x ?? 400) + 60;
-  let k = s.enemies.length;
-  while (s.enemies.length < n) {
-    const t = templates[k % templates.length]!;
-    const e: Enemy = structuredClone(t);
-    e.id = s.nextEnemyId++;
-    e.x = minX + rng() * (SQUAD_SPAWN_X - minX);
-    e.y = 10 + rng() * (FIELD.height - 20);
-    e.hp = e.maxHp;
-    // One in four stays plain.
-    const turn = k % (looks.length + 1);
-    const look = turn < looks.length ? looks[turn] : undefined;
-    if (look === 'burn') {
-      e.burnUntil = s.time + 30;
-      e.burnDps = 1;
-    } else if (look === 'toxin') {
-      e.toxUntil = s.time + 30;
-      e.toxDps = 1;
-    } else if (look === 'bleed') {
-      e.bleeds = Array.from({ length: CARD.pierceBleed.stacks }, () => s.time + 30);
-    }
-    s.enemies.push(e);
-    k += 1;
-  }
-}
-
 async function main(): Promise<void> {
   const app = document.getElementById('app')!;
   // The game's Show FPS readout, always on here, for a run watched headed.
@@ -268,16 +191,9 @@ async function main(): Promise<void> {
     let chat: ChatState = newChat();
     let heard: HordeState | null = null;
     // The horde's own first enemies, one of each kind it sends, as the crowd's patterns.
-    const templates: Enemy[] = [];
-    for (let i = 0; i < 1200 && templates.length < 6; i++) {
-      s = tick(s, 1 / 20);
-      keep(s, 0, [], rng);
-      for (const e of s.enemies) {
-        if (!templates.some((t) => t.kind === e.kind) && !e.horror && !e.elite)
-          templates.push(structuredClone(e));
-      }
-    }
-    if (templates.length === 0) throw new Error('crowd bench: the horde sent nobody');
+    const made = crowdTemplates(s, rng);
+    s = made.s;
+    const templates = made.templates;
     keep(s, n, templates, rng, opts.looks);
     const js: number[] = [];
     const ticks: number[] = [];

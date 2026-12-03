@@ -453,6 +453,23 @@ describe('Screamer', () => {
     expect(far).toBeCloseTo(plain, 6);
   });
 
+  // ID-329: Screamers are looked up by cell, and one that moves on its turn is refiled at once.
+  it('a Screamer that walks into reach speeds up those moving after it this step, not before', () => {
+    const cell = SCREAMER.radius + 2e-9;
+    // The Screamer's 1 px step takes it out of its cell and to 0.5 px inside its reach; the two
+    // Shamblers stand two cells from where it started.
+    const sx = 7 * cell + 0.3;
+    const x = sx - SCREAMER.radius - 0.5;
+    const s = quiet();
+    const before = enemy(s, { ...tough, x, y: 300 });
+    enemy(s, { ...tough, kind: 'screamer', x: sx, y: 300 });
+    const after = enemy(s, { ...tough, x, y: 300 });
+    const t = tick(s, STEP);
+    const step = ENEMIES.shambler.speed * STEP;
+    expect(x - one(t, before.id)!.x).toBeCloseTo(step, 9);
+    expect(x - one(t, after.id)!.x).toBeCloseTo(step * (1 + SCREAMER.speed), 9);
+  });
+
   it('several Screamers do not stack', () => {
     const [shambler] = moved([
       { kind: 'shambler', x: 1000, y: 200 },

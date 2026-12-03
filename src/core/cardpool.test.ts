@@ -269,6 +269,20 @@ describe('behaviour cards', () => {
     expect(t.enemies[1]!.hp).toBe(1000);
   });
 
+  // ID-329: the bounce's target is found in one pass; ties still go to the lowest id.
+  it('Ricochet: of two others as near, the bounce takes the lower id, wherever it is listed', () => {
+    const s = quiet('ricochet');
+    const a = enemy(s, { ...tough, ...still, x: 600, y: ROW4 });
+    const low = enemy(s, { ...tough, ...still, x: 600, y: ROW4 + 100 });
+    const high = enemy(s, { ...tough, ...still, x: 600, y: ROW4 - 100 });
+    // The higher id first in the list.
+    s.enemies = [a, high, low];
+    shoot(s, { x: 500, y: ROW4, damage: 10 });
+    const t = steps(s, 10);
+    expect(hpOf(t, low.id)).toBeCloseTo(1000 - 10 * CARD.ricochet.share[2]!, 9);
+    expect(hpOf(t, high.id)).toBe(1000);
+  });
+
   /** Defender a's pistol after one step at an enemy in range, starting with `ammo` rounds. */
   function shotOnce(ammo: number, ...taken: UpgradeId[]) {
     const s = newHorde(1, setup());
