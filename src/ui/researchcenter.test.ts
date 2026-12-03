@@ -477,6 +477,9 @@ describe('the top-bar button and its dot', () => {
       'extra-ban-1',
       'scrap-find-1',
       'scrap-haul-1',
+      'recruiter-1',
+      'gun-runner-1',
+      'draftsman-1',
     ] as const;
     st.game = game(199, [...tier1]);
     rc.refresh();
@@ -513,7 +516,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 0/14',
       'Ammo & throwables · 0/23',
       'Gun grades · 0/2',
-      'Logistics · 0/11',
+      'Logistics · 0/20',
     ]);
     st.game = game(0, ['razor-wire', 'incendiary-rounds', 'incendiary-rounds-mk2', 'molotov']);
     rc.refresh();
@@ -521,7 +524,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 1/14',
       'Ammo & throwables · 3/23',
       'Gun grades · 0/2',
-      'Logistics · 0/11',
+      'Logistics · 0/20',
     ]);
   });
 
@@ -728,8 +731,8 @@ describe('the Logistics tab (ID-312)', () => {
     return m;
   };
 
-  it('is the fourth tab, counting its own eleven nodes', () => {
-    expect(tabLabel('logistics', 2, 11)).toBe('Logistics · 2/11');
+  it('is the fourth tab, counting its own twenty nodes', () => {
+    expect(tabLabel('logistics', 2, 20)).toBe('Logistics · 2/20');
     expect(tabNodes('logistics')).toEqual([
       'extra-reroll-1',
       'extra-reroll-2',
@@ -742,19 +745,28 @@ describe('the Logistics tab (ID-312)', () => {
       'scrap-haul-1',
       'scrap-haul-2',
       'scrap-haul-3',
+      'recruiter-1',
+      'recruiter-2',
+      'recruiter-3',
+      'gun-runner-1',
+      'gun-runner-2',
+      'gun-runner-3',
+      'draftsman-1',
+      'draftsman-2',
+      'draftsman-3',
     ]);
     const { rc, st } = mount(game(0));
     rc.open();
-    expect(logiTab().textContent).toBe('Logistics · 0/11');
+    expect(logiTab().textContent).toBe('Logistics · 0/20');
     expect(Object.keys(TECH_TABS)).toEqual(['upgrades', 'kit', 'grades', 'logistics']);
     st.game = game(0, ['extra-reroll-1', 'extra-reroll-2', 'extra-ban-1']);
     rc.refresh();
-    expect(logiTab().textContent).toBe('Logistics · 3/11');
+    expect(logiTab().textContent).toBe('Logistics · 3/20');
     // The other tabs count what they did.
     expect(document.querySelector('#camp-tab-upgrades')!.textContent).toBe('Upgrades · 0/14');
   });
 
-  it('draws four rows in two groups (Card pick: Reroll, Ban; Scrap: Find, Haul), no column headings, a node a tier', () => {
+  it('draws seven rows in three groups (Card pick: Reroll, Ban; Scrap: Find, Haul; Finds: Recruiter, Gun Runner, Draftsman), no column headings, a node a tier', () => {
     openLogi(game(900));
     const pane = '#camp-panel-logistics';
     expect(document.querySelectorAll(`${pane} .research-tier`)).toHaveLength(0);
@@ -766,6 +778,7 @@ describe('the Logistics tab (ID-312)', () => {
     ).toEqual([
       ['Card pick', '1 / span 2'],
       ['Scrap', '3 / span 2'],
+      ['Finds', '5 / span 3'],
     ]);
     expect(
       [...document.querySelectorAll(`${pane} .research-branch`)].map((b) => [
@@ -777,6 +790,9 @@ describe('the Logistics tab (ID-312)', () => {
       ['Ban', '2'],
       ['Find', '3'],
       ['Haul', '4'],
+      ['Recruiter', '5'],
+      ['Gun Runner', '6'],
+      ['Draftsman', '7'],
     ]);
     // A node sits in its branch's row, in the column of its tier (after the group and name columns).
     const at = [...document.querySelectorAll<HTMLElement>(`${pane} .research-node`)].map((n) => [
@@ -796,15 +812,24 @@ describe('the Logistics tab (ID-312)', () => {
       ['scrap-haul-1', '4', '3'],
       ['scrap-haul-2', '4', '4'],
       ['scrap-haul-3', '4', '5'],
+      ['recruiter-1', '5', '3'],
+      ['recruiter-2', '5', '4'],
+      ['recruiter-3', '5', '5'],
+      ['gun-runner-1', '6', '3'],
+      ['gun-runner-2', '6', '4'],
+      ['gun-runner-3', '6', '5'],
+      ['draftsman-1', '7', '3'],
+      ['draftsman-2', '7', '4'],
+      ['draftsman-3', '7', '5'],
     ]);
     expect(document.querySelector(`${pane} .research-chart`)!.getAttribute('aria-label')).toBe(
       'Logistics chart',
     );
-    // The lines layer spans the three tier columns and all four rows; one line per prerequisite.
+    // The lines layer spans the three tier columns and all seven rows; one line per prerequisite.
     const svg = document.querySelector<SVGElement>(`${pane} .research-lines`)!;
-    expect(svg.style.gridArea).toBe('1 / 3 / 5 / 6');
-    expect(svg.getAttribute('viewBox')).toBe('0 0 3 4');
-    expect(svg.querySelectorAll('line, path')).toHaveLength(7);
+    expect(svg.style.gridArea).toBe('1 / 3 / 8 / 6');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 3 7');
+    expect(svg.querySelectorAll('line, path')).toHaveLength(13);
   });
 
   it('shows each node in its state, with a picture, and its effect in the panel', () => {
@@ -861,6 +886,47 @@ describe('the Logistics tab (ID-312)', () => {
     expect(TECH_EFFECT['scrap-haul-3']).toBe('Win Scrap +30%, in place of the +20%.');
     expect(researchQuestion('scrap-haul-1', 600, 1000)).toBe(
       'Research Scrap Haul I for 600 Scrap? Win Scrap +10%. You have 1,000.',
+    );
+  });
+
+  it('shows the Finds nodes with a picture each, and says their numbers from the table (ID-314)', () => {
+    openLogi(game(900, ['recruiter-1']));
+    const art = (id: TechId) => node(id).querySelector('.research-art')!.getAttribute('data-art');
+    expect((['recruiter-1', 'recruiter-2', 'recruiter-3'] as TechId[]).map(art)).toEqual([
+      'gunner-pistol-idle',
+      'gunner-pistol-idle',
+      'gunner-pistol-idle',
+    ]);
+    expect((['gun-runner-1', 'gun-runner-2', 'gun-runner-3'] as TechId[]).map(art)).toEqual([
+      'weapon-smg',
+      'weapon-smg',
+      'weapon-smg',
+    ]);
+    expect((['draftsman-1', 'draftsman-2', 'draftsman-3'] as TechId[]).map(art)).toEqual([
+      'icon-fix',
+      'icon-fix',
+      'icon-fix',
+    ]);
+    expect(node('recruiter-1').dataset.state).toBe('done');
+    expect(node('recruiter-2').dataset.state).toBe('short');
+    expect(node('gun-runner-1').dataset.state).toBe('open');
+    expect(node('gun-runner-2').dataset.state).toBe('locked');
+    expect(TECH_EFFECT['recruiter-1']).toBe(
+      'A survivor joins a first clear at 20% (with 6 survivors or more) and a replay win at 6%, in place of 15% and 5%.',
+    );
+    expect(TECH_EFFECT['recruiter-3']).toBe(
+      'A survivor joins a first clear at 30% (with 6 survivors or more) and a replay win at 8%, in place of 25% and 7%.',
+    );
+    expect(TECH_EFFECT['gun-runner-1']).toBe(
+      "Each of a win's 2 bonus-gun rolls hits at 55%, in place of 50%.",
+    );
+    expect(TECH_EFFECT['gun-runner-3']).toBe(
+      "Each of a win's 2 bonus-gun rolls hits at 65%, in place of 60%.",
+    );
+    expect(TECH_EFFECT['draftsman-1']).toBe('A win drops a blueprint at 20%, in place of 15%.');
+    expect(TECH_EFFECT['draftsman-2']).toBe('A win drops a blueprint at 25%, in place of 20%.');
+    expect(researchQuestion('draftsman-1', 400, 1000)).toBe(
+      'Research Draftsman I for 400 Scrap? A win drops a blueprint at 20%, in place of 15%. You have 1,000.',
     );
   });
 

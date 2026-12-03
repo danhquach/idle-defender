@@ -67,10 +67,11 @@ const gradeCamp = (modes: GameState['modes'], tech: TechId[], scrap: number): Ga
 const GRADES_A = gradeCamp(undefined, [], 8000);
 const GRADES_B = gradeCamp({ nightmare: 51 }, ['grade-legendary'], 1000);
 /**
- * Logistics (ID-312, ID-313): Extra Reroll I and Scrap Find I bought (done), Extra Ban I affordable
- * (open), Extra Reroll II and Scrap Haul I short, Extra Reroll III locked.
+ * Logistics (ID-312, ID-313, ID-314): Extra Reroll I, Scrap Find I and Recruiter I bought (done), Extra
+ * Ban I, Gun Runner I and Draftsman I affordable (open), Extra Reroll II, Scrap Haul I and Recruiter II
+ * short, Extra Reroll III locked.
  */
-const LOGISTICS = camp(['extra-reroll-1', 'scrap-find-1'], 500);
+const LOGISTICS = camp(['extra-reroll-1', 'scrap-find-1', 'recruiter-1'], 500);
 const SEEDS: Record<Tab, GameState[]> = {
   upgrades: [UPGRADES],
   kit: [KIT],
@@ -418,7 +419,7 @@ async function checkTabs(page: Page, tab: Tab, phone: boolean): Promise<void> {
     'Gun grades',
     'Logistics',
   ]);
-  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '11']);
+  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '20']);
   // On the phone the tabs are pills: 44 px tall, 8 px apart.
   if (phone)
     for (const t of tabs) expect(t.h, `${t.label} is 44 px tall`).toBeGreaterThanOrEqual(44);
@@ -433,10 +434,10 @@ async function checkTabs(page: Page, tab: Tab, phone: boolean): Promise<void> {
 }
 
 /**
- * The Logistics tab's own layout (ID-312, ID-313): each group name sits over its two rows (Card pick
- * over Reroll and Ban, Scrap over Find and Haul), in a column of its own, clear of the branch names
- * and the nodes; no column headings; a node a tier in its row; the rows are one under the other,
- * 8 px apart on the phone.
+ * The Logistics tab's own layout (ID-312, ID-313, ID-314): each group name sits over its rows (Card
+ * pick over Reroll and Ban, Scrap over Find and Haul, Finds over Recruiter, Gun Runner and Draftsman),
+ * in a column of its own, clear of the branch names and the nodes; no column headings; a node a tier
+ * in its row; the rows are one under the other, 8 px apart on the phone.
  */
 async function checkLogistics(page: Page, phone: boolean): Promise<void> {
   const r = await page.evaluate(() => {
@@ -480,12 +481,29 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
       h1: byId('scrap-haul-1'),
       h2: byId('scrap-haul-2'),
       h3: byId('scrap-haul-3'),
+      c1: byId('recruiter-1'),
+      c2: byId('recruiter-2'),
+      c3: byId('recruiter-3'),
+      g1: byId('gun-runner-1'),
+      g2: byId('gun-runner-2'),
+      g3: byId('gun-runner-3'),
+      d1: byId('draftsman-1'),
+      d2: byId('draftsman-2'),
+      d3: byId('draftsman-3'),
     };
   });
   expect(r.heads, 'no column headings').toBe(0);
-  expect(r.groups).toEqual(['Card pick', 'Scrap']);
-  expect(r.branches.map((b) => b.t)).toEqual(['Reroll', 'Ban', 'Find', 'Haul']);
-  // The groups' words stay inside their cells, which span two rows each.
+  expect(r.groups).toEqual(['Card pick', 'Scrap', 'Finds']);
+  expect(r.branches.map((b) => b.t)).toEqual([
+    'Reroll',
+    'Ban',
+    'Find',
+    'Haul',
+    'Recruiter',
+    'Gun Runner',
+    'Draftsman',
+  ]);
+  // The groups' words stay inside their cells, which span two or three rows each.
   for (const w of r.words) {
     expect(w.x).toBeGreaterThanOrEqual(r.groupBox.x - 0.5);
     expect(w.right).toBeLessThanOrEqual(r.groupBox.x + r.groupBox.w + 0.5);
@@ -501,7 +519,27 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
     Math.abs(r.groupBoxes[1]!.y + r.groupBoxes[1]!.h / 2 - scrapMiddle),
     'the Scrap group is centred on its two rows',
   ).toBeLessThanOrEqual(2);
-  // The Scrap rows: a tier a column as above, and the four rows one under the other.
+  const findsMiddle = (r.c1.y + r.d1.y + r.d1.h) / 2;
+  expect(
+    Math.abs(r.groupBoxes[2]!.y + r.groupBoxes[2]!.h / 2 - findsMiddle),
+    'the Finds group is centred on its three rows',
+  ).toBeLessThanOrEqual(2);
+  // The Finds rows: a tier a column, the same columns as the rows above, one under the other.
+  for (const [a, b, c] of [
+    [r.c1, r.c2, r.c3],
+    [r.g1, r.g2, r.g3],
+    [r.d1, r.d2, r.d3],
+  ] as const) {
+    expect(a.x).toBeCloseTo(r.r1.x, 0);
+    expect(b.x).toBeCloseTo(r.r2.x, 0);
+    expect(c.x).toBeCloseTo(r.r3.x, 0);
+    expect(b.x).toBeGreaterThan(a.x + a.w - 1);
+    expect(c.x).toBeGreaterThan(b.x + b.w - 1);
+  }
+  expect(r.c1.y).toBeGreaterThan(r.h1.y + r.h1.h - 1);
+  expect(r.g1.y).toBeGreaterThan(r.c1.y + r.c1.h - 1);
+  expect(r.d1.y).toBeGreaterThan(r.g1.y + r.g1.h - 1);
+  // The Scrap rows: a tier a column as above, and the rows one under the other.
   expect(r.f2.x).toBeGreaterThan(r.f1.x + r.f1.w - 1);
   expect(r.f3.x).toBeGreaterThan(r.f2.x + r.f2.w - 1);
   expect(r.h1.x).toBeCloseTo(r.r1.x, 0);
@@ -525,8 +563,36 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
     expect(r.b1.y - (r.r1.y + r.r1.h)).toBeGreaterThanOrEqual(8 - 0.5);
     expect(r.f1.y - (r.b1.y + r.b1.h)).toBeGreaterThanOrEqual(8 - 0.5);
     expect(r.h1.y - (r.f1.y + r.f1.h)).toBeGreaterThanOrEqual(8 - 0.5);
+    expect(r.c1.y - (r.h1.y + r.h1.h)).toBeGreaterThanOrEqual(8 - 0.5);
+    expect(r.g1.y - (r.c1.y + r.c1.h)).toBeGreaterThanOrEqual(8 - 0.5);
+    expect(r.d1.y - (r.g1.y + r.g1.h)).toBeGreaterThanOrEqual(8 - 0.5);
     expect(r.r2.x - (r.r1.x + r.r1.w)).toBeGreaterThanOrEqual(8 - 0.5);
     expect(r.r1.w, 'a node is 36 px or more across').toBeGreaterThanOrEqual(36);
+  }
+  // The detail panel (iPad landscape 1024x768 among them) is on screen whole and inside the dialog,
+  // for the Gun Runner (the plated picture) and the last Finds node; on a phone the chart scrolls.
+  if (!phone) {
+    const view = page.viewportSize()!;
+    for (const id of ['gun-runner-1', 'draftsman-3']) {
+      await page.locator(`#camp-panel-logistics [data-id="${id}"]`).click();
+      const p = await page.evaluate(() => {
+        const d = document
+          .querySelector('#camp-panel-logistics .research-detail')!
+          .getBoundingClientRect();
+        const w = document
+          .querySelector('#camp-panel-logistics')!
+          .closest('.camp-dialog')!
+          .getBoundingClientRect();
+        return {
+          d: [d.left, d.top, d.right, d.bottom] as number[],
+          w: [w.left, w.top, w.right, w.bottom] as number[],
+        };
+      });
+      expect(p.d[0]!, id).toBeGreaterThanOrEqual(Math.max(0, p.w[0]!) - 0.5);
+      expect(p.d[1]!, id).toBeGreaterThanOrEqual(0);
+      expect(p.d[2]!, id).toBeLessThanOrEqual(Math.min(view.width, p.w[2]!) + 0.5);
+      expect(p.d[3]!, id).toBeLessThanOrEqual(Math.min(view.height, p.w[3]!) + 0.5);
+    }
   }
 }
 

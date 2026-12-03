@@ -103,6 +103,7 @@ import {
   type GradeId,
   type Rarity,
   type SkillId,
+  type TechId,
   type WeaponId,
 } from './data.ts';
 import {
@@ -938,6 +939,19 @@ export function startSquadHorde(
   return s;
 }
 
+/** A chance a Finds node moves (ID-314): `base`, or the highest researched node's whole new chance. */
+const findsChance = (
+  tech: readonly TechId[] | undefined,
+  table: Readonly<Partial<Record<TechId, number>>>,
+  base: number,
+): number => Math.max(base, techExtra(tech, table));
+
+/** The chances a survivor joins (ID-314): a first clear's, and a replay win's, for a fight's `tech`. */
+export const joinOdds = (tech?: readonly TechId[]): { first: number; replay: number } => ({
+  first: findsChance(tech, TECH_FX.join, SQUAD_JOIN.chance),
+  replay: findsChance(tech, TECH_FX.joinReplay, SQUAD_JOIN.replay),
+});
+
 /** The stream a horde's joiners roll from (ID-147): its seed's own, apart from the drop's. */
 export const JOIN_STREAM = 0x27d4eb2f;
 
@@ -947,20 +961,23 @@ export const JOIN_STREAM = 0x27d4eb2f;
  * `SQUAD_CAP`; after that one at `SQUAD_JOIN.chance`, then a second at `SQUAD_JOIN.second`,
  * rolled from the seed alone. A replay win (`replay`, ID-170) has one at `SQUAD_JOIN.replay`
  * whatever the camp's size, never a second. None once the camp has `SQUAD_JOIN.max` or the
- * recruit count is at its cap.
+ * recruit count is at its cap. Recruiter (ID-314) raises the two chances (`joinOdds` of the fight's
+ * `tech`), nothing else: the same first draw, so whoever joined before still joins.
  */
 export function joiners(
   game: Pick<GameState, 'roster' | 'reserve' | 'camp'>,
   seed: number,
   replay = false,
+  tech?: readonly TechId[],
 ): RosterDefender[] {
   const size = game.roster.length + game.reserve.length;
+  const odds = joinOdds(tech);
   let count = 1;
   if (replay) {
-    count = chance(createRng(seed ^ JOIN_STREAM), SQUAD_JOIN.replay) ? 1 : 0;
+    count = chance(createRng(seed ^ JOIN_STREAM), odds.replay) ? 1 : 0;
   } else if (size >= SQUAD_CAP) {
     const rng = createRng(seed ^ JOIN_STREAM);
-    count = chance(rng, SQUAD_JOIN.chance) ? (chance(rng, SQUAD_JOIN.second) ? 2 : 1) : 0;
+    count = chance(rng, odds.first) ? (chance(rng, SQUAD_JOIN.second) ? 2 : 1) : 0;
   }
   count = Math.min(count, SQUAD_JOIN.max - size, MAX_COUNT - game.camp.recruits);
   return Array.from({ length: Math.max(0, count) }, (_, k) =>
@@ -1479,7 +1496,7 @@ function finishHorde(
   if (drop.kind === 'first') {
     // Counted now, so a refused survivor's number is never offered again. Anyone still
     // asking from before was never answered: that counts as Refuse (ID-150).
-    const joined = joiners(game, horde.seed);
+    const joined = joiners(game, horde.seed, false, horde.tech);
     g.camp.recruits += joined.length;
     const grown = advance(g, horde.mode ?? 'normal');
     return {
@@ -1490,7 +1507,7 @@ function finishHorde(
   }
   // A replay's newcomer (ID-170) turns away an offer left unanswered, as a first clear's
   // does; with none, any offer stands.
-  const joined = joiners(game, horde.seed, true);
+  const joined = joiners(game, horde.seed, true, horde.tech);
   g.camp.recruits += joined.length;
   if (joined.length > 0) g.joining = joined;
   g.farm = {
@@ -1783,7 +1800,7 @@ export function squadDrop(
   >,
   horde: Pick<
     HordeState,
-    'outcome' | 'seed' | 'hordeNumber' | 'mode' | 'tookPart' | 'theme' | 'bosses'
+    'outcome' | 'seed' | 'hordeNumber' | 'mode' | 'tookPart' | 'theme' | 'bosses' | 'tech'
   >,
 ): SquadDrop | null {
   if (horde.outcome !== 'won') return null;
@@ -1818,7 +1835,11 @@ export function squadDrop(
   // Rolled after the drop, so the drop itself is the same gun it was before ID-122. Each
   // bonus roll keeps its place (null: no gun), so the grade draws below line up with it.
   const places: (OwnedWeapon | null)[] = [weapon];
-  const odds = Math.min(1, SQUAD_BONUS.chance + scavenged(game, horde));
+  // Gun Runner (ID-314) raises the base chance; a Scavenger's share is added, and it is held at 1.
+  const odds = Math.min(
+    1,
+    findsChance(horde.tech, TECH_FX.bonus, SQUAD_BONUS.chance) + scavenged(game, horde),
+  );
   for (let k = 0; k < SQUAD_BONUS.rolls; k++) {
     places.push(
       chance(rng, odds)
@@ -1833,7 +1854,10 @@ export function squadDrop(
   if (graded.upgraded) noUpgrades = noUpgrades && ![weapon, ...bonus].some((w) => gain(w) > 0);
   // Only a blueprint that is added counts (ID-209): over `BLUEPRINT.cap` of a type it is lost,
   // so it is neither kept nor shown.
-  const rolled = rollBlueprint(horde.seed);
+  const rolled = rollBlueprint(
+    horde.seed,
+    findsChance(horde.tech, TECH_FX.blueprint, BLUEPRINT.chance),
+  );
   const blueprint = rolled !== null && blueprintCount(game, rolled) < BLUEPRINT.cap ? rolled : null;
   const theme = themeReward(game, horde);
   const drop: SquadDrop = {
@@ -1957,7 +1981,7 @@ export function winStash(
   >,
   horde: Pick<
     HordeState,
-    'outcome' | 'seed' | 'hordeNumber' | 'mode' | 'tookPart' | 'theme' | 'bosses'
+    'outcome' | 'seed' | 'hordeNumber' | 'mode' | 'tookPart' | 'theme' | 'bosses' | 'tech'
   >,
 ): WinStash {
   const drop = squadDrop(game, horde);

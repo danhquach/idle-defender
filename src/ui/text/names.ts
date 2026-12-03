@@ -4,10 +4,14 @@
 import { MODE_UNLOCK_HORDE, modeBefore, type Mode } from '../../core/modes.ts';
 import {
   BAN,
+  BLUEPRINT,
   CARD,
   GRADES,
   RARITIES,
   REROLL,
+  SQUAD_BONUS,
+  SQUAD_CAP,
+  SQUAD_JOIN,
   TECH_FX,
   TOP_CRIT,
   AREAS,
@@ -337,6 +341,15 @@ export const TECH_NAME: Readonly<Record<TechId, string>> = {
   'scrap-haul-1': 'Scrap Haul I',
   'scrap-haul-2': 'Scrap Haul II',
   'scrap-haul-3': 'Scrap Haul III',
+  'recruiter-1': 'Recruiter I',
+  'recruiter-2': 'Recruiter II',
+  'recruiter-3': 'Recruiter III',
+  'gun-runner-1': 'Gun Runner I',
+  'gun-runner-2': 'Gun Runner II',
+  'gun-runner-3': 'Gun Runner III',
+  'draftsman-1': 'Draftsman I',
+  'draftsman-2': 'Draftsman II',
+  'draftsman-3': 'Draftsman III',
 };
 
 /** Each node in one word, for a Tier 4 combo's locked face ("Needs Armour + Spiked"; ID-264). */
@@ -391,6 +404,15 @@ export const TECH_SHORT: Readonly<Record<TechId, string>> = {
   'scrap-haul-1': 'Haul I',
   'scrap-haul-2': 'Haul II',
   'scrap-haul-3': 'Haul III',
+  'recruiter-1': 'Recruit I',
+  'recruiter-2': 'Recruit II',
+  'recruiter-3': 'Recruit III',
+  'gun-runner-1': 'Runner I',
+  'gun-runner-2': 'Runner II',
+  'gun-runner-3': 'Runner III',
+  'draftsman-1': 'Draft I',
+  'draftsman-2': 'Draft II',
+  'draftsman-3': 'Draft III',
 };
 
 /** A number to at most 3 decimals, no trailing zeros: 0.345, 3.5, 4. */
@@ -415,6 +437,18 @@ const findWords = (chance: number, from: number | null): string =>
 /** "Win Scrap +10%." (Scrap Haul I, ID-313); a later tier names the share it replaces. */
 const haulWords = (pct: number, from: number | null): string =>
   from === null ? `Win Scrap +${pct}%.` : `Win Scrap +${pct}%, in place of the +${from}%.`;
+
+/** "A survivor joins a first clear at 20% (with 6 survivors or more) and a replay win at 6%, in place of 15% and 5%." (Recruiter I, ID-314); a later tier names the chances it replaces. */
+const recruitWords = (first: number, replay: number, from: readonly [number, number]): string =>
+  `A survivor joins a first clear at ${pc(first)}% (with ${SQUAD_CAP} survivors or more) and a replay win at ${pc(replay)}%, in place of ${pc(from[0])}% and ${pc(from[1])}%.`;
+
+/** "Each of a win's 2 bonus-gun rolls hits at 55%, in place of 50%." (Gun Runner I, ID-314). */
+const runnerWords = (chance: number, from: number): string =>
+  `Each of a win's ${SQUAD_BONUS.rolls} bonus-gun rolls hits at ${pc(chance)}%, in place of ${pc(from)}%.`;
+
+/** "A win drops a blueprint at 20%, in place of 15%." (Draftsman I, ID-314). */
+const draftWords = (chance: number, from: number): string =>
+  `A win drops a blueprint at ${pc(chance)}%, in place of ${pc(from)}%.`;
 
 /** What each Research Center node does, in the detail panel and a confirm (ID-263, ID-284). */
 export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
@@ -539,6 +573,25 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
   'scrap-haul-1': haulWords(TECH_FX.haul['scrap-haul-1'], null),
   'scrap-haul-2': haulWords(TECH_FX.haul['scrap-haul-2'], TECH_FX.haul['scrap-haul-1']),
   'scrap-haul-3': haulWords(TECH_FX.haul['scrap-haul-3'], TECH_FX.haul['scrap-haul-2']),
+  // Logistics (ID-314): the numbers are read from the tables, so the words can't drift.
+  'recruiter-1': recruitWords(TECH_FX.join['recruiter-1'], TECH_FX.joinReplay['recruiter-1'], [
+    SQUAD_JOIN.chance,
+    SQUAD_JOIN.replay,
+  ]),
+  'recruiter-2': recruitWords(TECH_FX.join['recruiter-2'], TECH_FX.joinReplay['recruiter-2'], [
+    TECH_FX.join['recruiter-1'],
+    TECH_FX.joinReplay['recruiter-1'],
+  ]),
+  'recruiter-3': recruitWords(TECH_FX.join['recruiter-3'], TECH_FX.joinReplay['recruiter-3'], [
+    TECH_FX.join['recruiter-2'],
+    TECH_FX.joinReplay['recruiter-2'],
+  ]),
+  'gun-runner-1': runnerWords(TECH_FX.bonus['gun-runner-1'], SQUAD_BONUS.chance),
+  'gun-runner-2': runnerWords(TECH_FX.bonus['gun-runner-2'], TECH_FX.bonus['gun-runner-1']),
+  'gun-runner-3': runnerWords(TECH_FX.bonus['gun-runner-3'], TECH_FX.bonus['gun-runner-2']),
+  'draftsman-1': draftWords(TECH_FX.blueprint['draftsman-1'], BLUEPRINT.chance),
+  'draftsman-2': draftWords(TECH_FX.blueprint['draftsman-2'], TECH_FX.blueprint['draftsman-1']),
+  'draftsman-3': draftWords(TECH_FX.blueprint['draftsman-3'], TECH_FX.blueprint['draftsman-2']),
 };
 
 /** Each Research Center branch's name, the chart's rows (ID-263). */
@@ -560,10 +613,14 @@ export const TECH_BRANCH_NAME: Readonly<Record<TechBranch, string>> = {
   ban: 'Ban',
   'scrap-find': 'Find',
   'scrap-haul': 'Haul',
+  recruiter: 'Recruiter',
+  'gun-runner': 'Gun Runner',
+  draftsman: 'Draftsman',
 };
 
 /** Each group of the Logistics tab's rows (ID-312). */
 export const TECH_GROUP_NAME: Readonly<Record<TechGroup, string>> = {
   'card-pick': 'Card pick',
   scrap: 'Scrap',
+  finds: 'Finds',
 };

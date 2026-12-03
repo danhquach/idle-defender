@@ -2752,7 +2752,7 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
       patch,
       rested,
       autoNote,
-      noJoin ? noJoinText(noJoin, size) : null,
+      noJoin ? noJoinText(noJoin, size, s.tech) : null,
     ].filter((t) => t !== null);
     const xpChip = xpChipText(gains);
     // The goal ahead once this win has counted (ID-217); none on the ending.

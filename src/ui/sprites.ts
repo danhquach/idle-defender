@@ -788,6 +788,16 @@ export const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
   'scrap-haul-1': 'icon-scrap',
   'scrap-haul-2': 'icon-scrap',
   'scrap-haul-3': 'icon-scrap',
+  // Logistics (ID-314): a survivor for Recruiter, a gun for Gun Runner, the wrench-and-gear for Draftsman.
+  'recruiter-1': 'gunner-pistol-idle',
+  'recruiter-2': 'gunner-pistol-idle',
+  'recruiter-3': 'gunner-pistol-idle',
+  'gun-runner-1': 'weapon-smg',
+  'gun-runner-2': 'weapon-smg',
+  'gun-runner-3': 'weapon-smg',
+  'draftsman-1': 'icon-fix',
+  'draftsman-2': 'icon-fix',
+  'draftsman-3': 'icon-fix',
 };
 
 /**
