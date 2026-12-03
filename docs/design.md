@@ -4811,7 +4811,7 @@ chain; Hand-loads gets a new effect. Unresearched games stay byte for byte what 
     bubbles rising: the drops fall and are red. Both bleeds share the blood colour. Reduce motion holds the
     drops still.
   - *Words.* The node and the card both say "Bleed:" / "bleed:".
-  - *Tests.* `core/bleed.test.ts`, the node, card and chip words, `ui/render.test.ts`, and `e2e/research-kit.spec.ts`.
+  - *Tests.* `core/bleed.test.ts`, the node, card and chip words, `ui/rendereffects.test.ts`, and `e2e/research-kit.spec.ts`.
 
 ### Research Center: gun grades *(design, ID-303; architect proposal, for the PM to approve before ID-304)*
 

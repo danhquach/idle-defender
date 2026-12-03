@@ -106,7 +106,7 @@ gives `levelScale`, `camp.ts` gives `recruit`.
 | Shared bits | `kit.ts` (button variants), `fastforward.ts` (fight speed), `hold.ts` (press-and-hold: the Airstrike's button and Q turn Auto on or off, ID-232) |
 | Full game only | `build.ts` (build panel; `app.ts`/`menu.ts` still import a few notes from it), `worldmap.ts`, `roster.ts` (old roster panel; only `recruitNotice` is shared), `perks.ts` (perk loadout panel) |
 | Styles | `src/page.css` (all page CSS) |
-| Tests | `testing.ts` (UI test helpers) |
+| Tests | `testing.ts` (UI test helpers), `rendertesting.ts` (canvas stand-ins and scene fixtures for the `render*.test.ts` files, ID-325); each `render<part>.test.ts` tests its `render<part>.ts`; `app-squad*.test.ts` drive the horde-only game through `app.ts` (`-roster`: the Roster, `-gear`: Inventory, Combine, Upgrade, Craft, Salvage), each with its own copy of the stand-in harness |
 
 ## Outside src/
 
