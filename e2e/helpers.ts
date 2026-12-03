@@ -51,6 +51,35 @@ export async function openIntro(
   ).toBe(true);
 }
 
+/**
+ * ID-327: the page's clock, paused at `time` from the first script on: Date.now reads `time`
+ * (the app seeds a fight from it) until `playUntil` runs the clock. Call before the page loads.
+ */
+export async function pauseClock(page: Page, time: number): Promise<void> {
+  await page.clock.install({ time });
+  await page.clock.pauseAt(time);
+}
+
+/** ID-327: one step of the paused page clock, in ms. */
+export const PAGE_STEP = 250;
+
+/**
+ * ID-327: runs a paused page clock on, `PAGE_STEP` ms of page time per step, until `done` holds:
+ * the page draws its frames as fast as it can instead of in real time, so a fight reaches its
+ * level-up offer in a fraction of the wait. Gives up after `limit` ms of page time.
+ */
+export async function playUntil(
+  page: Page,
+  done: () => Promise<boolean>,
+  what: string,
+  limit = 120_000,
+): Promise<void> {
+  for (let ran = 0; !(await done()); ran += PAGE_STEP) {
+    if (ran >= limit) throw new Error(`${what}: not reached after ${limit / 1000} s of page time`);
+    await page.clock.runFor(PAGE_STEP);
+  }
+}
+
 /** An element's box on screen (the union of the matches when several). */
 export async function rectOf(page: Page, selector: string): Promise<Box> {
   const boxes = await page.locator(selector).evaluateAll((els) =>
