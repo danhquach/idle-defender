@@ -218,6 +218,38 @@ describe('damage numbers on the wall, at its last HP (ID-082)', () => {
   });
 });
 
+describe('damage numbers by key (ID-329)', () => {
+  it('when the cap drops the oldest number, a later hit still merges into the newer one on its key', () => {
+    const s = holding();
+    const k = enemy(s, tough);
+    const m = enemy(s, { ...tough, y: 500 });
+    const key = `e${k.id}`;
+    // K's plain number (the oldest of all), then its crit, then fillers up to the cap.
+    s.pops = [
+      { x: 600, y: 360, amount: 3, crit: false, on: 'shambler', key, at: 0 },
+      { x: 600, y: 360, amount: 5, crit: true, on: 'shambler', key, at: 0 },
+      ...Array.from({ length: DAMAGE_POP.cap - 2 }, (_, i) => ({
+        x: 1,
+        y: 1,
+        amount: 1,
+        crit: false,
+        on: 'wall' as const,
+        key: `w9:${i}`,
+        at: 0,
+      })),
+    ];
+    // In one step: a plain hit on M drops K's plain number, then a crit on K.
+    shoot(s, { y: 500, fromY: 500, damage: 6 });
+    shoot(s, { damage: 12, crit: true });
+    const t = tick(s, STEP);
+    expect(t.pops.filter((p) => p.key === key).map((p) => [p.amount, p.crit])).toEqual([
+      [17, true],
+    ]);
+    expect(t.pops.find((p) => p.key === `e${m.id}`)?.amount).toBe(6);
+    expect(t.pops).toHaveLength(DAMAGE_POP.cap);
+  });
+});
+
 describe('orange crit numbers (ID-262)', () => {
   it('a top crit bullet leaves a top number, apart from a plain crit on the same enemy', () => {
     const s = holding();

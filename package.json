@@ -1,7 +1,7 @@
 {
   "name": "the-long-hold",
   "private": true,
-  "version": "0.5.258",
+  "version": "0.5.259",
   "type": "module",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
@@ -16,6 +16,7 @@
     "test:ui": "playwright test",
     "balance": "node --experimental-strip-types tools/balance.mjs",
     "bench:crowd": "nice -n 19 node tools/crowd-bench.mjs",
+    "bench:step": "nice -n 19 node --experimental-strip-types bench/step.ts",
     "tune:pacing": "nice -n 19 node --experimental-strip-types tools/tune-pacing.mjs",
     "lint": "tsc --noEmit && eslint . && prettier --check .",
     "format": "prettier --write .",

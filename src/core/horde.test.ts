@@ -17,6 +17,8 @@ import {
 } from './data.ts';
 import {
   baseAfter,
+  crowdAround,
+  crowdCells,
   gunRange,
   HIT_MARK_GAP,
   moveDefender,
@@ -27,6 +29,7 @@ import {
   standing,
   tick,
   tickInPlace,
+  type Enemy,
   type HordeState,
 } from './horde.ts';
 import { createRng } from './rng.ts';
@@ -337,7 +340,7 @@ describe('tick', () => {
     expect(make(true)).toEqual(make(false));
   });
 
-  // ID-105: the sweep must push every body to the same place as the all-pairs loop it replaced.
+  // ID-105, ID-329: the grid must push every body to the same place as the all-pairs loop it replaced.
   it('separate pushes every crowd exactly as checking every pair does', () => {
     function allPairs(es: HordeState['enemies']): void {
       const push = new Map<number, number>();
@@ -371,20 +374,68 @@ describe('tick', () => {
       const rng = createRng(seed);
       const s = newHorde(1, setup());
       // Half on a 4 px grid (equal x, equal y, exact touches), half anywhere (sums that round).
+      // ID-329: in seeds 16 to 20 a quarter are clumps far out: left of the field, and past the
+      // grid's last column, where columns fold together, some above or below the field. From seed
+      // 21 on, half are packed into one 60 px square across cell edges: several small pushes per
+      // body, which must add up in the same order to round the same.
       for (let k = 0; k < 160; k++) {
         const grid = k % 2 === 0;
+        const far = seed > 15 && seed <= 20 && k % 4 === 1;
+        const tight = seed > 20 && k % 2 === 1;
         enemy(s, {
           kind: kinds[Math.floor(rng() * kinds.length)]!,
           elite: rng() < 0.1 ? true : undefined,
           inCamp: rng() < 0.2,
-          x: grid ? 400 + 4 * Math.floor(rng() * 10) : 400 + rng() * 40,
-          y: grid ? 4 * Math.floor(rng() * (FIELD.height / 4)) : rng() * FIELD.height,
+          x: far
+            ? (rng() < 0.5 ? -1000 : 14000 + 8000 * Math.floor(rng() * 2)) + rng() * 30
+            : tight
+              ? 780 + rng() * 60
+              : grid
+                ? 400 + 4 * Math.floor(rng() * 10)
+                : 400 + rng() * 40,
+          y: far
+            ? -60 + rng() * (FIELD.height + 120)
+            : tight
+              ? 300 + rng() * 60
+              : grid
+                ? 4 * Math.floor(rng() * (FIELD.height / 4))
+                : rng() * FIELD.height,
         });
       }
       const ref = structuredClone(s.enemies);
       allPairs(ref);
       separate(s);
       expect(s.enemies, `seed ${seed}`).toEqual(ref);
+    }
+  });
+
+  // ID-329: a throw counts each candidate's crowd from cells, not the field: the same count.
+  it('crowdAround counts exactly the living others within the radius, skip left out', () => {
+    const radius = 70;
+    const reach = radius + 1e-9;
+    for (let seed = 1; seed <= 20; seed++) {
+      const rng = createRng(seed);
+      const s = newHorde(1, setup());
+      // Half anywhere, half on a lattice exactly the reach apart: pairs right on the edge.
+      for (let k = 0; k < 120; k++) {
+        const lattice = k % 2 === 0;
+        enemy(s, {
+          hp: rng() < 0.1 ? 0 : 20,
+          inCamp: rng() < 0.2,
+          elite: rng() < 0.1 ? true : undefined,
+          x: lattice ? 400 + reach * Math.floor(rng() * 6) : 300 + rng() * 600,
+          y: lattice ? reach * Math.floor(rng() * 6) : rng() * FIELD.height,
+        });
+      }
+      const skip = (o: Enemy): boolean => o.id % 3 === 0;
+      const cells = crowdCells(s, radius);
+      for (const e of s.enemies) {
+        const near = s.enemies.filter(
+          (o) => o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= reach,
+        );
+        expect(crowdAround(cells, e, radius), `seed ${seed}`).toBe(near.length);
+        expect(crowdAround(cells, e, radius, skip)).toBe(near.filter((o) => !skip(o)).length);
+      }
     }
   });
 
