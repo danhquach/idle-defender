@@ -25,6 +25,26 @@ export function writeReduceMotion(storage: SaveStorage | null, on: boolean): voi
   }
 }
 
+export const SHOW_FPS_KEY = 'idle-defender.show-fps';
+
+/** Whether the frame rate shows on screen (ID-328): only the stored '1' is on, anything else off. */
+export function readShowFps(storage: SaveStorage | null): boolean {
+  try {
+    return storage?.getItem(SHOW_FPS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Stores the choice; where the browser refuses it, it still applies until reload. */
+export function writeShowFps(storage: SaveStorage | null, on: boolean): void {
+  try {
+    storage?.setItem(SHOW_FPS_KEY, on ? '1' : '0');
+  } catch {
+    // Storage blocked or full.
+  }
+}
+
 export const AUTO_STRIKE_KEY = 'idle-defender.airstrike-auto';
 
 /** Whether the Airstrike's auto-aim is on (ID-140): only the stored '1' is on, anything else off. */

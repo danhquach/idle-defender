@@ -49,7 +49,15 @@ import {
   type EnemyFrame,
   type Pose,
 } from './anim.ts';
-import { BASE_ART, ENEMY_ART, PLATED_ART, ART_PX, type Art, type EnemyArt } from './sprites.ts';
+import {
+  asImage,
+  BASE_ART,
+  ENEMY_ART,
+  PLATED_ART,
+  ART_PX,
+  type Art,
+  type EnemyArt,
+} from './sprites.ts';
 import {
   ENEMY,
   COLOR,
@@ -160,29 +168,6 @@ function piecesOf(img: Picture, cut: Cut): Pieces | null {
   }
   byCut.set(cut, made);
   return made;
-}
-
-/** `canvas` as a loaded image (a `data:` URL, which the page's CSP allows), or null if it can't be. */
-async function asImage(canvas: OffscreenCanvas): Promise<HTMLImageElement | null> {
-  try {
-    if (typeof canvas.convertToBlob !== 'function') return null;
-    const blob = await canvas.convertToBlob({ type: 'image/png' });
-    const url = await new Promise<string>((ok, fail) => {
-      const reader = new FileReader();
-      reader.onload = () => (typeof reader.result === 'string' ? ok(reader.result) : fail());
-      reader.onerror = () => fail();
-      reader.readAsDataURL(blob);
-    });
-    const image = new Image();
-    await new Promise<void>((ok, fail) => {
-      image.onload = () => ok();
-      image.onerror = () => fail();
-      image.src = url;
-    });
-    return image;
-  } catch {
-    return null;
-  }
 }
 
 /** A cut's bounding box on its sprite: left, top, right, bottom. */

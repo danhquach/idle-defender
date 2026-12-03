@@ -169,6 +169,8 @@ const SURFACES: [string, () => { badges: Element[]; expected: GunClass[] }][] = 
         onNewCamp: noop,
         reduceMotion: false,
         onReduceMotion: noop,
+        showFps: false,
+        onShowFps: noop,
         sound: { volumes: { master: 80, music: 60, effects: 80 }, muted: false },
         onVolume: noop,
         onVolumeSet: noop,

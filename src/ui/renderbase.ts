@@ -16,7 +16,8 @@ import { gunOf as gunOfHeld, isGun } from '../core/loadout.ts';
 import { HEIGHT_SCALE, PIECE, project, TILT, type Camera, type SlotHit } from './projection.ts';
 import { FENCE, FENCE_RUNS, PLOT, type Ghost, type Plot, type Target } from './buildscene.ts';
 import { STILL, type Pose } from './anim.ts';
-import { TIER_ART, ART_PX, type Art } from './sprites.ts';
+import { TIER_ART, ART_PX, sheetOf, type Art } from './sprites.ts';
+import { drawBlocks, SHEET, textureBlocks } from './texture.ts';
 
 /**
  * The fight's dusk (ID-071): a dark, slightly cool wash over the ground and the
@@ -341,9 +342,13 @@ export function faces(b: Box, cam: Camera): { top: Rect; front: Rect } {
 }
 
 const patterns = new WeakMap<HTMLImageElement | OffscreenCanvas, CanvasPattern>();
+
 /**
  * Fills `r` with a tiling texture fixed to the world, so it pans and zooms with the
  * field: `squash` is how much the face is flattened on screen (TILT for a top face).
+ * An image texture is drawn as whole images clipped to the face (ID-328): its sheet, one draw
+ * for a wall face, or the image tile by tile while the sheet loads. Only a painted canvas (the
+ * surround, on the backdrop's own canvas) is still a pattern fill.
  */
 export function fillTexture(
   ctx: CanvasRenderingContext2D,
@@ -353,14 +358,27 @@ export function fillTexture(
   squash: number,
   cam: Camera,
 ): void {
+  const origin = project({ x: 0, y: 0 }, cam);
+  const s = (tile * cam.zoom) / img.width;
+  if (typeof HTMLImageElement !== 'undefined' && img instanceof HTMLImageElement) {
+    // As fillRect does, a face with a negative size covers the same box.
+    const face = {
+      sx: Math.min(r.sx, r.sx + r.w),
+      sy: Math.min(r.sy, r.sy + r.h),
+      w: Math.abs(r.w),
+      h: Math.abs(r.h),
+    };
+    const sheet = sheetOf(img);
+    const blocks = textureBlocks(img, face, origin, s, s * squash, sheet ? SHEET.tiles : 1);
+    if (blocks) drawBlocks(ctx, sheet ?? img, face, blocks);
+    return;
+  }
   let pattern = patterns.get(img);
   if (!pattern) {
     pattern = ctx.createPattern(img, 'repeat') ?? undefined;
     if (!pattern) return;
     patterns.set(img, pattern);
   }
-  const origin = project({ x: 0, y: 0 }, cam);
-  const s = (tile * cam.zoom) / img.width;
   pattern.setTransform(new DOMMatrix().translate(origin.sx, origin.sy).scale(s, s * squash));
   ctx.fillStyle = pattern;
   ctx.fillRect(r.sx, r.sy, r.w, r.h);

@@ -42,12 +42,15 @@ function setup(over: Partial<MenuOptions> & { fighting?: boolean; game?: GameSta
   const mutes: boolean[] = [];
   const samples: string[] = [];
   const chatters: string[] = [];
+  const fpsShown: boolean[] = [];
   const menu = createMenu(root, {
     state: () => ({ game, fighting, held: false }),
     onLoad: (g) => (loaded.push(g), (game = g)),
     onNewCamp: (g) => (fresh.push(g), (game = g)),
     reduceMotion: over.reduceMotion ?? false,
     onReduceMotion: (on) => motion.push(on),
+    showFps: over.showFps ?? false,
+    onShowFps: (on) => fpsShown.push(on),
     sound: over.sound ?? { volumes: { master: 80, music: 60, effects: 80 }, muted: false },
     onVolume: (which, level) => volumes.push([which, level]),
     onVolumeSet: (which) => samples.push(which),
@@ -97,6 +100,7 @@ function setup(over: Partial<MenuOptions> & { fighting?: boolean; game?: GameSta
     loaded,
     fresh,
     motion,
+    fpsShown,
     volumes,
     mutes,
     samples,
@@ -433,6 +437,22 @@ describe('the Menu', () => {
     box.click();
     box.click();
     expect(motion).toEqual([false, true]);
+  });
+
+  it('Show FPS shows the setting, off by default, and hands on each change (ID-328)', () => {
+    const off = setup();
+    off.menuButton.click();
+    expect(off.dialog.querySelector<HTMLInputElement>('#menu-show-fps')!.checked).toBe(false);
+    const { menuButton, dialog, fpsShown } = setup({ showFps: true });
+    menuButton.click();
+    const box = dialog.querySelector<HTMLInputElement>('#menu-show-fps')!;
+    expect(box.checked).toBe(true);
+    const label = dialog.querySelector('label[for="menu-show-fps"]')!.textContent;
+    expect(label).toContain('Show FPS');
+    expect(label).toContain('slowest frame');
+    box.click();
+    box.click();
+    expect(fpsShown).toEqual([false, true]);
   });
 
   it('Chatter shows the stored level and hands on each change (ID-085)', () => {
