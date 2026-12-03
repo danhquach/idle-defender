@@ -1783,10 +1783,10 @@ describe('the phone sheets (ID-276)', () => {
     );
   });
 
-  it('Logistics (ID-312): its chart has implicit rows (68 px, 42 px on the phone) and no tier row; a fourth 112 px pill', () => {
+  it('Logistics (ID-312): its chart has implicit rows (60 px since ID-315, 42 px on the phone) and no tier row; a fourth 112 px pill', () => {
     // The base chart's explicit rows (a tier row and four) must not reach it: none.
     expect(rules).toMatch(
-      /\.research-chart\[data-tab='logistics'\] \{[^}]*grid-auto-rows: 68px;[^}]*grid-template-columns: 48px 72px;[^}]*grid-template-rows: none;/,
+      /\.research-chart\[data-tab='logistics'\] \{[^}]*grid-auto-rows: 60px;[^}]*grid-template-columns: 48px 72px;[^}]*grid-template-rows: none;/,
     );
     const chart = rule(".camp-scrim .research-chart[data-tab='logistics']");
     expect(px(chart, 'grid-auto-rows')).toBe(42);

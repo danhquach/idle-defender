@@ -8,7 +8,7 @@ import { type OwnedWeapon } from '../core/armoury.ts';
 import { blueprintsOf, craftOdds } from '../core/craft.ts';
 import { BASE_RARITY_ORDER, BLUEPRINT, CRAFT, type WeaponId } from '../core/data.ts';
 import type { GameState } from '../core/game.ts';
-import { craftRefusal, stashCap } from '../core/hordeonly.ts';
+import { blueprintSalvage, craftCost, craftRefusal, stashCap } from '../core/hordeonly.ts';
 import { topBeaten } from '../core/modes.ts';
 import type { CampWindow } from './campwindow.ts';
 import { askConfirm } from './confirm.ts';
@@ -33,11 +33,12 @@ export const craftLabel = (amount: number): string => `Craft · ${amount} Scrap`
 export const craftedLine = (w: OwnedWeapon): string => `Crafted: ${levelName(w)}`;
 /** The Craft tab's label: a count of the blueprints held when there are any ("Craft · 3"). */
 export const craftTabLabel = (count: number): string => (count > 0 ? `Craft · ${count}` : 'Craft');
-/** The salvage question (the game's own confirm): "Salvage 1 LMG blueprint for 5 Scrap?". */
-export const salvageQuestion = (name: string): string =>
-  `Salvage 1 ${name} blueprint for ${BLUEPRINT.salvage} Scrap?`;
+/** The salvage question (the game's own confirm): "Salvage 1 LMG blueprint for 5 Scrap?" (`scrap`: Bargain Crafting pays more, ID-315). */
+export const salvageQuestion = (name: string, scrap: number = BLUEPRINT.salvage): string =>
+  `Salvage 1 ${name} blueprint for ${scrap} Scrap?`;
 /** The salvage button's label. */
-export const salvageLabel = `Salvage for ${BLUEPRINT.salvage} Scrap`;
+export const salvageLabel = (scrap: number = BLUEPRINT.salvage): string =>
+  `Salvage for ${scrap} Scrap`;
 /** An odds figure in percent, one decimal only when it has one: "32.5%", "20%". */
 export const percent = (n: number): string => `${Number(n.toFixed(1))}%`;
 
@@ -92,24 +93,28 @@ export function createCraft(opts: CraftOptions, win: CampWindow, button: HTMLEle
   let go: HTMLButtonElement | null = null;
   const cells = new Map<string, HTMLElement>();
 
-  /** What the Craft button says and whether it works, for `amount` Scrap on this camp. */
+  /** What the Craft button says and whether it works, for `amount` Scrap on this camp (it takes `craftCost`, ID-315). */
   function goState(
     game: GameState,
     base: WeaponId,
   ): { text: string; disabled: boolean; why: string } {
-    if (!listedCan) return { text: craftLabel(amount), disabled: true, why: CRAFT_WAIT };
+    const label = craftLabel(craftCost(game, amount));
+    if (!listedCan) return { text: label, disabled: true, why: CRAFT_WAIT };
     const why = lockText(craftRefusal(game, base, amount));
     return why === null
-      ? { text: craftLabel(amount), disabled: false, why: '' }
+      ? { text: label, disabled: false, why: '' }
       : { text: why, disabled: true, why };
   }
 
   /** Sets the odds, the amount and the button for `amount`. */
   function live(): void {
     if (!range || !amountText || !go || !selected || !listed) return;
-    amountText.textContent = `${amount} Scrap`;
+    // Bargain Crafting (ID-315): the amount the odds read, and what the craft takes.
+    const paid = craftCost(listed, amount);
+    const readout = paid === amount ? `${amount} Scrap` : `${amount} Scrap · pays ${paid}`;
+    amountText.textContent = readout;
     range.value = String(amount);
-    range.setAttribute('aria-valuetext', `${amount} Scrap`);
+    range.setAttribute('aria-valuetext', readout);
     const odds = craftOdds(amount);
     for (const r of BASE_RARITY_ORDER) {
       const cell = cells.get(r);
@@ -118,10 +123,17 @@ export function createCraft(opts: CraftOptions, win: CampWindow, button: HTMLEle
       cell.dataset.zero = String(odds[r] === 0);
     }
     const s = goState(listed, selected);
+    const cost = craftCost(listed, amount);
     go.textContent = s.text;
+    // Bargain Crafting (ID-315): the full price struck through beside the price paid, while the button shows it.
+    const cut = cost !== amount;
+    if (cut && s.text === craftLabel(cost)) {
+      go.append(' ', el('s', 'craft-was', String(amount)));
+    }
     go.disabled = s.disabled;
     go.title = s.why;
-    if (s.disabled && s.why) go.setAttribute('aria-label', `${craftLabel(amount)}. ${s.why}`);
+    if (s.disabled && s.why) go.setAttribute('aria-label', `${craftLabel(cost)}. ${s.why}`);
+    else if (cut) go.setAttribute('aria-label', `${craftLabel(cost)}, was ${amount}`);
     else go.removeAttribute('aria-label');
   }
 
@@ -220,7 +232,7 @@ export function createCraft(opts: CraftOptions, win: CampWindow, button: HTMLEle
     go.type = 'button';
     go.addEventListener('click', () => craft());
     // Secondary: an outline, so Craft is the one filled button.
-    const salvage = el('button', 'craft-salvage', salvageLabel);
+    const salvage = el('button', 'craft-salvage', salvageLabel(blueprintSalvage(game)));
     salvage.type = 'button';
     salvage.disabled = !listedCan;
     salvage.title = listedCan ? '' : CRAFT_WAIT;
@@ -286,10 +298,13 @@ export function createCraft(opts: CraftOptions, win: CampWindow, button: HTMLEle
     if (!selected) return;
     const base = selected;
     // A blueprint is gone for good: the game's own confirm first.
-    const yes = await askConfirm(salvageQuestion(gunName(base)), {
-      confirm: 'Salvage',
-      cancel: 'Keep',
-    });
+    const yes = await askConfirm(
+      salvageQuestion(gunName(base), blueprintSalvage(listed ?? opts.state().game)),
+      {
+        confirm: 'Salvage',
+        cancel: 'Keep',
+      },
+    );
     if (!yes) {
       pane.querySelector<HTMLElement>('.craft-salvage')?.focus();
       return;

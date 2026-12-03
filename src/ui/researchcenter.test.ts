@@ -516,7 +516,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 0/14',
       'Ammo & throwables · 0/23',
       'Gun grades · 0/2',
-      'Logistics · 0/20',
+      'Logistics · 0/28',
     ]);
     st.game = game(0, ['razor-wire', 'incendiary-rounds', 'incendiary-rounds-mk2', 'molotov']);
     rc.refresh();
@@ -524,7 +524,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 1/14',
       'Ammo & throwables · 3/23',
       'Gun grades · 0/2',
-      'Logistics · 0/20',
+      'Logistics · 0/28',
     ]);
   });
 
@@ -731,8 +731,8 @@ describe('the Logistics tab (ID-312)', () => {
     return m;
   };
 
-  it('is the fourth tab, counting its own twenty nodes', () => {
-    expect(tabLabel('logistics', 2, 20)).toBe('Logistics · 2/20');
+  it('is the fourth tab, counting its own 28 nodes', () => {
+    expect(tabLabel('logistics', 2, 28)).toBe('Logistics · 2/28');
     expect(tabNodes('logistics')).toEqual([
       'extra-reroll-1',
       'extra-reroll-2',
@@ -754,19 +754,27 @@ describe('the Logistics tab (ID-312)', () => {
       'draftsman-1',
       'draftsman-2',
       'draftsman-3',
+      'field-training-1',
+      'field-training-2',
+      'field-training-3',
+      'swift-patrols-1',
+      'swift-patrols-2',
+      'swift-patrols-3',
+      'bargain-crafting-1',
+      'bargain-crafting-2',
     ]);
     const { rc, st } = mount(game(0));
     rc.open();
-    expect(logiTab().textContent).toBe('Logistics · 0/20');
+    expect(logiTab().textContent).toBe('Logistics · 0/28');
     expect(Object.keys(TECH_TABS)).toEqual(['upgrades', 'kit', 'grades', 'logistics']);
     st.game = game(0, ['extra-reroll-1', 'extra-reroll-2', 'extra-ban-1']);
     rc.refresh();
-    expect(logiTab().textContent).toBe('Logistics · 3/20');
+    expect(logiTab().textContent).toBe('Logistics · 3/28');
     // The other tabs count what they did.
     expect(document.querySelector('#camp-tab-upgrades')!.textContent).toBe('Upgrades · 0/14');
   });
 
-  it('draws seven rows in three groups (Card pick: Reroll, Ban; Scrap: Find, Haul; Finds: Recruiter, Gun Runner, Draftsman), no column headings, a node a tier', () => {
+  it('draws ten rows in four groups (Card pick: Reroll, Ban; Scrap: Find, Haul; Finds: Recruiter, Gun Runner, Draftsman; Growth: Training, Patrols, Crafting), no column headings, a node a tier', () => {
     openLogi(game(900));
     const pane = '#camp-panel-logistics';
     expect(document.querySelectorAll(`${pane} .research-tier`)).toHaveLength(0);
@@ -779,6 +787,7 @@ describe('the Logistics tab (ID-312)', () => {
       ['Card pick', '1 / span 2'],
       ['Scrap', '3 / span 2'],
       ['Finds', '5 / span 3'],
+      ['Growth', '8 / span 3'],
     ]);
     expect(
       [...document.querySelectorAll(`${pane} .research-branch`)].map((b) => [
@@ -793,6 +802,9 @@ describe('the Logistics tab (ID-312)', () => {
       ['Recruiter', '5'],
       ['Gun Runner', '6'],
       ['Draftsman', '7'],
+      ['Training', '8'],
+      ['Patrols', '9'],
+      ['Crafting', '10'],
     ]);
     // A node sits in its branch's row, in the column of its tier (after the group and name columns).
     const at = [...document.querySelectorAll<HTMLElement>(`${pane} .research-node`)].map((n) => [
@@ -821,15 +833,23 @@ describe('the Logistics tab (ID-312)', () => {
       ['draftsman-1', '7', '3'],
       ['draftsman-2', '7', '4'],
       ['draftsman-3', '7', '5'],
+      ['field-training-1', '8', '3'],
+      ['field-training-2', '8', '4'],
+      ['field-training-3', '8', '5'],
+      ['swift-patrols-1', '9', '3'],
+      ['swift-patrols-2', '9', '4'],
+      ['swift-patrols-3', '9', '5'],
+      ['bargain-crafting-1', '10', '3'],
+      ['bargain-crafting-2', '10', '4'],
     ]);
     expect(document.querySelector(`${pane} .research-chart`)!.getAttribute('aria-label')).toBe(
       'Logistics chart',
     );
-    // The lines layer spans the three tier columns and all seven rows; one line per prerequisite.
+    // The lines layer spans the three tier columns and all ten rows; one line per prerequisite.
     const svg = document.querySelector<SVGElement>(`${pane} .research-lines`)!;
-    expect(svg.style.gridArea).toBe('1 / 3 / 8 / 6');
-    expect(svg.getAttribute('viewBox')).toBe('0 0 3 7');
-    expect(svg.querySelectorAll('line, path')).toHaveLength(13);
+    expect(svg.style.gridArea).toBe('1 / 3 / 11 / 6');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 3 10');
+    expect(svg.querySelectorAll('line, path')).toHaveLength(18);
   });
 
   it('shows each node in its state, with a picture, and its effect in the panel', () => {
@@ -851,6 +871,88 @@ describe('the Logistics tab (ID-312)', () => {
       '2 Bans a horde, in place of 1.',
     );
     expect(detail.querySelector('.research-needs')!.textContent).toBe('Needs: nothing');
+  });
+
+  it('shows the Growth nodes with a picture each, and says their numbers from the table (ID-315)', () => {
+    openLogi(game(2000, ['field-training-1']));
+    const art = (id: TechId) => node(id).querySelector('.research-art')!.getAttribute('data-art');
+    expect(
+      (
+        [
+          'field-training-1',
+          'field-training-3',
+          'swift-patrols-2',
+          'bargain-crafting-1',
+        ] as TechId[]
+      ).map(art),
+    ).toEqual(['icon-xp', 'icon-xp', 'icon-patrol-clock', 'icon-price-tag']);
+    expect(node('field-training-1').dataset.state).toBe('done');
+    expect(node('field-training-2').dataset.state).toBe('open');
+    expect(node('field-training-3').dataset.state).toBe('locked');
+    expect(node('swift-patrols-1').dataset.state).toBe('open');
+    expect(node('bargain-crafting-2').dataset.state).toBe('locked');
+    expect(TECH_EFFECT['field-training-1']).toBe('Survivor XP from a horde +10%.');
+    expect(TECH_EFFECT['field-training-2']).toBe(
+      'Survivor XP from a horde +20%, in place of the +10%.',
+    );
+    expect(TECH_EFFECT['field-training-3']).toBe(
+      'Survivor XP from a horde +30%, in place of the +20%.',
+    );
+    expect(TECH_EFFECT['swift-patrols-1']).toBe(
+      "World map trips 10% shorter (27 / 54 / 108 min); the map Reroll costs 45% of a win's Scrap (50% today).",
+    );
+    expect(TECH_EFFECT['swift-patrols-2']).toBe(
+      '20% shorter (24 / 48 / 96 min), in place of 10%; Reroll 40%, in place of 45%.',
+    );
+    expect(TECH_EFFECT['swift-patrols-3']).toBe(
+      '30% shorter (21 / 42 / 84 min), in place of 20%; Reroll 35%, in place of 40%.',
+    );
+    expect(TECH_EFFECT['bargain-crafting-1']).toBe(
+      'A craft costs 15% less Scrap (20 to 220 becomes 17 to 187); a salvaged blueprint pays 7 Scrap (5 today).',
+    );
+    expect(TECH_EFFECT['bargain-crafting-2']).toBe(
+      '30% less (14 to 154), in place of 15%; a salvaged blueprint pays 10, in place of 7.',
+    );
+    node('swift-patrols-1').click();
+    const detail = document.querySelector('#camp-panel-logistics .research-detail')!;
+    expect(detail.querySelector('.research-name')!.textContent).toBe('Swift Patrols I');
+    expect(detail.querySelector('.research-effect')!.textContent).toBe(
+      TECH_EFFECT['swift-patrols-1'],
+    );
+  });
+
+  it('shows a Growth node short on the chart and whole to a screen reader and in the panel (ID-315)', () => {
+    openLogi(game(500, ['field-training-1']));
+    expect(node('field-training-2').querySelector('.research-node-name')!.textContent).toBe(
+      'Training II',
+    );
+    expect(node('swift-patrols-3').querySelector('.research-node-name')!.textContent).toBe(
+      'Patrols III',
+    );
+    expect(node('bargain-crafting-1').querySelector('.research-node-name')!.textContent).toBe(
+      'Crafting I',
+    );
+    expect(node('bargain-crafting-2').querySelector('.research-node-face')!.textContent).toBe(
+      'Needs Crafting I',
+    );
+    expect(node('bargain-crafting-2').getAttribute('aria-label')).toBe(
+      'Bargain Crafting II, Needs Crafting I',
+    );
+    expect(node('field-training-1').getAttribute('aria-label')).toBe(
+      'Field Training I, ✓ Researched',
+    );
+    // Other rows keep their whole names and no label of their own.
+    expect(node('extra-ban-1').querySelector('.research-node-name')!.textContent).toBe(
+      'Extra Ban I',
+    );
+    expect(node('extra-ban-1').hasAttribute('aria-label')).toBe(false);
+    node('bargain-crafting-2').click();
+    expect(
+      document.querySelector('#camp-panel-logistics .research-detail .research-name')!.textContent,
+    ).toBe('Bargain Crafting II');
+    expect(
+      document.querySelector('#camp-panel-logistics .research-detail .research-needs')!.textContent,
+    ).toBe('Needs: ○ Bargain Crafting I');
   });
 
   it('says the new counts, from the table', () => {

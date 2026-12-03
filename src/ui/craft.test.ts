@@ -335,8 +335,8 @@ describe('the Craft tab in the camp window', () => {
   it('salvages a blueprint for a little Scrap, after the game’s own confirm', async () => {
     const m = mount(camp(10, { [A]: 2 }));
     const b = m.q<HTMLButtonElement>('.craft-salvage');
-    expect(b.textContent).toBe(salvageLabel);
-    expect(salvageLabel).toBe('Salvage for 5 Scrap');
+    expect(b.textContent).toBe(salvageLabel());
+    expect(salvageLabel()).toBe('Salvage for 5 Scrap');
     b.click();
     // Asked first; nothing has changed yet.
     expect(confirmQuestion()).toBe(`Salvage 1 ${WEAPON_NAME[A]} blueprint for 5 Scrap?`);
@@ -529,5 +529,79 @@ describe('a blueprint over the cap is not shown (ID-209)', () => {
     // One short of the cap it still drops, and is added.
     const g2 = camp(0, { [base]: BLUEPRINT.cap - 1 });
     expect(squadResult(g2, { ...h }).drop!.blueprint).toBe(base);
+  });
+});
+
+describe('Bargain Crafting on the Craft tab (ID-315)', () => {
+  const bargain = (n: 1 | 2, scrap = 500, bp = { [A]: 2 }): GameState => ({
+    ...camp(scrap, bp),
+    tech: n === 1 ? ['bargain-crafting-1'] : ['bargain-crafting-1', 'bargain-crafting-2'],
+  });
+
+  it('shows the price paid with the full price struck through, 17 / 14 at 20 and 187 / 154 at 220', () => {
+    for (const [n, low, high] of [
+      [1, 17, 187],
+      [2, 14, 154],
+    ] as const) {
+      const m = mount(bargain(n));
+      expect(m.go().textContent).toBe(`${craftLabel(low)} 20`);
+      expect(m.go().querySelector('s.craft-was')!.textContent).toBe('20');
+      expect(m.go().getAttribute('aria-label')).toBe(`${craftLabel(low)}, was 20`);
+      // The slider says the amount and what it pays (aria too), and the odds still read the amount.
+      expect(m.q('.craft-amount').textContent).toBe(`20 Scrap · pays ${low}`);
+      m.setAmount(220);
+      expect(m.q('.craft-amount').textContent).toBe(`220 Scrap · pays ${high}`);
+      expect(m.range().getAttribute('aria-valuetext')).toBe(`220 Scrap · pays ${high}`);
+      expect(m.go().textContent).toBe(`${craftLabel(high)} 220`);
+      expect(m.go().querySelector('s.craft-was')!.textContent).toBe('220');
+      expect(m.odds().relic).toBe('5%');
+    }
+  });
+
+  it('leaves the odds cells at every amount as they are unresearched', () => {
+    const plain = mount(camp(500, { [A]: 2 }));
+    const cheap = mount(bargain(2));
+    for (const a of [20, 120, 220]) {
+      plain.setAmount(a);
+      cheap.setAmount(a);
+      expect(cheap.odds()).toEqual(plain.odds());
+    }
+    expect(plain.q('.craft-amount').textContent).toBe('220 Scrap');
+  });
+
+  it('shows no strike-through unresearched, and none when the button names why it is off', () => {
+    const plain = mount(camp(500, { [A]: 1 }));
+    expect(plain.go().textContent).toBe(craftLabel(20));
+    expect(plain.go().querySelector('s')).toBeNull();
+    const short = mount(bargain(2, 100));
+    short.setAmount(220);
+    expect(short.go().disabled).toBe(true);
+    expect(short.go().textContent).toBe('Needs 54 more Scrap');
+    expect(short.go().querySelector('s')).toBeNull();
+    expect(short.go().getAttribute('aria-label')).toBe(`${craftLabel(154)}. Needs 54 more Scrap`);
+  });
+
+  it('crafts for the price shown and says what it took', () => {
+    const m = mount(bargain(2, 200));
+    m.setAmount(220);
+    expect(m.go().disabled).toBe(false);
+    m.go().click();
+    expect(m.game().stock.scrap).toBe(200 - 154);
+  });
+
+  it('salvages a blueprint for 7 / 10 Scrap, on the button and in the question', async () => {
+    for (const [n, pays] of [
+      [1, 7],
+      [2, 10],
+    ] as const) {
+      const m = mount(bargain(n, 10));
+      const b = m.q<HTMLButtonElement>('.craft-salvage');
+      expect(b.textContent).toBe(`Salvage for ${pays} Scrap`);
+      b.click();
+      expect(confirmQuestion()).toBe(salvageQuestion(WEAPON_NAME[A], pays));
+      expect(confirmQuestion()).toBe(`Salvage 1 ${WEAPON_NAME[A]} blueprint for ${pays} Scrap?`);
+      await answerConfirm(true);
+      expect(m.game().stock.scrap).toBe(10 + pays);
+    }
   });
 });

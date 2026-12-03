@@ -27,6 +27,7 @@ import {
   sendRefusal,
   teamRating,
   teamRisk,
+  tripMs,
   type MapArea,
   type MapPatrol,
   type MapReport,
@@ -171,6 +172,13 @@ export function createMapView(opts: MapOptions, win: CampWindow, button: HTMLEle
     status.textContent = text;
   };
 
+  /** The trip time after the danger in a card's tag: " · 108 min", its separator a span the phone shell drops (ID-315). */
+  const tripEl = (text: string): HTMLElement => {
+    const t = el('span', 'map-trip');
+    t.append(el('span', 'map-sep', ' · '), text);
+    return t;
+  };
+
   /**
    * An area's picture with its name over the foot and its danger in the corner (`tag`, or
    * the danger and trip time): the card's top, and the head of the picker and the report.
@@ -181,6 +189,7 @@ export function createMapView(opts: MapOptions, win: CampWindow, button: HTMLEle
     title: string,
     tag?: string,
     real?: Danger,
+    trip?: number,
   ): HTMLElement {
     const art = el('div', 'map-art');
     art.dataset.danger = danger;
@@ -201,7 +210,7 @@ export function createMapView(opts: MapOptions, win: CampWindow, button: HTMLEle
       r.append(' (', el('span', 'sr-only', 'team rating '), DANGER_NAME[real], ')');
       corner.append(r);
     }
-    if (!tag) corner.append(el('span', 'map-trip', ` · ${tripText(danger)}`));
+    if (!tag) corner.append(tripEl(tripText(danger, trip)));
     art.append(img, corner, name);
     return art;
   }
@@ -219,6 +228,8 @@ export function createMapView(opts: MapOptions, win: CampWindow, button: HTMLEle
       AREA_NAME[area.kind],
       undefined,
       p ? teamRating(ratio) : undefined,
+      // A patrol out shows the trip it was sent on; an area, the trip a send would take (Swift Patrols, ID-315).
+      p ? p.backAt - p.sentAt : tripMs(area.danger, game.tech),
     );
     const drops = el('ul', 'map-drops');
     drops.setAttribute('aria-label', 'Drops, chance per member');
@@ -291,7 +302,16 @@ export function createMapView(opts: MapOptions, win: CampWindow, button: HTMLEle
     if (!spot) return list(game, opts.state().now, can);
     const box = el('section', 'map-pick');
     box.setAttribute('aria-label', `Send a patrol to ${AREA_NAME[area]}`);
-    box.append(banner(area, spot.danger, `Send to ${AREA_NAME[area]}`));
+    box.append(
+      banner(
+        area,
+        spot.danger,
+        `Send to ${AREA_NAME[area]}`,
+        undefined,
+        undefined,
+        tripMs(spot.danger, game.tech),
+      ),
+    );
     // Two columns: who can go, then the team's risk and the buttons beside it.
     const main = el('div', 'map-pick-main');
     const side = el('div', 'map-pick-side');

@@ -5078,7 +5078,7 @@ Unresearched games stay byte for byte what they were. Every number is a starting
       gun · Equipped: Mara → Military SMG · Sam → Common Shotgun"; nothing when nothing moved.
 - **Where they show.** A fourth tab, **"Logistics · n/32"**, after "Gun grades · n/2" (the ticket
   says third; Gun grades took that place in ID-305). The label counts the nodes built so far:
-  "n/5" after ID-312, "n/11" after ID-313, "n/20" after ID-314, 32 once all eight tickets are in. The same chart and detail panel: 11 rows in
+  "n/5" after ID-312, "n/11" after ID-313, "n/20" after ID-314, "n/28" after ID-315, 32 once all eight tickets are in. The same chart and detail panel: 11 rows in
   five labelled groups (Card pick: Reroll, Ban; Scrap: Find, Haul; Finds: Recruiter, Gun Runner,
   Draftsman; Growth: Training, Patrols, Crafting; Tools), up to 4 columns, no column headings (a
   node's numeral is its tier). The Tools row holds its four nodes side by side with no lines, each
@@ -5111,6 +5111,27 @@ Unresearched games stay byte for byte what they were. Every number is a starting
     new" note (`noJoinText`) says the chance rolled at. `rollBlueprint(seed, odds)` takes the chance.
     Pictures, all existing art: a survivor (`gunner-pistol-idle`) for Recruiter, the SMG
     (`weapon-smg`) for Gun Runner, the wrench-and-gear (`icon-fix`) for Draftsman.
+  - *Built (ID-315):* the Growth group (rows Training, Patrols and Crafting, eight nodes, 12,600 Scrap)
+    under Finds, ten rows in all. **Field Training** reads the fight's own `tech` in `squadXpGains`:
+    the unrounded XP times (100 + 10 / 20 / 30) / 100, in with the Teacher's and Student's shares,
+    rounded down once; the bench's 25% follows because it is taken from the fighters' XP; patrol XP is
+    not touched. **Swift Patrols** reads the camp's `tech` at send (`tripMs(danger, tech)`, rounded to the
+    ms; a patrol out keeps its `backAt`, so the save reader takes the full trip or any of the three
+    shortened ones) and in `rerollCost` (the share in whole percent less 5 / 10 / 15, so 45 / 40 / 35,
+    never a float product); an area card shows the trip a send would take, a patrol out the one it was
+    sent on, and a trip that is not whole hours reads in minutes ("108 min"). **Bargain Crafting**:
+    `craftCost(game, amount)` (`ceil(amount × 85 / 100)` or `× 70 / 100`) is what `craftRefusal` and
+    `craftGun` take; the slider and the odds still read the amount. The Craft button reads "Craft ·
+    154 Scrap" with the amount struck through after it (`s.craft-was`), and its label when it is
+    refused is the reason, with no strike-through; `blueprintSalvage` is 7 / 10 for the Salvage button,
+    its question and `salvageBlueprint`. While a discount applies the slider readout says "220 Scrap · pays 154" (and its aria-valuetext); the Growth nodes show "Training II", "Patrols III", "Crafting I" on the chart. Pictures, drawn: rank chevrons (`icon-xp`), a stopwatch
+    (`icon-patrol-clock`), a price tag (`icon-price-tag`).
+  - *Field Training probe (ID-315):* the scripted player's campaign (`playSquadCampaign`'s loop, nothing
+    bought but the three nodes, seeds 1000, 2000, 3000 to Horde 51) reached 51 with and without III. Mean
+    squad level going into the first fight of Horde 30: 23.7 without, 26.9 with (+3.2); into Horde 50:
+    35.7 without, 41.7 with (+6.0). XP to level is a square root, so +30% XP is about +14 to 17% levels.
+    Squad Power at 50 stayed in the same band (39,099 to 45,202 without; 37,466 to 49,944 with). No
+    change to the numbers, the first lever (5 / 10 / 15%) is not needed.
 - **Feature reveal.** The Feature reveal table (ID-306) is not in this doc yet; the Logistics tab
   brings this row to it: **shown once the cheapest Logistics node is affordable (300 Scrap) or any
   Logistics node is researched**, worked out from the save, no flag, UI only. Each tool's button

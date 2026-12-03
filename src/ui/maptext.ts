@@ -1,9 +1,9 @@
 // The world map's words (ID-219): the button's label, countdowns, drops and a report's lines,
 // as plain text. Shared by the top bar's World map button (`hud.ts`) and the World map
 // tab (`mapview.ts`). Pure: the time comes in as `now`.
-import { DANGERS, type AreaLoot, type Danger } from '../core/data.ts';
+import type { AreaLoot, Danger } from '../core/data.ts';
 import type { GameState } from '../core/game.ts';
-import { areaDrops, backPatrols, timeLeft, type MapPatrol } from '../core/scout.ts';
+import { areaDrops, backPatrols, timeLeft, tripMs, type MapPatrol } from '../core/scout.ts';
 import { AREA_NAME, DANGER_NAME } from './text/index.ts';
 
 /** Each loot kind as a card names it. */
@@ -51,10 +51,13 @@ export function countdown(ms: number): string {
 export const patrolTime = (p: MapPatrol, now: number): string =>
   now >= p.backAt ? 'Back · report ready' : `Back in ${countdown(timeLeft(p, now))}`;
 
-/** A trip's length: "30 min", "1 h", "2 h". */
-export function tripText(danger: Danger): string {
-  const m = DANGERS[danger].minutes;
-  return m < 60 ? `${m} min` : `${m / 60} h`;
+/**
+ * A trip's length: "30 min", "1 h", "2 h"; `ms` is a trip as it was or would be sent (Swift Patrols
+ * shortens it, ID-315: "27 min", "108 min"), `danger`'s full time by default.
+ */
+export function tripText(danger: Danger, ms: number = tripMs(danger)): string {
+  const m = Math.round(ms / 60_000);
+  return m < 60 || m % 60 !== 0 ? `${m} min` : `${m / 60} h`;
 }
 
 /** A chance as a whole percent, never 0 or 100 for odds that are neither: "18%", "<1%". */
@@ -80,9 +83,13 @@ export const patrolName = (p: Pick<MapPatrol, 'no' | 'area'>): string =>
  * A patrol's mission on the Roster (ID-234), in the World map card's words: its tag
  * "Risky · 1 h", then what it finds, "Finds Medicine, Scrap".
  */
-export function patrolMission(p: Pick<MapPatrol, 'area' | 'danger'>): string {
+export function patrolMission(
+  p: Pick<MapPatrol, 'area' | 'danger'> & Partial<Pick<MapPatrol, 'sentAt' | 'backAt'>>,
+): string {
   const finds = areaDrops({ kind: p.area, danger: p.danger }).map((d) => LOOT_NAME[d.loot]);
-  return `${DANGER_NAME[p.danger]} · ${tripText(p.danger)} · Finds ${finds.join(', ')}`;
+  // A patrol out shows the trip it was sent on (Swift Patrols, ID-315).
+  const ms = p.sentAt !== undefined && p.backAt !== undefined ? p.backAt - p.sentAt : undefined;
+  return `${DANGER_NAME[p.danger]} · ${tripText(p.danger, ms)} · Finds ${finds.join(', ')}`;
 }
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;

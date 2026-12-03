@@ -498,6 +498,10 @@ export const TECH_CARDS: Readonly<Record<TechBranch, readonly UpgradeId[]>> = {
   recruiter: [],
   'gun-runner': [],
   draftsman: [],
+  // Logistics (ID-315): XP, trips and craft costs, not cards.
+  'field-training': [],
+  'swift-patrols': [],
+  'bargain-crafting': [],
 };
 
 /**

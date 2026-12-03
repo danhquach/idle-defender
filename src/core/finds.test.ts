@@ -72,12 +72,13 @@ const near = (hits: number, of: number, p: number): void => {
 
 describe('the nodes', () => {
   it('are nine more in the Logistics tab: three rows in a Finds group, appended last', () => {
-    expect(TECH_TABS.logistics.slice(-3)).toEqual(['recruiter', 'gun-runner', 'draftsman']);
-    expect(TECH_GROUPS.at(-1)).toEqual({
+    expect(TECH_TABS.logistics.slice(4, 7)).toEqual(['recruiter', 'gun-runner', 'draftsman']);
+    expect(TECH_GROUPS[2]).toEqual({
       id: 'finds',
       branches: ['recruiter', 'gun-runner', 'draftsman'],
     });
-    expect(TECH_IDS.slice(-9)).toEqual([R1, R2, R3, G1, G2, G3, D1, D2, D3]);
+    // ID-315 appends eight more after them.
+    expect(TECH_IDS.slice(-17, -8)).toEqual([R1, R2, R3, G1, G2, G3, D1, D2, D3]);
   });
 
   it('cost 500 / 1,200 / 2,500, 500 / 1,200 / 2,500 and 400 / 1,000 / 2,000 (11,800 in all), each tier needing the one below', () => {

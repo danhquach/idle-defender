@@ -1,11 +1,15 @@
 // Names the screens build from ids and numbers (ID-269): a mode's horde, a mode's unlock, a
 // rest, a patrol place, a research queue entry; and every id-keyed name table (each typed by
 // its core table, so a new id without a name fails tsc).
+import { tripMsCut } from '../../core/scout.ts';
 import { MODE_UNLOCK_HORDE, modeBefore, type Mode } from '../../core/modes.ts';
 import {
   BAN,
   BLUEPRINT,
   CARD,
+  CRAFT,
+  DANGER_IDS,
+  MAP_REROLL,
   GRADES,
   RARITIES,
   REROLL,
@@ -350,6 +354,14 @@ export const TECH_NAME: Readonly<Record<TechId, string>> = {
   'draftsman-1': 'Draftsman I',
   'draftsman-2': 'Draftsman II',
   'draftsman-3': 'Draftsman III',
+  'field-training-1': 'Field Training I',
+  'field-training-2': 'Field Training II',
+  'field-training-3': 'Field Training III',
+  'swift-patrols-1': 'Swift Patrols I',
+  'swift-patrols-2': 'Swift Patrols II',
+  'swift-patrols-3': 'Swift Patrols III',
+  'bargain-crafting-1': 'Bargain Crafting I',
+  'bargain-crafting-2': 'Bargain Crafting II',
 };
 
 /** Each node in one word, for a Tier 4 combo's locked face ("Needs Armour + Spiked"; ID-264). */
@@ -413,6 +425,14 @@ export const TECH_SHORT: Readonly<Record<TechId, string>> = {
   'draftsman-1': 'Draft I',
   'draftsman-2': 'Draft II',
   'draftsman-3': 'Draft III',
+  'field-training-1': 'Training I',
+  'field-training-2': 'Training II',
+  'field-training-3': 'Training III',
+  'swift-patrols-1': 'Patrols I',
+  'swift-patrols-2': 'Patrols II',
+  'swift-patrols-3': 'Patrols III',
+  'bargain-crafting-1': 'Crafting I',
+  'bargain-crafting-2': 'Crafting II',
 };
 
 /** A number to at most 3 decimals, no trailing zeros: 0.345, 3.5, 4. */
@@ -449,6 +469,45 @@ const runnerWords = (chance: number, from: number): string =>
 /** "A win drops a blueprint at 20%, in place of 15%." (Draftsman I, ID-314). */
 const draftWords = (chance: number, from: number): string =>
   `A win drops a blueprint at ${pc(chance)}%, in place of ${pc(from)}%.`;
+
+/** "Survivor XP from a horde +10%." (Field Training I, ID-315); a later tier names the bonus it replaces. */
+const trainWords = (pct: number, from: number | null): string =>
+  from === null
+    ? `Survivor XP from a horde +${pct}%.`
+    : `Survivor XP from a horde +${pct}%, in place of the +${from}%.`;
+
+/** A trip's minutes at each danger with `cut` percent off: "27 / 54 / 108". */
+const tripMinutes = (cut: number): string =>
+  DANGER_IDS.map((d) => String(tripMsCut(d, cut) / 60_000)).join(' / ');
+
+/** "World map trips 10% shorter (27 / 54 / 108 min); the map Reroll costs 45% of a win's Scrap (50% today)." (Swift Patrols I, ID-315); a later tier names what it replaces. */
+const swiftWords = (
+  id: keyof typeof TECH_FX.trip,
+  prev: keyof typeof TECH_FX.trip | null,
+): string => {
+  const share = Math.round(MAP_REROLL.share * 100);
+  const cut = TECH_FX.trip[id];
+  const reroll = share - TECH_FX.rerollCut[id];
+  return prev === null
+    ? `World map trips ${cut}% shorter (${tripMinutes(cut)} min); the map Reroll costs ${reroll}% of a win's Scrap (${share}% today).`
+    : `${cut}% shorter (${tripMinutes(cut)} min), in place of ${TECH_FX.trip[prev]}%; Reroll ${reroll}%, in place of ${share - TECH_FX.rerollCut[prev]}%.`;
+};
+
+/** A craft's lowest and highest Scrap with `cut` percent off: "17 to 187". */
+const craftRange = (cut: number): string =>
+  `${Math.ceil((CRAFT.min * (100 - cut)) / 100)} to ${Math.ceil(((CRAFT.min + CRAFT.step * CRAFT.steps) * (100 - cut)) / 100)}`;
+
+/** "A craft costs 15% less Scrap (20 to 220 becomes 17 to 187); a salvaged blueprint pays 7 Scrap (5 today)." (Bargain Crafting I, ID-315); II names what it replaces. */
+const bargainWords = (
+  id: keyof typeof TECH_FX.craftCut,
+  prev: keyof typeof TECH_FX.craftCut | null,
+): string => {
+  const cut = TECH_FX.craftCut[id];
+  const pays = TECH_FX.blueprintSalvage[id];
+  return prev === null
+    ? `A craft costs ${cut}% less Scrap (${craftRange(0)} becomes ${craftRange(cut)}); a salvaged blueprint pays ${pays} Scrap (${BLUEPRINT.salvage} today).`
+    : `${cut}% less (${craftRange(cut)}), in place of ${TECH_FX.craftCut[prev]}%; a salvaged blueprint pays ${pays}, in place of ${TECH_FX.blueprintSalvage[prev]}.`;
+};
 
 /** What each Research Center node does, in the detail panel and a confirm (ID-263, ID-284). */
 export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
@@ -592,6 +651,15 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
   'draftsman-1': draftWords(TECH_FX.blueprint['draftsman-1'], BLUEPRINT.chance),
   'draftsman-2': draftWords(TECH_FX.blueprint['draftsman-2'], TECH_FX.blueprint['draftsman-1']),
   'draftsman-3': draftWords(TECH_FX.blueprint['draftsman-3'], TECH_FX.blueprint['draftsman-2']),
+  // Logistics (ID-315): read from the tables, so the words can't drift.
+  'field-training-1': trainWords(TECH_FX.xp['field-training-1'], null),
+  'field-training-2': trainWords(TECH_FX.xp['field-training-2'], TECH_FX.xp['field-training-1']),
+  'field-training-3': trainWords(TECH_FX.xp['field-training-3'], TECH_FX.xp['field-training-2']),
+  'swift-patrols-1': swiftWords('swift-patrols-1', null),
+  'swift-patrols-2': swiftWords('swift-patrols-2', 'swift-patrols-1'),
+  'swift-patrols-3': swiftWords('swift-patrols-3', 'swift-patrols-2'),
+  'bargain-crafting-1': bargainWords('bargain-crafting-1', null),
+  'bargain-crafting-2': bargainWords('bargain-crafting-2', 'bargain-crafting-1'),
 };
 
 /** Each Research Center branch's name, the chart's rows (ID-263). */
@@ -616,6 +684,9 @@ export const TECH_BRANCH_NAME: Readonly<Record<TechBranch, string>> = {
   recruiter: 'Recruiter',
   'gun-runner': 'Gun Runner',
   draftsman: 'Draftsman',
+  'field-training': 'Training',
+  'swift-patrols': 'Patrols',
+  'bargain-crafting': 'Crafting',
 };
 
 /** Each group of the Logistics tab's rows (ID-312). */
@@ -623,4 +694,5 @@ export const TECH_GROUP_NAME: Readonly<Record<TechGroup, string>> = {
   'card-pick': 'Card pick',
   scrap: 'Scrap',
   finds: 'Finds',
+  growth: 'Growth',
 };

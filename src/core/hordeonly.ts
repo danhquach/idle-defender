@@ -486,10 +486,22 @@ export function craftRefusal(game: GameState, base: WeaponId, amount: number): R
   }
   if ((game.craft?.made ?? 0) >= CRAFT_MADE_MAX) return { ok: false, code: 'craft-max' };
   if (game.armoury.length >= stashCap(game)) return { ok: false, code: 'craft-stash-full' };
-  if (game.stock.scrap < amount)
-    return { ok: false, code: 'scrap-more', need: amount - game.stock.scrap };
+  const cost = craftCost(game, amount);
+  if (game.stock.scrap < cost)
+    return { ok: false, code: 'scrap-more', need: cost - game.stock.scrap };
   return null;
 }
+
+/**
+ * The Scrap a craft with `amount` (the slider's, which the odds read) takes (ID-315): Bargain
+ * Crafting's highest node takes 15% or 30% off, rounded up; unresearched, the whole `amount`.
+ */
+export const craftCost = (game: Pick<GameState, 'tech'>, amount: number): number =>
+  Math.ceil((amount * (100 - techExtra(game.tech, TECH_FX.craftCut))) / 100);
+
+/** The Scrap a blueprint salvaged by hand pays (ID-315): `BLUEPRINT.salvage`, or Bargain Crafting's 7 / 10. */
+export const blueprintSalvage = (game: Pick<GameState, 'tech'>): number =>
+  Math.max(BLUEPRINT.salvage, techExtra(game.tech, TECH_FX.blueprintSalvage));
 
 /**
  * Crafts one `base` gun (ID-209) from a blueprint and `amount` Scrap (one of `craftAmounts`): at
@@ -500,19 +512,20 @@ export function craftRefusal(game: GameState, base: WeaponId, amount: number): R
 export function craftGun(game: GameState, base: WeaponId, amount: number): Crafted {
   const why = craftRefusal(game, base, amount);
   if (why !== null) return why;
+  const cost = craftCost(game, amount);
   const rng = craftRng(game);
   const uid = `f${(game.craft?.made ?? 0) + 1}`;
   const level = Math.max(1, topBeaten(game));
   const weapon = rollWeapon(rng, uid, base, rollCraftRarity(rng, amount), level);
   return {
     ok: true,
-    cost: amount,
+    cost,
     weapon,
     game: withCraft(
       {
         ...game,
         armoury: [...game.armoury, weapon],
-        stock: { ...game.stock, scrap: game.stock.scrap - amount },
+        stock: { ...game.stock, scrap: game.stock.scrap - cost },
       },
       withoutBlueprint(game.craft!, base, 1),
     ),
@@ -520,7 +533,7 @@ export function craftGun(game: GameState, base: WeaponId, amount: number): Craft
 }
 
 /**
- * Turns one `base` blueprint into `BLUEPRINT.salvage` Scrap (ID-209), any time; refused with
+ * Turns one `base` blueprint into `blueprintSalvage` Scrap (ID-209, ID-315), any time; refused with
  * none of that gun.
  */
 export function salvageBlueprint(
@@ -528,11 +541,12 @@ export function salvageBlueprint(
   base: WeaponId,
 ): { ok: true; game: GameState; scrap: number } | Refusal {
   if (blueprintCount(game, base) < 1) return { ok: false, code: 'no-blueprint' };
+  const scrap = blueprintSalvage(game);
   return {
     ok: true,
-    scrap: BLUEPRINT.salvage,
+    scrap,
     game: withCraft(
-      { ...game, stock: scrapAfter(game.stock, BLUEPRINT.salvage) },
+      { ...game, stock: scrapAfter(game.stock, scrap) },
       withoutBlueprint(game.craft!, base),
     ),
   };
@@ -1327,7 +1341,8 @@ function checkFinished(name: string, game: GameState, horde: HordeState): void {
  * more than `FARM.farOff` hordes below the highest beaten; a loss `FARM.lossXp` of a win's
  * for each share of the waves cleared (0 cleared → 0). A Teacher who fought adds their share
  * for everyone who fought (the highest level's; two never stack), and a Student their own
- * share on top (ID-149). Rounded down.
+ * share on top (ID-149). Field Training adds its percent to the horde's XP before those (ID-315).
+ * Rounded down, once.
  */
 export function squadXpGains(game: GameState, horde: HordeState): ReturnType<typeof xpGains> {
   const full = xpGains({ ...horde, outcome: 'won' });
@@ -1339,7 +1354,10 @@ export function squadXpGains(game: GameState, horde: HordeState): ReturnType<typ
   const fought = fieldOf(game, horde);
   const taught = 1 + fieldBonus(fought, 'squadXp');
   // From the unrounded XP, so a share never rounds twice.
-  const each = hordeXp(horde.hordeNumber) * (horde.xpRate ?? 1) * share * taught;
+  const base = hordeXp(horde.hordeNumber) * (horde.xpRate ?? 1) * share * taught;
+  // Field Training (ID-315): the fight's own research, multiplied in before the shares, rounded once.
+  const trained = techExtra(horde.tech, TECH_FX.xp);
+  const each = trained > 0 ? (base * (100 + trained)) / 100 : base;
   return full.map((g) => {
     const d = fought.find((r) => r.id === g.id);
     const own = d ? 1 + jobPart(d, 'xp') : 1;
