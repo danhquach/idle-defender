@@ -252,10 +252,19 @@ jobs:
   # ID-282: the browser layout tests (e2e/, `npm run test:ui`): real Chromium measures the
   # built game's screens at desktop, iPad and phone sizes. Every pull request runs them, so an
   # art, CSS or font change that breaks a screen fails here.
+  # ID-326: one job ran them all, one at a time, in about 14 of its 15 minutes. They run in four
+  # jobs at once (Playwright's --shard); each builds and serves the game itself and still runs one
+  # browser. In CI the config shards by test, not by file (`fullyParallel`), so a long file is
+  # split too. A fifth shard: add 5 to `shard` and make the two 4s below 5.
   ui:
-    name: UI layout (browser)
+    name: UI layout (browser ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      # Every shard runs to the end, so one failure never hides another.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -288,19 +297,19 @@ jobs:
         run: npx playwright install --with-deps --only-shell chromium
       - if: steps.browser.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - run: npm run test:ui
+      - run: npm run test:ui -- --shard=${{ matrix.shard }}/4
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-test-results
+          name: ui-test-results-${{ matrix.shard }}
           path: |
             test-results/
             playwright-report/
           retention-days: 7
 
   check:
-    # The required status check on main: green only when every job above is.
-    # Add new jobs to `needs`.
+    # The required status check on main: green only when every job above is (a matrix job's
+    # result is a failure when any of its jobs fails, e.g. one UI shard). Add new jobs to `needs`.
     name: Lint, test, build
     needs: [changes, build, ui]
     if: always()

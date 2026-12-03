@@ -129,7 +129,7 @@ gives `levelScale`, `camp.ts` gives `recruit`.
   `offer-size.spec.ts` (ID-310) plays two level-up offers on a fixed clock and checks their cards are one size
   at every size, then writes each card's longest words (every level, held card and Mk) into a card: it keeps
   its size and nothing is cut off.
-- `.github/workflows/` — `ci.yml` (QA on PRs; its `ui` job runs `e2e/`), `pages.yml` (deploy).
+- `.github/workflows/` — `ci.yml` (QA on PRs; its `ui` job runs `e2e/` in four shards at once, ID-326), `pages.yml` (deploy).
 - `docs/art-credits.md`, `docs/audio-credits.md` — credits for third-party assets.
 
 ## To change X, open Y
