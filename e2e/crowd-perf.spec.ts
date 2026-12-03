@@ -14,6 +14,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { HEIGHT_SCALE, project, TILT, type Camera } from '../src/ui/projection.ts';
 import { drawBlocks, SHEET, textureBlocks } from '../src/ui/texture.ts';
 import { openIntro } from './helpers.ts';
+// A wide screen at 2x on CI's software canvas draws slowly; the sheets can land late (checkLivePath).
+test.describe.configure({ timeout: 90_000 });
+
 const SHAPES: readonly [string, number, number][] = [
   ['desktop 16:10', 1440, 900],
   ['desktop 16:9', 1920, 1080],
@@ -350,16 +353,27 @@ async function checkFaces(page: Page, cam: Camera, label: string): Promise<void>
   }
 }
 
-/** In the fight on screen: no image was made a pattern, and the walls come from their sheets. */
+/**
+ * In the fight on screen: no image was made a pattern, and the walls come from their sheets.
+ * The sheets are made while the title shows; on a slow machine (CI's software canvas at 2x on
+ * a wide screen) they can land some seconds into the fight, so the wait is long.
+ */
 async function checkLivePath(page: Page): Promise<void> {
   const read = () =>
-    page.evaluate(() => ({ ...(window as unknown as { wallDraws: object }).wallDraws }));
+    page.evaluate(
+      () =>
+        ({ ...(window as unknown as { wallDraws: object }).wallDraws }) as {
+          imagePatterns: number;
+          sheetDraws: number;
+        },
+    );
   await expect
-    .poll(async () => ((await read()) as { sheetDraws: number }).sheetDraws)
+    .poll(async () => (await read()).sheetDraws, {
+      message: 'wall draws from sheets',
+      timeout: 30_000,
+    })
     .toBeGreaterThan(32);
-  expect(((await read()) as { imagePatterns: number }).imagePatterns, 'images made patterns').toBe(
-    0,
-  );
+  expect((await read()).imagePatterns, 'images made patterns').toBe(0);
 }
 
 /**
