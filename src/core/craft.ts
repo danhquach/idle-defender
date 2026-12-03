@@ -37,12 +37,13 @@ export const BLUEPRINT_STREAM = 0x2c1b3c6d;
 export const CRAFT_STREAM = 0x68e31da4;
 
 /**
- * The blueprint horde seed `seed` drops, or null (`BLUEPRINT.chance`; at most one a horde). The
- * caller only asks of a won horde that drops. The same seed always gives the same answer.
+ * The blueprint horde seed `seed` drops, or null (at `odds`, `BLUEPRINT.chance` unless Draftsman
+ * raised it, ID-314; at most one a horde). The caller only asks of a won horde that drops. The same
+ * seed and odds always give the same answer, and a seed that hit at a lower chance still hits.
  */
-export function rollBlueprint(seed: number): WeaponId | null {
+export function rollBlueprint(seed: number, odds: number = BLUEPRINT.chance): WeaponId | null {
   const rng = createRng(seed ^ BLUEPRINT_STREAM);
-  return chance(rng, BLUEPRINT.chance) ? pick(rng, BLUEPRINT_GUNS) : null;
+  return chance(rng, odds) ? pick(rng, BLUEPRINT_GUNS) : null;
 }
 
 /** How many `base` blueprints `game` holds. */

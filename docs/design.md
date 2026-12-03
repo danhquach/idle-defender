@@ -5078,7 +5078,7 @@ Unresearched games stay byte for byte what they were. Every number is a starting
       gun · Equipped: Mara → Military SMG · Sam → Common Shotgun"; nothing when nothing moved.
 - **Where they show.** A fourth tab, **"Logistics · n/32"**, after "Gun grades · n/2" (the ticket
   says third; Gun grades took that place in ID-305). The label counts the nodes built so far:
-  "n/5" after ID-312, "n/11" after ID-313, 32 once all eight tickets are in. The same chart and detail panel: 11 rows in
+  "n/5" after ID-312, "n/11" after ID-313, "n/20" after ID-314, 32 once all eight tickets are in. The same chart and detail panel: 11 rows in
   five labelled groups (Card pick: Reroll, Ban; Scrap: Find, Haul; Finds: Recruiter, Gun Runner,
   Draftsman; Growth: Training, Patrols, Crafting; Tools), up to 4 columns, no column headings (a
   node's numeral is its tier). The Tools row holds its four nodes side by side with no lines, each
@@ -5102,6 +5102,15 @@ Unresearched games stay byte for byte what they were. Every number is a starting
     the chip beside the horde's name says the same without the salvage note and the balance
     ("+300 Scrap · Haul +48 · Scrap Find +80"), and its hover hint is the whole line. Pictures: the existing coin-stack icon for Find and the
     scrap-pile icon for Haul.
+  - *Built (ID-314):* the Finds group (rows Recruiter, Gun Runner and Draftsman, nine nodes, 11,800
+    Scrap) under Scrap, the same chart with seven rows. Each node's table entry is the **whole new
+    chance** (`TECH_FX.join` / `joinReplay` / `bonus` / `blueprint`), and the highest researched counts
+    (`max(base, techExtra)`), so an unresearched game reads the old constants exactly. Each roll
+    reads the fight's own `tech` (`joiners` takes it as an argument, `squadDrop` / `winStash` read
+    `horde.tech`), so a node bought on a result screen counts from the next horde; the result's "nobody
+    new" note (`noJoinText`) says the chance rolled at. `rollBlueprint(seed, odds)` takes the chance.
+    Pictures, all existing art: a survivor (`gunner-pistol-idle`) for Recruiter, the SMG
+    (`weapon-smg`) for Gun Runner, the wrench-and-gear (`icon-fix`) for Draftsman.
 - **Feature reveal.** The Feature reveal table (ID-306) is not in this doc yet; the Logistics tab
   brings this row to it: **shown once the cheapest Logistics node is affordable (300 Scrap) or any
   Logistics node is researched**, worked out from the save, no flag, UI only. Each tool's button

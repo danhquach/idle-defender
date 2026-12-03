@@ -60,10 +60,11 @@ const hits = (tech: TechId[], seeds = 4000): number => {
 };
 
 describe('the nodes', () => {
-  it('are six more in the Logistics tab: two rows (Find, Haul) in a Scrap group, appended last', () => {
-    expect(TECH_TABS.logistics).toEqual(['reroll', 'ban', 'scrap-find', 'scrap-haul']);
-    expect(TECH_GROUPS.at(-1)).toEqual({ id: 'scrap', branches: ['scrap-find', 'scrap-haul'] });
-    expect(TECH_IDS.slice(-6)).toEqual([F1, F2, F3, H1, H2, H3]);
+  it('are six more in the Logistics tab: two rows (Find, Haul) in a Scrap group, appended after the card pick', () => {
+    expect(TECH_TABS.logistics.slice(0, 4)).toEqual(['reroll', 'ban', 'scrap-find', 'scrap-haul']);
+    expect(TECH_GROUPS[1]).toEqual({ id: 'scrap', branches: ['scrap-find', 'scrap-haul'] });
+    // ID-314 appends nine more after them.
+    expect(TECH_IDS.slice(-15, -9)).toEqual([F1, F2, F3, H1, H2, H3]);
   });
 
   it('cost 300 / 800 / 1,800 and 600 / 1,500 / 3,500 Scrap (8,500 in all), each tier needing the one below', () => {

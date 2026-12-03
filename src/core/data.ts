@@ -2612,6 +2612,16 @@ export const TECH_IDS = [
   'scrap-haul-1',
   'scrap-haul-2',
   'scrap-haul-3',
+  // Logistics (ID-314): Recruiter, Gun Runner and Draftsman, appended last, as the order is save format.
+  'recruiter-1',
+  'recruiter-2',
+  'recruiter-3',
+  'gun-runner-1',
+  'gun-runner-2',
+  'gun-runner-3',
+  'draftsman-1',
+  'draftsman-2',
+  'draftsman-3',
 ] as const;
 export type TechId = (typeof TECH_IDS)[number];
 export type TechBranch =
@@ -2631,7 +2641,10 @@ export type TechBranch =
   | 'reroll'
   | 'ban'
   | 'scrap-find'
-  | 'scrap-haul';
+  | 'scrap-haul'
+  | 'recruiter'
+  | 'gun-runner'
+  | 'draftsman';
 /** The chart's rows, top to bottom (their names are `TECH_BRANCH_NAME`, ui/text/names.ts). */
 export const TECH_BRANCHES: readonly TechBranch[] = [
   'wall',
@@ -2651,6 +2664,9 @@ export const TECH_BRANCHES: readonly TechBranch[] = [
   'ban',
   'scrap-find',
   'scrap-haul',
+  'recruiter',
+  'gun-runner',
+  'draftsman',
 ];
 /** The Research window's tabs (ID-284) and the branches each one's chart shows as rows, in order. */
 export const TECH_TABS = {
@@ -2659,15 +2675,16 @@ export const TECH_TABS = {
   // Gun grades (ID-304): a tab of its own, so the Upgrades tab (and `REF_NODES`) is unchanged.
   grades: ['grades'],
   // Logistics (ID-312): the quality-of-life nodes, a row per branch, grown a few rows a ticket.
-  logistics: ['reroll', 'ban', 'scrap-find', 'scrap-haul'],
+  logistics: ['reroll', 'ban', 'scrap-find', 'scrap-haul', 'recruiter', 'gun-runner', 'draftsman'],
 } as const satisfies Record<string, readonly TechBranch[]>;
 export type TechTab = keyof typeof TECH_TABS;
 /** A labelled group of the Logistics tab's rows (names: `TECH_GROUP_NAME`, ui/text/names.ts). */
-export type TechGroup = 'card-pick' | 'scrap';
+export type TechGroup = 'card-pick' | 'scrap' | 'finds';
 /** The Logistics tab's groups, top to bottom, each over its rows (a row is a branch of `TECH_TABS.logistics`). */
 export const TECH_GROUPS: readonly { id: TechGroup; branches: readonly TechBranch[] }[] = [
   { id: 'card-pick', branches: ['reroll', 'ban'] },
   { id: 'scrap', branches: ['scrap-find', 'scrap-haul'] },
+  { id: 'finds', branches: ['recruiter', 'gun-runner', 'draftsman'] },
 ];
 /** A node's numbers; its name and effect words are `TECH_NAME` / `TECH_EFFECT` (ui/text/names.ts). */
 export interface TechNode {
@@ -2680,7 +2697,7 @@ export interface TechNode {
   /** A higher mode that must be unlocked before this node can be researched (permanent, ID-304). */
   mode?: HigherMode;
 }
-/** The nodes, one per id; the Scrap costs add up to 100,700 (gun grades 28,000 of it, Logistics 13,600). */
+/** The nodes, one per id; the Scrap costs add up to 112,500 (gun grades 28,000 of it, Logistics 25,400). */
 export const TECH: Readonly<Record<TechId, TechNode>> = {
   'reinforced-wall': {
     branch: 'wall',
@@ -2933,6 +2950,16 @@ export const TECH: Readonly<Record<TechId, TechNode>> = {
   'scrap-haul-1': { branch: 'scrap-haul', tier: 1, cost: 600, needs: [] },
   'scrap-haul-2': { branch: 'scrap-haul', tier: 2, cost: 1500, needs: ['scrap-haul-1'] },
   'scrap-haul-3': { branch: 'scrap-haul', tier: 3, cost: 3500, needs: ['scrap-haul-2'] },
+  // Logistics (ID-314): Finds, nine nodes, 11,800 Scrap.
+  'recruiter-1': { branch: 'recruiter', tier: 1, cost: 500, needs: [] },
+  'recruiter-2': { branch: 'recruiter', tier: 2, cost: 1200, needs: ['recruiter-1'] },
+  'recruiter-3': { branch: 'recruiter', tier: 3, cost: 2500, needs: ['recruiter-2'] },
+  'gun-runner-1': { branch: 'gun-runner', tier: 1, cost: 500, needs: [] },
+  'gun-runner-2': { branch: 'gun-runner', tier: 2, cost: 1200, needs: ['gun-runner-1'] },
+  'gun-runner-3': { branch: 'gun-runner', tier: 3, cost: 2500, needs: ['gun-runner-2'] },
+  'draftsman-1': { branch: 'draftsman', tier: 1, cost: 400, needs: [] },
+  'draftsman-2': { branch: 'draftsman', tier: 2, cost: 1000, needs: ['draftsman-1'] },
+  'draftsman-3': { branch: 'draftsman', tier: 3, cost: 2000, needs: ['draftsman-2'] },
 };
 /** The card a Tier 4 node puts in the fight's pool (ID-264); its id is the node's. */
 export const TECH_CARD = {
@@ -2952,6 +2979,14 @@ export const TECH_FX = {
   /** The chance a won horde pays Scrap Find's extra (ID-313), and the share of the win it adds, in percent (50 = half). */
   scrapFind: { 'scrap-find-1': 0.1, 'scrap-find-2': 0.2, 'scrap-find-3': 0.3 },
   scrapFindShare: 50,
+  /**
+   * The thresholds the Finds nodes put in place of `SQUAD_JOIN.chance` / `replay`, `SQUAD_BONUS.chance`
+   * and `BLUEPRINT.chance` (ID-314), each the whole new chance; the highest researched counts, not the sum.
+   */
+  join: { 'recruiter-1': 0.2, 'recruiter-2': 0.25, 'recruiter-3': 0.3 },
+  joinReplay: { 'recruiter-1': 0.06, 'recruiter-2': 0.07, 'recruiter-3': 0.08 },
+  bonus: { 'gun-runner-1': 0.55, 'gun-runner-2': 0.6, 'gun-runner-3': 0.65 },
+  blueprint: { 'draftsman-1': 0.2, 'draftsman-2': 0.25, 'draftsman-3': 0.3 },
   /** Share of this wave's Shambler HP a second a climbing Crawler loses. */
   spikes: 0.2,
   /** Barbed Wire's bleed factor, and its row HP factor. */

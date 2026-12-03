@@ -14,6 +14,7 @@ import {
   leaveJoinQuestion,
   letGoQuestion,
   letGoText,
+  noJoinText,
   REFUSE_NOTE,
   type JoinCard,
 } from './joining.ts';
@@ -135,5 +136,17 @@ describe('the offer line on the page (ID-150, ID-196)', () => {
     expect(tile().querySelector<HTMLElement>('.join-who')!.title).toBe(
       '<script>alert(1)</script>. A\u202eB',
     );
+  });
+});
+
+describe('why nobody asked to join, with Recruiter (ID-314)', () => {
+  it('words the chances the fight rolled at', () => {
+    expect(noJoinText('nobody-first', 6)).toContain('about 1 in 7');
+    expect(noJoinText('nobody-first', 6, ['recruiter-1'])).toContain('about 1 in 5');
+    expect(noJoinText('nobody-first', 6, ['recruiter-1', 'recruiter-2', 'recruiter-3'])).toContain(
+      'about 1 in 3',
+    );
+    expect(noJoinText('nobody-replay', 7)).toContain('about 1 in 20');
+    expect(noJoinText('nobody-replay', 7, ['recruiter-3'])).toContain('about 1 in 13');
   });
 });

@@ -2,9 +2,9 @@
 // profession, level, gun), the confirm for leaving the screen without answering, the confirm
 // for letting a survivor go, and the lines said after each answer. Pure: no DOM.
 import type { OwnedWeapon } from '../core/armoury.ts';
-import { MAX_COUNT, SQUAD_CAP, SQUAD_JOIN } from '../core/data.ts';
+import { MAX_COUNT, SQUAD_CAP, type TechId } from '../core/data.ts';
 import type { GameState, RosterDefender } from '../core/game.ts';
-import { joiningOf, type NoJoin } from '../core/hordeonly.ts';
+import { joinOdds, joiningOf, type NoJoin } from '../core/hordeonly.ts';
 import { levelOf } from '../core/stats.ts';
 import { gunName, heldGunOf } from './gunpick.ts';
 import { jobLine } from './jobtext.ts';
@@ -69,16 +69,17 @@ const oneIn = (p: number): number => Math.round(1 / p);
 /**
  * Why nobody is asking to join (ID-182), for the result's details; null on a loss, which
  * has no such tile. Every number is read off the join rule's data (`SQUAD_JOIN`,
- * `SQUAD_CAP`); `size` is the camp's survivors.
+ * `SQUAD_CAP`), moved by Recruiter (ID-314) when the fight's `tech` has it; `size` is the camp's survivors.
  */
-export function noJoinText(why: NoJoin, size: number): string | null {
+export function noJoinText(why: NoJoin, size: number, tech?: readonly TechId[]): string | null {
+  const odds = joinOdds(tech);
   switch (why) {
     case 'lost':
       return null;
     case 'nobody-replay':
-      return `Nobody new this time. A replay rarely brings a survivor (about 1 in ${oneIn(SQUAD_JOIN.replay)}).`;
+      return `Nobody new this time. A replay rarely brings a survivor (about 1 in ${oneIn(odds.replay)}).`;
     case 'nobody-first':
-      return `Nobody new this time. At ${SQUAD_CAP} survivors or more, a new horde brings one about 1 in ${oneIn(SQUAD_JOIN.chance)}.`;
+      return `Nobody new this time. At ${SQUAD_CAP} survivors or more, a new horde brings one about 1 in ${oneIn(odds.first)}.`;
     case 'camp-full':
       return `Camp is full (${size}): nobody new can join.`;
     case 'no-drop':

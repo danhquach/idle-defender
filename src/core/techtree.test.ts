@@ -22,8 +22,8 @@ const withScrap = (scrap: number, tech?: TechId[]): GameState => {
 };
 
 describe('the table', () => {
-  it('has 50 nodes in 17 branches, costing 100,700 in all (ID-313: 6, 8,500, Scrap Find and Haul; ID-312: 5, 5,100, the Logistics card pick; ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
-    expect(TECH_IDS.length).toBe(50);
+  it('has 59 nodes in 20 branches, costing 112,500 in all (ID-314: 9, 11,800, Recruiter, Gun Runner and Draftsman; ID-313: 6, 8,500, Scrap Find and Haul; ID-312: 5, 5,100, the Logistics card pick; ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
+    expect(TECH_IDS.length).toBe(59);
     expect(Object.keys(TECH).sort()).toEqual([...TECH_IDS].sort());
     expect(TECH_BRANCHES).toEqual([
       'wall',
@@ -43,8 +43,11 @@ describe('the table', () => {
       'ban',
       'scrap-find',
       'scrap-haul',
+      'recruiter',
+      'gun-runner',
+      'draftsman',
     ]);
-    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(100700);
+    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(112500);
     const kit = TECH_IDS.filter((id) => TECH_TABS.kit.includes(TECH[id].branch as never));
     expect(kit.length).toBe(23);
     expect(kit.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(33300);
@@ -71,7 +74,15 @@ describe('the table', () => {
       'canister',
     ]);
     expect(TECH_TABS.grades).toEqual(['grades']);
-    expect(TECH_TABS.logistics).toEqual(['reroll', 'ban', 'scrap-find', 'scrap-haul']);
+    expect(TECH_TABS.logistics).toEqual([
+      'reroll',
+      'ban',
+      'scrap-find',
+      'scrap-haul',
+      'recruiter',
+      'gun-runner',
+      'draftsman',
+    ]);
     expect([
       ...TECH_TABS.upgrades,
       ...TECH_TABS.kit,
@@ -135,6 +146,16 @@ describe('the table', () => {
       'scrap-haul-1',
       'scrap-haul-2',
       'scrap-haul-3',
+      // ID-314: Recruiter, Gun Runner and Draftsman, appended last.
+      'recruiter-1',
+      'recruiter-2',
+      'recruiter-3',
+      'gun-runner-1',
+      'gun-runner-2',
+      'gun-runner-3',
+      'draftsman-1',
+      'draftsman-2',
+      'draftsman-3',
     ]);
   });
 
@@ -331,6 +352,9 @@ describe('techReady (the top bar’s dot)', () => {
       'extra-ban-1',
       'scrap-find-1',
       'scrap-haul-1',
+      'recruiter-1',
+      'gun-runner-1',
+      'draftsman-1',
     ];
     // The new unlocks open a node at 500: the dot is lit by them too.
     expect(
