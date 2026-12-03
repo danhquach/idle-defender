@@ -22,7 +22,7 @@ import { fightSpeed, SKIP_SPEED } from './fastforward.ts';
 import type { Art } from './sprites.ts';
 
 // The full game's wiring (build panel, build scene), kept for when it comes back: these
-// run with the horde-only flag off. The horde-only build's wiring is in app-squad.test.ts.
+// run with the horde-only flag off. The horde-only build's wiring is in app-squad*.test.ts.
 vi.mock('../core/data.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../core/data.ts')>()),
   HORDE_ONLY: false,
