@@ -54,7 +54,7 @@ jobs:
     # A normal run takes a few minutes; a hung simulation must not hold the runner for hours.
     # A job may name its own limit (`timeout`); the rest stop at 15 minutes.
     timeout-minutes: ${{ matrix.timeout || 15 }}
-    # The unit tests run in 13 jobs at once (ID-105, ID-149, ID-152, ID-218, ID-238, ID-247, ID-302): a test file runs on one
+    # The unit tests run in 14 jobs at once (ID-105, ID-149, ID-152, ID-218, ID-238, ID-247, ID-302, ID-323): a test file runs on one
     # worker, so the slowest balance files set the time and get jobs of their own. (ID-146 removed the
     # stats files, ID-125's slowest, and their job.)
     # The last job runs every other file, so a new test file always runs somewhere; a file
@@ -78,10 +78,17 @@ jobs:
           # campaigns, too slow to share the last job. ID-152: together they ran past the
           # 15-minute limit (about 14 minutes before), so each has a job of its own. Since
           # ID-147 the professions file alone takes 13 to 15+ minutes (main was cancelled at
-          # 15), so its job has 25 (ID-150).
+          # 15), so its job has 25 (ID-150). It ran past 25 too (ID-323), so its off-gun test
+          # now has the job below.
           - id: professions
             name: Unit (professions)
             tests: src/core/balance/professions.test.ts
+            timeout: 25
+          # ID-323: its second test (a fighting job off its guns) moved to its own file and job, so
+          # the two halves of the 60-seed file stop sharing one worker and the 25 minutes.
+          - id: professions-offgun
+            name: Unit (professions, off gun)
+            tests: src/core/balance/professions-offgun.test.ts
             timeout: 25
           - id: wire
             name: Unit (wire)
@@ -160,6 +167,7 @@ jobs:
               --exclude src/core/balance/horde-only.test.ts
               --exclude src/core/balance/squad-power.test.ts
               --exclude src/core/balance/professions.test.ts
+              --exclude src/core/balance/professions-offgun.test.ts
               --exclude src/core/balance/wire.test.ts
               --exclude src/core/balance/modes.test.ts
               --exclude src/core/balance/hell.test.ts
