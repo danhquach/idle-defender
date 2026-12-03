@@ -118,9 +118,10 @@ gives `levelScale`, `camp.ts` gives `recruit`.
 - `tools/` — `balance.mjs`, `tune-pacing.mjs`, version check and the pre-push hook.
 - `public/` — icons, web manifest, share image. `index.html` — the page shell.
 - `e2e/` — browser layout tests (ID-282, `npm run test:ui`, `playwright.config.ts`): real Chromium on the
-  built game measures screens at desktop, iPad and phone sizes. `helpers.ts` (`openIntro`, box maths)
-  is shared; `intro-art.spec.ts` checks the title screen, `intro-art.unchanged.json` pins the
-  portrait and phone layouts (re-record with `RECORD=1` only for a deliberate change).
+  built game measures screens at desktop, iPad and phone sizes. `helpers.ts` (`openIntro`, box maths;
+  `pauseClock` / `playUntil`, ID-327: a fight runs on the paused page clock, frames as fast as the
+  browser draws them, so a test reaches a level-up offer in seconds) is shared; `intro-art.spec.ts`
+  checks the title screen, `intro-art.unchanged.json` pins the portrait and phone layouts (re-record with `RECORD=1` only for a deliberate change).
   `shock-net-band.spec.ts` (ID-283) starts a real fight and checks Shock Net's band is on screen and
   clear of the HUD; it reads the fight camera from the canvas's `data-fight-camera` (set in `app.ts`'s
   `resize`), the seam for any test that needs field positions on screen. `research-kit.spec.ts` (ID-284) seeds a

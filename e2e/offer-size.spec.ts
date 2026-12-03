@@ -13,7 +13,7 @@ import { newHorde, type HordeState } from '../src/core/horde.ts';
 import { setup } from '../src/core/testing.ts';
 import { CARD_NAME, cardPitch, synergyText } from '../src/ui/text/cards.ts';
 import { encodeSave } from '../src/storage/save.ts';
-import { fmt, inside, openIntro, type Box } from './helpers.ts';
+import { fmt, inside, openIntro, PAGE_STEP, pauseClock, playUntil, type Box } from './helpers.ts';
 
 const SHAPES: readonly [string, number, number][] = [
   ['desktop 16:10', 1440, 900],
@@ -98,7 +98,7 @@ function allWords(): Words[] {
 }
 
 async function open(page: Page, width: number, height: number): Promise<void> {
-  await page.clock.setFixedTime(NOW);
+  await pauseClock(page, NOW);
   await page.addInitScript(
     (raw) => {
       if (sessionStorage.getItem('seeded')) return;
@@ -124,11 +124,13 @@ const cardBoxes = (page: Page): Promise<Box[]> =>
 
 /** The next offer's cards, once dealt and still (two equal readings in a row, the deal done). */
 async function offerCards(page: Page): Promise<Box[]> {
-  await expect(page.locator('.hud-cards .hud-card').first()).toBeVisible({ timeout: 120_000 });
+  const card = page.locator('.hud-cards .hud-card').first();
+  await playUntil(page, () => card.isVisible(), 'the level-up offer');
   let last = '';
   await expect
     .poll(
       async () => {
+        await page.clock.runFor(PAGE_STEP);
         const now = JSON.stringify(await cardBoxes(page));
         const still = now === last;
         last = now;
@@ -223,8 +225,14 @@ async function check(page: Page, width: number, height: number, phone: boolean):
     page.locator('.hud-cards .hud-card-title').allTextContents();
   const before = (await titles()).join('|');
   await page.locator('.hud-cards .hud-card').first().click();
-  await expect.poll(async () => (await titles()).join('|'), { timeout: 120_000 }).not.toBe(before);
-  await expect.poll(async () => (await titles()).length, { timeout: 120_000 }).toBe(3);
+  await playUntil(
+    page,
+    async () => {
+      const now = await titles();
+      return now.length === 3 && now.join('|') !== before;
+    },
+    'the second offer',
+  );
   const second = await offerCards(page);
   await laidOut(page, second, phone);
   expect(
