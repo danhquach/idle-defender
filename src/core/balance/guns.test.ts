@@ -268,5 +268,6 @@ describe('the guns (ID-046, roster reworked in ID-135)', () => {
       expect(winRateWith(g, 4), `${g} H4`).toBeGreaterThanOrEqual(pistolH4);
       expect(winRateWith(g, 6), `${g} H6`).toBeLessThanOrEqual(0.25);
     }
-  }, 60_000);
+    // ~55 s cold on a laptop; CI runners are slower (ID-333).
+  }, 180_000);
 });

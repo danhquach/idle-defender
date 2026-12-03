@@ -116,7 +116,8 @@ describe('each ID-077 card makes a measurable difference (Horde 4, three survivo
     // Hollow Points needs a crit to act on: the fresh squad has none, so Aim for the Head Lv 1.
     for (const lv of LEVELS)
       withCard.set(key('hollow-point-rounds', lv), play('hollow-point-rounds', lv, AIM_1));
-  }, 300_000);
+    // ~90 s cold on a laptop; CI runners are slower (ID-333).
+  }, 600_000);
   const of = (id: UpgradeId, level = 1) => withCard.get(key(id, level))!;
 
   it('the fight is close without a card: lost on most seeds, won on some at most', () => {
