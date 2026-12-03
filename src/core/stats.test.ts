@@ -16,15 +16,8 @@ import {
   stockOf,
 } from './data.ts';
 import { hordeXp } from './game.ts';
-import {
-  newHorde,
-  specOf,
-  standing,
-  tick,
-  type DefenderSpec,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { newHorde, specOf, standing, tick } from './horde.ts';
+import type { DefenderSpec, HordeState, UpgradeId } from './hordetypes.ts';
 import {
   critChance,
   damageFactor,

@@ -30,7 +30,9 @@ import {
   START_SKILLS,
 } from './data.ts';
 import { hordeXp, newGame, type GameState, type RosterDefender } from './game.ts';
-import { gunRange, moveDefender, tick, type DefenderSpec } from './horde.ts';
+import { gunRange } from './hordeshots.ts';
+import { moveDefender, tick } from './horde.ts';
+import type { DefenderSpec } from './hordetypes.ts';
 import {
   acceptJoins,
   benchXpGains,

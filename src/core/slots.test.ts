@@ -15,7 +15,7 @@ import {
 import { recruit } from './camp.ts';
 import type { OwnedWeapon } from './armoury.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
-import type { HordeState } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import {
   buySquadSlot,
   buyStashSlots,

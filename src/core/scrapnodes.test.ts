@@ -7,7 +7,7 @@ import { recruit } from './camp.ts';
 import { BLUEPRINT_STREAM, CRAFT_STREAM } from './craft.ts';
 import { MAX_COUNT, TECH, TECH_FX, TECH_GROUPS, TECH_IDS, TECH_TABS, type TechId } from './data.ts';
 import { newGame, type GameState } from './game.ts';
-import type { HordeState } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import {
   DROP_STREAM,
   finishSquadHorde,

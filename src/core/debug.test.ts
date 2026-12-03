@@ -27,7 +27,8 @@ import {
 import { campLevelOf } from './camp.ts';
 import { recruit } from './camp.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
-import { tick, type HordeState } from './horde.ts';
+import { tick } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { campOf, finishSquadHorde, isFit, squadOf, startSquadHorde } from './hordeonly.ts';
 import { levelOf } from './stats.ts';
 import { enemy } from './testing.ts';

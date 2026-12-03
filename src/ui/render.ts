@@ -10,22 +10,14 @@ import {
   CARD,
   WALL,
 } from '../core/data.ts';
-import {
-  radiusOf,
-  roared,
-  shocked,
-  dazed,
-  sandbagged,
-  mortars,
-  moatPhase,
-  moatStrip,
-  slickRadius,
-  took,
-  WALL_GUN,
-  type Bullet,
-  type Defender,
-  type Enemy,
-} from '../core/horde.ts';
+import { radiusOf } from '../core/hordefield.ts';
+import { roared } from '../core/hordeboss.ts';
+import { dazed, moatPhase, moatStrip, shocked, slickRadius } from '../core/hordeeffects.ts';
+import { sandbagged } from '../core/horde.ts';
+import { mortars } from '../core/hordethrow.ts';
+import { took } from '../core/hordelookup.ts';
+import { WALL_GUN } from '../core/hordeshots.ts';
+import type { Bullet, Defender, Enemy } from '../core/hordetypes.ts';
 import { throwArea } from '../core/skills.ts';
 import {
   depthSort,

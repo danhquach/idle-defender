@@ -1,6 +1,7 @@
 // ID-080: a fight's sound cues, read from two frames of it.
 import { describe, expect, it } from 'vitest';
-import { newHorde, tick, type HordeState } from '../core/horde.ts';
+import { newHorde, tick } from '../core/horde.ts';
+import type { HordeState } from '../core/hordetypes.ts';
 import { enemy, horror, setup } from '../core/testing.ts';
 import { cuesBetween } from './sound.ts';
 

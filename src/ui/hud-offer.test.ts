@@ -5,7 +5,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UPGRADE_IDS, UPGRADES } from '../core/cards.ts';
 import { CARD_MAX_LEVEL, TECH_IDS } from '../core/data.ts';
-import { newHorde, type Card, type HordeState } from '../core/horde.ts';
+import { newHorde } from '../core/horde.ts';
+import type { Card, HordeState } from '../core/hordetypes.ts';
 import { setup } from '../core/testing.ts';
 import { cardText } from './hudcards.ts';
 import { createHud } from './hud.ts';

@@ -7,16 +7,10 @@ import { buildTurret, newBase } from './base.ts';
 import { chooseCard } from './cards.ts';
 import { CARD, CRIT_DAMAGE, STEP, TOP_CRIT, TRAIT, type TechId, WEAPONS } from './data.ts';
 import { gunCritDamage, type Held, type OwnedWeapon } from './armoury.ts';
-import {
-  cardCritDamage,
-  newHorde,
-  standing,
-  tick,
-  WALL_GUN,
-  type Bullet,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { cardCritDamage } from './hordelookup.ts';
+import { newHorde, standing, tick } from './horde.ts';
+import { WALL_GUN } from './hordeshots.ts';
+import type { Bullet, HordeState, UpgradeId } from './hordetypes.ts';
 import { startSquadHorde } from './hordeonly.ts';
 import { squadAt } from './balance/shared.ts';
 import { playSquadHorde } from './sim.ts';

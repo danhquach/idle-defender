@@ -11,7 +11,8 @@ import {
   type GameState,
 } from '../core/game.ts';
 import { ARMOURY_CAP } from '../core/data.ts';
-import { newHorde, tick, type HordeState } from '../core/horde.ts';
+import { newHorde, tick } from '../core/horde.ts';
+import type { HordeState } from '../core/hordetypes.ts';
 import { buildTurret } from '../core/base.ts';
 import { BROOD_BOSS, enemy, horror, setup } from '../core/testing.ts';
 import {

@@ -3,7 +3,8 @@
 // UPGRADES' levels) and which synergy is on (`synergyOf`); the words live here.
 import { patchUpGain, replaces, synergyOf, UPGRADES, type Synergy } from '../../core/cards.ts';
 import { CARD, CARD_MAX_LEVEL, TECH_FX, type TechId } from '../../core/data.ts';
-import { cardLevel, took, type HordeState, type MkCard, type UpgradeId } from '../../core/horde.ts';
+import { cardLevel, type MkCard, took } from '../../core/hordelookup.ts';
+import type { HordeState, UpgradeId } from '../../core/hordetypes.ts';
 
 /** Flashbang's cost in words (ID-139). */
 const glareText = `squad range −${Math.round((1 - CARD.flashbang.glare) * 100)}% while held`;

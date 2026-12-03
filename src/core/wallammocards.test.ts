@@ -12,19 +12,13 @@ import {
   STEP,
   WALL,
 } from './data.ts';
-import {
-  mortars,
-  newHorde,
-  wallFront,
-  sandbagged,
-  shamblerHp,
-  SAVE_CUE,
-  slickDps,
-  tick,
-  type Enemy,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { mortars } from './hordethrow.ts';
+import { newHorde, sandbagged, tick } from './horde.ts';
+import { wallFront } from './hordefield.ts';
+import { shamblerHp } from './hordelookup.ts';
+import { SAVE_CUE } from './hordeshots.ts';
+import { slickDps } from './hordeeffects.ts';
+import type { Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { SQUAD_CARDS } from './hordeonly.ts';
 import { enemy, setup } from './testing.ts';
 

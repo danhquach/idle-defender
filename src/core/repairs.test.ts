@@ -3,14 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
 import { CARD, STEP } from './data.ts';
-import {
-  cardFireRate,
-  newHorde,
-  repairsLeft,
-  tick,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { cardFireRate, repairsLeft } from './hordelookup.ts';
+import { newHorde, tick } from './horde.ts';
+import type { HordeState, UpgradeId } from './hordetypes.ts';
 import { useRepairsIfLow } from './sim.ts';
 import { repairsLock, repairsState, useRepairs } from './skills.ts';
 import { setup } from './testing.ts';

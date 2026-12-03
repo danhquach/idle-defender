@@ -3,7 +3,8 @@
 // `autoStrike` fires it there the moment the Airstrike is ready, as a manual strike would.
 import { describe, expect, it } from 'vitest';
 import { AUTO_AIM, FIELD, SKILL_IDS, SKILLS } from './data.ts';
-import { newHorde, type HordeState } from './horde.ts';
+import { newHorde } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { autoLookDue, autoStrike, skillLock, strikeAim, useSkill, wallFront } from './skills.ts';
 import { enemy, setup } from './testing.ts';
 

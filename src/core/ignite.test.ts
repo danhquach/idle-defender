@@ -4,19 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
 import { CARD, IGNITE_CAP, SEGMENT_HEIGHT, STEP, WEAPONS, type TechId } from './data.ts';
-import {
-  burnDpsOf,
-  burning,
-  igniteBurstOf,
-  moatStrip,
-  newHorde,
-  shamblerHp,
-  tick,
-  type Bullet,
-  type Enemy,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { burnDpsOf, burning, igniteBurstOf, moatStrip } from './hordeeffects.ts';
+import { newHorde, tick } from './horde.ts';
+import { shamblerHp } from './hordelookup.ts';
+import type { Bullet, Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { rngFrom } from './rng.ts';
 import { enemy, setup } from './testing.ts';
 

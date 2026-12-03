@@ -15,7 +15,8 @@ import {
   xpGains,
   type GameState,
 } from './game.ts';
-import { standing, type HordeState } from './horde.ts';
+import { standing } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { maxHpOf, xpForLevel } from './stats.ts';
 import { loadoutFrom, type Loadout } from './loadout.ts';
 

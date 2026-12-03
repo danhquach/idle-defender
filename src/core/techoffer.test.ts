@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { offerWeights, rollOffer, TECH_AMMO_CARDS, TECH_CARDS, UPGRADE_IDS } from './cards.ts';
 import { TECH_FX, TECH_IDS, type TechId } from './data.ts';
-import { newHorde, type HordeState, type UpgradeId } from './horde.ts';
+import { newHorde } from './horde.ts';
+import type { HordeState, UpgradeId } from './hordetypes.ts';
 import { SQUAD_CARDS } from './hordeonly.ts';
 import { createRng } from './rng.ts';
 import { setup } from './testing.ts';

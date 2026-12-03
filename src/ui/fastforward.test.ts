@@ -3,7 +3,10 @@
 // SKIP_SPEED× the core's fixed steps; the fight itself is unchanged.
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../core/game.ts';
-import { mortars, tickInPlace, wallFront, type HordeState } from '../core/horde.ts';
+import { mortars } from '../core/hordethrow.ts';
+import { tickInPlace } from '../core/horde.ts';
+import { wallFront } from '../core/hordefield.ts';
+import type { HordeState } from '../core/hordetypes.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { recruit } from '../core/camp.ts';
 import { fightSpeed, quietField, SKIP_SPEED } from './fastforward.ts';

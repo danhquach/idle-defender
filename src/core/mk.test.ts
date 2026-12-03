@@ -5,23 +5,19 @@ import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
 import { CARD, SEGMENT_HEIGHT, STEP, TECH_FX, WEAPONS, type TechId } from './data.ts';
 import type { GameState } from './game.ts';
+import { burnDpsOf, fireDps } from './hordeeffects.ts';
 import {
-  burnDpsOf,
-  fireDps,
+  fireSeconds,
   flashRadius,
-  fragDamage,
   fragRadius,
+  type MkCard,
   mkOf,
-  newHorde,
   shamblerHp,
   stunSeconds,
-  fireSeconds,
-  tick,
-  type Bullet,
-  type HordeState,
-  type MkCard,
-  type UpgradeId,
-} from './horde.ts';
+} from './hordelookup.ts';
+import { fragDamage } from './hordethrow.ts';
+import { newHorde, tick } from './horde.ts';
+import type { Bullet, HordeState, UpgradeId } from './hordetypes.ts';
 import { startSquadHorde } from './hordeonly.ts';
 import { squadAt } from './balance/shared.ts';
 import { enemy, setup } from './testing.ts';

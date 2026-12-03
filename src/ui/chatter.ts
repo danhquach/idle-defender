@@ -2,7 +2,8 @@
 // watches the fight from one frame to the next and never changes it; its lines are fixed
 // text written here, picked with its own seeded random source, so the fight's rolls
 // (and its replay from a seed) are untouched.
-import { wavesCleared, type Defender, type HordeState } from '../core/horde.ts';
+import { wavesCleared } from '../core/horde.ts';
+import type { Defender, HordeState } from '../core/hordetypes.ts';
 import { pick, rngFrom, type RngState } from '../core/rng.ts';
 import type { ChatterLevel } from '../storage/settings.ts';
 

@@ -13,7 +13,9 @@ import {
   stockOf,
 } from './data.ts';
 import { finishHorde, newGame } from './game.ts';
-import { boost, newHorde, tick, type HordeState } from './horde.ts';
+import { boost } from './hordelookup.ts';
+import { newHorde, tick } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { buffLeft, buy, shopLock } from './shop.ts';
 import { enemy, landed, setup } from './testing.ts';
 

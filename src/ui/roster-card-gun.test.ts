@@ -10,7 +10,7 @@ import { createRng } from '../core/rng.ts';
 import { survivorDps } from '../core/stats.ts';
 import { className } from './statlines.ts';
 import { ART_URLS, GUN_ICON } from './sprites.ts';
-import type { HordeState } from '../core/horde.ts';
+import type { HordeState } from '../core/hordetypes.ts';
 import { createRoster, rosterTiles, type RosterOptions } from './squadroster.ts';
 
 const NOW = 1_800_000_000_000;

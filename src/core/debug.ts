@@ -34,14 +34,9 @@ import {
   type WeaponId,
 } from './data.ts';
 import { onMapPatrol, type GameState, type RosterDefender } from './game.ts';
-import {
-  cardLevel,
-  clearFight,
-  tickInPlace,
-  type Card,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { cardLevel } from './hordelookup.ts';
+import { clearFight, tickInPlace } from './horde.ts';
+import type { Card, HordeState, UpgradeId } from './hordetypes.ts';
 import { campOf, isFit, stashCap } from './hordeonly.ts';
 import { createRng, rngFrom } from './rng.ts';
 import { xpForLevel } from './stats.ts';

@@ -23,19 +23,11 @@ import {
   type CardRarity,
   type EnemyKind,
 } from './data.ts';
-import {
-  fragDamage,
-  newHorde,
-  shamblerHp,
-  standing,
-  tick,
-  turretState,
-  type Bullet,
-  type Card,
-  type Enemy,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { fragDamage } from './hordethrow.ts';
+import { newHorde, standing, tick } from './horde.ts';
+import { shamblerHp } from './hordelookup.ts';
+import { turretState } from './hordeshots.ts';
+import type { Bullet, Card, Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { createRng } from './rng.ts';
 import { useRepairs } from './skills.ts';
 import { xpForLevel } from './stats.ts';

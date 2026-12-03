@@ -6,7 +6,7 @@ import { rollWeapon } from './armoury.ts';
 import { recruit } from './camp.ts';
 import { MAX_COUNT, SQUAD_CAP, SQUAD_JOIN, STASH_CAP, SURVIVOR_COMBINE } from './data.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
-import type { HordeState } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import {
   campOf,
   combinePartners,

@@ -117,17 +117,9 @@ import {
   type LevelGain,
   type RosterDefender,
 } from './game.ts';
-import {
-  bossHorde,
-  feed,
-  fortify,
-  newHorde,
-  standing,
-  wavesCleared,
-  type DefenderSpec,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { bossHorde } from './hordeboss.ts';
+import { feed, fortify, newHorde, standing, wavesCleared } from './horde.ts';
+import type { DefenderSpec, HordeState, UpgradeId } from './hordetypes.ts';
 import { gunOf, isGun } from './loadout.ts';
 import {
   advance,

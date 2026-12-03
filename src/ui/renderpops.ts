@@ -1,6 +1,6 @@
 // Drawing the damage numbers and the speech bubbles.
 import { DAMAGE_POP } from '../core/data.ts';
-import { type Defender, type Layer, type Post, type Pop } from '../core/horde.ts';
+import type { Defender, Layer, Pop, Post } from '../core/hordetypes.ts';
 import { CHAT, CHAT_RANK, type Bubble } from './chatter.ts';
 import { PIECE, postFloor, project, type Camera, type View } from './projection.ts';
 import { type Art } from './sprites.ts';

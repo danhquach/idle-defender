@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTurret, newBase } from '../core/base.ts';
 import { recruit } from '../core/camp.ts';
 import { newGame, startHorde } from '../core/game.ts';
-import { layoutOf, tick, WALL_GUN } from '../core/horde.ts';
+import { layoutOf, tick } from '../core/horde.ts';
+import { WALL_GUN } from '../core/hordeshots.ts';
 import {
   IMPACT_FLASH,
   MUZZLE_FLASH,
@@ -15,7 +16,7 @@ import {
   type Tracer,
   stockOf,
 } from '../core/data.ts';
-import type { Bullet, Enemy } from '../core/horde.ts';
+import type { Bullet, Enemy } from '../core/hordetypes.ts';
 import { frameCamera, HEIGHT_SCALE, postFloor, project, type Camera } from './projection.ts';
 import {
   BULLET,

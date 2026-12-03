@@ -24,7 +24,8 @@ import {
   type TechId,
 } from './data.ts';
 import { hordeXp, newGame, type GameState } from './game.ts';
-import { wavesCleared, type HordeState } from './horde.ts';
+import { wavesCleared } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import {
   benchXpGains,
   blueprintSalvage,

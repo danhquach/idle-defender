@@ -29,7 +29,8 @@ import {
   type SquadMoves,
 } from '../core/hordeonly.ts';
 import { patrolOf, type MapPatrol } from '../core/scout.ts';
-import { startingHp, type HordeState } from '../core/horde.ts';
+import { startingHp } from '../core/horde.ts';
+import type { HordeState } from '../core/hordetypes.ts';
 import { fieldMaxHp, jobFits, levelOf, maxHpOf, survivorDps } from '../core/stats.ts';
 import { bestUpgrade, gunCompare, gunName, gunTiles, heldGunOf, rarityOf } from './gunpick.ts';
 import {

@@ -12,7 +12,9 @@ import {
   WEAPONS,
   stockOf,
 } from './data.ts';
-import { leadPoint, newHorde, tick, type Bullet, type HordeState } from './horde.ts';
+import { leadPoint } from './hordeshots.ts';
+import { newHorde, tick } from './horde.ts';
+import type { Bullet, HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
 import { spreadOf } from './stats.ts';
 import { enemy, landed, setup } from './testing.ts';

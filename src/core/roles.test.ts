@@ -25,16 +25,11 @@ import {
   type AffixId,
   type WeaponId,
 } from './data.ts';
-import {
-  hitDamage,
-  newHorde,
-  reloadIn,
-  tick,
-  wallFront,
-  type Bullet,
-  type Enemy,
-  type HordeState,
-} from './horde.ts';
+import { hitDamage } from './hordeshots.ts';
+import { newHorde, tick } from './horde.ts';
+import { reloadIn } from './hordelookup.ts';
+import { wallFront } from './hordefield.ts';
+import type { Bullet, Enemy, HordeState } from './hordetypes.ts';
 import { createRng } from './rng.ts';
 import { enemy, landed, setup } from './testing.ts';
 

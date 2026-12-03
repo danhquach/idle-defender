@@ -20,7 +20,7 @@ import {
   type TechId,
 } from './data.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
-import type { HordeState } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { createRng, chance } from './rng.ts';
 import {
   DROP_STREAM,

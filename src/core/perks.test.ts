@@ -17,7 +17,9 @@ import {
   stockOf,
 } from './data.ts';
 import { newGame, startHorde, type GameState } from './game.ts';
-import { baseAfter, drawFactor, newHorde, removeDead, tick, type HordeState } from './horde.ts';
+import { baseAfter, newHorde, removeDead, tick } from './horde.ts';
+import { drawFactor } from './hordeshots.ts';
+import type { HordeState } from './hordetypes.ts';
 import { equipPerk, perkLock, perkSlots, unequipPerk, unlockedPerks } from './perks.ts';
 import { queueLock, upgradeLab } from './research.ts';
 import { createRng } from './rng.ts';

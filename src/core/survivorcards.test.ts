@@ -4,14 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { UPGRADES, chooseCard, eligible, rollOffer, survivorHurt } from './cards.ts';
 import { createRng } from './rng.ts';
 import { ARMOUR_FLOOR, CARD, CARD_MAX_LEVEL, ENEMIES, SPEWER, STEP } from './data.ts';
-import {
-  cardArmour,
-  cardFirstAid,
-  newHorde,
-  tick,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { cardArmour, cardFirstAid } from './hordelookup.ts';
+import { newHorde, tick } from './horde.ts';
+import type { HordeState, UpgradeId } from './hordetypes.ts';
 import { SQUAD_CARDS } from './hordeonly.ts';
 import { damageTaken, xpForLevel } from './stats.ts';
 import { enemy, setup } from './testing.ts';

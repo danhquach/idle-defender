@@ -1,13 +1,10 @@
 import { CARD, SPEWER, TURRET, TURRET_RANGE } from '../core/data.ts';
-import {
-  gunRange,
-  heldThrowable,
-  mortars,
-  took,
-  wallFront,
-  windingUp,
-  type HordeState,
-} from '../core/horde.ts';
+import { gunRange } from '../core/hordeshots.ts';
+import { heldThrowable, mortars } from '../core/hordethrow.ts';
+import { took } from '../core/hordelookup.ts';
+import { wallFront } from '../core/hordefield.ts';
+import { windingUp } from '../core/hordeboss.ts';
+import type { HordeState } from '../core/hordetypes.ts';
 import { isGun } from '../core/loadout.ts';
 
 /**

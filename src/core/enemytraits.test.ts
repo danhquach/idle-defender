@@ -18,7 +18,9 @@ import {
   type EnemyKind,
   type GunClass,
 } from './data.ts';
-import { newHorde, shamblerHp, tick, type Bullet, type Enemy, type HordeState } from './horde.ts';
+import { newHorde, tick } from './horde.ts';
+import { shamblerHp } from './hordelookup.ts';
+import type { Bullet, Enemy, HordeState } from './hordetypes.ts';
 import type { HigherMode } from './data.ts';
 import { useSkill } from './skills.ts';
 import { enemy, horror, landed, setup } from './testing.ts';

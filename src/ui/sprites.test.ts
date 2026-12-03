@@ -13,7 +13,7 @@ import {
   TRAP_KINDS,
   WEAPONS,
 } from '../core/data.ts';
-import type { TurretState } from '../core/horde.ts';
+import type { TurretState } from '../core/hordetypes.ts';
 import { FIREBALL } from './explosion.ts';
 import { SPIT } from './spit.ts';
 import {

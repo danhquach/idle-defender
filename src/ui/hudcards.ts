@@ -1,13 +1,8 @@
 // The words and the strip of the cards: a card pick's text, an effect line, and the held cards' chips.
 import { UPGRADES } from '../core/cards.ts';
 import { CARD } from '../core/data.ts';
-import {
-  cardLevel,
-  repairsLeft,
-  type Card,
-  type HordeState,
-  type UpgradeId,
-} from '../core/horde.ts';
+import { cardLevel, repairsLeft } from '../core/hordelookup.ts';
+import type { Card, HordeState, UpgradeId } from '../core/hordetypes.ts';
 import {
   effectAt,
   type CardPitch,

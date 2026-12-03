@@ -25,7 +25,7 @@ import {
   type ResearchId,
 } from './data.ts';
 import { ownedWeapons, type GameState, type RosterDefender } from './game.ts';
-import type { HordeState } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { jobFor } from './jobs.ts';
 import { isGun } from './loadout.ts';
 import { pay, type GameResult } from './research.ts';

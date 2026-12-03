@@ -7,14 +7,8 @@ import { researchTech } from '../core/techtree.ts';
 import type { OwnedWeapon } from '../core/armoury.ts';
 import { finishHorde, newGame, recover, startHorde, type GameState } from '../core/game.ts';
 import { localHorde, localOf, modeOf, modeUnlocked, setMode } from '../core/modes.ts';
-import {
-  layoutOf,
-  moveDefender,
-  setFocus,
-  standing,
-  tick,
-  type HordeState,
-} from '../core/horde.ts';
+import { layoutOf, moveDefender, setFocus, standing, tick } from '../core/horde.ts';
+import type { HordeState } from '../core/hordetypes.ts';
 import {
   answerJoin,
   autoSquad,

@@ -1,6 +1,6 @@
 // Drawing the ground and air effects: fire, molotov, toxin, bleed, cloud, slick, burn, shock and the stars.
 import { ELITE, ENEMIES, ENEMY_RADIUS, CARD, type EnemyKind } from '../core/data.ts';
-import { type Enemy, type Cloud, type Fire, type Slick } from '../core/horde.ts';
+import type { Cloud, Enemy, Fire, Slick } from '../core/hordetypes.ts';
 import { roll } from './explosion.ts';
 import { project, TILT, type Camera } from './projection.ts';
 import { type Pose } from './anim.ts';

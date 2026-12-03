@@ -6,7 +6,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AMMO_CARDS, chooseCard, THROWABLE_CARDS, UPGRADE_IDS } from '../core/cards.ts';
 import { CARD } from '../core/data.ts';
-import { newHorde, type HordeState, type UpgradeId } from '../core/horde.ts';
+import { newHorde } from '../core/horde.ts';
+import type { HordeState, UpgradeId } from '../core/hordetypes.ts';
 import { setup } from '../core/testing.ts';
 import { createHud } from './hud.ts';
 import { heldCards, momentumLeft } from './hudcards.ts';

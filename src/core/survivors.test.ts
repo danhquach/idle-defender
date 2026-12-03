@@ -26,7 +26,7 @@ import {
   type LocationId,
 } from './data.ts';
 import { finishHorde, newGame, ownedWeapons, startHorde, type GameState } from './game.ts';
-import type { HordeState } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { isGun } from './loadout.ts';
 import { createRng } from './rng.ts';
 import {

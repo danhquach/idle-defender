@@ -19,7 +19,9 @@ import {
   type Stock,
   stockOf,
 } from './data.ts';
-import { hitDamage, newHorde, standing, tick, type Bullet, type HordeState } from './horde.ts';
+import { hitDamage } from './hordeshots.ts';
+import { newHorde, standing, tick } from './horde.ts';
+import type { Bullet, HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
 import { createRng } from './rng.ts';
 import { answerOffer } from './sim.ts';

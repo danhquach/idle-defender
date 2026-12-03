@@ -26,7 +26,7 @@ import {
   type TechId,
 } from './data.ts';
 import { newGame, type GameState } from './game.ts';
-import type { HordeState } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { startSquadHorde } from './hordeonly.ts';
 import { createRng } from './rng.ts';
 import { cleanTech, researchTech, techRefusal } from './techtree.ts';

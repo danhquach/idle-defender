@@ -44,7 +44,8 @@ import {
   type GameState,
   type RosterDefender,
 } from './game.ts';
-import { removeDead, type HordeState } from './horde.ts';
+import { removeDead } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { patrolDue, patrolLoot, patrolOutcome, settlePatrols, type Patrol } from './patrol.ts';
 import { enemy } from './testing.ts';
 

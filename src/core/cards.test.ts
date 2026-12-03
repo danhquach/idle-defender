@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { chooseCard, rollOffer } from './cards.ts';
 import { buildPost, buildSegment, newBase, type Result } from './base.ts';
 import { STEP, type Stock, stockOf } from './data.ts';
-import { newHorde, tick, type Card, type HordeState } from './horde.ts';
+import { newHorde, tick } from './horde.ts';
+import type { Card, HordeState } from './hordetypes.ts';
 import { createRng } from './rng.ts';
 import { enemy, landed, setup } from './testing.ts';
 

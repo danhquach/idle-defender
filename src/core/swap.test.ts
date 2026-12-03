@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { recruit } from './camp.ts';
 import { BENCH_XP_SHARE, MID_SWAP, STEP, WALK_SPEED } from './data.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
-import { tick, tickInPlace, type HordeState } from './horde.ts';
+import { tick, tickInPlace } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { campOf, finishSquadHorde, squadResult, startSquadHorde, swapBench } from './hordeonly.ts';
 import { xpForLevel } from './stats.ts';
 

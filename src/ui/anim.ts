@@ -4,15 +4,10 @@
 // it reads the fight and never changes it. Every clock is fight time, so a pause freezes it
 // and game speed carries it.
 import { ENEMIES, STRIKE_FLASH } from '../core/data.ts';
-import {
-  burning,
-  plated,
-  radiusOf,
-  type Defender,
-  type Enemy,
-  type Shot,
-  type Strike,
-} from '../core/horde.ts';
+import { burning } from '../core/hordeeffects.ts';
+import { plated } from '../core/hordeboss.ts';
+import { radiusOf } from '../core/hordefield.ts';
+import type { Defender, Enemy, Shot, Strike } from '../core/hordetypes.ts';
 
 /**
  * Armour Plates breaking (ID-211): the pieces burst out from under the enemy over `spread`

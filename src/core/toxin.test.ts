@@ -4,19 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { chooseCard, synergyOf } from './cards.ts';
 import { CARD, SEGMENT_HEIGHT, STEP, TECH_FX, WEAPONS, type TechId } from './data.ts';
-import {
-  mkOf,
-  newHorde,
-  poisoned,
-  shamblerHp,
-  tick,
-  toxBurstOf,
-  toxDpsOf,
-  type Bullet,
-  type Enemy,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { mkOf, shamblerHp } from './hordelookup.ts';
+import { newHorde, tick } from './horde.ts';
+import { poisoned, toxBurstOf, toxDpsOf } from './hordeeffects.ts';
+import type { Bullet, Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { enemy, setup } from './testing.ts';
 
 const ROW4 = 4.5 * SEGMENT_HEIGHT;

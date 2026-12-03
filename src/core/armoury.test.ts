@@ -19,7 +19,8 @@ import {
   type Rarity,
 } from './data.ts';
 import { equip, finishHorde, hordeDrop, newGame, startHorde, type GameState } from './game.ts';
-import { newHorde, tick, type HordeState } from './horde.ts';
+import { newHorde, tick } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import type { Loadout } from './loadout.ts';
 import { createRng } from './rng.ts';
 import { reloadTime } from './stats.ts';

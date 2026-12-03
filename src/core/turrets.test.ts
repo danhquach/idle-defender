@@ -25,15 +25,9 @@ import {
   stockOf,
 } from './data.ts';
 import { finishHorde, newGame } from './game.ts';
-import {
-  baseAfter,
-  newHorde,
-  standing,
-  tick,
-  turretBuff,
-  turretState,
-  type HordeState,
-} from './horde.ts';
+import { baseAfter, newHorde, standing, tick } from './horde.ts';
+import { turretBuff, turretState } from './hordeshots.ts';
+import type { HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
 import { enemy, landed, setup } from './testing.ts';
 

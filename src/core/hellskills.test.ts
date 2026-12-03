@@ -1,17 +1,10 @@
 // ID-222 Hell's boss skills: Enrage, Shield and Poison pool (wind-up, effect, edges).
 import { describe, expect, it } from 'vitest';
 import { BOSS_SKILL, ENEMIES, SEGMENT_HEIGHT, STEP } from './data.ts';
-import {
-  clearFight,
-  enraged,
-  hitDamage,
-  newHorde,
-  poisonTarget,
-  standing,
-  tick,
-  windingUp,
-  type HordeState,
-} from './horde.ts';
+import { clearFight, newHorde, standing, tick } from './horde.ts';
+import { enraged, poisonTarget, windingUp } from './hordeboss.ts';
+import { hitDamage } from './hordeshots.ts';
+import type { HordeState } from './hordetypes.ts';
 import { effHorde, modeBosses } from './modes.ts';
 import { enemy, horror, setup } from './testing.ts';
 

@@ -25,7 +25,8 @@ import {
   stockOf,
 } from './data.ts';
 import { finishHorde, newGame } from './game.ts';
-import { baseAfter, newHorde, tick, type HordeState } from './horde.ts';
+import { baseAfter, newHorde, tick } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { enemy, setup } from './testing.ts';
 
 const RICH: Stock = stockOf({ scrap: 999, wood: 999, metal: 0, concrete: 0 });

@@ -2,7 +2,7 @@
 // shots and deaths between frames.
 import { describe, expect, it } from 'vitest';
 import { CARD, ENEMIES, STRIKE_FLASH, TRAP_RESEARCH, TRAPS } from '../core/data.ts';
-import type { Enemy } from '../core/horde.ts';
+import type { Enemy } from '../core/hordetypes.ts';
 import {
   aiming,
   ANIM,

@@ -8,15 +8,8 @@ import {
   CARD,
   THROW_FALL,
 } from '../core/data.ts';
-import {
-  WALL_GUN,
-  type Bullet,
-  type Defender,
-  type Impact,
-  type Grenade,
-  type Incoming,
-  type Throwable,
-} from '../core/horde.ts';
+import { WALL_GUN } from '../core/hordeshots.ts';
+import type { Bullet, Defender, Grenade, Impact, Incoming, Throwable } from '../core/hordetypes.ts';
 import { createRng } from '../core/rng.ts';
 import {
   BLAST,

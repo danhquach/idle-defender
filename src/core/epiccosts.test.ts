@@ -6,15 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import { chooseCard, UPGRADE_IDS, UPGRADES } from './cards.ts';
 import { CARD, MAX_CONDITION, SEGMENT_HEIGHT, STEP, WEAPONS } from './data.ts';
-import {
-  cardFireRate,
-  newHorde,
-  repairsLeft,
-  tick,
-  type Enemy,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { cardFireRate, repairsLeft } from './hordelookup.ts';
+import { newHorde, tick } from './horde.ts';
+import type { Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { useRepairs } from './skills.ts';
 import { enemy, setup } from './testing.ts';
 

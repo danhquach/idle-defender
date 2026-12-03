@@ -4,7 +4,7 @@
 // built game in a real fight, through the fight camera the canvas carries (`data-fight-camera`).
 import { expect, test, type Page } from '@playwright/test';
 import { newGame } from '../src/core/game.ts';
-import { netBand } from '../src/core/horde.ts';
+import { netBand } from '../src/core/hordeshots.ts';
 import { startSquadHorde } from '../src/core/hordeonly.ts';
 import { FIELD } from '../src/core/data.ts';
 import { project, type Camera } from '../src/ui/projection.ts';

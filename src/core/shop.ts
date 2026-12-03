@@ -2,7 +2,8 @@
 // timed buffs and repairs. Pure: `buy` returns a new state, or a refusal (a code the UI
 // words). Cash lives only in the fight state, so it is gone when the horde ends.
 import { BUFF_IDS, MAX_CONDITION, SHOP, type BuffId, type ShopItem } from './data.ts';
-import { buffOn, type HordeState, type MoveResult, type Segment, type Turret } from './horde.ts';
+import { buffOn } from './hordelookup.ts';
+import type { HordeState, MoveResult, Segment, Turret } from './hordetypes.ts';
 import type { Refusal } from './refusal.ts';
 
 export const isBuff = (item: ShopItem): item is BuffId =>

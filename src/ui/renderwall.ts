@@ -9,22 +9,11 @@ import {
   CARD,
   WALL,
 } from '../core/data.ts';
-import {
-  barbedWire,
-  moatPhase,
-  moatStrip,
-  netBand,
-  took,
-  WALL_GUN,
-  wallFront,
-  turretState,
-  type Arc,
-  type Defender,
-  type Layer,
-  type Post,
-  type Trap,
-  type Turret,
-} from '../core/horde.ts';
+import { barbedWire, moatPhase, moatStrip } from '../core/hordeeffects.ts';
+import { netBand, turretState, WALL_GUN } from '../core/hordeshots.ts';
+import { took } from '../core/hordelookup.ts';
+import { wallFront } from '../core/hordefield.ts';
+import type { Arc, Defender, Layer, Post, Trap, Turret } from '../core/hordetypes.ts';
 import { baseOf } from '../core/armoury.ts';
 import { professionOf } from '../core/loadout.ts';
 import {

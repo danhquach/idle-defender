@@ -1,0 +1,246 @@
+// Pure reads of the fight state (ID-331): due-time check, card / research / Mk / perk
+// lookups, shop buffs.
+import { gunCrit, type Held } from './armoury.ts';
+import {
+  type BuffId,
+  CARD,
+  CARD_MAX_LEVEL,
+  type PerkId,
+  SHOP,
+  TECH_FX,
+  type TechId,
+} from './data.ts';
+import { gunOf, isGun } from './loadout.ts';
+import { levelScale } from './perks.ts';
+import { critChance, magazineBonus, reloadTime } from './stats.ts';
+import { enemyHp } from './waves.ts';
+import type { HordeState, UpgradeId } from './hordetypes.ts';
+
+// Accumulated float time can land a hair before a due time; count it as due.
+export const EPS = 1e-9;
+export const due = (time: number, at: number): boolean => time >= at - EPS;
+
+/** Whether the bought buff `id` is still running (fight time stops during picks, so it does too). */
+export function buffOn(state: Pick<HordeState, 'time' | 'buffs'>, id: BuffId): boolean {
+  return !due(state.time, state.buffs[id]);
+}
+
+/** The `damage` or `fireRate` factor the running shop buffs give defenders and turrets. */
+export function boost(
+  state: Pick<HordeState, 'time' | 'buffs'>,
+  stat: 'damage' | 'fireRate',
+): number {
+  let f = 1;
+  if (buffOn(state, 'adrenaline')) f *= SHOP.adrenaline[stat];
+  if (buffOn(state, 'overdrive')) f *= SHOP.overdrive[stat];
+  return f;
+}
+
+/** Whether upgrade card `id` is held this horde. */
+export const took = (state: Pick<HordeState, 'taken'>, id: UpgradeId): boolean =>
+  state.taken.includes(id);
+
+/** Whether Research Center node `id` is researched for this fight (ID-263); false with none. */
+export const hasTech = (state: Pick<HordeState, 'tech'>, id: TechId): boolean =>
+  state.tech?.includes(id) === true;
+
+/** The wall HP share the researched wall nodes add (ID-263): the highest counts, not the sum. */
+export const wallTechShare = (tech: readonly TechId[]): number =>
+  Math.max(
+    0,
+    ...(Object.keys(TECH_FX.wallHp) as (keyof typeof TECH_FX.wallHp)[]).map((id) =>
+      tech.includes(id) ? TECH_FX.wallHp[id] : 0,
+    ),
+  );
+
+/** The seven cards the Research Center upgrades Mk II and Mk III (ID-284). */
+export type MkCard =
+  | 'incendiary-rounds'
+  | 'shock-rounds'
+  | 'toxin-rounds'
+  | 'frag-grenades'
+  | 'flashbang'
+  | 'molotov'
+  | 'toxin-canister'
+  | 'piercing-rounds';
+
+/**
+ * Card `card`'s Mk this fight (ID-284): 0 (none), 1 (Mk II) or 2 (Mk III), the highest researched
+ * counting, and only while the card is held, so a card from an offer and one from the starting
+ * pick are the same card and nothing else gets its Mk.
+ */
+export const mkOf = (state: Pick<HordeState, 'tech' | 'taken'>, card: MkCard): 0 | 1 | 2 => {
+  if (!took(state, card)) return 0;
+  if (hasTech(state, `${card}-mk3`)) return 2;
+  return hasTech(state, `${card}-mk2`) ? 1 : 0;
+};
+
+/** `n` raised by card `card`'s Mk factor from `factors` (Mk II, Mk III); `n` untouched with none. */
+export const mkTimes = (
+  s: Pick<HordeState, 'tech' | 'taken'>,
+  card: MkCard,
+  factors: readonly number[],
+  n: number,
+): number => {
+  const mk = mkOf(s, card);
+  return mk === 0 ? n : n * factors[mk - 1]!;
+};
+
+/** A Frag Grenade's burst reach in px, wider by `TECH_FX.mk.reach` at Mk III (ID-284). */
+export const fragRadius = (s: Pick<HordeState, 'tech' | 'taken'>): number =>
+  mkOf(s, 'frag-grenades') === 2 ? CARD.frag.radius * TECH_FX.mk.reach : CARD.frag.radius;
+
+/** A Flashbang's landing reach in px, wider by `TECH_FX.mk.reach` at Mk III (ID-284). */
+export const flashRadius = (s: Pick<HordeState, 'tech' | 'taken'>): number =>
+  mkOf(s, 'flashbang') === 2 ? CARD.flashbang.radius * TECH_FX.mk.reach : CARD.flashbang.radius;
+
+/** The seconds a Flashbang thrown now stuns for, at card level `seconds` plus its Mk's (ID-284). */
+export const stunSeconds = (s: Pick<HordeState, 'tech' | 'taken'>, seconds: number): number => {
+  const mk = mkOf(s, 'flashbang');
+  return mk === 0 ? seconds : seconds + TECH_FX.mk.stun[mk - 1]!;
+};
+
+/** The seconds a Molotov fire thrown now burns for, at card level `seconds`, +1 s at Mk III (ID-284). */
+export const fireSeconds = (s: Pick<HordeState, 'tech' | 'taken'>, seconds: number): number =>
+  mkOf(s, 'molotov') === 2 ? seconds + TECH_FX.mk.fireSeconds : seconds;
+
+/** The seconds a Toxin Canister cloud thrown now lasts, at card level `seconds`, +2 s at Mk III (ID-286). */
+export const gasSeconds = (s: Pick<HordeState, 'tech' | 'taken'>, seconds: number): number =>
+  mkOf(s, 'toxin-canister') === 2 ? seconds + TECH_FX.mk.gasSeconds : seconds;
+
+/**
+ * Card `id`'s level this horde (ID-097): 0 when not held. A card held with no level
+ * recorded (a scene built by hand) counts at `CARD_MAX_LEVEL`.
+ */
+export const cardLevel = (
+  state: Pick<HordeState, 'taken'> & { readonly cardLevels?: HordeState['cardLevels'] },
+  id: UpgradeId,
+): number => (took(state, id) ? (state.cardLevels?.[id] ?? CARD_MAX_LEVEL) : 0);
+
+/** A per-level number of `levels` at card `id`'s level (held, so at least 1). */
+export const atLevel = (
+  state: Parameters<typeof cardLevel>[0],
+  id: UpgradeId,
+  levels: readonly number[],
+): number => levels[Math.min(levels.length, cardLevel(state, id)) - 1]!;
+
+/** Whether the commander has perk `id` equipped in this fight. */
+export const perkOn = (state: Pick<HordeState, 'perks'>, id: PerkId): boolean =>
+  state.perks.includes(id);
+
+export type PerkView = Pick<HordeState, 'perks' | 'perkLevels'>;
+
+/** How much of its level-1 bonus perk `id` gives in this fight: 0 unequipped, else 1, 1.5, 2 by level. */
+export const perkScale = (state: PerkView, id: PerkId): number =>
+  perkOn(state, id) ? levelScale(state.perkLevels[id] ?? 1) : 0;
+
+/** Perk `id`'s factor, from its level-1 factor `base` (design §5, ID-035): 1 + (base − 1) × scale. */
+export const perkFactor = (state: PerkView, id: PerkId, base: number): number =>
+  1 + (base - 1) * perkScale(state, id);
+
+/** Scavenged Ammo's chance (ID-132) that a squad gun's shot uses no round, at its level. */
+export const scavengeOf = (s: Parameters<typeof cardLevel>[0]): number =>
+  Math.min(1, atLevel(s, 'scavenged-ammo', CARD.scavenge));
+
+/**
+ * Rounds a full magazine of gun `id` holds in this fight: Extended Mags (design §8) adds to
+ * it, and so does a Soldier's profession with their guns (`d`, ID-149).
+ */
+export const magazineOf = (
+  s: Parameters<typeof cardLevel>[0],
+  id: Held,
+  d?: Parameters<typeof magazineBonus>[0],
+): number =>
+  Math.round(
+    gunOf(id).magazine *
+      (took(s, 'extended-mags') ? atLevel(s, 'extended-mags', CARD.mags) : 1) *
+      (d ? 1 + magazineBonus(d, id) : 1),
+  );
+
+/** Speed Loaders' factor at its level (ID-320): it cuts reload time and the throw gap alike. */
+export const loadersFactor = (s: Parameters<typeof cardLevel>[0]): number =>
+  took(s, 'speed-loaders') ? atLevel(s, 'speed-loaders', CARD.loaders) : 1;
+
+/**
+ * Seconds `d` takes to reload gun `id` in this fight: Speed Loaders (design §8) cut it,
+ * Heavy Rounds (ID-136) add to it.
+ */
+export const reloadIn = (
+  s: Parameters<typeof cardLevel>[0],
+  d: Parameters<typeof reloadTime>[0],
+  id: Held,
+): number =>
+  reloadTime(d, id) * loadersFactor(s) * (took(s, 'hollow-points') ? CARD.heavyRounds.reload : 1);
+
+/** Seconds of Field Repairs' fire-rate cost still to run (ID-137), 0 when none is running. */
+export const repairsLeft = (s: Pick<HordeState, 'time' | 'repairsUntil'>): number =>
+  s.repairsUntil !== undefined && !due(s.time, s.repairsUntil) ? s.repairsUntil - s.time : 0;
+
+/**
+ * Adrenaline's fire-rate factor now (ID-245): `1 + heavyRate` while a heavy boost runs, else
+ * `1 + rate` while any runs, else 1.
+ */
+export const rushFactor = (s: Pick<HordeState, 'time' | 'rush'>): number =>
+  s.rush === undefined
+    ? 1
+    : s.rush.heavyUntil !== undefined && !due(s.time, s.rush.heavyUntil)
+      ? 1 + CARD.rush.heavyRate
+      : !due(s.time, s.rush.until)
+        ? 1 + CARD.rush.rate
+        : 1;
+
+/**
+ * The squad's fire-rate factor from the epic cards' costs (ID-137): Concussion Rounds while
+ * held, and Field Repairs for a few seconds after its pick; Adrenaline's boost (ID-245)
+ * while it runs. They multiply.
+ */
+export const cardFireRate = (
+  s: Pick<HordeState, 'taken' | 'time' | 'repairsUntil' | 'rush'>,
+): number =>
+  (took(s, 'concussion-rounds') ? CARD.concussion.fireRate : 1) *
+  (repairsLeft(s) > 0 ? CARD.fieldRepairs.fireRate : 1) *
+  rushFactor(s);
+
+/** Aim for the Head (ID-130): squad crit chance it adds in this fight, 0 when not held. */
+export const cardCrit = (s: Parameters<typeof cardLevel>[0]): number =>
+  took(s, 'aim-for-the-head') ? atLevel(s, 'aim-for-the-head', CARD.crit) : 0;
+
+/** Hollow Points (ID-130): squad crit damage it adds to the ×2 in this fight, 0 when not held. */
+export const cardCritDamage = (s: Parameters<typeof cardLevel>[0]): number =>
+  took(s, 'hollow-point-rounds') ? atLevel(s, 'hollow-point-rounds', CARD.critDamage) : 0;
+
+/** Kevlar Vests (ID-131): armour it adds to each survivor on the line, 0 when not held. */
+export const cardArmour = (s: Parameters<typeof cardLevel>[0]): number =>
+  took(s, 'kevlar-vests') ? atLevel(s, 'kevlar-vests', CARD.armour) : 0;
+
+/** First Aid Kits (ID-131): share of max HP each survivor on the line recovers a second, 0 when not held. */
+export const cardFirstAid = (s: Parameters<typeof cardLevel>[0]): number =>
+  took(s, 'first-aid-kits') ? atLevel(s, 'first-aid-kits', CARD.firstAid) : 0;
+
+/**
+ * Whether any survivor on the field can crit (ID-130): Aim for the Head held, or a weapon
+ * with crit chance from the level, the Gunner's handling or the gun itself.
+ */
+export function squadCanCrit(
+  s: Pick<HordeState, 'defenders'> & Parameters<typeof cardLevel>[0],
+): boolean {
+  if (cardCrit(s) > 0) return true;
+  return s.defenders.some((d) =>
+    (['primary', 'secondary'] as const).some((slot) => {
+      const id = d.loadout[slot];
+      if (id === null) return false;
+      const gun = isGun(id);
+      return critChance(d, gun, id) + (gun ? gunCrit(id) : 0) > 0;
+    }),
+  );
+}
+
+/** How many times as hard each skill use works this fight (ID-100): 1 unless picked alone. */
+export const skillPower = (s: Pick<HordeState, 'freeSkills'>): number => s.freeSkills?.power ?? 1;
+
+/**
+ * This wave's Shambler HP, on the fight's HP curve: what the skills and cards that keep up
+ * with the hordes deal a share of (ID-114, ID-124).
+ */
+export const shamblerHp = (s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale'>): number =>
+  enemyHp('shambler', s.hordeNumber, s.wave, s.hpScale);

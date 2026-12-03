@@ -16,7 +16,9 @@ import {
   WALL,
 } from './data.ts';
 import { newGame, startHorde } from './game.ts';
-import { bombDamage, newHorde, tick, type HordeState } from './horde.ts';
+import { bombDamage } from './hordethrow.ts';
+import { newHorde, tick } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { queueLock, upgradeLab } from './research.ts';
 import { skillLeft, skillLock, throwArea, useSkill, wallFront } from './skills.ts';
 import { enemy, researchNow, setup } from './testing.ts';

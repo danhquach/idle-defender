@@ -10,7 +10,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
 import { STEP, type TechId } from '../src/core/data.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
-import { tick, type UpgradeId } from '../src/core/horde.ts';
+import { tick } from '../src/core/horde.ts';
+import type { UpgradeId } from '../src/core/hordetypes.ts';
 import { startSquadHorde } from '../src/core/hordeonly.ts';
 import { decodeSave, encodeSave } from '../src/storage/save.ts';
 import {

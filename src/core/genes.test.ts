@@ -18,7 +18,8 @@ import {
   newGame,
   startHorde,
 } from './game.ts';
-import { newHorde, removeDead, type HordeState } from './horde.ts';
+import { newHorde, removeDead } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { rollDrop } from './armoury.ts';
 import { chance, pick, rngFrom } from './rng.ts';
 import { BROOD_BOSS, enemy, setup } from './testing.ts';

@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTurret, newBase, type Base } from '../core/base.ts';
 import { newGame, startHorde, type GameState } from '../core/game.ts';
-import { layoutOf, tick, type Defender, type Layer, type Post, WALL_GUN } from '../core/horde.ts';
+import { layoutOf, tick } from '../core/horde.ts';
+import type { Defender, Layer, Post } from '../core/hordetypes.ts';
+import { WALL_GUN } from '../core/hordeshots.ts';
 import {
   CAMP,
   CARD,
@@ -22,7 +24,7 @@ import {
   stockOf,
 } from '../core/data.ts';
 import type { Tier } from '../core/base.ts';
-import type { Bullet, Enemy, HordeState, Spit } from '../core/horde.ts';
+import type { Bullet, Enemy, HordeState, Spit } from '../core/hordetypes.ts';
 import { throwArea, wallFront } from '../core/skills.ts';
 import { enemy } from '../core/testing.ts';
 import { ANIM, Animator } from './anim.ts';

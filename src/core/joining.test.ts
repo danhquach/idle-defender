@@ -6,7 +6,7 @@ import { rollWeapon } from './armoury.ts';
 import { recruit } from './camp.ts';
 import { FARM, MAX_COUNT, SQUAD_CAP, STASH_CAP } from './data.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
-import type { HordeState } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import {
   acceptJoins,
   answerJoin,

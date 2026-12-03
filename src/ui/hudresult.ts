@@ -29,7 +29,8 @@ import {
   levelGains,
   type GameState,
 } from '../core/game.ts';
-import { baseAfter, type Breach, type HordeState, type Injury } from '../core/horde.ts';
+import { baseAfter } from '../core/horde.ts';
+import type { Breach, HordeState, Injury } from '../core/hordetypes.ts';
 import { advanceResearch } from '../core/research.ts';
 import {
   affixLines,

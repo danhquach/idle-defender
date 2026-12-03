@@ -1,7 +1,8 @@
 // Fixtures shared by the core tests; never imported by game code.
 import { newBase } from './base.ts';
 import { STEP, TIMED_SKILLS, type BossSkill } from './data.ts';
-import { tick, type Enemy, type HordeSetup, type HordeState, type HorrorClock } from './horde.ts';
+import { tick } from './horde.ts';
+import type { Enemy, HordeSetup, HordeState, HorrorClock } from './hordetypes.ts';
 import type { GameState } from './game.ts';
 import type { Loadout } from './loadout.ts';
 import { advanceResearch, queueResearch, type GameResult, type QueueId } from './research.ts';

@@ -2,7 +2,8 @@
 import { vi } from 'vitest';
 import { buildTurret, newBase } from '../core/base.ts';
 import { newGame, startHorde } from '../core/game.ts';
-import { layoutOf, type Layer } from '../core/horde.ts';
+import { layoutOf } from '../core/horde.ts';
+import type { Layer } from '../core/hordetypes.ts';
 import { stockOf } from '../core/data.ts';
 import { Animator } from './anim.ts';
 import { SURROUND_BLOCK } from './ground.ts';
