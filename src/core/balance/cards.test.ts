@@ -9,7 +9,8 @@ import { recruit } from '../camp.ts';
 import { THROWABLE_CARDS } from '../cards.ts';
 import { WALL } from '../data.ts';
 import { newGame, type GameState } from '../game.ts';
-import { rebuildWire, tick, type HordeState, type UpgradeId } from '../horde.ts';
+import { rebuildWire, tick } from '../horde.ts';
+import type { HordeState, UpgradeId } from '../hordetypes.ts';
 import { cacheFor } from './cache.ts';
 import { cardFight, SEEDS } from './shared.ts';
 

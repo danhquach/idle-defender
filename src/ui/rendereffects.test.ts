@@ -1,7 +1,7 @@
 // Fire, poison, bleeding and toxin cloud looks (rendereffects.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CARD, ENEMIES } from '../core/data.ts';
-import type { Enemy, HordeState } from '../core/horde.ts';
+import type { Enemy, HordeState } from '../core/hordetypes.ts';
 import { enemy } from '../core/testing.ts';
 import { ANIM, Animator, STILL } from './anim.ts';
 import { TILT } from './projection.ts';

@@ -20,7 +20,8 @@ import {
   START_STOCK,
   WALL,
 } from '../core/data.ts';
-import { layoutOf, newHorde, radiusOf, standing } from '../core/horde.ts';
+import { layoutOf, newHorde, standing } from '../core/horde.ts';
+import { radiusOf } from '../core/hordefield.ts';
 import { newGame } from '../core/game.ts';
 import { SQUAD_SLOTS, startSquadHorde } from '../core/hordeonly.ts';
 import { enemy, setup } from '../core/testing.ts';

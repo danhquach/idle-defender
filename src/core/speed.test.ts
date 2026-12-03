@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { MUZZLE_FLASH, STEP } from './data.ts';
 import { newGame, startHorde } from './game.ts';
-import { tick, type HordeState } from './horde.ts';
+import { tick } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { answerOffer, opening } from './sim.ts';
 
 /** A 20 fps frame: 1.5 fixed steps at 1×, so the core's carry-over is exercised. */

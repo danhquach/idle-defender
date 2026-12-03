@@ -1,7 +1,7 @@
 // ID-231: both scripted players use Field Repairs once the wall is low. Each fight starts
 // with the card held and one built segment at 20%, so only the player's own use spends it.
 import { describe, expect, it, vi } from 'vitest';
-import type { HordeState } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 
 const hurt = (s: HordeState): HordeState => {
   s.taken = [...s.taken, 'field-repairs'];

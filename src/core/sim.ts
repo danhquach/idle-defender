@@ -4,16 +4,9 @@
 import { repairSegment } from './base.ts';
 import { chooseCard, postUsable, replaces, skipOffer } from './cards.ts';
 import { available, finishHorde, newGame, recover, startHorde, type GameState } from './game.ts';
-import {
-  layoutOf,
-  tick,
-  tickInPlace,
-  took,
-  type Card,
-  type HordeState,
-  type Outcome,
-  type UpgradeId,
-} from './horde.ts';
+import { layoutOf, tick, tickInPlace } from './horde.ts';
+import { took } from './hordelookup.ts';
+import type { Card, HordeState, Outcome, UpgradeId } from './hordetypes.ts';
 import {
   acceptJoins,
   bestGuns,

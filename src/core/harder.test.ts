@@ -17,18 +17,11 @@ import {
 } from './data.ts';
 import { chooseCard } from './cards.ts';
 import { hordeBossReward, hordeGenes, newGame } from './game.ts';
-import {
-  bossHorde,
-  hitDamage,
-  newHorde,
-  plated,
-  radiusOf,
-  roared,
-  tick,
-  wavesCleared,
-  windingUp,
-  type HordeState,
-} from './horde.ts';
+import { bossHorde, plated, roared, windingUp } from './hordeboss.ts';
+import { hitDamage } from './hordeshots.ts';
+import { newHorde, tick, wavesCleared } from './horde.ts';
+import { radiusOf } from './hordefield.ts';
+import type { HordeState } from './hordetypes.ts';
 import { squadHpScale, startSquadHorde } from './hordeonly.ts';
 import { FULL_PACE, SQUAD_PACE, wavePace } from './pacing.ts';
 import { hordeHp, recommendedPower } from './squadpower.ts';

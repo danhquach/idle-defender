@@ -2,7 +2,7 @@
 import { gunLevel, gunPower, type Held, type OwnedWeapon } from '../core/armoury.ts';
 import { BOSS_UNLOCKS, FINALE_HORDE, RADIO_HORDES, THEMES, type WeaponId } from '../core/data.ts';
 import { levelGains, onMapPatrol, type GameState, type RosterDefender } from '../core/game.ts';
-import { type HordeState } from '../core/horde.ts';
+import type { HordeState } from '../core/hordetypes.ts';
 import {
   bossReward,
   campOf,

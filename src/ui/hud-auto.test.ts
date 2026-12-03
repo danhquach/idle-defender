@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SKILL_IDS } from '../core/data.ts';
 import { newGame } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
-import { newHorde, type HordeState } from '../core/horde.ts';
+import { newHorde } from '../core/horde.ts';
+import type { HordeState } from '../core/hordetypes.ts';
 import { setup } from '../core/testing.ts';
 import {
   AUTO_KEY,

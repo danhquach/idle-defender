@@ -10,7 +10,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { chooseCard } from '../cards.ts';
 import type { GameState } from '../game.ts';
-import { tick, type HordeState, type UpgradeId } from '../horde.ts';
+import { tick } from '../horde.ts';
+import type { HordeState, UpgradeId } from '../hordetypes.ts';
 import { startSquadHorde } from '../hordeonly.ts';
 import { squadPick, useSkills } from '../sim.ts';
 import { cacheFor } from './cache.ts';

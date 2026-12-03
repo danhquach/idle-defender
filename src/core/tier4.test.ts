@@ -2,19 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { chooseCard, offerWeights, rollOffer } from './cards.ts';
 import { CARD, STEP, TECH_FX, TECH_IDS, WEAPONS, type TechId } from './data.ts';
-import {
-  hitDamage,
-  moatPhase,
-  netBand,
-  newHorde,
-  shamblerHp,
-  tick,
-  WALL_GUN,
-  wallFront,
-  type Bullet,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { hitDamage, netBand, WALL_GUN } from './hordeshots.ts';
+import { moatPhase } from './hordeeffects.ts';
+import { newHorde, tick } from './horde.ts';
+import { shamblerHp } from './hordelookup.ts';
+import { wallFront } from './hordefield.ts';
+import type { Bullet, HordeState, UpgradeId } from './hordetypes.ts';
 import { hordeKindHp, SQUAD_CARDS, startSquadHorde, techCards } from './hordeonly.ts';
 import { hordeHp } from './squadpower.ts';
 import { hordeSeconds } from './pacing.ts';

@@ -33,7 +33,7 @@ import {
   xpBar,
 } from './hudstatus.ts';
 import { powerLine } from './hudpickers.ts';
-import type { Swap } from '../core/horde.ts';
+import type { Swap } from '../core/hordetypes.ts';
 import { ART_URLS } from './sprites.ts';
 import { noJoinText } from './joining.ts';
 import { enemy } from '../core/testing.ts';

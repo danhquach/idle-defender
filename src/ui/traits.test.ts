@@ -16,7 +16,7 @@ import {
   type GunBase,
 } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
-import type { Pop } from '../core/horde.ts';
+import type { Pop } from '../core/hordetypes.ts';
 import { createRng } from '../core/rng.ts';
 import { createHud } from './hud.ts';
 import { hordePicker } from './hudpickers.ts';

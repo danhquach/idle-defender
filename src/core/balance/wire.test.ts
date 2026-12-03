@@ -9,7 +9,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { chooseCard } from '../cards.ts';
 import { newGame, type GameState } from '../game.ts';
-import { rebuildWire, tick, type HordeState } from '../horde.ts';
+import { rebuildWire, tick } from '../horde.ts';
+import type { HordeState } from '../hordetypes.ts';
 import { finishSquadHorde, highestBeaten, startSquadHorde } from '../hordeonly.ts';
 import { gearUp, playSquadHorde, restWait, SQUAD_FARM, squadPick, useSkills } from '../sim.ts';
 import { cacheFor } from './cache.ts';

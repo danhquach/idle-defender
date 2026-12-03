@@ -12,7 +12,10 @@ import {
   type SkillId,
 } from './data.ts';
 import { newGame, type GameState } from './game.ts';
-import { bombDamage, skillPower, tick, type HordeState } from './horde.ts';
+import { bombDamage } from './hordethrow.ts';
+import { skillPower } from './hordelookup.ts';
+import { tick } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { skillPickPower, startSquadHorde, toggleSkill } from './hordeonly.ts';
 import { skillLeft, skillLock, useSkill } from './skills.ts';
 import { enemy } from './testing.ts';

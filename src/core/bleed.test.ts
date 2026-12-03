@@ -4,18 +4,11 @@
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
 import { CARD, SEGMENT_HEIGHT, STEP, TECH_FX, WEAPONS, type TechId } from './data.ts';
-import {
-  bleedStacks,
-  extraPierce,
-  newHorde,
-  shamblerHp,
-  tick,
-  type Bullet,
-  type Enemy,
-  type HordeState,
-  type UpgradeId,
-  WALL_GUN,
-} from './horde.ts';
+import { bleedStacks } from './hordeeffects.ts';
+import { extraPierce, WALL_GUN } from './hordeshots.ts';
+import { newHorde, tick } from './horde.ts';
+import { shamblerHp } from './hordelookup.ts';
+import type { Bullet, Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { createRng } from './rng.ts';
 import { enemy, setup } from './testing.ts';
 

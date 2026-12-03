@@ -1,7 +1,8 @@
 // Design §4: between waves, the fight pauses to offer a replacement from the bench for
 // each injured defender, one offer each, in injury order. Pure, like the card actions.
 import { levelUp, postUsable } from './cards.ts';
-import { standing, type HordeState, type MoveResult, type Post } from './horde.ts';
+import { standing } from './horde.ts';
+import type { HordeState, MoveResult, Post } from './hordetypes.ts';
 import { rngFrom } from './rng.ts';
 
 const free = (s: HordeState, p: Post): boolean => p.defenderId === null && postUsable(s.layers, p);

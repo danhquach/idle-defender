@@ -1,6 +1,8 @@
 // Drawing the defenders: the body, the held gun and throw, the rush glow, the name tag and the reload pie.
 import { CARD } from '../core/data.ts';
-import { reloadIn, SAVE_CUE, type Defender, type HordeState, type Grenade } from '../core/horde.ts';
+import { reloadIn } from '../core/hordelookup.ts';
+import { SAVE_CUE } from '../core/hordeshots.ts';
+import type { Defender, Grenade, HordeState } from '../core/hordetypes.ts';
 import { professionOf } from '../core/loadout.ts';
 import { HEIGHT_SCALE, project, type Camera } from './projection.ts';
 import { STILL, type Pose } from './anim.ts';

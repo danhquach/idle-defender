@@ -2,21 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
 import { CARD, SEGMENT_HEIGHT, STEP, TECH_FX, WEAPONS, type TechId } from './data.ts';
-import {
-  burnDpsOf,
-  hitDamage,
-  newHorde,
-  scavengeOf,
-  shamblerHp,
-  slickRadius,
-  slicksUnder,
-  tick,
-  wallFront,
-  wireMax,
-  type Bullet,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { burnDpsOf, slickRadius, slicksUnder } from './hordeeffects.ts';
+import { hitDamage } from './hordeshots.ts';
+import { newHorde, tick, wireMax } from './horde.ts';
+import { scavengeOf, shamblerHp } from './hordelookup.ts';
+import { wallFront } from './hordefield.ts';
+import type { Bullet, HordeState, UpgradeId } from './hordetypes.ts';
 import { enemy, setup } from './testing.ts';
 
 const tough = { hp: 1000, maxHp: 1000 };

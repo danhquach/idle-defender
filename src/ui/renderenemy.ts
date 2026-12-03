@@ -9,24 +9,10 @@ import {
   type BossSkill,
   type EnemyKind,
 } from '../core/data.ts';
-import {
-  plated,
-  poisonTarget,
-  radiusOf,
-  scorched,
-  stunned,
-  underFire,
-  enraged,
-  shielded,
-  windingUp,
-  type HordeState,
-  type Burst,
-  type Enemy,
-  type Glob,
-  type Pool,
-  type Slab,
-  type Spit,
-} from '../core/horde.ts';
+import { enraged, plated, poisonTarget, shielded, windingUp } from '../core/hordeboss.ts';
+import { radiusOf } from '../core/hordefield.ts';
+import { scorched, stunned, underFire } from '../core/hordeeffects.ts';
+import type { Burst, Enemy, Glob, HordeState, Pool, Slab, Spit } from '../core/hordetypes.ts';
 import { SPIT, spitFly, spitFrames } from './spit.ts';
 import {
   CUTS,

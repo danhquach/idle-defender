@@ -16,7 +16,7 @@ import type {
 } from '../core/data.ts';
 import { baseOf } from '../core/armoury.ts';
 import { buildingsOf, TECH, TECH_TABS, type AreaId } from '../core/data.ts';
-import type { DefenderSpec, TurretState, UpgradeId } from '../core/horde.ts';
+import type { DefenderSpec, TurretState, UpgradeId } from '../core/hordetypes.ts';
 import { isGun } from '../core/loadout.ts';
 import { SHEET } from './texture.ts';
 

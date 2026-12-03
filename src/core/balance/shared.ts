@@ -18,7 +18,8 @@ import {
   type ThemeId,
 } from '../data.ts';
 import { newGame, type GameState } from '../game.ts';
-import { tickInPlace, type HordeState } from '../horde.ts';
+import { tickInPlace } from '../horde.ts';
+import type { HordeState } from '../hordetypes.ts';
 import { startSquadHorde } from '../hordeonly.ts';
 import { effHorde, localHorde, modeOf, type HigherMode, type Mode } from '../modes.ts';
 import { createRng } from '../rng.ts';

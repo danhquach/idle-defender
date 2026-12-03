@@ -13,16 +13,9 @@ import {
   WEAPONS,
   type TechId,
 } from './data.ts';
-import {
-  clearFight,
-  hitDamage,
-  newHorde,
-  tick,
-  type Bullet,
-  type Enemy,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { clearFight, newHorde, tick } from './horde.ts';
+import { hitDamage } from './hordeshots.ts';
+import type { Bullet, Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { enemy, setup } from './testing.ts';
 
 const ROW4 = 4.5 * SEGMENT_HEIGHT;

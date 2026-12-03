@@ -17,21 +17,19 @@ import {
 } from './data.ts';
 import {
   baseAfter,
-  crowdAround,
-  crowdCells,
-  gunRange,
   HIT_MARK_GAP,
   moveDefender,
   newHorde,
-  radiusOf,
   separate,
   setFocus,
   standing,
   tick,
   tickInPlace,
-  type Enemy,
-  type HordeState,
 } from './horde.ts';
+import { crowdAround, crowdCells } from './hordethrow.ts';
+import { gunRange } from './hordeshots.ts';
+import { radiusOf } from './hordefield.ts';
+import type { Enemy, HordeState } from './hordetypes.ts';
 import { createRng } from './rng.ts';
 import { enemy, landed, setup } from './testing.ts';
 import { loadoutFrom } from './loadout.ts';

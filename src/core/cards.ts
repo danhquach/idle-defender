@@ -19,21 +19,10 @@ import {
   type TechBranch,
   type TechId,
 } from './data.ts';
-import {
-  cardLevel,
-  perkFactor,
-  perkScale,
-  rebuildWire,
-  squadCanCrit,
-  standing,
-  took,
-  wallFront,
-  type Card,
-  type HordeState,
-  type Layer,
-  type Post,
-  type UpgradeId,
-} from './horde.ts';
+import { cardLevel, perkFactor, perkScale, squadCanCrit, took } from './hordelookup.ts';
+import { rebuildWire, standing } from './horde.ts';
+import { wallFront } from './hordefield.ts';
+import type { Card, HordeState, Layer, Post, UpgradeId } from './hordetypes.ts';
 import type { Refusal } from './refusal.ts';
 import { chance, pick, rngFrom, type Rng } from './rng.ts';
 

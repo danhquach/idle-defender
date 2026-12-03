@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { SKILL_IDS } from '../core/data.ts';
 import { newGame } from '../core/game.ts';
-import { newHorde, type HordeState } from '../core/horde.ts';
+import { newHorde } from '../core/horde.ts';
+import type { HordeState } from '../core/hordetypes.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { useRepairs } from '../core/skills.ts';
 import { setup } from '../core/testing.ts';

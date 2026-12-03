@@ -85,10 +85,5 @@ export default tseslint.config(
     files: ['**/*.{js,mjs,ts}'],
     rules: { 'max-lines': ['error', { max: 2500, skipBlankLines: true, skipComments: true }] },
   },
-  // Exemption removed by ID-331 (#665), which splits horde.ts by job.
-  {
-    files: ['src/core/horde.ts'],
-    rules: { 'max-lines': 'off' },
-  },
   prettier,
 );

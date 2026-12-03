@@ -25,7 +25,8 @@ import {
   type TechId,
 } from './data.ts';
 import { newGame, type GameState } from './game.ts';
-import { bossHorde, type HordeState } from './horde.ts';
+import { bossHorde } from './hordeboss.ts';
+import type { HordeState } from './hordetypes.ts';
 import {
   combineGuns,
   combineSets,

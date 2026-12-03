@@ -8,7 +8,7 @@ import { recruit } from '../core/camp.ts';
 import { PATCH_UP, SQUAD_CAP } from '../core/data.ts';
 import { maxHpOf } from '../core/stats.ts';
 import { newGame, type GameState, type RosterDefender } from '../core/game.ts';
-import type { HordeState } from '../core/horde.ts';
+import type { HordeState } from '../core/hordetypes.ts';
 import {
   bestSquad,
   setAutoSquad,

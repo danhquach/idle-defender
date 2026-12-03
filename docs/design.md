@@ -1430,7 +1430,7 @@ that word for the gun grade alone (§6 Gear).
     gives the same draws whatever is researched, held or dropped.
     - *New inputs.* `squadDrop` reads two things it didn't: the game's `tech`
       list (the two nodes) and whether the horde is a boss horde (`bossHorde`
-      in `horde.ts`, from the horde's `bosses`).
+      in `hordeboss.ts`, from the horde's `bosses`).
     - *The Legendary node gates everything:* without it there is no stream
       and no grade, Mythic included. A Mythic drop needs **both** nodes (the
       Mythic node can't be researched without the Legendary one, and a save

@@ -3,7 +3,8 @@
 // changes it, and holds no clock of its own.
 import { baseOf } from '../core/armoury.ts';
 import { WEAPONS, type WeaponId } from '../core/data.ts';
-import { windingUp, type Defender, type HordeState, type Slot } from '../core/horde.ts';
+import { windingUp } from '../core/hordeboss.ts';
+import type { Defender, HordeState, Slot } from '../core/hordetypes.ts';
 
 /** A gun's shot sound: one per gun kind, and the turrets'. */
 export type ShotSound = `shot-${WeaponId | 'turret'}`;

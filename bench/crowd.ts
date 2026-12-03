@@ -2,7 +2,8 @@
 // backdrop canvases, as `ui/app.ts` draws it) with a full squad, its effects and a crowd kept at
 // N enemies, timed frame by frame. `tools/crowd-bench.mjs` builds it, opens it and reads
 // `window.crowdBench`. Never part of the game's build.
-import { tick, type HordeState } from '../src/core/horde.ts';
+import { tick } from '../src/core/horde.ts';
+import type { HordeState } from '../src/core/hordetypes.ts';
 import { createRng } from '../src/core/rng.ts';
 import { Animator } from '../src/ui/anim.ts';
 import { frameStep } from '../src/ui/app.ts';

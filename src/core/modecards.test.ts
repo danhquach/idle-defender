@@ -17,20 +17,12 @@ import {
   type BossSkill,
 } from './data.ts';
 import type { GameState } from './game.ts';
-import {
-  hitDamage,
-  cardFireRate,
-  magazineOf,
-  newHorde,
-  rushFactor,
-  scorched,
-  tick,
-  underFire,
-  windingUp,
-  type Enemy,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { hitDamage } from './hordeshots.ts';
+import { cardFireRate, magazineOf, rushFactor } from './hordelookup.ts';
+import { newHorde, tick } from './horde.ts';
+import { scorched, underFire } from './hordeeffects.ts';
+import { windingUp } from './hordeboss.ts';
+import type { Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { bossReward, modeCards, SQUAD_CARDS, startSquadHorde } from './hordeonly.ts';
 import { createRng } from './rng.ts';
 import { squadPick } from './sim.ts';

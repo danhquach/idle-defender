@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newGame, startHorde } from '../core/game.ts';
 import { type EnemyKind } from '../core/data.ts';
-import type { Enemy, HordeState } from '../core/horde.ts';
+import type { Enemy, HordeState } from '../core/hordetypes.ts';
 import { enemy, horror } from '../core/testing.ts';
 import { ANIM, Animator, PLATE_BURST, STILL } from './anim.ts';
 import { CUTS, DEATH, deathOf, type Cut, type Death } from './death.ts';

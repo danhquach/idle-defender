@@ -5,22 +5,12 @@
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
 import { CARD, SEGMENT_HEIGHT, STEP, TECH_FX, WEAPONS, type TechId } from './data.ts';
-import {
-  gasBurstOf,
-  gasSeconds,
-  heldThrowable,
-  inCloud,
-  mkOf,
-  newHorde,
-  shamblerHp,
-  tick,
-  WALL_GUN,
-  type Bullet,
-  type Cloud,
-  type Enemy,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { gasBurstOf, inCloud } from './hordeeffects.ts';
+import { gasSeconds, mkOf, shamblerHp } from './hordelookup.ts';
+import { heldThrowable } from './hordethrow.ts';
+import { newHorde, tick } from './horde.ts';
+import { WALL_GUN } from './hordeshots.ts';
+import type { Bullet, Cloud, Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { enemy, setup } from './testing.ts';
 
 const ROW4 = 4.5 * SEGMENT_HEIGHT;

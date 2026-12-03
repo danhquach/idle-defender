@@ -11,13 +11,13 @@ import {
   type Rarity,
   type SkillId,
 } from '../core/data.ts';
-import {
-  type DefenderSpec,
-  type FightPostKind,
-  type HordeState,
-  type Post,
-  type UpgradeId,
-} from '../core/horde.ts';
+import type {
+  DefenderSpec,
+  FightPostKind,
+  HordeState,
+  Post,
+  UpgradeId,
+} from '../core/hordetypes.ts';
 import { highestBeaten, isEndless, type KitSlot } from '../core/hordeonly.ts';
 import { professionOf } from '../core/loadout.ts';
 import { modeOf, type Mode, type ModeProgress } from '../core/modes.ts';

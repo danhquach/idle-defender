@@ -11,7 +11,9 @@ import {
   type ShopItem,
   type SkillId,
 } from '../core/data.ts';
-import { bossHorde, repairsLeft, type HordeState } from '../core/horde.ts';
+import { bossHorde } from '../core/hordeboss.ts';
+import { repairsLeft } from '../core/hordelookup.ts';
+import type { HordeState } from '../core/hordetypes.ts';
 import { type NoJoin } from '../core/hordeonly.ts';
 import { localOf, modeOf } from '../core/modes.ts';
 import { buffLeft, isBuff, shopLock } from '../core/shop.ts';

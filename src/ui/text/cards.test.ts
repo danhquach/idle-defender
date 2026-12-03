@@ -12,7 +12,8 @@ import {
   type Synergy,
 } from '../../core/cards.ts';
 import { CARD, type TechId } from '../../core/data.ts';
-import { newHorde, type HordeState, type UpgradeId } from '../../core/horde.ts';
+import { newHorde } from '../../core/horde.ts';
+import type { HordeState, UpgradeId } from '../../core/hordetypes.ts';
 import { setup } from '../../core/testing.ts';
 import { CARD_NAME, CARD_TEXT, cardPitch, effectAt, SYNERGY_TEXT, synergyText } from './cards.ts';
 

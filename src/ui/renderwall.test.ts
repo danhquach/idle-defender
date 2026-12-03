@@ -1,7 +1,8 @@
 // The wall, its turrets, traps and barrier cards on the canvas (renderwall.ts).
 // Design §15: a turret's and a trap's state reads from its sprite: lit, dark, jammed, worn, broken.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SAVE_CUE, type Layer } from '../core/horde.ts';
+import { SAVE_CUE } from '../core/hordeshots.ts';
+import type { Layer } from '../core/hordetypes.ts';
 import {
   CARD,
   CARD_MAX_LEVEL,

@@ -3,7 +3,8 @@
 // greyed states, Ban's two-step flow, and the R S B keys beside 1 2 3.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BAN, REROLL } from '../core/data.ts';
-import { newHorde, type Card, type HordeState } from '../core/horde.ts';
+import { newHorde } from '../core/horde.ts';
+import type { Card, HordeState } from '../core/hordetypes.ts';
 import { setup } from '../core/testing.ts';
 import { createHud, type OfferAct } from './hud.ts';
 import { OFFER_KEY_GUARD_MS } from './hudbase.ts';

@@ -11,7 +11,8 @@ import {
   type WeaponId,
 } from './data.ts';
 import { equip, newGame } from './game.ts';
-import { newHorde, tick, type HordeState } from './horde.ts';
+import { newHorde, tick } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { enemy, setup } from './testing.ts';
 
 const GUNS = ['smg', 'rifle', 'shotgun', 'lmg', 'sniper'] as const;

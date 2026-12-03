@@ -24,13 +24,9 @@ import {
   type ShopItem,
   type SkillId,
 } from '../core/data.ts';
-import {
-  bossHorde,
-  repairsLeft,
-  type Card,
-  type HordeState,
-  type UpgradeId,
-} from '../core/horde.ts';
+import { bossHorde } from '../core/hordeboss.ts';
+import { repairsLeft } from '../core/hordelookup.ts';
+import type { Card, HordeState, UpgradeId } from '../core/hordetypes.ts';
 import { type KitSlot } from '../core/hordeonly.ts';
 import { localOf, MODES, modeOf, type Mode } from '../core/modes.ts';
 import { replacePosts } from '../core/replace.ts';

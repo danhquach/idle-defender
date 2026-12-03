@@ -2,7 +2,7 @@
 // Lab, paid with horde cash and then cooling down for a while. They hit enemies only. Pure:
 // `useSkill` returns a new state, or a refusal (a code the UI words).
 import { AUTO_AIM, CAMP, CARD, FIELD, SKILLS, THROW_FALL, WALL, type SkillId } from './data.ts';
-import type { Enemy, HordeState, MoveResult } from './horde.ts';
+import type { Enemy, HordeState, MoveResult } from './hordetypes.ts';
 import type { Refusal } from './refusal.ts';
 import { rngFrom } from './rng.ts';
 

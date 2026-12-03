@@ -15,15 +15,9 @@ import {
   type FreeWeaponId,
   stockOf,
 } from './data.ts';
-import {
-  engineerBuff,
-  newHorde,
-  standing,
-  tick,
-  type Card,
-  type DefenderSpec,
-  type HordeState,
-} from './horde.ts';
+import { engineerBuff } from './hordeshots.ts';
+import { newHorde, standing, tick } from './horde.ts';
+import type { Card, DefenderSpec, HordeState } from './hordetypes.ts';
 import { loadoutFrom, type Loadout } from './loadout.ts';
 import { createRng } from './rng.ts';
 import { enemy, landed, setup } from './testing.ts';

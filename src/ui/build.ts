@@ -78,7 +78,9 @@ import {
   upgradeLab,
   type GameResult,
 } from '../core/research.ts';
-import { layoutOf, turretState, type TurretState } from '../core/horde.ts';
+import { layoutOf } from '../core/horde.ts';
+import { turretState } from '../core/hordeshots.ts';
+import type { TurretState } from '../core/hordetypes.ts';
 import { bankCap, buildGenerator, nextGasAt } from '../core/power.ts';
 import { bankText, wholeLeft } from './hudstatus.ts';
 import { clockTime, stockText, survivorText } from './hudresult.ts';

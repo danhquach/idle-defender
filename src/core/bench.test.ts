@@ -14,7 +14,7 @@ import {
   TREAT,
 } from './data.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
-import type { HordeState } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import {
   acceptJoins,
   campOf,

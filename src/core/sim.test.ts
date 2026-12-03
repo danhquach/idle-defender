@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPost } from './base.ts';
 import { newGame, startHorde, type GameState } from './game.ts';
-import type { HordeState } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import {
   answerOffer,
   balanceReport,

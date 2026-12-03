@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Held, OwnedWeapon } from './armoury.ts';
 import { STEP, WEAPONS } from './data.ts';
-import { newHorde, standing, tick, type DefenderSpec, type HordeState } from './horde.ts';
+import { newHorde, standing, tick } from './horde.ts';
+import type { DefenderSpec, HordeState } from './hordetypes.ts';
 import { loadoutError, loadoutFrom, professionOf, type Loadout } from './loadout.ts';
 import { damageFactor, fireRateFactor, reloadTime } from './stats.ts';
 import { enemy, setup } from './testing.ts';

@@ -15,7 +15,8 @@ import {
   UPGRADE_IDS,
 } from './cards.ts';
 import { BAN, REROLL } from './data.ts';
-import { newHorde, type HordeState, type UpgradeId } from './horde.ts';
+import { newHorde } from './horde.ts';
+import type { HordeState, UpgradeId } from './hordetypes.ts';
 import { answerOffer } from './sim.ts';
 import { createRng } from './rng.ts';
 import { setup } from './testing.ts';

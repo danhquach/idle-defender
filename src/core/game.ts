@@ -44,15 +44,9 @@ import {
   type ThemeId,
   stockOf,
 } from './data.ts';
-import {
-  baseAfter,
-  bossHorde,
-  newHorde,
-  type DefenderSpec,
-  type HordeState,
-  type Injury,
-  type UpgradeId,
-} from './horde.ts';
+import { baseAfter, newHorde } from './horde.ts';
+import { bossHorde } from './hordeboss.ts';
+import type { DefenderSpec, HordeState, Injury, UpgradeId } from './hordetypes.ts';
 import { loadoutError, type Loadout } from './loadout.ts';
 import type { LeftWeapon, Patrol, PatrolReport } from './patrol.ts';
 import type { WorldMap } from './scout.ts';

@@ -24,7 +24,10 @@ import {
 } from './data.ts';
 import { finishHorde, hordeBossReward, hordeGenes, newGame, type GameState } from './game.ts';
 import { waveCount, waveMix, waveSize } from './waves.ts';
-import { newHorde, perkFactor, trapStats, type HordeState } from './horde.ts';
+import { newHorde } from './horde.ts';
+import { perkFactor } from './hordelookup.ts';
+import { trapStats } from './hordeeffects.ts';
+import type { HordeState } from './hordetypes.ts';
 import { bankCap, loadBatteries } from './power.ts';
 import {
   advanceResearch,

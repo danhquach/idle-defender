@@ -1,6 +1,8 @@
 // Boss and swarm cues: the boss bars, the boss cue, and the swarm cue, edge and marker.
 import { BOSS_SKILL, HORROR, type BossSkill } from '../core/data.ts';
-import { scorched, underFire, windingUp, type Enemy, type HordeState } from '../core/horde.ts';
+import { scorched, underFire } from '../core/hordeeffects.ts';
+import { windingUp } from '../core/hordeboss.ts';
+import type { Enemy, HordeState } from '../core/hordetypes.ts';
 import { swarmWave } from '../core/waves.ts';
 import { wholeLeft } from './hudstatus.ts';
 import { bossName, SKILL_NAME } from './hudbase.ts';

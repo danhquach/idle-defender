@@ -26,7 +26,7 @@ import {
   withBlueprint,
 } from './craft.ts';
 import { newGame, type GameState } from './game.ts';
-import type { HordeState } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import {
   craftGun,
   craftRefusal,

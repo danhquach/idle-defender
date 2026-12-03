@@ -31,7 +31,8 @@ import {
   type Rarity,
 } from './data.ts';
 import { newGame, type GameState } from './game.ts';
-import { tick, type HordeState } from './horde.ts';
+import { tick } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import {
   bestGuns,
   campOf,

@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { xpForLevel } from './stats.ts';
 import { BRUTE, CARD, DAMAGE_POP, SEGMENT_HEIGHT, START_BASE, STEP, WEAPONS } from './data.ts';
-import { newHorde, shamblerHp, tick, type Bullet, type HordeState } from './horde.ts';
+import { newHorde, tick } from './horde.ts';
+import { shamblerHp } from './hordelookup.ts';
+import type { Bullet, HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
 import { enemy, setup } from './testing.ts';
 

@@ -5,7 +5,8 @@ import { CARD, FIELD, SQUAD_CAP_MAX, SQUAD_SPAWN_X, TECH_IDS } from '../src/core
 import { reachHorde, setSquadSize, grantCard } from '../src/core/debug.ts';
 import { chooseCard } from '../src/core/cards.ts';
 import { newGame } from '../src/core/game.ts';
-import { tick, type Enemy, type HordeState, type UpgradeId } from '../src/core/horde.ts';
+import { tick } from '../src/core/horde.ts';
+import type { Enemy, HordeState, UpgradeId } from '../src/core/hordetypes.ts';
 import { startSquadHorde } from '../src/core/hordeonly.ts';
 import type { Rng } from '../src/core/rng.ts';
 

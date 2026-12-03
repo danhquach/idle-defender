@@ -10,7 +10,8 @@ import {
   type SkillId,
   type Tier,
 } from '../core/data.ts';
-import { magazineOf, type Defender, type HordeState, type Layer } from '../core/horde.ts';
+import { magazineOf } from '../core/hordelookup.ts';
+import type { Defender, HordeState, Layer } from '../core/hordetypes.ts';
 import { type Bubble } from './chatter.ts';
 import { gunOf as gunOfHeld, isGun } from '../core/loadout.ts';
 import { HEIGHT_SCALE, PIECE, project, TILT, type Camera, type SlotHit } from './projection.ts';

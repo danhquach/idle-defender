@@ -4,15 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { rollWeapon } from './armoury.ts';
 import { UPGRADES, chooseCard, eligible } from './cards.ts';
 import { CARD, CARD_MAX_LEVEL, STEP } from './data.ts';
-import {
-  cardCrit,
-  cardCritDamage,
-  squadCanCrit,
-  newHorde,
-  tick,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { cardCrit, cardCritDamage, squadCanCrit } from './hordelookup.ts';
+import { newHorde, tick } from './horde.ts';
+import type { HordeState, UpgradeId } from './hordetypes.ts';
 import { SQUAD_CARDS } from './hordeonly.ts';
 import { createRng } from './rng.ts';
 import { answerOffer } from './sim.ts';

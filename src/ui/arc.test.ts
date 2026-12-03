@@ -1,7 +1,7 @@
 // ID-294: the chain-lightning arc's look.
 import { describe, expect, it } from 'vitest';
 import { ARC_FLASH } from '../core/data.ts';
-import type { Arc } from '../core/horde.ts';
+import type { Arc } from '../core/hordetypes.ts';
 import { project } from './projection.ts';
 import { ARC, arcLook, drawArcs } from './renderwall.ts';
 

@@ -18,7 +18,7 @@ import {
   type JobId,
 } from './data.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
-import { reloadIn } from './horde.ts';
+import { reloadIn } from './hordelookup.ts';
 import { handWorth, squadSpec, survivorPower } from './hordeonly.ts';
 import { squadPower } from './squadpower.ts';
 import {

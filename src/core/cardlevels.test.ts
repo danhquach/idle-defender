@@ -15,27 +15,12 @@ import {
 } from './cards.ts';
 import { CARD, CARD_MAX_LEVEL, ENEMIES, SEGMENT_HEIGHT, STEP, SWARM, WEAPONS } from './data.ts';
 import { enemyHp, waveCount, waveSize } from './waves.ts';
-import {
-  cardLevel,
-  carried,
-  extraPierce,
-  fireDps,
-  fragDamage,
-  gunRange,
-  magazineOf,
-  newHorde,
-  rebuildWire,
-  reloadIn,
-  shamblerHp,
-  shocked,
-  stunned,
-  tick,
-  wireMax,
-  type Bullet,
-  type Enemy,
-  type HordeState,
-  type UpgradeId,
-} from './horde.ts';
+import { cardLevel, magazineOf, reloadIn, shamblerHp } from './hordelookup.ts';
+import { carried, fragDamage } from './hordethrow.ts';
+import { extraPierce, gunRange } from './hordeshots.ts';
+import { fireDps, shocked, stunned } from './hordeeffects.ts';
+import { newHorde, rebuildWire, tick, wireMax } from './horde.ts';
+import type { Bullet, Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { SQUAD_CARDS } from './hordeonly.ts';
 import { createRng } from './rng.ts';
 import { enemy, setup } from './testing.ts';

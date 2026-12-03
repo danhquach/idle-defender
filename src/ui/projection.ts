@@ -1,7 +1,8 @@
 // Angled overhead view of the open field: depth (y) recedes up the screen, height
 // lifts a sprite. Screen units are CSS pixels.
 import type { Base } from '../core/base.ts';
-import { radiusOf, type HordeState, type Layer, type Post } from '../core/horde.ts';
+import { radiusOf } from '../core/hordefield.ts';
+import type { HordeState, Layer, Post } from '../core/hordetypes.ts';
 import {
   COLUMNS,
   ENEMY_RADIUS,

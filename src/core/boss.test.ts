@@ -11,7 +11,9 @@ import {
   type Stock,
   stockOf,
 } from './data.ts';
-import { hitDamage, newHorde, standing, tick, type HordeState } from './horde.ts';
+import { hitDamage } from './hordeshots.ts';
+import { newHorde, standing, tick } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
 import { horror, setup } from './testing.ts';
 import { enemyHp, horrorAbility, kindFor, waveCount, waveSize } from './waves.ts';

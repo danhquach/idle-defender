@@ -20,7 +20,9 @@ import {
   type JobId,
 } from './data.ts';
 import { hordeXp, newGame, type GameState, type RosterDefender } from './game.ts';
-import { baseAfter, feed, fortify, magazineOf, newHorde, tick, type HordeState } from './horde.ts';
+import { baseAfter, feed, fortify, newHorde, tick } from './horde.ts';
+import { magazineOf } from './hordelookup.ts';
+import type { HordeState } from './hordetypes.ts';
 import { squadBase } from './base.ts';
 import {
   fieldOf,

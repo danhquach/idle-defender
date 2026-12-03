@@ -12,7 +12,8 @@ import {
   START_BASE,
   STEP,
 } from './data.ts';
-import { moveDefender, newHorde, standing, tick, type HordeState } from './horde.ts';
+import { moveDefender, newHorde, standing, tick } from './horde.ts';
+import type { HordeState } from './hordetypes.ts';
 import { replaceInjured, replacePosts, skipReplace } from './replace.ts';
 import { rngFrom } from './rng.ts';
 import { enemy, setup } from './testing.ts';

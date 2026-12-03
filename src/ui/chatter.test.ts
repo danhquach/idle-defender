@@ -12,7 +12,8 @@ import {
   type ChatState,
 } from './chatter.ts';
 import { STEP, WEAPONS } from '../core/data.ts';
-import { newHorde, tick, type HordeState } from '../core/horde.ts';
+import { newHorde, tick } from '../core/horde.ts';
+import type { HordeState } from '../core/hordetypes.ts';
 import { loadoutFrom } from '../core/loadout.ts';
 import { enemy, setup } from '../core/testing.ts';
 import type { ChatterLevel } from '../storage/settings.ts';
