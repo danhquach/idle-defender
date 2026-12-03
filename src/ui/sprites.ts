@@ -113,6 +113,10 @@ export const ART_IDS = [
   // Research Logistics (ID-312): a die and a struck-out ring, drawn.
   'icon-reroll',
   'icon-ban',
+  // Research Growth (ID-315): rank chevrons, a stopwatch and a price tag, drawn.
+  'icon-xp',
+  'icon-patrol-clock',
+  'icon-price-tag',
   // Upgrade card icons (ID-103).
   'card-incendiary-rounds',
   'card-sharpshooter',
@@ -798,6 +802,15 @@ export const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
   'draftsman-1': 'icon-fix',
   'draftsman-2': 'icon-fix',
   'draftsman-3': 'icon-fix',
+  // Logistics (ID-315): rank chevrons for Field Training, a stopwatch for Swift Patrols, a price tag for Bargain Crafting.
+  'field-training-1': 'icon-xp',
+  'field-training-2': 'icon-xp',
+  'field-training-3': 'icon-xp',
+  'swift-patrols-1': 'icon-patrol-clock',
+  'swift-patrols-2': 'icon-patrol-clock',
+  'swift-patrols-3': 'icon-patrol-clock',
+  'bargain-crafting-1': 'icon-price-tag',
+  'bargain-crafting-2': 'icon-price-tag',
 };
 
 /**

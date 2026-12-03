@@ -113,6 +113,7 @@ import {
   DANGER_IDS,
   MAP_DRAWS_MAX,
   MAP_PATROL,
+  TECH_FX,
   TECH_IDS,
   THEME,
   THEME_IDS,
@@ -121,7 +122,7 @@ import {
 } from '../core/data.ts';
 import { themedSlotsBeaten } from '../core/themes.ts';
 import { cleanTech } from '../core/techtree.ts';
-import { tripMs, type MapArea, type MapPatrol, type WorldMap } from '../core/scout.ts';
+import { tripMsCut, type MapArea, type MapPatrol, type WorldMap } from '../core/scout.ts';
 import {
   beatenIn,
   HIGHER_MODES,
@@ -675,7 +676,7 @@ function readGame(
   // The checks below treat the reserve as the roster it came from: one camp of people.
   const everyone = [...roster, ...reserve];
   const map = Object.hasOwn(o, 'map')
-    ? readMap(o.map, reserve, Math.max(1, topBeaten(progress)))
+    ? readMap(o.map, reserve, Math.max(1, topBeaten(progress)), tech)
     : null;
   const medicine = Object.hasOwn(o, 'medicine') ? int(o.medicine, 0, MAP_PATROL.medicineMax) : 0;
   if (new Set(everyone.map((d) => d.id)).size !== everyone.length) fail('id twice');
@@ -887,7 +888,12 @@ const POWER_MAX = 1e15;
  * whole, from 0 to `MAX_TIME`, `backAt` exactly the trip after `sentAt`; its best horde 1 to
  * `top`; its power 0 to `POWER_MAX`. Copies only the named fields into fresh objects.
  */
-function readMap(v: unknown, bench: readonly RosterDefender[], top: number): WorldMap {
+function readMap(
+  v: unknown,
+  bench: readonly RosterDefender[],
+  top: number,
+  tech: readonly TechId[],
+): WorldMap {
   const o = obj(v, ['seed', 'drawn', 'areas', 'patrols', 'sent']);
   const seed = int(o.seed, 0, SEED_MAX);
   const drawn = int(o.drawn, MAP_PATROL.areas, MAP_DRAWS_MAX);
@@ -916,8 +922,16 @@ function readMap(v: unknown, bench: readonly RosterDefender[], top: number): Wor
     if (new Set(members).size !== members.length) fail('member twice');
     if (members.some((id) => !bench.some((d) => d.id === id))) fail('member not on the bench');
     const sentAt = int(po.sentAt, 0, MAX_TIME);
-    const backAt = int(po.backAt, 0, MAX_TIME + tripMs('dangerous'));
-    if (backAt !== sentAt + tripMs(danger)) fail('trip time');
+    const backAt = int(po.backAt, 0, MAX_TIME + tripMsCut('dangerous', 0));
+    // A trip is the full time, or the time of a Swift Patrols node researched (it may have been sent
+    // before a later tier was bought, so every researched tier's cut counts; ID-315).
+    const cuts = [
+      0,
+      ...tech.flatMap((id) =>
+        Object.hasOwn(TECH_FX.trip, id) ? [TECH_FX.trip[id as keyof typeof TECH_FX.trip]] : [],
+      ),
+    ];
+    if (!cuts.some((cut) => backAt === sentAt + tripMsCut(danger, cut))) fail('trip time');
     return {
       no: int(po.no, 1, sent),
       area,

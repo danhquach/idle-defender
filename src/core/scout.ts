@@ -20,11 +20,13 @@ import {
   MAP_REROLL,
   MAX_COUNT,
   SQUAD_CAP,
+  TECH_FX,
   type AreaId,
   type AreaLoot,
   type Danger,
   type WeaponId,
 } from './data.ts';
+import { techExtra } from './cards.ts';
 import { hordeXp, onMapPatrol, type GameState, type RosterDefender } from './game.ts';
 import {
   autoSquad,
@@ -125,8 +127,13 @@ export const patrolOf = (game: Pick<GameState, 'map'>, id: string): MapPatrol | 
 export const bestHorde = (game: Parameters<typeof topBeaten>[0]): number =>
   Math.max(1, topBeaten(game));
 
-/** A trip to an area of `danger`, in ms. */
-export const tripMs = (danger: Danger): number => DANGERS[danger].minutes * 60_000;
+/** A trip to an area of `danger`, in ms, `cut` percent shorter (Swift Patrols, ID-315), rounded to the ms. */
+export const tripMsCut = (danger: Danger, cut: number): number =>
+  Math.round((DANGERS[danger].minutes * 60_000 * (100 - cut)) / 100);
+
+/** A trip to an area of `danger`, in ms, for a camp with research `tech`: the highest Swift Patrols counts. */
+export const tripMs = (danger: Danger, tech?: GameState['tech']): number =>
+  tripMsCut(danger, techExtra(tech, TECH_FX.trip));
 
 /** A team's power: its members' shares of Squad Power (their levels and guns). */
 export const teamPower = (members: readonly RosterDefender[]): number =>
@@ -271,7 +278,8 @@ export function sendMapPatrol(
     danger,
     members: [...memberIds],
     sentAt,
-    backAt: sentAt + tripMs(danger),
+    // Swift Patrols is read at send: a patrol already out keeps its `backAt` (ID-315).
+    backAt: sentAt + tripMs(danger, game.tech),
     seed: seed >>> 0,
     best: bestHorde(game),
     power: teamPower(members),
@@ -482,12 +490,17 @@ export function takeReport(
   return { ok: true, game: autoSquad(g), report };
 }
 
-/** The Scrap a reroll costs (ID-252): about one Safe-area Scrap find, rounded up to `MAP_REROLL.round`. */
-export const rerollCost = (game: GameState): number =>
-  Math.max(
+/**
+ * The Scrap a reroll costs (ID-252): about one Safe-area Scrap find, rounded up to `MAP_REROLL.round`;
+ * Swift Patrols takes 5 / 10 / 15 points off the share (ID-315), never under `MAP_REROLL.min`.
+ */
+export const rerollCost = (game: GameState): number => {
+  const share = Math.round(MAP_REROLL.share * 100) - techExtra(game.tech, TECH_FX.rerollCut);
+  return Math.max(
     MAP_REROLL.min,
-    Math.ceil((winScrap(bestHorde(game)) * MAP_REROLL.share) / MAP_REROLL.round) * MAP_REROLL.round,
+    Math.ceil((winScrap(bestHorde(game)) * share) / (100 * MAP_REROLL.round)) * MAP_REROLL.round,
   );
+};
 
 /** Why the map can't be rerolled now, or null: no map, every area has a patrol out, or Scrap is short. */
 export function rerollRefusal(game: GameState): Refusal | null {

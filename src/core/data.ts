@@ -2622,6 +2622,15 @@ export const TECH_IDS = [
   'draftsman-1',
   'draftsman-2',
   'draftsman-3',
+  // Logistics (ID-315): Field Training, Swift Patrols and Bargain Crafting, appended last, as the order is save format.
+  'field-training-1',
+  'field-training-2',
+  'field-training-3',
+  'swift-patrols-1',
+  'swift-patrols-2',
+  'swift-patrols-3',
+  'bargain-crafting-1',
+  'bargain-crafting-2',
 ] as const;
 export type TechId = (typeof TECH_IDS)[number];
 export type TechBranch =
@@ -2644,7 +2653,10 @@ export type TechBranch =
   | 'scrap-haul'
   | 'recruiter'
   | 'gun-runner'
-  | 'draftsman';
+  | 'draftsman'
+  | 'field-training'
+  | 'swift-patrols'
+  | 'bargain-crafting';
 /** The chart's rows, top to bottom (their names are `TECH_BRANCH_NAME`, ui/text/names.ts). */
 export const TECH_BRANCHES: readonly TechBranch[] = [
   'wall',
@@ -2667,6 +2679,9 @@ export const TECH_BRANCHES: readonly TechBranch[] = [
   'recruiter',
   'gun-runner',
   'draftsman',
+  'field-training',
+  'swift-patrols',
+  'bargain-crafting',
 ];
 /** The Research window's tabs (ID-284) and the branches each one's chart shows as rows, in order. */
 export const TECH_TABS = {
@@ -2675,16 +2690,28 @@ export const TECH_TABS = {
   // Gun grades (ID-304): a tab of its own, so the Upgrades tab (and `REF_NODES`) is unchanged.
   grades: ['grades'],
   // Logistics (ID-312): the quality-of-life nodes, a row per branch, grown a few rows a ticket.
-  logistics: ['reroll', 'ban', 'scrap-find', 'scrap-haul', 'recruiter', 'gun-runner', 'draftsman'],
+  logistics: [
+    'reroll',
+    'ban',
+    'scrap-find',
+    'scrap-haul',
+    'recruiter',
+    'gun-runner',
+    'draftsman',
+    'field-training',
+    'swift-patrols',
+    'bargain-crafting',
+  ],
 } as const satisfies Record<string, readonly TechBranch[]>;
 export type TechTab = keyof typeof TECH_TABS;
 /** A labelled group of the Logistics tab's rows (names: `TECH_GROUP_NAME`, ui/text/names.ts). */
-export type TechGroup = 'card-pick' | 'scrap' | 'finds';
+export type TechGroup = 'card-pick' | 'scrap' | 'finds' | 'growth';
 /** The Logistics tab's groups, top to bottom, each over its rows (a row is a branch of `TECH_TABS.logistics`). */
 export const TECH_GROUPS: readonly { id: TechGroup; branches: readonly TechBranch[] }[] = [
   { id: 'card-pick', branches: ['reroll', 'ban'] },
   { id: 'scrap', branches: ['scrap-find', 'scrap-haul'] },
   { id: 'finds', branches: ['recruiter', 'gun-runner', 'draftsman'] },
+  { id: 'growth', branches: ['field-training', 'swift-patrols', 'bargain-crafting'] },
 ];
 /** A node's numbers; its name and effect words are `TECH_NAME` / `TECH_EFFECT` (ui/text/names.ts). */
 export interface TechNode {
@@ -2697,7 +2724,7 @@ export interface TechNode {
   /** A higher mode that must be unlocked before this node can be researched (permanent, ID-304). */
   mode?: HigherMode;
 }
-/** The nodes, one per id; the Scrap costs add up to 112,500 (gun grades 28,000 of it, Logistics 25,400). */
+/** The nodes, one per id; the Scrap costs add up to 125,100 (gun grades 28,000 of it, Logistics 38,000). */
 export const TECH: Readonly<Record<TechId, TechNode>> = {
   'reinforced-wall': {
     branch: 'wall',
@@ -2960,6 +2987,30 @@ export const TECH: Readonly<Record<TechId, TechNode>> = {
   'draftsman-1': { branch: 'draftsman', tier: 1, cost: 400, needs: [] },
   'draftsman-2': { branch: 'draftsman', tier: 2, cost: 1000, needs: ['draftsman-1'] },
   'draftsman-3': { branch: 'draftsman', tier: 3, cost: 2000, needs: ['draftsman-2'] },
+  // Logistics (ID-315): Growth, eight nodes, 12,600 Scrap.
+  'field-training-1': { branch: 'field-training', tier: 1, cost: 600, needs: [] },
+  'field-training-2': {
+    branch: 'field-training',
+    tier: 2,
+    cost: 1500,
+    needs: ['field-training-1'],
+  },
+  'field-training-3': {
+    branch: 'field-training',
+    tier: 3,
+    cost: 3500,
+    needs: ['field-training-2'],
+  },
+  'swift-patrols-1': { branch: 'swift-patrols', tier: 1, cost: 500, needs: [] },
+  'swift-patrols-2': { branch: 'swift-patrols', tier: 2, cost: 1200, needs: ['swift-patrols-1'] },
+  'swift-patrols-3': { branch: 'swift-patrols', tier: 3, cost: 2500, needs: ['swift-patrols-2'] },
+  'bargain-crafting-1': { branch: 'bargain-crafting', tier: 1, cost: 800, needs: [] },
+  'bargain-crafting-2': {
+    branch: 'bargain-crafting',
+    tier: 2,
+    cost: 2000,
+    needs: ['bargain-crafting-1'],
+  },
 };
 /** The card a Tier 4 node puts in the fight's pool (ID-264); its id is the node's. */
 export const TECH_CARD = {
@@ -2987,6 +3038,14 @@ export const TECH_FX = {
   joinReplay: { 'recruiter-1': 0.06, 'recruiter-2': 0.07, 'recruiter-3': 0.08 },
   bonus: { 'gun-runner-1': 0.55, 'gun-runner-2': 0.6, 'gun-runner-3': 0.65 },
   blueprint: { 'draftsman-1': 0.2, 'draftsman-2': 0.25, 'draftsman-3': 0.3 },
+  /** Field Training's survivor XP bonus from a horde, in percent (ID-315); the highest researched counts, not the sum. */
+  xp: { 'field-training-1': 10, 'field-training-2': 20, 'field-training-3': 30 },
+  /** Swift Patrols: percent off a World map trip's time at send, and points off the map Reroll's `MAP_REROLL.share` (percent) (ID-315). */
+  trip: { 'swift-patrols-1': 10, 'swift-patrols-2': 20, 'swift-patrols-3': 30 },
+  rerollCut: { 'swift-patrols-1': 5, 'swift-patrols-2': 10, 'swift-patrols-3': 15 },
+  /** Bargain Crafting: percent off a craft's Scrap, and the Scrap a blueprint salvaged by hand pays instead of `BLUEPRINT.salvage` (ID-315). */
+  craftCut: { 'bargain-crafting-1': 15, 'bargain-crafting-2': 30 },
+  blueprintSalvage: { 'bargain-crafting-1': 7, 'bargain-crafting-2': 10 },
   /** Share of this wave's Shambler HP a second a climbing Crawler loses. */
   spikes: 0.2,
   /** Barbed Wire's bleed factor, and its row HP factor. */

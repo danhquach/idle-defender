@@ -781,3 +781,54 @@ describe('the World map tab: Reroll (ID-252)', () => {
     expect(q('.map-status')!.textContent).toBe(`Needs ${rerollCost(state.game)} Scrap`);
   });
 });
+
+describe('Swift Patrols on the World map tab (ID-315)', () => {
+  const swift = (g: GameState): GameState => ({
+    ...g,
+    tech: ['swift-patrols-1', 'swift-patrols-2', 'swift-patrols-3'],
+  });
+
+  it('writes a trip in minutes: the full time as before, a shortened one as it is', () => {
+    expect(tripText('safe')).toBe('30 min');
+    expect(tripText('risky')).toBe('1 h');
+    expect(tripText('dangerous')).toBe('2 h');
+    expect(tripText('safe', 21 * MIN)).toBe('21 min');
+    expect(tripText('risky', 42 * MIN)).toBe('42 min');
+    expect(tripText('dangerous', 84 * MIN)).toBe('84 min');
+    expect(tripText('dangerous', 108 * MIN)).toBe('108 min');
+    expect(tripText('risky', 60 * MIN)).toBe('1 h');
+  });
+
+  it('shows the shortened trip on each area card, and the Reroll at its new price', () => {
+    const g = { ...swift(camp()), stock: { ...camp().stock, scrap: 500 } };
+    const { all, q } = mount({ game: g, now: NOW });
+    g.map!.areas.forEach((a, i) => {
+      expect(all('.map-area')[i]!.querySelector('.map-danger')!.textContent).toBe(
+        `${DANGER_NAME[a.danger]} · ${tripText(a.danger, tripMs(a.danger, g.tech))}`,
+      );
+    });
+    expect(all('.map-trip').map((t) => t.textContent)).toEqual(
+      g.map!.areas.map(
+        (a) => ` · ${{ safe: '21 min', risky: '42 min', dangerous: '84 min' }[a.danger]}`,
+      ),
+    );
+    expect(q('.map-reroll')!.textContent).toBe(rerollLabel(rerollCost(g)));
+    expect(rerollCost(g)).toBeLessThan(rerollCost({ ...g, tech: undefined }));
+  });
+
+  it('shows a patrol out the trip it was sent on, whatever is researched since', () => {
+    const sent = send(camp(), ['recruit-2']);
+    const now = swift(sent);
+    const { all } = mount({ game: now, now: NOW });
+    const p = now.map!.patrols[0]!;
+    expect(patrolMission({ ...p })).toContain(tripText(p.danger, p.backAt - p.sentAt));
+    expect(p.backAt - p.sentAt).toBe(tripMs(p.danger));
+    const card = all('.map-area').find((c) => c.dataset.area === p.area)!;
+    expect(card.querySelector('.map-trip')!.textContent).toBe(` · ${tripText(p.danger)}`);
+    const other = all('.map-area').find((c) => c.dataset.area !== p.area)!;
+    const od = now.map!.areas.find((a) => a.kind === other.dataset.area)!.danger;
+    expect(other.querySelector('.map-trip')!.textContent).toBe(
+      ` · ${tripText(od, tripMs(od, now.tech))}`,
+    );
+  });
+});

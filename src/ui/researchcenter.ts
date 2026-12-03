@@ -87,6 +87,16 @@ export const KIT_NOTE = 'Pick your starting ammo and throwable on the squad scre
 export type NodeState = 'done' | 'open' | 'short' | 'locked';
 
 /**
+ * The Growth rows (ID-315) show their nodes short ("Training II", "Patrols III", "Crafting I"): "Bargain Crafting II" wraps to two lines on a phone's 42 px rows under Linux fonts' wider
+ * glyphs, and "Needs Bargain Crafting I" does not fit a 568 px node face.
+ */
+const SHORT_NAMED: ReadonlySet<TechBranch> = new Set([
+  'field-training',
+  'swift-patrols',
+  'bargain-crafting',
+]);
+
+/**
  * What a node's face says, and the state it is drawn in; never colour alone. Order as the buying
  * rules': researched, mode locked (a gun grade's, ID-305: its words are the refusal's), prerequisite, Scrap.
  */
@@ -102,7 +112,7 @@ export function nodeFace(
   if (base === 'locked')
     return {
       state: 'locked',
-      text: `Needs ${node.needs.map((n) => (node.tier === 4 ? TECH_SHORT[n] : TECH_NAME[n])).join(' + ')}`,
+      text: `Needs ${node.needs.map((n) => (node.tier === 4 || SHORT_NAMED.has(node.branch) ? TECH_SHORT[n] : TECH_NAME[n])).join(' + ')}`,
     };
   if (game.stock.scrap < node.cost) {
     return {
@@ -469,9 +479,16 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
         b.setAttribute('aria-pressed', String(id === v.selected));
         b.append(
           artEl(id, face.state),
-          el('span', 'research-node-name', TECH_NAME[id]),
+          el(
+            'span',
+            'research-node-name',
+            SHORT_NAMED.has(node.branch) ? TECH_SHORT[id] : TECH_NAME[id],
+          ),
           faceEl(face.text),
         );
+        // The short name is not the node's whole name: a screen reader hears the whole one.
+        if (SHORT_NAMED.has(node.branch))
+          b.setAttribute('aria-label', `${TECH_NAME[id]}, ${face.text}`);
         b.addEventListener('click', () => pick(v, id));
         // A combo's lines light up while its node (or a parent) is hovered or focused.
         for (const on of ['pointerenter', 'focus'] as const)

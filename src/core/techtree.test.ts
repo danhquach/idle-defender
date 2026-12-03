@@ -22,8 +22,8 @@ const withScrap = (scrap: number, tech?: TechId[]): GameState => {
 };
 
 describe('the table', () => {
-  it('has 59 nodes in 20 branches, costing 112,500 in all (ID-314: 9, 11,800, Recruiter, Gun Runner and Draftsman; ID-313: 6, 8,500, Scrap Find and Haul; ID-312: 5, 5,100, the Logistics card pick; ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
-    expect(TECH_IDS.length).toBe(59);
+  it('has 67 nodes in 23 branches, costing 125,100 in all (ID-315: 8, 12,600, Field Training, Swift Patrols and Bargain Crafting; ID-314: 9, 11,800, Recruiter, Gun Runner and Draftsman; ID-313: 6, 8,500, Scrap Find and Haul; ID-312: 5, 5,100, the Logistics card pick; ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
+    expect(TECH_IDS.length).toBe(67);
     expect(Object.keys(TECH).sort()).toEqual([...TECH_IDS].sort());
     expect(TECH_BRANCHES).toEqual([
       'wall',
@@ -46,8 +46,11 @@ describe('the table', () => {
       'recruiter',
       'gun-runner',
       'draftsman',
+      'field-training',
+      'swift-patrols',
+      'bargain-crafting',
     ]);
-    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(112500);
+    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(125100);
     const kit = TECH_IDS.filter((id) => TECH_TABS.kit.includes(TECH[id].branch as never));
     expect(kit.length).toBe(23);
     expect(kit.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(33300);
@@ -82,6 +85,9 @@ describe('the table', () => {
       'recruiter',
       'gun-runner',
       'draftsman',
+      'field-training',
+      'swift-patrols',
+      'bargain-crafting',
     ]);
     expect([
       ...TECH_TABS.upgrades,
@@ -156,6 +162,15 @@ describe('the table', () => {
       'draftsman-1',
       'draftsman-2',
       'draftsman-3',
+      // ID-315: Field Training, Swift Patrols and Bargain Crafting, appended last.
+      'field-training-1',
+      'field-training-2',
+      'field-training-3',
+      'swift-patrols-1',
+      'swift-patrols-2',
+      'swift-patrols-3',
+      'bargain-crafting-1',
+      'bargain-crafting-2',
     ]);
   });
 
@@ -355,6 +370,9 @@ describe('techReady (the top bar’s dot)', () => {
       'recruiter-1',
       'gun-runner-1',
       'draftsman-1',
+      'field-training-1',
+      'swift-patrols-1',
+      'bargain-crafting-1',
     ];
     // The new unlocks open a node at 500: the dot is lit by them too.
     expect(

@@ -67,11 +67,11 @@ const gradeCamp = (modes: GameState['modes'], tech: TechId[], scrap: number): Ga
 const GRADES_A = gradeCamp(undefined, [], 8000);
 const GRADES_B = gradeCamp({ nightmare: 51 }, ['grade-legendary'], 1000);
 /**
- * Logistics (ID-312, ID-313, ID-314): Extra Reroll I, Scrap Find I and Recruiter I bought (done), Extra
- * Ban I, Gun Runner I and Draftsman I affordable (open), Extra Reroll II, Scrap Haul I and Recruiter II
- * short, Extra Reroll III locked.
+ * Logistics (ID-312 to ID-315): Extra Reroll I, Scrap Find I, Recruiter I and Field Training I bought
+ * (done), Extra Ban I, Gun Runner I, Draftsman I and Swift Patrols I affordable (open), Extra Reroll II,
+ * Scrap Haul I, Recruiter II and Bargain Crafting I short, Extra Reroll III locked.
  */
-const LOGISTICS = camp(['extra-reroll-1', 'scrap-find-1', 'recruiter-1'], 500);
+const LOGISTICS = camp(['extra-reroll-1', 'scrap-find-1', 'recruiter-1', 'field-training-1'], 500);
 const SEEDS: Record<Tab, GameState[]> = {
   upgrades: [UPGRADES],
   kit: [KIT],
@@ -419,7 +419,7 @@ async function checkTabs(page: Page, tab: Tab, phone: boolean): Promise<void> {
     'Gun grades',
     'Logistics',
   ]);
-  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '20']);
+  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '28']);
   // On the phone the tabs are pills: 44 px tall, 8 px apart.
   if (phone)
     for (const t of tabs) expect(t.h, `${t.label} is 44 px tall`).toBeGreaterThanOrEqual(44);
@@ -435,7 +435,8 @@ async function checkTabs(page: Page, tab: Tab, phone: boolean): Promise<void> {
 
 /**
  * The Logistics tab's own layout (ID-312, ID-313, ID-314): each group name sits over its rows (Card
- * pick over Reroll and Ban, Scrap over Find and Haul, Finds over Recruiter, Gun Runner and Draftsman),
+ * pick over Reroll and Ban, Scrap over Find and Haul, Finds over Recruiter, Gun Runner and Draftsman,
+ * Growth over Training, Patrols and Crafting; ID-315),
  * in a column of its own, clear of the branch names and the nodes; no column headings; a node a tier
  * in its row; the rows are one under the other, 8 px apart on the phone.
  */
@@ -490,10 +491,18 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
       d1: byId('draftsman-1'),
       d2: byId('draftsman-2'),
       d3: byId('draftsman-3'),
+      t1: byId('field-training-1'),
+      t2: byId('field-training-2'),
+      t3: byId('field-training-3'),
+      s1: byId('swift-patrols-1'),
+      s2: byId('swift-patrols-2'),
+      s3: byId('swift-patrols-3'),
+      k1: byId('bargain-crafting-1'),
+      k2: byId('bargain-crafting-2'),
     };
   });
   expect(r.heads, 'no column headings').toBe(0);
-  expect(r.groups).toEqual(['Card pick', 'Scrap', 'Finds']);
+  expect(r.groups).toEqual(['Card pick', 'Scrap', 'Finds', 'Growth']);
   expect(r.branches.map((b) => b.t)).toEqual([
     'Reroll',
     'Ban',
@@ -502,6 +511,9 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
     'Recruiter',
     'Gun Runner',
     'Draftsman',
+    'Training',
+    'Patrols',
+    'Crafting',
   ]);
   // The groups' words stay inside their cells, which span two or three rows each.
   for (const w of r.words) {
@@ -539,6 +551,28 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
   expect(r.c1.y).toBeGreaterThan(r.h1.y + r.h1.h - 1);
   expect(r.g1.y).toBeGreaterThan(r.c1.y + r.c1.h - 1);
   expect(r.d1.y).toBeGreaterThan(r.g1.y + r.g1.h - 1);
+  const growthMiddle = (r.t1.y + r.k1.y + r.k1.h) / 2;
+  expect(
+    Math.abs(r.groupBoxes[3]!.y + r.groupBoxes[3]!.h / 2 - growthMiddle),
+    'the Growth group is centred on its three rows',
+  ).toBeLessThanOrEqual(2);
+  // The Growth rows: a tier a column, the same columns as above (Bargain Crafting has two), one under the other.
+  for (const [a, b, c] of [
+    [r.t1, r.t2, r.t3],
+    [r.s1, r.s2, r.s3],
+    [r.k1, r.k2, null],
+  ] as const) {
+    expect(a.x).toBeCloseTo(r.r1.x, 0);
+    expect(b.x).toBeCloseTo(r.r2.x, 0);
+    expect(b.x).toBeGreaterThan(a.x + a.w - 1);
+    if (c) {
+      expect(c.x).toBeCloseTo(r.r3.x, 0);
+      expect(c.x).toBeGreaterThan(b.x + b.w - 1);
+    }
+  }
+  expect(r.t1.y).toBeGreaterThan(r.d1.y + r.d1.h - 1);
+  expect(r.s1.y).toBeGreaterThan(r.t1.y + r.t1.h - 1);
+  expect(r.k1.y).toBeGreaterThan(r.s1.y + r.s1.h - 1);
   // The Scrap rows: a tier a column as above, and the rows one under the other.
   expect(r.f2.x).toBeGreaterThan(r.f1.x + r.f1.w - 1);
   expect(r.f3.x).toBeGreaterThan(r.f2.x + r.f2.w - 1);
@@ -566,6 +600,9 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
     expect(r.c1.y - (r.h1.y + r.h1.h)).toBeGreaterThanOrEqual(8 - 0.5);
     expect(r.g1.y - (r.c1.y + r.c1.h)).toBeGreaterThanOrEqual(8 - 0.5);
     expect(r.d1.y - (r.g1.y + r.g1.h)).toBeGreaterThanOrEqual(8 - 0.5);
+    expect(r.t1.y - (r.d1.y + r.d1.h)).toBeGreaterThanOrEqual(8 - 0.5);
+    expect(r.s1.y - (r.t1.y + r.t1.h)).toBeGreaterThanOrEqual(8 - 0.5);
+    expect(r.k1.y - (r.s1.y + r.s1.h)).toBeGreaterThanOrEqual(8 - 0.5);
     expect(r.r2.x - (r.r1.x + r.r1.w)).toBeGreaterThanOrEqual(8 - 0.5);
     expect(r.r1.w, 'a node is 36 px or more across').toBeGreaterThanOrEqual(36);
   }
@@ -573,7 +610,7 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
   // for the Gun Runner (the plated picture) and the last Finds node; on a phone the chart scrolls.
   if (!phone) {
     const view = page.viewportSize()!;
-    for (const id of ['gun-runner-1', 'draftsman-3']) {
+    for (const id of ['gun-runner-1', 'draftsman-3', 'swift-patrols-3', 'bargain-crafting-2']) {
       await page.locator(`#camp-panel-logistics [data-id="${id}"]`).click();
       const p = await page.evaluate(() => {
         const d = document

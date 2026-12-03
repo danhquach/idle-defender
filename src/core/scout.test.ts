@@ -296,7 +296,7 @@ describe('time on the map (ID-219)', () => {
   });
 
   it('trip times by danger: 30 min, 1 h, 2 h', () => {
-    expect(DANGER_IDS.map(tripMs)).toEqual([30 * MIN, 60 * MIN, 120 * MIN]);
+    expect(DANGER_IDS.map((d) => tripMs(d))).toEqual([30 * MIN, 60 * MIN, 120 * MIN]);
   });
 });
 

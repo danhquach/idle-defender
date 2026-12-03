@@ -7376,6 +7376,247 @@
       "key": [30, 80],
       "size": "1024x512",
       "prompt": "a close-up crop of a very long straight horizontal band of spilled thick black tar seen flat from directly above, the tar alone with no surface beneath it, the band runs off the left edge and off the right edge of the image so it is cut by both edges and continues beyond them, it touches the left and right image edges at the same height, the band fills about half the image height with lumpy wavy upper and lower edges, a few small drops just above and below it, glossy black-brown tar with soft brown shine highlights and a few small bubbles, natural and realistic, no flames. 2D game sprite, hand-painted style, soft shading, plain flat solid magenta background #FF00FF above and below the band, no text, no letters, no frame, no cast shadow, no hands, no person"
+    },
+    {
+      "id": "icon-xp",
+      "kind": "sprite",
+      "draw": {
+        "shapes": [
+          {
+            "points": [
+              [256, 220],
+              [448, 370],
+              [448, 445],
+              [256, 295],
+              [64, 445],
+              [64, 370]
+            ],
+            "fill": "#b9862a"
+          },
+          {
+            "points": [
+              [256, 130],
+              [448, 280],
+              [448, 355],
+              [256, 205],
+              [64, 355],
+              [64, 280]
+            ],
+            "fill": "#d9a62e"
+          },
+          {
+            "points": [
+              [256, 40],
+              [448, 190],
+              [448, 265],
+              [256, 115],
+              [64, 265],
+              [64, 190]
+            ],
+            "fill": "#efc547"
+          }
+        ],
+        "outline": 16
+      }
+    },
+    {
+      "id": "icon-patrol-clock",
+      "kind": "sprite",
+      "draw": {
+        "shapes": [
+          {
+            "points": [
+              [216, 28],
+              [296, 28],
+              [296, 104],
+              [216, 104]
+            ],
+            "fill": "#3a3a38"
+          },
+          {
+            "points": [
+              [456, 290],
+              [452, 329],
+              [441, 367],
+              [422, 401],
+              [397, 431],
+              [367, 456],
+              [333, 475],
+              [295, 486],
+              [256, 490],
+              [217, 486],
+              [179, 475],
+              [145, 456],
+              [115, 431],
+              [90, 401],
+              [71, 367],
+              [60, 329],
+              [56, 290],
+              [60, 251],
+              [71, 213],
+              [90, 179],
+              [115, 149],
+              [145, 124],
+              [179, 105],
+              [217, 94],
+              [256, 90],
+              [295, 94],
+              [333, 105],
+              [367, 124],
+              [397, 149],
+              [422, 179],
+              [441, 213],
+              [452, 251]
+            ],
+            "fill": "#e9e4d2"
+          },
+          {
+            "points": [
+              [406, 290],
+              [403, 319],
+              [395, 347],
+              [381, 373],
+              [362, 396],
+              [339, 415],
+              [313, 429],
+              [285, 437],
+              [256, 440],
+              [227, 437],
+              [199, 429],
+              [173, 415],
+              [150, 396],
+              [131, 373],
+              [117, 347],
+              [109, 319],
+              [106, 290],
+              [109, 261],
+              [117, 233],
+              [131, 207],
+              [150, 184],
+              [173, 165],
+              [199, 151],
+              [227, 143],
+              [256, 140],
+              [285, 143],
+              [313, 151],
+              [339, 165],
+              [362, 184],
+              [381, 207],
+              [395, 233],
+              [403, 261]
+            ],
+            "fill": "#f4f0e2"
+          },
+          {
+            "points": [
+              [240, 300],
+              [272, 300],
+              [266, 160],
+              [246, 160]
+            ],
+            "fill": "#b8352b"
+          },
+          {
+            "points": [
+              [245, 285],
+              [280, 320],
+              [350, 390],
+              [330, 410],
+              [262, 345]
+            ],
+            "fill": "#3a3a38"
+          },
+          {
+            "points": [
+              [280, 290],
+              [278, 299],
+              [273, 307],
+              [265, 312],
+              [256, 314],
+              [247, 312],
+              [239, 307],
+              [234, 299],
+              [232, 290],
+              [234, 281],
+              [239, 273],
+              [247, 268],
+              [256, 266],
+              [265, 268],
+              [273, 273],
+              [278, 281]
+            ],
+            "fill": "#3a3a38"
+          }
+        ],
+        "outline": 16
+      }
+    },
+    {
+      "id": "icon-price-tag",
+      "kind": "sprite",
+      "draw": {
+        "shapes": [
+          {
+            "points": [
+              [60, 256],
+              [170, 110],
+              [450, 110],
+              [450, 402],
+              [170, 402]
+            ],
+            "fill": "#e9e4d2"
+          },
+          {
+            "points": [
+              [201, 256],
+              [199, 266],
+              [193, 274],
+              [185, 280],
+              [175, 282],
+              [165, 280],
+              [157, 274],
+              [151, 266],
+              [149, 256],
+              [151, 246],
+              [157, 238],
+              [165, 232],
+              [175, 230],
+              [185, 232],
+              [193, 238],
+              [199, 246]
+            ],
+            "fill": "#3a3a38"
+          },
+          {
+            "points": [
+              [250, 200],
+              [410, 200],
+              [410, 228],
+              [250, 228]
+            ],
+            "fill": "#3a3a38"
+          },
+          {
+            "points": [
+              [250, 262],
+              [360, 262],
+              [360, 290],
+              [250, 290]
+            ],
+            "fill": "#3a3a38"
+          },
+          {
+            "points": [
+              [250, 324],
+              [320, 324],
+              [320, 352],
+              [250, 352]
+            ],
+            "fill": "#b8352b"
+          }
+        ],
+        "outline": 16
+      }
     }
   ]
 }
