@@ -22,7 +22,7 @@ import {
   type PatrolReport,
 } from '../core/patrol.ts';
 import { createBuildPanel } from './build.ts';
-import { clockTime } from './hud.ts';
+import { clockTime } from './hudresult.ts';
 import {
   biggestParty,
   focusName,

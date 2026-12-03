@@ -100,14 +100,14 @@
   --color-armed: #ffe066;
   /* A held fight's dim over the field (ID-165). */
   --color-paused-veil: rgb(0 0 0 / 30%);
-  /* The fight's marks in Help (ID-168), as render.ts draws them (COLOR, BOSS_LOOK.roar). */
+  /* The fight's marks in Help (ID-168), as the render modules draw them (COLOR in renderbase.ts, BOSS_LOOK.roar in renderenemy.ts). */
   --color-mark-hp: #5ec24a;
   --color-mark-hp-lost: #c43b3b;
   --color-mark-ammo: #e8b04a;
   --color-mark-edge: #1b1a18;
   --color-mark-ammo-empty: #4a443a;
   --color-mark-roar: rgb(255 176 32 / 55%);
-  /* Damage numbers in Help (ID-262), as render.ts draws them (COLOR.pop*). */
+  /* Damage numbers in Help (ID-262), as renderbase.ts draws them (COLOR.pop*). */
   --color-pop-hit: #f4f1ea;
   --color-pop-crit: #ffd23f;
   --color-pop-top: #ff8c1a;
@@ -118,7 +118,7 @@
   --color-pop-resist: #9aa0a6;
   --color-pop-wall: #ff8a7a;
   --color-pop-edge: rgb(17 17 16 / 85%);
-  /* Adrenaline's boost (ID-245), as render.ts draws it (BOSS_LOOK.rush): 20% amber, 35% red-orange. */
+  /* Adrenaline's boost (ID-245), as renderenemy.ts draws it (BOSS_LOOK.rush): 20% amber, 35% red-orange. */
   --color-rush: #ffb52e;
   --color-rush-heavy: #ff5a2a;
 
@@ -686,7 +686,7 @@ body {
 }
 
 /* The pick (ID-103): the chosen card flashes, the others fade, then the panel closes
-   (PICK_MS in hud.ts); the panel takes no input meanwhile. */
+   (PICK_MS in hudbase.ts); the panel takes no input meanwhile. */
 .hud-cards-picking {
   pointer-events: none;
 }

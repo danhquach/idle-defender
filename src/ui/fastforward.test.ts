@@ -7,7 +7,8 @@ import { mortars, tickInPlace, wallFront, type HordeState } from '../core/horde.
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { recruit } from '../core/camp.ts';
 import { fightSpeed, quietField, SKIP_SPEED } from './fastforward.ts';
-import { createHud, SKIP_TITLE } from './hud.ts';
+import { createHud } from './hud.ts';
+import { SKIP_TITLE } from './hudbase.ts';
 
 const NOW = 1_700_000_000_000;
 const FRAME = 1 / 60;

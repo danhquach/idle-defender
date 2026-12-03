@@ -14,7 +14,8 @@ import { newGame, startHorde, type GameState } from '../core/game.ts';
 import type { PatrolReport } from '../core/patrol.ts';
 import { createRng } from '../core/rng.ts';
 import { createBuildPanel } from './build.ts';
-import { createHud, resultScreen, survivorText } from './hud.ts';
+import { createHud } from './hud.ts';
+import { resultScreen, survivorText } from './hudresult.ts';
 
 const NOW = 1_800_000_000_000;
 

@@ -10,7 +10,7 @@ import { isGun } from '../core/loadout.ts';
 import { survivorDps } from '../core/stats.ts';
 import { classOf } from '../core/traits.ts';
 import type { DefenderSpec } from '../core/horde.ts';
-import { dpsCaption } from './hud.ts';
+import { dpsCaption } from './hudbase.ts';
 import { powerText } from './mapview.ts';
 import { classLine } from './statlines.ts';
 import { affixLines, heldName, RARITY_NAME, WEAPON_NAME, roleOf } from './text/index.ts';

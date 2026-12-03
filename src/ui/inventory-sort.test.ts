@@ -7,15 +7,9 @@ import { recruit } from '../core/camp.ts';
 import type { Rarity, WeaponId } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { combineGuns, equipGun } from '../core/hordeonly.ts';
-import {
-  createInventory,
-  DEFAULT_PICK,
-  dropAction,
-  inventoryView,
-  NO_MATCH,
-  pickValue,
-  type StashPick,
-} from './inventory.ts';
+import { createInventory } from './inventory.ts';
+import { DEFAULT_PICK, dropAction, inventoryView, pickValue, type StashPick } from './invview.ts';
+import { NO_MATCH } from './invpanels.ts';
 
 const gun = (uid: string, base: WeaponId, rarity: Rarity): OwnedWeapon => ({
   uid,

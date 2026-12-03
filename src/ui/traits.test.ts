@@ -18,11 +18,15 @@ import {
 import { newGame, type GameState } from '../core/game.ts';
 import type { Pop } from '../core/horde.ts';
 import { createRng } from '../core/rng.ts';
-import { createHud, hordePicker, squadStart } from './hud.ts';
+import { createHud } from './hud.ts';
+import { hordePicker } from './hudpickers.ts';
+import { squadStart } from './hudsquad.ts';
 import { classChip, classIcon, CLASS_SHAPE } from './classicon.ts';
-import { dropTile } from './hud.ts';
-import { facts as factsOf, inventoryView, scrollCue, slotFace, slotLabel } from './inventory.ts';
-import { COLOR, popLook, popWordPx, POP } from './render.ts';
+import { dropTile } from './hudsquad.ts';
+import { facts as factsOf, scrollCue, slotFace } from './invpanels.ts';
+import { inventoryView, slotLabel } from './invview.ts';
+import { COLOR } from './renderbase.ts';
+import { popLook, popWordPx, POP } from './renderpops.ts';
 import {
   classLine,
   CLASS_LINES,

@@ -18,15 +18,14 @@ import {
   COMBINE_NOTE,
   COMBINE_WAIT,
   combinePreview,
-  createInventory,
-  detailsPanel,
   INVENTORY_NOTE,
   inventoryView,
   NO_AFFIXES,
-  slotFace,
   slotLabel,
   STASH_EMPTY,
-} from './inventory.ts';
+} from './invview.ts';
+import { createInventory } from './inventory.ts';
+import { detailsPanel, slotFace } from './invpanels.ts';
 import { ART_URLS, GUN_ICON } from './sprites.ts';
 import { affixLines, GUN_ROLE } from './text/index.ts';
 

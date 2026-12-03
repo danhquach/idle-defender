@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BAN, REROLL } from '../core/data.ts';
 import { newHorde, type Card, type HordeState } from '../core/horde.ts';
 import { setup } from '../core/testing.ts';
-import { createHud, OFFER_KEY_GUARD_MS, type OfferAct } from './hud.ts';
+import { createHud, type OfferAct } from './hud.ts';
+import { OFFER_KEY_GUARD_MS } from './hudbase.ts';
 
 const noop = () => {};
 

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OwnedWeapon } from '../core/armoury.ts';
 import type { GunMove } from '../core/hordeonly.ts';
-import { BEST_GUNS_NONE, BEST_GUNS_SHOWN, bestGunsLine, markBench } from './hud.ts';
+import { BEST_GUNS_NONE, BEST_GUNS_SHOWN, bestGunsLine, markBench } from './hudsquad.ts';
 
 const relic: OwnedWeapon = { uid: 'c', base: 'lmg', rarity: 'relic', affixes: [] };
 

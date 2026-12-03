@@ -8,7 +8,9 @@ import { newGame } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { tick, type HordeState } from '../core/horde.ts';
 import { useSkill } from '../core/skills.ts';
-import { createHud, fightKeyName, squadStart } from './hud.ts';
+import { createHud } from './hud.ts';
+import { fightKeyName } from './hudbase.ts';
+import { squadStart } from './hudsquad.ts';
 
 const NOW = 1_700_000_000_000;
 

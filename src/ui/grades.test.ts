@@ -11,9 +11,13 @@ import { recruit } from '../core/camp.ts';
 import { type Rarity, type TechId, type WeaponId } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { GRADE_STARS, gradePip } from './gradepip.ts';
-import { salvageAsks } from './hud.ts';
+import { salvageAsks } from './hudoffers.ts';
+import * as invViewModule from './invview.ts';
 import * as inventoryModule from './inventory.ts';
-import { createInventory, dropAction, inventoryView, slotFace } from './inventory.ts';
+import { createInventory } from './inventory.ts';
+import { dropAction, inventoryView } from './invview.ts';
+import * as invPanelsModule from './invpanels.ts';
+import { slotFace } from './invpanels.ts';
 import { createResearchCenter, nodeFace, researchOffer } from './researchcenter.ts';
 import { ART_URLS, techArt } from './sprites.ts';
 
@@ -263,7 +267,9 @@ describe('Combine words per grade (ID-305)', () => {
   });
 
   it('the old "Relic is the top rarity" line is gone', () => {
-    expect('COMBINE_TOP' in inventoryModule).toBe(false);
+    for (const m of [inventoryModule, invViewModule, invPanelsModule]) {
+      expect('COMBINE_TOP' in m).toBe(false);
+    }
   });
 });
 

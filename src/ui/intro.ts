@@ -3,7 +3,9 @@
 // launch, a short how-to-play card that can be skipped and opened again from the Menu.
 // Like the Menu it sits outside `root`, which goes inert behind it, and its keys stay in it:
 // Enter is the main action, Esc goes back.
-import { el, skillHelp, SQUAD_LOSS_RULE } from './hud.ts';
+import { el } from './hudbase.ts';
+import { skillHelp } from './hudpickers.ts';
+import { SQUAD_LOSS_RULE } from './hudsquad.ts';
 import { holdField, releaseField } from './shield.ts';
 import { createTitleLogo } from './introTitle.ts';
 import { speakerIcon } from './railicon.ts';

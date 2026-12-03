@@ -5,7 +5,7 @@ import { DROP_GUNS, dropRarity } from '../core/armoury.ts';
 import { RARITY_ORDER, SKILL_IDS, type Rarity, type SkillId, type WeaponId } from '../core/data.ts';
 import { DEBUG_LIMITS } from '../core/debug.ts';
 import type { UpgradeId } from '../core/horde.ts';
-import { el } from './hud.ts';
+import { el } from './hudbase.ts';
 import { CARD_NAME, RARITY_NAME, ACTIVE_SKILL_NAME, WEAPON_NAME } from './text/index.ts';
 
 /** The debug fight speeds (ID-197), apart from the player's own. */

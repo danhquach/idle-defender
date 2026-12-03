@@ -34,7 +34,7 @@ import {
 } from '../core/scout.ts';
 import { levelOf } from '../core/stats.ts';
 import type { CampWindow } from './campwindow.ts';
-import { el } from './hud.ts';
+import { el } from './hudbase.ts';
 import { AREA_ART, ART_URLS } from './sprites.ts';
 import { LOOT_NAME, patrolsOut, patrolTime, pct, tripText } from './maptext.ts';
 import {

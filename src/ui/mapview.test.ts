@@ -26,7 +26,8 @@ import {
   withMap,
 } from '../core/scout.ts';
 import { createCampWindow } from './campwindow.ts';
-import { benchLine, createMapButton, createScrapChip, setMapButton, squadStart } from './hud.ts';
+import { benchLine, squadStart } from './hudsquad.ts';
+import { createMapButton, createScrapChip, setMapButton } from './hudstatus.ts';
 import {
   countdown,
   countdownWords,

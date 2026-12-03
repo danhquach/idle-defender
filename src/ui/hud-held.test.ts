@@ -8,7 +8,8 @@ import { AMMO_CARDS, chooseCard, THROWABLE_CARDS, UPGRADE_IDS } from '../core/ca
 import { CARD } from '../core/data.ts';
 import { newHorde, type HordeState, type UpgradeId } from '../core/horde.ts';
 import { setup } from '../core/testing.ts';
-import { createHud, heldCards, momentumLeft } from './hud.ts';
+import { createHud } from './hud.ts';
+import { heldCards, momentumLeft } from './hudcards.ts';
 import { FIGHT_FRAME, frameCamera, HUD_SPACE, project } from './projection.ts';
 import { SHORT_TOUCH } from './landscape.ts';
 import { ART_URLS, CARD_ICON } from './sprites.ts';

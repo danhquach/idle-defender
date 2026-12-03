@@ -80,20 +80,10 @@ import {
 } from '../core/research.ts';
 import { layoutOf, turretState, type TurretState } from '../core/horde.ts';
 import { bankCap, buildGenerator, nextGasAt } from '../core/power.ts';
-import {
-  bankText,
-  clockTime,
-  defenderLabel,
-  el,
-  POST_NAME,
-  postName,
-  slotName,
-  spotName,
-  startLabel,
-  stockText,
-  survivorText,
-  wholeLeft,
-} from './hud.ts';
+import { bankText, wholeLeft } from './hudstatus.ts';
+import { clockTime, stockText, survivorText } from './hudresult.ts';
+import { defenderLabel, el, POST_NAME, postName, slotName, spotName } from './hudbase.ts';
+import { startLabel } from './hud.ts';
 import type { SlotHit } from './projection.ts';
 import type { PlotSection } from './buildscene.ts';
 import { durationText, perkLines, type PerkLine } from './perks.ts';

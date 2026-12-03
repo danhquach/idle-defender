@@ -8,15 +8,9 @@ import { newHorde, type HordeState } from '../core/horde.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { useRepairs } from '../core/skills.ts';
 import { setup } from '../core/testing.ts';
-import {
-  AUTO_KEY,
-  createHud,
-  fightKeyName,
-  REPAIRS_KEY,
-  repairsButton,
-  SKILL_KEYS,
-  SPEED_KEYS,
-} from './hud.ts';
+import { AUTO_KEY, fightKeyName, SKILL_KEYS, SPEED_KEYS } from './hudbase.ts';
+import { createHud } from './hud.ts';
+import { REPAIRS_KEY, repairsButton } from './hudstatus.ts';
 
 const NOW = 1_700_000_000_000;
 const noop = (): void => {};

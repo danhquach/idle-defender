@@ -8,16 +8,11 @@ import { newGame, type GameState } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { effHorde } from '../core/modes.ts';
 import { recommendedPower } from '../core/squadpower.ts';
-import {
-  createHud,
-  goalChip,
-  hordePicker,
-  modeChoices,
-  phoneLabel,
-  squadScreen,
-  squadStart,
-  squadStatus,
-} from './hud.ts';
+import { createHud } from './hud.ts';
+import { goalChip } from './hudbase.ts';
+import { hordePicker, modeChoices, phoneLabel } from './hudpickers.ts';
+import { squadScreen, squadStart } from './hudsquad.ts';
+import { squadStatus } from './hudstatus.ts';
 
 const noop = (): void => {};
 

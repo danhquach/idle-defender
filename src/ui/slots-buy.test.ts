@@ -5,19 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { buySquadSlot, buyStashSlots, squadResult, startSquadHorde } from '../core/hordeonly.ts';
-import {
-  BUY_WAIT,
-  buyQuestion,
-  buyText,
-  createScrapChip,
-  shortCount,
-  scrapChip,
-  scrapChipText,
-  scrapLine,
-  slotOffer,
-  squadScreen,
-} from './hud.ts';
-import { createInventory, inventoryView } from './inventory.ts';
+import { BUY_WAIT } from './hudbase.ts';
+import { buyQuestion, buyText, slotOffer } from './hudoffers.ts';
+import { createScrapChip, shortCount, scrapChip, scrapChipText, scrapLine } from './hudstatus.ts';
+import { squadScreen } from './hudsquad.ts';
+import { createInventory } from './inventory.ts';
+import { inventoryView } from './invview.ts';
 import { createRoster, type RosterOptions } from './squadroster.ts';
 import { flush } from './testing.ts';
 

@@ -6,7 +6,8 @@ import { rollWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
 import { newGame } from '../core/game.ts';
 import { createRng } from '../core/rng.ts';
-import { createHud, squadStart } from './hud.ts';
+import { createHud } from './hud.ts';
+import { squadStart } from './hudsquad.ts';
 import {
   combineQuestion,
   combineText,

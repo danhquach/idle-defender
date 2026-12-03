@@ -7,7 +7,8 @@ import { recruit } from '../core/camp.ts';
 import { FINALE_HORDE, SQUAD_CAP } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
-import { createHud, nextGoalLine, squadScreen, squadStart } from './hud.ts';
+import { createHud } from './hud.ts';
+import { nextGoalLine, squadScreen, squadStart } from './hudsquad.ts';
 import { SHORT_TOUCH } from './landscape.ts';
 
 const NOW = 1_700_000_000_000;

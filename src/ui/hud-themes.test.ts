@@ -10,15 +10,10 @@ import { startSquadHorde } from '../core/hordeonly.ts';
 import { themeAt } from '../core/themes.ts';
 import { withTheme } from '../core/balance/shared.ts';
 import { stockBarText } from './build.ts';
-import {
-  createHud,
-  hordePicker,
-  squadScreen,
-  squadStart,
-  themeBeatenText,
-  themeWarning,
-  resultScreen,
-} from './hud.ts';
+import { createHud } from './hud.ts';
+import { hordePicker, themeBeatenText, themeWarning } from './hudpickers.ts';
+import { squadScreen, squadStart } from './hudsquad.ts';
+import { resultScreen } from './hudresult.ts';
 import { THEME } from '../core/data.ts';
 import { THEME_NAME, THEME_TIP } from './text/index.ts';
 

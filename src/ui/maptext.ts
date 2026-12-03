@@ -1,5 +1,5 @@
 // The world map's words (ID-219): the button's label, countdowns, drops and a report's lines,
-// as plain text. Shared by the top bar's World map button (`hud.ts`) and the World map
+// as plain text. Shared by the top bar's World map button (`hudstatus.ts`) and the World map
 // tab (`mapview.ts`). Pure: the time comes in as `now`.
 import type { AreaLoot, Danger } from '../core/data.ts';
 import type { GameState } from '../core/game.ts';

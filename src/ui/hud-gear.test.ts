@@ -18,11 +18,10 @@ import {
   type GunMove,
 } from '../core/hordeonly.ts';
 import { waveCount } from '../core/waves.ts';
+import { createHud } from './hud.ts';
 import {
-  createHud,
   DROP_LOST_NOTE,
   dropTile,
-  gunLabel,
   JOIN_NO,
   JOIN_YES,
   joinMoves,
@@ -32,7 +31,8 @@ import {
   squadScreen,
   SQUAD_NO_DROP,
   squadStart,
-} from './hud.ts';
+} from './hudsquad.ts';
+import { gunLabel } from './hudbase.ts';
 import { joinCards } from './joining.ts';
 import { ART_URLS, GUN_ICON, type GunId } from './sprites.ts';
 import { WEAPON_NAME, GUN_ROLE } from './text/index.ts';

@@ -213,7 +213,7 @@ export const SHOP_NAME: Readonly<Record<keyof typeof SHOP, string>> = {
   fix: 'Fix turret',
 };
 
-/** Each active skill's name (the boss skills' are `SKILL_NAME` in hud.ts). */
+/** Each active skill's name (the boss skills' are `SKILL_NAME` in hudbase.ts). */
 export const ACTIVE_SKILL_NAME: Readonly<Record<keyof typeof SKILLS, string>> = {
   airstrike: 'Airstrike',
 };

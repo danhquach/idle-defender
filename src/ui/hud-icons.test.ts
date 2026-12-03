@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { SHOP, SHOP_ITEMS, SKILL_IDS, SKILLS } from '../core/data.ts';
 import { newHorde } from '../core/horde.ts';
 import { setup } from '../core/testing.ts';
-import { createHud, LOCKED_NOTE, shopButtons, skillButtons } from './hud.ts';
+import { createHud } from './hud.ts';
+import { LOCKED_NOTE, shopButtons, skillButtons } from './hudstatus.ts';
 import { ART_URLS, SHOP_ICON, SKILL_ICON } from './sprites.ts';
 import { ACTIVE_SKILL_NAME, SHOP_NAME } from './text/index.ts';
 

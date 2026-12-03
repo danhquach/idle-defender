@@ -6,19 +6,10 @@ import { recruit } from '../core/camp.ts';
 import { RADIO_HORDES } from '../core/data.ts';
 import { newGame, type GameState, type RosterDefender } from '../core/game.ts';
 import { squadResult, startSquadHorde } from '../core/hordeonly.ts';
-import {
-  autoChipText,
-  campChipText,
-  createHud,
-  DETAILS,
-  HIDE_DETAILS,
-  JOIN_NO,
-  JOIN_YES,
-  squadScreen,
-  squadStart,
-  xpChipText,
-  type ResultScreen,
-} from './hud.ts';
+import { autoChipText, campChipText } from './hudstatus.ts';
+import { createHud } from './hud.ts';
+import { DETAILS, HIDE_DETAILS, JOIN_NO, JOIN_YES, squadScreen, squadStart } from './hudsquad.ts';
+import { xpChipText, type ResultScreen } from './hudbase.ts';
 import { REFUSE_NOTE, type JoinCard } from './joining.ts';
 import { avatarOf } from './sprites.ts';
 

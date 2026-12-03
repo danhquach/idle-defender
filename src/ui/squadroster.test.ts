@@ -12,7 +12,7 @@ import { bestGuns, equipGun, squadSpec, startSquadHorde, toggleSquad } from '../
 import { sendMapPatrol, withMap } from '../core/scout.ts';
 import { createRng } from '../core/rng.ts';
 import { maxHpOf, survivorDps, xpForLevel } from '../core/stats.ts';
-import { GUNS_WAIT } from './inventory.ts';
+import { GUNS_WAIT } from './invview.ts';
 import { ART_URLS, avatarOf, GUNNER_LOOKS, lookOf } from './sprites.ts';
 import { LEVEL_ONE_TEXT, levelGains, levelText } from './statlines.ts';
 import { statRows } from './jobtext.ts';

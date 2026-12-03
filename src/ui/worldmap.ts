@@ -43,7 +43,8 @@ import {
   type PatrolReport,
   type ReportWeapon,
 } from '../core/patrol.ts';
-import { clockTime, defenderLabel, el, stockText } from './hud.ts';
+import { clockTime, stockText } from './hudresult.ts';
+import { defenderLabel, el } from './hudbase.ts';
 import { restLeft } from './roster.ts';
 import { ART_URLS, MAP_PICTURE, placeArt } from './sprites.ts';
 import {
