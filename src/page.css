@@ -9862,15 +9862,16 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
   /* The narrowest phones (568 px): the details take two thirds and the blocks close up, so a locked card's
      Unlock block fits. */
-  @container (max-width: 559px) {
+  @container (max-width: 570px) {
     .menu-scrim .card-index-main {
       grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     }
 
-    /* Tighter still, so the Unlock block fits under the wider Linux fonts too. */
+    /* Tighter still, and the details' words a size down, so the Unlock block fits under the wider Linux fonts too. */
     .menu-scrim .card-index-detail {
       gap: var(--space-4);
       padding: var(--space-6) var(--space-8);
+      font-size: var(--text-xs);
     }
 
     .menu-scrim .card-index-block {
