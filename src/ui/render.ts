@@ -12,7 +12,7 @@ import {
 } from '../core/data.ts';
 import { radiusOf } from '../core/hordefield.ts';
 import { roared } from '../core/hordeboss.ts';
-import { dazed, moatPhase, moatStrip, shocked, slickRadius } from '../core/hordeeffects.ts';
+import { dazed, howled, moatPhase, moatStrip, shocked, slickRadius } from '../core/hordeeffects.ts';
 import { sandbagged } from '../core/horde.ts';
 import { mortars } from '../core/hordethrow.ts';
 import { took } from '../core/hordelookup.ts';
@@ -40,7 +40,15 @@ import {
   type Animator,
   type Pose,
 } from './anim.ts';
-import { BASE_ART, PLATE_DEBRIS_ART, SCORCH_ART, type Art, WALL_GUN_ART } from './sprites.ts';
+import {
+  BASE_ART,
+  PLATE_DEBRIS_ART,
+  SCORCH_ART,
+  type Art,
+  type ArtId,
+  WALL_GUN_ART,
+  WIND_ART,
+} from './sprites.ts';
 import {
   COLOR,
   DUSK,
@@ -65,6 +73,7 @@ import {
   MARK,
   PLATE_H,
   OFF_FRAME,
+  STAND,
 } from './renderbase.ts';
 import {
   drawSurround,
@@ -164,6 +173,27 @@ import {
   drawGlob,
 } from './renderenemy.ts';
 import { drawBubbles, drawPops } from './renderpops.ts';
+import {
+  drawDaze,
+  drawDrum,
+  drawDust,
+  drawFlung,
+  drawFume,
+  drawHowls,
+  drawOutlined,
+  drawPoisonTint,
+  drawHeldDrum,
+  drawTethers,
+  drawToxicMarks,
+  flungAt,
+  gassed,
+  grabsOf,
+  handOf,
+  overheadOf,
+  heldAt,
+  heldPose,
+  windArtOf,
+} from './rendersquad.ts';
 
 /**
  * Everything under the scene's sprites that only the camera moves: the sky, the
@@ -357,6 +387,24 @@ export function drawScene(
     drawPool(ctx, art, p, scene.time, anim?.reduced ? 0 : scene.time, cam);
   }
   if (!build) drawPoisonMarks(ctx, scene, anim?.reduced ? 0 : scene.time, cam);
+  // A boss's Toxic Bomb (ID-340): its cloud lies flat too, with the ring of the drum about to land;
+  // Howl's rings and Fling's tether and dust lie on the ground as well.
+  const grabs = grabsOf(scene);
+  // Forget the fists of enemies no longer held or flying (a cancelled throw leaves its spot behind).
+  if (anim) {
+    for (const id of anim.held.keys()) {
+      if (!grabs.has(id) && !scene.flung?.some((f) => f.enemy.id === id)) anim.held.delete(id);
+    }
+  }
+  if (!build) {
+    for (const f of scene.fumes ?? []) {
+      drawFume(ctx, f, scene.time, anim?.reduced ? 0 : scene.time, cam);
+    }
+    drawToxicMarks(ctx, scene, anim?.reduced ? 0 : scene.time, cam);
+    drawHowls(ctx, scene, anim?.reduced ? 0 : scene.time, cam);
+    drawTethers(ctx, scene, grabs, cam);
+    for (const d of anim?.dusts ?? []) drawDust(ctx, d, scene.time, cam);
+  }
   drawScorchRings(ctx, scene, cam);
   // Broken Armour Plates' pieces lie flat where they fell (ID-211), under every sprite.
   for (const c of anim?.cracks ?? []) {
@@ -397,6 +445,17 @@ export function drawScene(
       });
     }
   }
+  // Standing in a Toxic Bomb's cloud (ID-340): a sick glow under the survivor.
+  const tint = (d: Defender, z0: number): void => {
+    if (gassed(scene, d)) {
+      drawPoisonTint(
+        ctx,
+        project({ x: d.x, y: d.y, z: z0 }, cam),
+        anim?.reduced ? 0 : scene.time,
+        cam,
+      );
+    }
+  };
   for (const post of scene.posts) {
     // Standing on it; a post held only by a walker is reserved.
     const manned = scene.defenders.find((d) => d.postId === post.id && !d.walking);
@@ -418,6 +477,7 @@ export function drawScene(
           const selected = manned.id === selectedDefender;
           const throwing = throwOf(manned);
           const held = throwing ? throwItemOf(manned, scene.grenades, scene.time) : undefined;
+          tint(manned, floor);
           drawDefender(
             ctx,
             art,
@@ -477,6 +537,7 @@ export function drawScene(
         const held = throwing ? throwItemOf(d, scene.grenades, scene.time) : undefined;
         const pose = defenderPoseOf(d);
         const ammo = ammoOf(d);
+        tint(d, 0);
         drawDefender(
           ctx,
           art,
@@ -512,13 +573,21 @@ export function drawScene(
   // Dazed enemies' stars, drawn over the explosions so a pop never hides them (ID-107).
   const starred: { e: Enemy; at: { x: number; y: number; z: number } }[] = [];
   for (const e of scene.enemies) {
+    // Fling's grab (ID-340): an enemy a boss holds in its raised fists is drawn just over the boss.
+    const grab = grabs.get(e.id);
+    const gripped = grab ? windArtOf(grab.boss, windCue(scene, grab.boss)) !== null : false;
     sprites.push({
-      y: e.y,
+      y: grab && gripped ? grab.boss.y + 0.5 : e.y,
       x: e.x,
       draw: () => {
-        const ground = project({ x: e.x, y: e.y }, cam);
+        const own = project({ x: e.x, y: e.y }, cam);
         const size = radiusOf(e) / ENEMY_RADIUS;
-        drawShadow(ctx, ground, 1, cam, size);
+        // Held at the boss's fists (heldAt): its feet and shadow move there over the wind-up.
+        const placed = grab
+          ? heldAt(art, scene, grab, e, cam, anim?.reduced ?? false, anim?.held)
+          : null;
+        const ground = placed?.feet ?? own;
+        drawShadow(ctx, placed?.ground ?? own, 1, cam, size);
         if (roared(scene, e)) drawRoared(ctx, e, cam);
         drawHellMarks(ctx, scene, e, cam);
         const focused = e.id === scene.focusId;
@@ -529,19 +598,66 @@ export function drawScene(
         // Shock Rounds (ID-097): a paralysed enemy twitches, crackling with electricity (ID-120).
         const zap = shocked(scene, e);
         const wind = windCue(scene, e);
-        const body = bossPose(zap ? twitch(pose, e.id, flameClock) : pose, e, wind);
-        if (wind) drawWindUp(ctx, wind, ground, size, flameClock, cam);
-        drawEnemy(ctx, art, e.kind, enemyArtOf(e), frame, ground, cam, body);
+        // Fling's grab (ID-340): the enemy a boss lifts is outlined; where the boss has no Fling
+        // frame it hangs higher in place as the wind-up ends.
+        const held = grab && !placed ? { ...pose, lift: pose.lift + heldPose(grab.k).lift } : pose;
+        const body = bossPose(zap ? twitch(held, e.id, flameClock) : held, e, wind);
+        if (grab) drawOutlined(ctx, ground, size, flameClock, cam, !placed);
+        // A plated or broken Horror has no wind-up frame for a squad skill: a stronger glow tells it.
+        const frameless =
+          wind !== null &&
+          (WIND_ART[e.kind] as Partial<Record<string, ArtId>> | undefined)?.[wind.skill] !==
+            undefined &&
+          windArtOf(e, wind) === null;
+        if (wind) drawWindUp(ctx, wind, ground, size, flameClock, cam, frameless);
+        // A boss's wind-up pose (ID-340): Toxic Bomb, Howl or Fling, in place of its walk or strike.
+        const windArt = windArtOf(e, wind);
+        const frames = windArt ? { ...enemyArtOf(e), attack: windArt } : enemyArtOf(e);
+        drawEnemy(ctx, art, e.kind, frames, windArt ? 'attack' : frame, ground, cam, body);
+        // Toxic Bomb's drum, held up in the raised hand until it is thrown.
+        if (wind?.skill === 'toxic') {
+          const hand = windArt
+            ? handOf(art[windArt], windArt, ground, STAND.enemy * size, cam, body)
+            : overheadOf(art[frames.walk[1]], ground, STAND.enemy * size, cam, body);
+          if (hand) drawHeldDrum(ctx, hand, wind.k, cam);
+        }
         drawBleed(ctx, art, e.id, e.kind, ground, body, bleedHeat(scene.time, e), flameClock, cam);
         drawToxin(ctx, art, e.id, e.kind, ground, body, toxHeat(scene.time, e), flameClock, cam);
         const heat = burnHeat(scene.time, e, anim?.litAt(e.id) ?? -Infinity);
         drawBurn(ctx, art, e.id, e.kind, ground, body, heat, flameClock, cam);
         if (zap) drawShock(ctx, art, e.id, e.kind, ground, body, flameClock, cam, heat > 0);
         const at = enemyBarAt(art, e.kind, e.x, e.y, e.elite ? ELITE.size : 1);
-        drawHpBar(ctx, at, e.hp, e.maxHp, cam, undefined, HP_BAR, true, focused);
+        if (!placed) drawHpBar(ctx, at, e.hp, e.maxHp, cam, undefined, HP_BAR, true, focused);
         // A flashbang's daze (ID-107): stars circle its head until the stun ends.
-        if (dazed(scene, e)) starred.push({ e, at });
+        // (A held enemy's stars go with it to the fists.)
+        if (dazed(scene, e)) {
+          starred.push({
+            e,
+            at: placed ? { x: placed.world.x, y: placed.world.y, z: placed.world.z + at.z } : at,
+          });
+        }
       },
+    });
+  }
+  // Enemies a boss's Fling has thrown (ID-340) fly over the field on their arcs, each keyed by where it is.
+  for (const f of scene.flung ?? []) {
+    const flying = flungAt(scene, f, scene.time);
+    sprites.push({
+      y: flying.y,
+      x: flying.x,
+      draw: () =>
+        drawFlung(
+          ctx,
+          art,
+          scene,
+          f,
+          scene.time,
+          flameClock,
+          cam,
+          anim?.reduced ?? false,
+          anim?.held,
+          flying,
+        ),
     });
   }
   // The dead die where they stood (ID-110), with no HP bar, then are gone. A fight's last
@@ -674,6 +790,7 @@ export function drawScene(
   for (const k of scene.bursts) drawBurst(ctx, k, scene.time, cam);
   for (const k of scene.slabs ?? []) drawSlab(ctx, k, scene.time, cam);
   for (const g of scene.globs ?? []) drawGlob(ctx, g, scene.time, cam);
+  for (const g of scene.drums ?? []) drawDrum(ctx, g, scene.time, cam, anim?.reduced ?? false);
   for (const g of scene.grenades) {
     drawGrenade(ctx, g, scene.time, cam, launchOf(scene, g, anim !== null), FRAG_BALL, art);
   }
@@ -727,7 +844,11 @@ export function drawScene(
         taken: scene.taken ?? [],
         cardLevels: scene.cardLevels ?? {},
       });
-      if (share !== null) drawReloadPie(ctx, d, share, z0, cam);
+      // Howl (ID-340): a stunned survivor shows the daze stars and a greyed pie, reload or not.
+      if (howled(scene, d)) {
+        drawDaze(ctx, d, scene.defenders.indexOf(d), z0, flameClock, cam);
+        drawReloadPie(ctx, d, share ?? 1, z0, cam, true);
+      } else if (share !== null) drawReloadPie(ctx, d, share, z0, cam);
     }
     // HP and ammo bars over every pie (ID-143): on a phone a survivor's pie sits right under
     // the bars of the one above, and must never cover them.

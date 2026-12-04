@@ -50,6 +50,7 @@ import {
   TURRET_ART,
   TECH_ART,
   techArt,
+  WIND_ART,
 } from './sprites.ts';
 import { TECH, TECH_IDS, TECH_TABS } from '../core/data.ts';
 import { DEATH } from './death.ts';
@@ -155,6 +156,7 @@ describe('art coverage', () => {
       ...Object.values(PLATED_ART).flatMap((k) =>
         [k.plated, k.broken].flatMap((e) => [...e.walk, e.attack]),
       ),
+      ...Object.values(WIND_ART).flatMap((k) => Object.values(k)),
       PLATE_DEBRIS_ART,
       ...Object.keys(PROFESSION_NAME).map((p) => DEFENDER_ART[p as keyof typeof DEFENDER_ART]),
       ...GUNNER_LOOKS.flatMap((look) => Object.values(look).flatMap((g) => [g.idle, g.aim])),

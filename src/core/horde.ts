@@ -817,6 +817,23 @@ function landSlabs(s: HordeState): void {
 }
 
 /**
+ * Where a flung enemy comes down (ID-338): the wall's face on the outermost standing segment
+ * nearest its row, else where it was lifted from. The view draws its arc to it (ID-340).
+ */
+export function flungLanding(
+  s: Pick<HordeState, 'layers'>,
+  f: Pick<NonNullable<HordeState['flung']>[number], 'enemy' | 'row' | 'fromX' | 'fromY'>,
+): { x: number; y: number; target: ReturnType<typeof wallTarget> } {
+  const target = wallTarget(s, f.row);
+  if (!target) return { x: f.fromX, y: f.fromY, target };
+  return {
+    x: target.layer.x + WALL.depth + standOff(f.enemy),
+    y: (target.segment.index + 0.5) * SEGMENT_HEIGHT,
+    target,
+  };
+}
+
+/**
  * Enemies a boss's Fling threw land (ID-338): each on the outermost standing wall segment nearest
  * its row (re-read now, the wall may have changed), at the wall's face with its HP and statuses,
  * past the wire, tar and slicks, and the segment takes `BOSS_SKILL.fling.damage`. With every wall
@@ -831,15 +848,10 @@ function landFlung(s: HordeState): void {
       continue;
     }
     const e = f.enemy;
-    const target = wallTarget(s, f.row);
-    if (target) {
-      e.x = target.layer.x + WALL.depth + standOff(e);
-      e.y = (target.segment.index + 0.5) * SEGMENT_HEIGHT;
-      hitSegment(s, target.layer, target.segment, BOSS_SKILL.fling.damage);
-    } else {
-      e.x = f.fromX;
-      e.y = f.fromY;
-    }
+    const { x, y, target } = flungLanding(s, f);
+    e.x = x;
+    e.y = y;
+    if (target) hitSegment(s, target.layer, target.segment, BOSS_SKILL.fling.damage);
     e.inCamp = s.layers.every((l) => e.x < l.x + WALL.depth);
     s.enemies.push(e);
   }

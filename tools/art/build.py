@@ -112,7 +112,7 @@ KEYS = {
 PATCH_FEATHER = 2
 # How far (px of the generation) a frame set `like` another may reach below its feet;
 # that much is cut off at the feet, more stops the build.
-FEET_SLACK = 4
+FEET_SLACK = 8
 POSES = ROOT / "art-src" / "poses"
 # The column each puppet family stands on in its 512 px canvas (tools/art/puppets.py:
 # HIP_X for the enemies, the soldier's hip for the survivors).

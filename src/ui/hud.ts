@@ -388,7 +388,11 @@ export function createHud(
     // Name, skill tag and HP in their own spans, so a tag never pushes the HP out.
     const label = el('div', 'hud-boss-label');
     label.id = `hud-boss-label-${i}`;
+    // The name in two spans (ID-340): the ellipsis cuts the head only, so the squad skill shows whole.
     const name = el('span', 'hud-boss-name');
+    const nameHead = el('span', 'hud-boss-name-head');
+    const nameTail = el('span', 'hud-boss-name-tail');
+    name.append(nameHead, nameTail);
     const cue = el('span', 'hud-boss-cue');
     cue.hidden = true;
     // Suppressing Fire (ID-235): a tag by the HP while the boss is under fire.
@@ -407,7 +411,7 @@ export function createHud(
     row.append(label, meter);
     row.hidden = true;
     boss.append(row);
-    return { row, name, cue, fire, scorch, hpText, meter };
+    return { row, name, nameHead, nameTail, cue, fire, scorch, hpText, meter };
   });
   boss.hidden = true;
   // The swarm banner (ID-121): its title, and the countdown while the wave is incoming.
@@ -2108,7 +2112,8 @@ export function createHud(
         r.row.hidden = !b;
         if (!b) return;
         if (r.name.textContent !== b.name) {
-          r.name.textContent = b.name;
+          r.nameHead.textContent = b.nameHead;
+          r.nameTail.textContent = b.nameTail;
           // Three or four skills (ID-218) may not fit a narrow bar: the tooltip names them all.
           r.name.title = b.name;
         }

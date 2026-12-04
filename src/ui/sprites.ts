@@ -53,6 +53,10 @@ export const ART_IDS = [
   'horror-walk-b',
   'horror-walk-c',
   'horror-attack',
+  // A Horror boss's squad-skill wind-ups (ID-340): Toxic Bomb, Howl and Fling.
+  'horror-toxic',
+  'horror-howl',
+  'horror-fling',
   // Armour Plates (ID-211): each plated kind's look while they hold, and once they break.
   'horror-plated-walk-a',
   'horror-plated-walk-b',
@@ -391,6 +395,18 @@ export const ENEMY_ART: Readonly<Record<EnemyKind, EnemyArt>> = {
     attack: 'screamer-attack',
   },
   horror: { walk: ['horror-walk-a', 'horror-walk-b', 'horror-walk-c'], attack: 'horror-attack' },
+};
+
+/**
+ * A boss's wind-up pose for a squad skill (ID-340), shown while the wind-up runs in place of the
+ * walk or strike frame: Toxic Bomb's near arm cocked up to hold the drum, Howl's head thrown back,
+ * Fling's both arms raised to hold an enemy. Only the plain look has them; a plated or broken
+ * Horror keeps its own frames. They share the plain Horror's scale and feet (`like` in the manifest).
+ */
+export const WIND_ART: Readonly<
+  Partial<Record<EnemyKind, Readonly<Partial<Record<'toxic' | 'howl' | 'fling', ArtId>>>>>
+> = {
+  horror: { toxic: 'horror-toxic', howl: 'horror-howl', fling: 'horror-fling' },
 };
 
 /**

@@ -553,7 +553,15 @@ describe('Hell’s boss skill cues (ID-222)', () => {
     const { e, fake } = engine();
     e.unlock();
     await settle();
-    for (const cue of ['boss-enrage', 'boss-shield', 'boss-poison'] as const) {
+    for (const cue of [
+      'boss-enrage',
+      'boss-shield',
+      'boss-poison',
+      // The squad skills' wind-up growls (ID-340).
+      'boss-windup-toxic',
+      'boss-windup-howl',
+      'boss-windup-fling',
+    ] as const) {
       const started = fake.started.length;
       e.play(cue);
       expect(fake.started.length, cue).toBeGreaterThan(started);

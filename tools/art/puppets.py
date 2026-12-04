@@ -67,6 +67,15 @@ DRAG = {  # colossal: slow stride, long arms swinging near the ground
     # ID-211: winding up for a smash, the near arm swung up and back behind the head so the
     # head stays forward and clear of it; the far arm reaches forward low.
     'at': dict(leg_n=(24, 5), leg_f=(-20, -28), arm_n=(-125, -150), arm_f=(45, 60), lean=30),
+    # ID-340: Toxic Bomb's wind-up: the near arm cocked up and back, the claw open to hold a drum (the
+    # game draws the drum), the far arm pointing forward at the target, the head forward and clear.
+    'tx': dict(leg_n=(24, 5), leg_f=(-20, -28), arm_n=(-105, -175), arm_f=(80, 85), lean=22),
+    # ID-340: Howl's wind-up: braced and upright, the chest pushed out, the head thrown back
+    # (tilt) with the maw to the sky, both arms low and spread back; no arm raised.
+    'hw': dict(leg_n=(20, 3), leg_f=(-24, -10), arm_n=(-50, -35), arm_f=(-70, -50), lean=-4, tilt=50, rise=16),
+    # ID-340: Fling's wind-up: braced wide, both arms raised overhead with the hands together
+    # (the game draws the grabbed enemy between them), the head forward and low, clear of both arms.
+    'fl': dict(leg_n=(26, 6), leg_f=(-26, -10), arm_n=(178, 190), arm_f=(184, 194), lean=30, tilt=-30),
 }
 # ID-144: legless, the chest low over the ground, hauling itself on by the arms; the thigh
 # stumps trail behind (only a leg's first angle is used).
@@ -189,7 +198,7 @@ def draw(kind, pose):
                              (cx - 28, cy + 30)], a))
         ell(sh[0] - 2, sh[1] - 2, 38, 28, a)
     hr = k.get('head', 1.0)
-    hx, hy = neck[0] - 20 + k.get('tilt', 0), neck[1] - 30 * hr
+    hx, hy = neck[0] - 20 + pose.get('tilt', k.get('tilt', 0)), neck[1] - 30 * hr - pose.get('rise', 0)
     ell(hx, hy, 28 * hr, 32 * hr, skin_n)
     if 'helmet' in k:  # a dome over the head and a pale visor raised over the brow
         ops.append(('chord', (hx - 34 * hr, hy - 40 * hr, hx + 34 * hr, hy + 16 * hr), k['helmet']))
