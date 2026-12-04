@@ -6,7 +6,7 @@
 // No scrollHeight checks (Linux fonts differ from macOS, see ID-285): boxes and Range rects only.
 import { expect, test, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
-import { TECH, TECH_IDS, TECH_TABS, type TechId } from '../src/core/data.ts';
+import { TECH, TECH_GROUPS, TECH_IDS, TECH_TABS, type TechId } from '../src/core/data.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
 import { encodeSave } from '../src/storage/save.ts';
 import { fmt, inside, openIntro, type Box } from './helpers.ts';
@@ -67,11 +67,14 @@ const gradeCamp = (modes: GameState['modes'], tech: TechId[], scrap: number): Ga
 const GRADES_A = gradeCamp(undefined, [], 8000);
 const GRADES_B = gradeCamp({ nightmare: 51 }, ['grade-legendary'], 1000);
 /**
- * Logistics (ID-312 to ID-315): Extra Reroll I, Scrap Find I, Recruiter I and Field Training I bought
- * (done), Extra Ban I, Gun Runner I, Draftsman I and Swift Patrols I affordable (open), Extra Reroll II,
+ * Logistics (ID-312 to ID-315, ID-345): Extra Reroll I, Scrap Find I, Recruiter I, Field Training I and
+ * Card Block I bought (done), Extra Ban I, Gun Runner I, Draftsman I and Swift Patrols I affordable (open), Extra Reroll II,
  * Scrap Haul I, Recruiter II and Bargain Crafting I short, Extra Reroll III locked.
  */
-const LOGISTICS = camp(['extra-reroll-1', 'scrap-find-1', 'recruiter-1', 'field-training-1'], 500);
+const LOGISTICS = camp(
+  ['extra-reroll-1', 'scrap-find-1', 'recruiter-1', 'field-training-1', 'card-block-1'],
+  500,
+);
 const SEEDS: Record<Tab, GameState[]> = {
   upgrades: [UPGRADES],
   kit: [KIT],
@@ -216,10 +219,11 @@ function measureChart(phone: boolean): Report {
   // screen by the SVG's own matrix. An end lands on its node's centre row (1 px), and in or
   // just beside its box (3 px): a Tier 4 line stops at 7% of a column from the edge of its
   // cell, which is a pixel or two outside a 10 px margin and inside a 4 px one (the phone).
-  const svg = pane.querySelector<SVGSVGElement>('.research-lines')!;
-  const ctm = svg.getScreenCTM()!;
-  const toScreen = (p: DOMPoint): { x: number; y: number } => {
-    const q = p.matrixTransform(ctm);
+  // One lines layer a tab, and (ID-345) a layer a Logistics group that is expanded (the rows of a chart with a
+  // group folded differ in height, so each layer keeps to rows of one height).
+  const svgs = [...pane.querySelectorAll<SVGSVGElement>('.research-lines')];
+  const toScreen = (svg: SVGSVGElement, p: DOMPoint): { x: number; y: number } => {
+    const q = p.matrixTransform(svg.getScreenCTM()!);
     return { x: q.x, y: q.y };
   };
   const land = (label: string, p: { x: number; y: number }, id: string): void => {
@@ -234,14 +238,17 @@ function measureChart(phone: boolean): Report {
         `${label}: end x ${p.x.toFixed(1)} is not on ${id} [${b.x.toFixed(1)}..${(b.x + b.w).toFixed(1)}]`,
       );
   };
-  const lines = [...svg.querySelectorAll<SVGGeometryElement>('line, path')];
-  for (const l of lines) {
-    const from = (l as unknown as SVGElement).dataset.from!;
-    const to = (l as unknown as SVGElement).dataset.to!;
-    const start = l.getPointAtLength(0);
-    const end = l.getPointAtLength(l.getTotalLength());
-    land(`${from} -> ${to} start`, toScreen(start), from);
-    land(`${from} -> ${to} end`, toScreen(end), to);
+  let lineCount = 0;
+  for (const svg of svgs) {
+    for (const l of svg.querySelectorAll<SVGGeometryElement>('line, path')) {
+      lineCount++;
+      const from = (l as unknown as SVGElement).dataset.from!;
+      const to = (l as unknown as SVGElement).dataset.to!;
+      const start = l.getPointAtLength(0);
+      const end = l.getPointAtLength(l.getTotalLength());
+      land(`${from} -> ${to} start`, toScreen(svg, start), from);
+      land(`${from} -> ${to} end`, toScreen(svg, end), to);
+    }
   }
   // The detail panel: its picture is inside it, big enough and clear of the words; the
   // Research button is inside it (scrolled to first: the phone's panel scrolls).
@@ -249,13 +256,20 @@ function measureChart(phone: boolean): Report {
   const go = detail.querySelector<HTMLElement>('.research-go');
   go?.scrollIntoView({ block: 'nearest' });
   const panel = rect(detail.getBoundingClientRect());
-  const dArt = rect(detail.querySelector('.research-art')!.getBoundingClientRect());
-  if (!inside(dArt, panel)) issues.push('detail art outside its panel');
-  const min = phone ? 40 : 56;
-  if (dArt.w < min || dArt.h < min) issues.push(`detail art ${dArt.w}x${dArt.h} under ${min} px`);
-  for (const e of detail.querySelectorAll('h3, p, button'))
-    for (const r of lineRects(e))
-      if (overlap(r, dArt) > 0.25) issues.push(`detail ${e.tagName} text over the art`);
+  // No node picked (its group is folded, ID-345): the panel holds one line and no picture.
+  const dArtEl = detail.querySelector('.research-art');
+  const dArt = dArtEl ? rect(dArtEl.getBoundingClientRect()) : null;
+  if (dArt) {
+    if (!inside(dArt, panel)) issues.push('detail art outside its panel');
+    const min = phone ? 40 : 56;
+    if (dArt.w < min || dArt.h < min) issues.push(`detail art ${dArt.w}x${dArt.h} under ${min} px`);
+    for (const e of detail.querySelectorAll('h3, p, button'))
+      for (const r of lineRects(e))
+        if (overlap(r, dArt) > 0.25) issues.push(`detail ${e.tagName} text over the art`);
+  } else {
+    for (const r of lineRects(detail))
+      if (!inside(r, panel)) issues.push('the empty panel’s words outside it');
+  }
   if (go) {
     const g = rect(go.getBoundingClientRect());
     if (!inside(g, panel)) issues.push('the Research button is outside its panel');
@@ -264,7 +278,7 @@ function measureChart(phone: boolean): Report {
     if (!inside(g, rect(pane.getBoundingClientRect())))
       issues.push('the Research button is outside the scrolled body');
   }
-  return { issues, nodes: nodes.length, lines: lines.length, looks, detailArt: dArt.w };
+  return { issues, nodes: nodes.length, lines: lineCount, looks, detailArt: dArt?.w ?? 0 };
 }
 
 /** Looks by state: locked is dimmer and filtered against done, short dimmer than open; words stay. */
@@ -286,8 +300,9 @@ function checkStates(looks: Look[], tab: Tab): void {
   expect(locked.opacity).toBeLessThan(short.opacity);
   // The state words stay (never colour alone).
   for (const l of looks)
-    expect(l.face, 'the face says its state').toMatch(/Researched|Scrap|Needs|Unlock/);
-  expect(by('done').every((l) => l.face.includes('Researched'))).toBe(true);
+    expect(l.face, 'the face says its state').toMatch(/Researched|Scrap|Needs|Unlock|blocked/);
+  // A researched Card Block tier (ID-334, ID-345) shows its list's count in place of the tick.
+  expect(by('done').every((l) => /Researched|^\d+\/\d+ blocked$/.test(l.face))).toBe(true);
   expect(by('locked').every((l) => /Needs|Unlock/.test(l.face))).toBe(true);
   // A gun grade's locked face names the mode that opens it.
   if (tab === 'grades')
@@ -425,7 +440,7 @@ async function checkTabs(page: Page, tab: Tab, phone: boolean): Promise<void> {
     'Gun grades',
     'Logistics',
   ]);
-  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '33']);
+  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '35']);
   // On the phone the tabs are pills: 44 px tall, 8 px apart.
   if (phone)
     for (const t of tabs) expect(t.h, `${t.label} is 44 px tall`).toBeGreaterThanOrEqual(44);
@@ -510,6 +525,8 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
       n: byId('auto-salvage'),
       b: byId('auto-best-gun'),
       cb: byId('card-block'),
+      cb1: byId('card-block-1'),
+      cb2: byId('card-block-2'),
     };
   });
   expect(r.heads, 'no column headings').toBe(0);
@@ -517,6 +534,7 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
   expect(r.branches.map((b) => b.t)).toEqual([
     'Reroll',
     'Ban',
+    'Block',
     'Find',
     'Haul',
     'Recruiter',
@@ -532,11 +550,11 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
     expect(w.x).toBeGreaterThanOrEqual(r.groupBox.x - 0.5);
     expect(w.right).toBeLessThanOrEqual(r.groupBox.x + r.groupBox.w + 0.5);
   }
-  // Each centred on the two rows it covers.
-  const middle = (r.r1.y + r.b1.y + r.b1.h) / 2;
+  // Each centred on the rows it covers (Card pick: Reroll, Ban and, since ID-345, Block).
+  const middle = (r.r1.y + r.cb1.y + r.cb1.h) / 2;
   expect(
     Math.abs(r.groupBox.y + r.groupBox.h / 2 - middle),
-    'the group is centred on both rows',
+    'the group is centred on its three rows',
   ).toBeLessThanOrEqual(2);
   const scrapMiddle = (r.f1.y + r.h1.y + r.h1.h) / 2;
   expect(
@@ -588,14 +606,16 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
     'Auto Best Gun and Bulk Upgrade do not touch',
   ).toBeGreaterThanOrEqual(0);
   expect(r.b.x, 'slot 1 is left of slot 2').toBeLessThan(r.u.x);
-  // Card Block (ID-334) is the Ban row's slot 3: the third column, on the Ban row, right of Extra Ban II, never touching it.
+  // Card Block (ID-345): three tiers on the Block row under Ban, a tier a column as the rows above, one under the other.
+  expect(r.cb1.x).toBeCloseTo(r.r1.x, 0);
+  expect(r.cb2.x).toBeCloseTo(r.r2.x, 0);
   expect(r.cb.x).toBeCloseTo(r.r3.x, 0);
-  expect(r.cb.y).toBeCloseTo(r.b1.y, 0);
-  expect(
-    r.cb.x - (r.b2.x + r.b2.w),
-    'Extra Ban II and Card Block do not touch',
-  ).toBeGreaterThanOrEqual(0);
-  expect(r.cb.y + r.cb.h, 'Card Block stays on the Ban row').toBeLessThanOrEqual(r.f1.y + 0.5);
+  expect(r.cb2.x).toBeGreaterThan(r.cb1.x + r.cb1.w - 1);
+  expect(r.cb.x).toBeGreaterThan(r.cb2.x + r.cb2.w - 1);
+  expect(r.cb2.y).toBeCloseTo(r.cb1.y, 0);
+  expect(r.cb.y).toBeCloseTo(r.cb1.y, 0);
+  expect(r.cb1.y, 'the Block row is under the Ban row').toBeGreaterThan(r.b1.y + r.b1.h - 1);
+  expect(r.cb.y + r.cb.h, 'Card Block stays on the Block row').toBeLessThanOrEqual(r.f1.y + 0.5);
   expect(r.a.x).toBeCloseTo(r.r3.x, 0);
   expect(r.a.y).toBeGreaterThan(r.k1.y + r.k1.h - 1);
   expect(
@@ -625,7 +645,7 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
   expect(r.h1.x).toBeCloseTo(r.r1.x, 0);
   expect(r.h2.x).toBeCloseTo(r.r2.x, 0);
   expect(r.h3.x).toBeCloseTo(r.r3.x, 0);
-  expect(r.f1.y).toBeGreaterThan(r.b1.y + r.b1.h - 1);
+  expect(r.f1.y).toBeGreaterThan(r.cb1.y + r.cb1.h - 1);
   expect(r.h1.y).toBeGreaterThan(r.f1.y + r.f1.h - 1);
   // Left to right: group, branch names, nodes; none overlapping the next column.
   for (const b of r.branches) {
@@ -641,7 +661,8 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
   // Phone touch spacing: nodes at least 8 px apart, a row's node 36 px or more across.
   if (phone) {
     expect(r.b1.y - (r.r1.y + r.r1.h)).toBeGreaterThanOrEqual(8 - 0.5);
-    expect(r.f1.y - (r.b1.y + r.b1.h)).toBeGreaterThanOrEqual(8 - 0.5);
+    expect(r.cb1.y - (r.b1.y + r.b1.h)).toBeGreaterThanOrEqual(8 - 0.5);
+    expect(r.f1.y - (r.cb1.y + r.cb1.h)).toBeGreaterThanOrEqual(8 - 0.5);
     expect(r.h1.y - (r.f1.y + r.f1.h)).toBeGreaterThanOrEqual(8 - 0.5);
     expect(r.c1.y - (r.h1.y + r.h1.h)).toBeGreaterThanOrEqual(8 - 0.5);
     expect(r.g1.y - (r.c1.y + r.c1.h)).toBeGreaterThanOrEqual(8 - 0.5);
@@ -743,6 +764,254 @@ async function stress(page: Page): Promise<void> {
   });
 }
 
+/** The Logistics group ids, top to bottom. */
+const GROUPS: readonly string[] = TECH_GROUPS.map((g) => g.id);
+
+/** Sets which Logistics groups are folded by pressing the group buttons (the real control), as a player does. */
+async function setFolds(page: Page, folded: readonly string[]): Promise<void> {
+  for (const id of GROUPS) {
+    const button = page.locator(`#camp-panel-logistics .research-group[data-group="${id}"]`);
+    const open = (await button.getAttribute('aria-expanded')) === 'true';
+    if (open === folded.includes(id)) await button.click();
+  }
+  for (const id of GROUPS)
+    await expect(
+      page.locator(`#camp-panel-logistics .research-group[data-group="${id}"]`),
+    ).toHaveAttribute('aria-expanded', String(!folded.includes(id)));
+}
+
+/**
+ * The group buttons of the Logistics chart (ID-345), measured in the page: each inside the chart and its words
+ * inside it; a folded group one short row (name, count and chevron on one line, across the chart); none over
+ * another button, a branch name or a node; on a touch screen 44 px tall and 8 px or more from the next button.
+ */
+function measureGroups(arg: { phone: boolean; nodesOf: Record<string, string[]> }): {
+  issues: string[];
+  folded: number;
+  texts: string[];
+} {
+  const { phone, nodesOf } = arg;
+  const issues: string[] = [];
+  const pane = document.querySelector<HTMLElement>('#camp-panel-logistics')!;
+  type R = { x: number; y: number; w: number; h: number };
+  const rect = (r: DOMRect): R => ({ x: r.x, y: r.y, w: r.width, h: r.height });
+  const inside = (a: R, b: R): boolean =>
+    a.x >= b.x - 0.5 &&
+    a.y >= b.y - 0.5 &&
+    a.x + a.w <= b.x + b.w + 0.5 &&
+    a.y + a.h <= b.y + b.h + 0.5;
+  const overlap = (a: R, b: R): number =>
+    Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+    Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const gapOf = (a: R, b: R): number =>
+    Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w), b.y - (a.y + a.h), a.y - (b.y + b.h));
+  const chart = rect(pane.querySelector('.research-chart')!.getBoundingClientRect());
+  const groups = [...pane.querySelectorAll<HTMLButtonElement>('.research-group')];
+  const boxes = groups.map((g) => rect(g.getBoundingClientRect()));
+  const others = [...pane.querySelectorAll<HTMLElement>('.research-node, .research-branch')].map(
+    (e) => ({ what: e.dataset.id ?? e.textContent, box: rect(e.getBoundingClientRect()) }),
+  );
+  const nodeBoxes = others.filter(
+    (o) => o.what && Object.values(nodesOf).some((l) => l.includes(o.what!)),
+  );
+  let folded = 0;
+  groups.forEach((g, i) => {
+    const id = g.dataset.group!;
+    const box = boxes[i]!;
+    const open = g.getAttribute('aria-expanded') === 'true';
+    if (!open) folded++;
+    if (g.tagName !== 'BUTTON') issues.push(`${id}: not a button`);
+    if (box.w <= 0 || box.h <= 0) issues.push(`${id}: no size`);
+    if (!inside(box, chart)) issues.push(`${id}: outside the chart`);
+    const range = document.createRange();
+    range.selectNodeContents(g);
+    for (const w of [...range.getClientRects()].filter((w) => w.width > 0))
+      if (!inside(rect(w), box)) issues.push(`${id}: words outside the button`);
+    const text = g.querySelectorAll<HTMLElement>('.research-group-name, .research-group-count');
+    const lineYs = [...text].flatMap((t) => {
+      const r = document.createRange();
+      r.selectNodeContents(t);
+      return [...r.getClientRects()].filter((w) => w.width > 0).map((w) => w.y + w.height / 2);
+    });
+    const chevron = rect(g.querySelector('.research-group-chevron')!.getBoundingClientRect());
+    if (!inside(chevron, box)) issues.push(`${id}: chevron outside the button`);
+    if (!open) {
+      // One short row: the words on a single line, the count in them, the chevron in the row, the row across the chart.
+      if (Math.max(...lineYs) - Math.min(...lineYs) > 4)
+        issues.push(`${id}: folded words on two lines`);
+      if (!/ · \d+\/\d+$/.test(g.textContent ?? '')) issues.push(`${id}: no count`);
+      if (box.w < chart.w - 12) issues.push(`${id}: the folded row is not across the chart`);
+      if (box.h > 60) issues.push(`${id}: the folded row is ${box.h} px tall`);
+    }
+    if (g.getAttribute('aria-label') === null) issues.push(`${id}: no accessible name`);
+    if (phone && box.h < 43.5) issues.push(`${id}: ${box.h} px tall under 44 on touch`);
+    for (const o of others) if (overlap(box, o.box) > 0.25) issues.push(`${id} overlaps ${o.what}`);
+    // A folded group has none of its nodes.
+    const shown = nodeBoxes.filter((n) => nodesOf[id]!.includes(n.what!)).length;
+    if (!open && shown > 0) issues.push(`${id}: folded but ${shown} nodes show`);
+  });
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++) {
+      if (overlap(boxes[i]!, boxes[j]!) > 0.25)
+        issues.push(`${groups[i]!.dataset.group} overlaps ${groups[j]!.dataset.group}`);
+      if (phone && gapOf(boxes[i]!, boxes[j]!) < 7.5)
+        issues.push(
+          `${groups[i]!.dataset.group} and ${groups[j]!.dataset.group} are under 8 px apart`,
+        );
+    }
+  // On touch, a group button is 8 px or more from any node it sits near.
+  if (phone)
+    for (let i = 0; i < boxes.length; i++)
+      for (const n of nodeBoxes)
+        if (gapOf(boxes[i]!, n.box) < 7.5)
+          issues.push(`${groups[i]!.dataset.group} and ${n.what} are under 8 px apart`);
+  const ys = boxes.map((b) => b.y);
+  if (ys.some((y, i) => i > 0 && y < ys[i - 1]!)) issues.push('the groups are out of order');
+  return { issues, folded, texts: groups.map((g) => g.textContent ?? '') };
+}
+
+/** The nodes of each Logistics group, for the page-side measure. */
+const NODES_OF: Record<string, string[]> = Object.fromEntries(
+  TECH_GROUPS.map((g) => [
+    g.id,
+    tabNodes('logistics').filter((id) => g.branches.includes(TECH[id].branch)),
+  ]),
+);
+
+/** The folds a test walks through: some, all, the first group alone, and Tools (the one-row group) alone. */
+const FOLD_CASES: readonly (readonly string[])[] = [
+  ['card-pick', 'finds'],
+  GROUPS,
+  ['card-pick'],
+  ['tools'],
+];
+
+/**
+ * ID-345: the Logistics groups collapse. For some folded, all folded and one folded, with the real fonts
+ * and the forced wide ones: the chart is as clean as expanded (nothing cut off or overlapping, every
+ * line on its node, the node count the expanded groups'), the group buttons are whole and 44 px and 8 px
+ * apart on touch, and the panel is empty only when its node's group is folded. Then the keyboard (Enter and
+ * Space, focus stays) and the remembered state across a reload.
+ */
+async function foldPass(page: Page, phone: boolean, wide: boolean): Promise<void> {
+  {
+    for (const folded of FOLD_CASES) {
+      const what = `folded ${folded.join('+')}${wide ? ' (wide fonts)' : ''}`;
+      await setFolds(page, folded);
+      // A node of the first expanded group is on show to pick, so its panel is measured; none when all are folded.
+      const openGroup = TECH_GROUPS.find((g) => !folded.includes(g.id));
+      const expected = tabNodes('logistics').filter((id) =>
+        TECH_GROUPS.some((g) => !folded.includes(g.id) && g.branches.includes(TECH[id].branch)),
+      );
+      if (openGroup) {
+        const first = expected.find((id) => openGroup.branches.includes(TECH[id].branch))!;
+        await page.locator(`#camp-panel-logistics [data-id="${first}"]`).click();
+      }
+      // (With every group folded there is no picture on show to wait for.)
+      if (openGroup) await picturesLoaded(page);
+      const report = await page.evaluate(measureChart, phone);
+      expect(report.issues, what).toEqual([]);
+      expect(report.nodes, `${what}: a node for each of the expanded groups`).toBe(expected.length);
+      const edges = expected.reduce((n, id) => n + TECH[id].needs.length, 0);
+      expect(report.lines, `${what}: a line for every prerequisite of an expanded group`).toBe(
+        edges,
+      );
+      const groups = await page.evaluate(measureGroups, { phone, nodesOf: NODES_OF });
+      expect(groups.issues, what).toEqual([]);
+      expect(groups.folded, what).toBe(folded.length);
+      // Every folded group says its count: the words the design gives ("Card pick · 4/8" for four of eight).
+      for (const g of folded) expect(groups.texts[GROUPS.indexOf(g)], what).toMatch(/ · \d+\/\d+$/);
+      // The panel: a node shows its panel; with every group folded it holds only the empty line.
+      await expect(page.locator('#camp-panel-logistics .research-name')).toHaveCount(
+        openGroup ? 1 : 0,
+      );
+    }
+  }
+  await setFolds(page, []);
+}
+
+/** The keyboard, a folding node's panel and the remembered state (ID-345). */
+async function checkFolds(page: Page): Promise<void> {
+  // The keyboard: Enter and Space toggle the focused group, and focus stays on its button.
+  await setFolds(page, []);
+  const tools = page.locator('#camp-panel-logistics .research-group[data-group="tools"]');
+  await tools.focus();
+  await page.keyboard.press('Enter');
+  await expect(tools).toHaveAttribute('aria-expanded', 'false');
+  await expect(tools).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(tools).toHaveAttribute('aria-expanded', 'true');
+  await expect(tools).toBeFocused();
+  // A selected node's group folding empties the panel; another group folding leaves it.
+  await page.locator('#camp-panel-logistics [data-id="scrap-find-1"]').click();
+  await expect(page.locator('#camp-panel-logistics .research-name')).toHaveText('Scrap Find I');
+  await page.locator('#camp-panel-logistics .research-group[data-group="finds"]').click();
+  await expect(page.locator('#camp-panel-logistics .research-name')).toHaveText('Scrap Find I');
+  await page.locator('#camp-panel-logistics .research-group[data-group="scrap"]').click();
+  await expect(page.locator('#camp-panel-logistics .research-name')).toHaveCount(0);
+  await expect(page.locator('#camp-panel-logistics .research-none')).toBeVisible();
+  // Remembered on this device across a reload; the game's save has no part in it.
+  await setFolds(page, ['card-pick', 'growth']);
+  const stored = await page.evaluate(() =>
+    localStorage.getItem('idle-defender.logistics-collapsed'),
+  );
+  expect(JSON.parse(stored!)).toEqual({
+    'card-pick': true,
+    scrap: false,
+    finds: false,
+    growth: true,
+    tools: false,
+  });
+  expect(await page.evaluate(() => localStorage.getItem('idle-defender.save'))).not.toContain(
+    'logistics-collapsed',
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('button', { name: /^Start Normal \d+$/ })).toBeVisible();
+  await page.locator('.research-button').click();
+  await page.locator('#camp-tab-logistics').click();
+  for (const id of GROUPS)
+    await expect(
+      page.locator(`#camp-panel-logistics .research-group[data-group="${id}"]`),
+    ).toHaveAttribute('aria-expanded', String(!['card-pick', 'growth'].includes(id)));
+  // The first show leaves out a folded group's nodes: the panel is not a Card pick or a Growth node.
+  await expect(
+    page.locator('#camp-panel-logistics .research-node[aria-pressed="true"]'),
+  ).toHaveCount(1);
+  for (const folded of ['card-pick', 'growth'])
+    for (const id of NODES_OF[folded]!)
+      await expect(page.locator(`#camp-panel-logistics [data-id="${id}"]`)).toHaveCount(0);
+  // Every group folded: the panel is the empty text.
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'idle-defender.logistics-collapsed',
+      '{"card-pick":true,"scrap":true,"finds":true,"growth":true,"tools":true}',
+    ),
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('button', { name: /^Start Normal \d+$/ })).toBeVisible();
+  await page.locator('.research-button').click();
+  await page.locator('#camp-tab-logistics').click();
+  await expect(page.locator('#camp-panel-logistics .research-none')).toHaveText(
+    'Pick a node to see what it does.',
+  );
+  await expect(page.locator('#camp-panel-logistics .research-name')).toHaveCount(0);
+  // A hostile stored value reads as every group expanded.
+  await page.evaluate(() =>
+    localStorage.setItem('idle-defender.logistics-collapsed', '{"scrap":"yes","bogus":true}'),
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('button', { name: /^Start Normal \d+$/ })).toBeVisible();
+  await page.locator('.research-button').click();
+  await page.locator('#camp-tab-logistics').click();
+  for (const id of GROUPS)
+    await expect(
+      page.locator(`#camp-panel-logistics .research-group[data-group="${id}"]`),
+    ).toHaveAttribute('aria-expanded', 'true');
+}
+
 async function check(
   page: Page,
   tab: Tab,
@@ -777,6 +1046,7 @@ async function check(
       if (tab === 'logistics') {
         await checkTabs(p, tab, phone);
         await checkLogistics(p, phone);
+        await foldPass(p, phone, false);
       }
       // Picking another node moves the panel's picture to it, in that node's state.
       const last = p.locator(`#camp-panel-${tab} .research-node`).last();
@@ -795,10 +1065,17 @@ async function check(
         await stress(p);
         const wide = await p.evaluate(measureChart, phone);
         expect(wide.issues, 'with wider fonts').toEqual([]);
+        // The group buttons, expanded (ID-345), then the folded states.
+        const groups = await p.evaluate(measureGroups, { phone, nodesOf: NODES_OF });
+        expect(groups.issues, 'the group buttons, expanded').toEqual([]);
+        await foldPass(p, phone, true);
       }
     }
     checkStates(looks, tab);
-    if (tab === 'logistics') await checkStatus(page);
+    if (tab === 'logistics') {
+      await checkStatus(page);
+      await checkFolds(page);
+    }
   } finally {
     for (const p of extra) if (p !== page) await p.context().close();
   }
@@ -842,7 +1119,79 @@ test.describe('the Research window fits without a scroll', () => {
         const go = await box(`#camp-panel-${tab} .research-go`);
         expect(inside(go, view), `the Research button ${fmt(go)} is on screen`).toBe(true);
         expect(inside(go, dialog), 'the Research button is inside the dialog').toBe(true);
+        // The body does not hide a row behind its edge: the last node is inside the body's box, in the
+        // normal and the wider (Linux) fonts (ID-345, boxes only).
+        for (const wide of [false, true]) {
+          if (wide)
+            await page.evaluate(() => {
+              const sheet = new CSSStyleSheet();
+              sheet.replaceSync(
+                '* { font-family: Verdana, sans-serif !important; letter-spacing: 0.03em !important; }',
+              );
+              document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+            });
+          const body = await box(`.research-body:not([hidden])`);
+          const node = await box(`#camp-panel-${tab} .research-node >> nth=-1`);
+          expect(
+            inside(node, body),
+            `${wide ? 'wide fonts: ' : ''}the last node ${fmt(node)} is inside the body ${fmt(body)}`,
+          ).toBe(true);
+        }
       });
     }
+  }
+});
+
+// ID-345: with only the Tools group folded the chart is eleven rows and one head row, and must not scroll the
+// body or push the panel off the dialog (the 54 px folded rule once out-weighed the 50 px short-window rule).
+test.describe('the Research window fits with only Tools folded', () => {
+  const SHAPES: readonly [string, number, number, boolean][] = [
+    ['desktop 1280x800', 1280, 800, false],
+    ['desktop 1024x768', 1024, 768, false],
+    ['iPad landscape 1024x768', 1024, 768, true],
+    ['iPad portrait 768x1024', 768, 1024, true],
+  ];
+  for (const [name, width, height, touch] of SHAPES) {
+    test.describe(name, () => {
+      test.use({ hasTouch: touch, isMobile: touch });
+      test(`Tools folded fits ${name}`, async ({ page }) => {
+        await open(page, 'logistics', width, height);
+        await page.locator('#camp-panel-logistics .research-group[data-group="tools"]').click();
+        const box = async (selector: string): Promise<Box> => {
+          const b = (await page.locator(selector).boundingBox())!;
+          return { x: b.x, y: b.y, w: b.width, h: b.height };
+        };
+        for (const wide of [false, true]) {
+          if (wide)
+            await page.evaluate(() => {
+              const sheet = new CSSStyleSheet();
+              sheet.replaceSync(
+                '* { font-family: Verdana, sans-serif !important; letter-spacing: 0.03em !important; }',
+              );
+              document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+            });
+          const what = wide ? 'wide fonts: ' : '';
+          const view = { x: 0, y: 0, w: width, h: height };
+          const dialog = await box('.camp-dialog:visible');
+          const body = await box('.research-body:not([hidden])');
+          const last = await box('#camp-panel-logistics .research-node >> nth=-1');
+          const tools = await box('#camp-panel-logistics .research-group[data-group="tools"]');
+          const detail = await box('#camp-panel-logistics .research-detail');
+          expect(inside(dialog, view), `${what}the dialog ${fmt(dialog)} is on screen`).toBe(true);
+          expect(
+            inside(last, body),
+            `${what}the last node ${fmt(last)} is in the body ${fmt(body)}`,
+          ).toBe(true);
+          expect(
+            inside(tools, body),
+            `${what}the Tools row ${fmt(tools)} is in the body ${fmt(body)}`,
+          ).toBe(true);
+          expect(
+            inside(detail, dialog),
+            `${what}the panel ${fmt(detail)} is in the dialog ${fmt(dialog)}`,
+          ).toBe(true);
+        }
+      });
+    });
   }
 });

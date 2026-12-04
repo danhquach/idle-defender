@@ -1,9 +1,9 @@
-// ID-334 (design "Research Center: Logistics", Card Block): up to 6 upgrade cards the player keeps out of
-// every fight's offers. The node is the Ban row's slot 3; the list is read by `startSquadHorde`, which takes
+// ID-334, ID-345 (design "Research Center: Logistics", Card Block): up to 2 / 4 / 6 upgrade cards (by the tier
+// owned) the player keeps out of every fight's offers. The nodes are the Block row's three tiers; the list is read by `startSquadHorde`, which takes
 // the blocked cards out of the fight's own card pool, so the offer, a Reroll's refill, a Ban's refill and a
 // Skip's pick all obey it. With none blocked a fight is exactly the plain game's.
 import { describe, expect, it } from 'vitest';
-import { blocksOf, cleanBlocks, toggleBlock } from './cardblock.ts';
+import { blockCapOf, blocksOf, capOf, cleanBlocks, nextTier, toggleBlock } from './cardblock.ts';
 import {
   banCard,
   banLock,
@@ -55,7 +55,10 @@ function camp(tech?: TechId[], blocks?: UpgradeId[], next = 1): GameState {
 /** The pool's repeatable cards (no levels): the ones that keep an offer from running dry. */
 const REPEATABLE = SQUAD_CARDS.filter((id) => UPGRADES[id].levels === null);
 /** Six levelled cards of the plain pool, the first six. */
-const SIX = SQUAD_CARDS.filter((id) => UPGRADES[id].levels !== null).slice(0, CARD_BLOCK.max);
+const SIX = SQUAD_CARDS.filter((id) => UPGRADES[id].levels !== null).slice(
+  0,
+  CARD_BLOCK.tiers[0].cap,
+);
 
 const ids = (offer: HordeState['offer']): UpgradeId[] =>
   (offer ?? []).flatMap((c) => (c.kind === 'upgrade' ? [c.id] : []));
@@ -94,23 +97,59 @@ function scriptedFight(game: GameState, seed: number): { shown: UpgradeId[]; pic
   return { shown, picks };
 }
 
-describe('the node', () => {
-  it('is the Ban row’s slot 3: 1,000 Scrap, nothing needed, appended last, in the Logistics tab', () => {
-    expect(TECH[CB]).toEqual({ branch: 'ban', tier: 3, cost: 1000, needs: [] });
-    expect(TECH_IDS.at(-1)).toBe(CB);
-    expect(TECH_TABS.logistics).toContain('ban');
-    expect(CARD_BLOCK.max).toBe(6);
+const CB1: TechId = 'card-block-1';
+const CB2: TechId = 'card-block-2';
+
+describe('the nodes (ID-345: three tiers on the Block row)', () => {
+  it('are Card Block I, II and III: 500 / 1,500 / 3,000 Scrap, each needing the tier before, on their own row, appended last', () => {
+    expect(TECH[CB1]).toEqual({ branch: 'block', tier: 1, cost: 500, needs: [] });
+    expect(TECH[CB2]).toEqual({ branch: 'block', tier: 2, cost: 1500, needs: [CB1] });
+    expect(TECH[CB]).toEqual({ branch: 'block', tier: 3, cost: 3000, needs: [CB2] });
+    expect(TECH_IDS.slice(-3)).toEqual([CB, CB1, CB2]);
+    expect(TECH_TABS.logistics).toContain('block');
+    expect(CARD_BLOCK.tiers.map((t) => t.cap)).toEqual([6, 4, 2]);
+    expect(CARD_BLOCK.tiers.map((t) => [t.id, t.cap])).toEqual([
+      [CB, 6],
+      [CB2, 4],
+      [CB1, 2],
+    ]);
   });
 
-  it('researches like any node: Scrap off, open from the start, no refund', () => {
+  it('cap is the highest tier owned: 0, 2, 4, 6', () => {
+    expect(capOf([])).toBe(0);
+    expect(capOf(['bulk-upgrade'])).toBe(0);
+    expect(capOf([CB1])).toBe(2);
+    expect(capOf([CB1, CB2])).toBe(4);
+    expect(capOf([CB1, CB2, CB])).toBe(6);
+    expect(blockCapOf(camp([CB1, CB2]))).toBe(4);
+    expect(nextTier([CB1])).toBe(CB2);
+    expect(nextTier([CB1, CB2])).toBe(CB);
+    expect(nextTier([CB1, CB2, CB])).toBeNull();
+    expect(nextTier([])).toBeNull();
+  });
+
+  it('research like any node: Scrap off, the tier before first, no refund', () => {
     const g = camp(undefined);
-    const bought = researchTech({ ...g, stock: { ...g.stock, scrap: 1500 } }, CB);
-    expect(bought.ok && bought.game.stock.scrap).toBe(500);
-    expect(bought.ok && bought.game.tech).toEqual([CB]);
-    expect(researchTech({ ...g, stock: { ...g.stock, scrap: 999 } }, CB)).toMatchObject({
+    const rich = { ...g, stock: { ...g.stock, scrap: 5000 } };
+    expect(researchTech(rich, CB2)).toMatchObject({ ok: false, code: 'needs-tech', node: CB1 });
+    expect(researchTech(rich, CB)).toMatchObject({ ok: false, code: 'needs-tech', node: CB2 });
+    expect(researchTech({ ...g, stock: { ...g.stock, scrap: 499 } }, CB1)).toMatchObject({
       ok: false,
       code: 'tech-scrap',
     });
+    let now: GameState = rich;
+    for (const [id, left] of [
+      [CB1, 4500],
+      [CB2, 3000],
+      [CB, 0],
+    ] as const) {
+      const bought = researchTech(now, id);
+      if (!bought.ok) throw new Error(bought.code);
+      expect(bought.game.stock.scrap).toBe(left);
+      now = bought.game;
+    }
+    // Table order, III first: the order is save format.
+    expect(now.tech).toEqual([CB, CB1, CB2]);
   });
 });
 
@@ -139,7 +178,7 @@ describe('toggleBlock', () => {
     expect(blocksOf(on(once, SIX[0]!))).toEqual([]);
   });
 
-  it('refuses a seventh block, but always allows an unblock', () => {
+  it('refuses a block over the cap, naming the next tier, but always allows an unblock', () => {
     const more = SQUAD_CARDS.filter((id) => UPGRADES[id].levels !== null).slice(0, 7);
     let game = g;
     for (const id of more.slice(0, 6)) game = on(game, id);
@@ -148,6 +187,7 @@ describe('toggleBlock', () => {
       ok: false,
       code: 'block-full',
       max: 6,
+      next: null,
     });
     expect(blocksOf(on(game, more[0]!))).toHaveLength(5);
   });
@@ -177,6 +217,12 @@ describe('toggleBlock', () => {
 });
 
 describe('cleanBlocks', () => {
+  it('cuts a list longer than the owned tier’s cap to it, in pool order (ID-345)', () => {
+    const many = [...BLOCK_POOL].slice(0, 9).reverse();
+    expect(cleanBlocks(many, [CB1], BLOCK_POOL)).toEqual(BLOCK_POOL.slice(0, 2));
+    expect(cleanBlocks(many, [CB1, CB2], BLOCK_POOL)).toEqual(BLOCK_POOL.slice(0, 4));
+  });
+
   it('keeps the first 6 in pool order, whatever the payload order, once each', () => {
     const many = [...BLOCK_POOL].slice(0, 9).reverse();
     expect(cleanBlocks([...many, ...many.slice(0, 2)], [CB], BLOCK_POOL)).toEqual(
@@ -417,5 +463,58 @@ describe('blockChoices', () => {
     };
     expect(blockChoices(full)).toHaveLength(36);
     expect(blockChoices(full).map((r) => r.card)).toEqual([...BLOCK_POOL]);
+  });
+});
+
+describe('the cap by tier (ID-345)', () => {
+  const levelled = SQUAD_CARDS.filter((id) => UPGRADES[id].levels !== null);
+  const fill = (tech: TechId[], n: number): GameState => {
+    let game = camp(tech);
+    for (const id of levelled.slice(0, n)) {
+      const r = toggleBlock(game, id, BLOCK_POOL);
+      if (!r.ok) throw new Error(r.code);
+      game = r.game;
+    }
+    return game;
+  };
+
+  it('I blocks 2, II 4, III 6; one more is refused with the next tier to research', () => {
+    for (const [tech, cap, next] of [
+      [[CB1], 2, CB2],
+      [[CB1, CB2], 4, CB],
+      [[CB1, CB2, CB], 6, null],
+    ] as const) {
+      const game = fill([...tech], cap);
+      expect(blocksOf(game), String(cap)).toHaveLength(cap);
+      expect(toggleBlock(game, levelled[cap]!, BLOCK_POOL), String(cap)).toEqual({
+        ok: false,
+        code: 'block-full',
+        max: cap,
+        next,
+      });
+      // An unblock is always allowed.
+      expect(toggleBlock(game, levelled[0]!, BLOCK_POOL).ok).toBe(true);
+    }
+  });
+
+  it('a list over the cap (an old save) is read cut to the cap, in pool order', () => {
+    const over = { ...camp([CB1]), cardBlock: levelled.slice(0, 6) };
+    expect(blocksOf(over)).toEqual(levelled.slice(0, 2));
+    expect(blocksOf({ ...camp([CB1, CB2]), cardBlock: levelled.slice(0, 6) })).toHaveLength(4);
+  });
+
+  it('a fight keeps out only the blocks in force', () => {
+    const game = fill([CB1], 2);
+    const s = startSquadHorde(game, 3, NOW);
+    for (const id of blocksOf(game)) expect(s.cardPool).not.toContain(id);
+  });
+
+  it('with a tier and nothing blocked the fight is the plain game’s', () => {
+    const plain = startSquadHorde(camp(), 5, NOW);
+    for (const tech of [[CB1], [CB1, CB2], [CB1, CB2, CB]]) {
+      const s = startSquadHorde(camp(tech), 5, NOW);
+      expect(s.cardPool).toEqual(plain.cardPool);
+      expect(s.offer).toEqual(plain.offer);
+    }
   });
 });

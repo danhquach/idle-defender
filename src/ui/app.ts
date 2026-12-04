@@ -1251,6 +1251,7 @@ export function start(root: HTMLElement, art: Art): void {
         }),
         onResearch: researchNode,
         onBlock: blockCardNow,
+        storage,
         onChange: () => syncRails(),
       })
     : null;

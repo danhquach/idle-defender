@@ -2740,8 +2740,13 @@ export const TECH_IDS = [
   'auto-salvage',
   // Logistics (ID-319): the Auto Best Gun tool (Tools, slot 1), appended last, as the order is save format.
   'auto-best-gun',
-  // Logistics (ID-334): the Card Block node (Card pick, Ban row slot 3), appended last, as the order is save format.
+  // Logistics (ID-334): the Card Block node, appended last, as the order is save format. Since ID-345 it is
+  // Card Block III (the Block row's last tier); its first two tiers follow it, so a tier is listed after the
+  // node that needs it (`cleanTech` reads the prerequisites to a fixed point, not in list order).
   'card-block',
+  // Logistics (ID-345): Card Block I and II, appended last, as the order is save format.
+  'card-block-1',
+  'card-block-2',
 ] as const;
 export type TechId = (typeof TECH_IDS)[number];
 export type TechBranch =
@@ -2760,6 +2765,7 @@ export type TechBranch =
   | 'grades'
   | 'reroll'
   | 'ban'
+  | 'block'
   | 'scrap-find'
   | 'scrap-haul'
   | 'recruiter'
@@ -2786,6 +2792,7 @@ export const TECH_BRANCHES: readonly TechBranch[] = [
   'grades',
   'reroll',
   'ban',
+  'block',
   'scrap-find',
   'scrap-haul',
   'recruiter',
@@ -2806,6 +2813,7 @@ export const TECH_TABS = {
   logistics: [
     'reroll',
     'ban',
+    'block',
     'scrap-find',
     'scrap-haul',
     'recruiter',
@@ -2822,7 +2830,7 @@ export type TechTab = keyof typeof TECH_TABS;
 export type TechGroup = 'card-pick' | 'scrap' | 'finds' | 'growth' | 'tools';
 /** The Logistics tab's groups, top to bottom, each over its rows (a row is a branch of `TECH_TABS.logistics`). */
 export const TECH_GROUPS: readonly { id: TechGroup; branches: readonly TechBranch[] }[] = [
-  { id: 'card-pick', branches: ['reroll', 'ban'] },
+  { id: 'card-pick', branches: ['reroll', 'ban', 'block'] },
   { id: 'scrap', branches: ['scrap-find', 'scrap-haul'] },
   { id: 'finds', branches: ['recruiter', 'gun-runner', 'draftsman'] },
   { id: 'growth', branches: ['field-training', 'swift-patrols', 'bargain-crafting'] },
@@ -2839,7 +2847,7 @@ export interface TechNode {
   /** A higher mode that must be unlocked before this node can be researched (permanent, ID-304). */
   mode?: HigherMode;
 }
-/** The nodes, one per id; the Scrap costs add up to 127,200 (gun grades 28,000 of it, Logistics 40,100). */
+/** The nodes, one per id; the Scrap costs add up to 132,200 (gun grades 28,000 of it, Logistics 45,100). */
 export const TECH: Readonly<Record<TechId, TechNode>> = {
   'reinforced-wall': {
     branch: 'wall',
@@ -3134,11 +3142,22 @@ export const TECH: Readonly<Record<TechId, TechNode>> = {
   'auto-salvage': { branch: 'tools', tier: 4, cost: 800, needs: [] },
   // Logistics (ID-319): Auto Best Gun, Tools slot 1, open from the start, 300 Scrap.
   'auto-best-gun': { branch: 'tools', tier: 1, cost: 300, needs: [] },
-  // Logistics (ID-334): Card Block, the Ban row's slot 3 (its tier is its chart slot, as a tool's is), open from the start, 1,000 Scrap.
-  'card-block': { branch: 'ban', tier: 3, cost: 1000, needs: [] },
+  // Logistics (ID-334, ID-345): Card Block in three tiers on the Block row, 5,000 Scrap; the third keeps the first ticket's id.
+  'card-block-1': { branch: 'block', tier: 1, cost: 500, needs: [] },
+  'card-block-2': { branch: 'block', tier: 2, cost: 1500, needs: ['card-block-1'] },
+  'card-block': { branch: 'block', tier: 3, cost: 3000, needs: ['card-block-2'] },
 };
-/** Card Block (ID-334): how many upgrade cards the player can keep out of every fight's offers. */
-export const CARD_BLOCK = { max: 6 } as const;
+/**
+ * Card Block (ID-334, ID-345): how many upgrade cards the player can keep out of every fight's offers. The
+ * cap is the highest tier owned (`tiers`, highest first); the top tier's cap (6) is the most.
+ */
+export const CARD_BLOCK = {
+  tiers: [
+    { id: 'card-block', cap: 6 },
+    { id: 'card-block-2', cap: 4 },
+    { id: 'card-block-1', cap: 2 },
+  ],
+} as const;
 /** The card a Tier 4 node puts in the fight's pool (ID-264); its id is the node's. */
 export const TECH_CARD = {
   'wall-machine-gun': 'wall-machine-gun',

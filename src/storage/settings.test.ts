@@ -7,12 +7,14 @@ import {
   CHATTER_KEY,
   clampVolume,
   HOW_TO_SEEN_KEY,
+  LOGISTICS_FOLDS_KEY,
   MOTION_KEY,
   MUTE_KEY,
   readAirstrikeHintSeen,
   readAutoStrike,
   readChatter,
   readHowToSeen,
+  readLogisticsFolds,
   readRosterFolds,
   readReduceMotion,
   readShowFps,
@@ -27,6 +29,7 @@ import {
   writeAutoStrike,
   writeChatter,
   writeHowToSeen,
+  writeLogisticsFolds,
   writeMute,
   writeRosterFold,
   writeReduceMotion,
@@ -573,5 +576,79 @@ describe('Show FPS setting (ID-328)', () => {
     expect(readShowFps(throwing)).toBe(false);
     expect(() => writeShowFps(throwing, true)).not.toThrow();
     expect(() => writeShowFps(null, true)).not.toThrow();
+  });
+});
+
+describe('Logistics folds (ID-345)', () => {
+  const open = { 'card-pick': false, scrap: false, finds: false, growth: false, tools: false };
+  const ch = (code: number): string => String.fromCharCode(code);
+  const keyed = (key: string): string => JSON.stringify({ [key]: true });
+
+  it('nothing stored, or no storage: every group expanded', () => {
+    expect(readLogisticsFolds(memory())).toEqual(open);
+    expect(readLogisticsFolds(null)).toEqual(open);
+  });
+
+  it('round-trips, one boolean a known group', () => {
+    const s = memory();
+    const folds = { ...open, 'card-pick': true, tools: true };
+    writeLogisticsFolds(s, folds);
+    expect(JSON.parse(s.data.get(LOGISTICS_FOLDS_KEY)!)).toEqual(folds);
+    expect(readLogisticsFolds(s)).toEqual(folds);
+  });
+
+  it('a partial object reads the groups it names and leaves the rest expanded', () => {
+    expect(readLogisticsFolds(memory({ [LOGISTICS_FOLDS_KEY]: '{"scrap":true}' }))).toEqual({
+      ...open,
+      scrap: true,
+    });
+  });
+
+  it.each([
+    ['not JSON', 'collapsed'],
+    ['empty', ''],
+    ['null', 'null'],
+    ['a number', '7'],
+    ['a string', '"card-pick"'],
+    ['true', 'true'],
+    ['an array', '[true,false]'],
+    ['an array of ids', '["card-pick"]'],
+    ['an unknown group', '{"card-pick":true,"bogus":true}'],
+    ['only an unknown group', '{"bogus":true}'],
+    ['a __proto__ key', '{"__proto__":{"scrap":true}}'],
+    ['a constructor key', '{"constructor":true}'],
+    ['a toString key', '{"toString":true}'],
+    ['a string value', '{"card-pick":"true"}'],
+    ['a 1 value', '{"card-pick":1}'],
+    ['a null value', '{"card-pick":null}'],
+    ['a nested object value', '{"card-pick":{"a":true}}'],
+    ['a valid group beside a bad value', '{"scrap":true,"tools":"yes"}'],
+    ['an upper-case id', '{"Card-Pick":true}'],
+    ['a padded id', '{" scrap":true}'],
+    ['a zero-width id', keyed('scrap' + ch(0x200b))],
+    ['a bidi override', keyed(ch(0x202e) + 'scrap')],
+    ['a Cyrillic look-alike', keyed(ch(0x0455) + 'crap')],
+    ['an oversized value', JSON.stringify({ scrap: true, pad: 'x'.repeat(1_000_000) })],
+    ['an oversized array', '[' + 'true,'.repeat(100_000) + 'true]'],
+    ['a huge string', 'x'.repeat(1_000_000)],
+    ['deep nesting', '['.repeat(10_000) + ']'.repeat(10_000)],
+  ])('a hostile stored value (%s) reads as every group expanded', (_, raw) => {
+    expect(readLogisticsFolds(memory({ [LOGISTICS_FOLDS_KEY]: raw }))).toEqual(open);
+    expect(({} as Record<string, unknown>).scrap).toBeUndefined();
+  });
+
+  it('a throwing store reads as every group expanded, and writing to one is harmless', () => {
+    const bad = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('full');
+      },
+      removeItem: () => {},
+    };
+    expect(readLogisticsFolds(bad)).toEqual(open);
+    expect(() => writeLogisticsFolds(bad, open)).not.toThrow();
+    expect(() => writeLogisticsFolds(null, open)).not.toThrow();
   });
 });

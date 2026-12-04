@@ -1,4 +1,4 @@
-// Design "Research Center: Logistics", Save (ID-334): save version 32. Card Block's list (`cardBlock`) is an
+// Design "Research Center: Logistics", Save (ID-334, ID-345): save version 33 (32 for the list itself). Card Block's list (`cardBlock`) is an
 // array of card ids in `BLOCK_POOL` order, written only while non-empty. The reader is an allow-list: it
 // keeps exact strings that are in `BLOCK_POOL`, at most 6, in pool order, and reads anything else as none
 // without ever refusing the save; so does a list whose node is not in the cleaned `tech`. A v31 or older
@@ -19,7 +19,9 @@ import { NOW } from './testing.ts';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
 
-function camp(tech: GameState['tech'] = ['card-block']): GameState {
+const ALL: NonNullable<GameState['tech']> = ['card-block', 'card-block-1', 'card-block-2'];
+/** A camp that owns all three Card Block tiers (the cap is 6), in table order as a save writes it. */
+function camp(tech: GameState['tech'] = ALL): GameState {
   const g = newGame('horde');
   const all = Array.from({ length: SQUAD_CAP }, (_, i) => recruit(i + 1));
   return {
@@ -33,7 +35,7 @@ function camp(tech: GameState['tech'] = ['card-block']): GameState {
 
 /** Levelled cards of the plain pool. */
 const LEVELLED = SQUAD_CARDS.filter((id) => UPGRADES[id].levels !== null);
-const SIX = LEVELLED.slice(0, CARD_BLOCK.max);
+const SIX = LEVELLED.slice(0, CARD_BLOCK.tiers[0].cap);
 const ch = (code: number): string => String.fromCharCode(code);
 
 /** Orders card ids as the pool does. */
@@ -71,9 +73,9 @@ function loaded(value: unknown, g = camp()): readonly string[] {
 }
 
 describe('save: Card Block (ID-334)', () => {
-  it('came in at version 32', () => {
-    expect(SAVE_VERSION).toBe(32);
-    expect(JSON.parse(encodeSave(camp(), NOW)).v).toBe(32);
+  it('came in at version 32 (the tiers made it 33)', () => {
+    expect(SAVE_VERSION).toBe(33);
+    expect(JSON.parse(encodeSave(camp(), NOW)).v).toBe(33);
   });
 
   it('a list round-trips byte for byte, twice, and through the backup code', () => {
@@ -108,10 +110,17 @@ describe('save: Card Block (ID-334)', () => {
         String(v),
       ).toBeNull();
     expect(reread(camp(), (j) => (j.cardBlock = [SIX[0]]), 32)?.game.cardBlock).toEqual([SIX[0]]);
+    expect(reread(camp(), (j) => (j.cardBlock = [SIX[0]]), 33)?.game.cardBlock).toEqual([SIX[0]]);
   });
 
   it('a list whose node is not in the cleaned tech loads empty and does not refuse the save', () => {
-    for (const tech of [undefined, [] as string[], ['bulk-upgrade'], ['card-bloc']]) {
+    for (const tech of [
+      undefined,
+      [] as string[],
+      ['bulk-upgrade'],
+      ['card-bloc'],
+      ['card-block'],
+    ]) {
       const back = reread(camp(), (j) => {
         j.cardBlock = [SIX[0]];
         if (tech === undefined) delete j.tech;
@@ -250,5 +259,105 @@ describe('save: Card Block (ID-334)', () => {
   it('a loaded id is the pool’s own text, never the payload’s (so its name is the table’s)', () => {
     const back = loaded(['ricochet', 'ricochet' + ch(0), 'x'.repeat(50)]);
     for (const id of back) expect(BLOCK_POOL).toContain(id);
+  });
+});
+
+describe('save: Card Block in three tiers (ID-345)', () => {
+  const FIRST: NonNullable<GameState['tech']> = ['card-block-1'];
+  const SECOND: NonNullable<GameState['tech']> = ['card-block-1', 'card-block-2'];
+
+  it('round-trips each tier, with its blocks, in version 33', () => {
+    for (const [tech, n] of [
+      [FIRST, 2],
+      [SECOND, 4],
+      [ALL, 6],
+    ] as const) {
+      const g = withBlocks(SIX.slice(0, n), camp(tech));
+      expect(reread(g)?.game, String(n)).toEqual(g);
+      expect(reread(g)?.game.tech).toEqual(tech);
+    }
+  });
+
+  it('a list over the owned tier’s cap is cut to the cap, in pool order', () => {
+    expect(loaded([...SIX].reverse(), camp(FIRST))).toEqual(SIX.slice(0, 2));
+    expect(loaded([...SIX].reverse(), camp(SECOND))).toEqual(SIX.slice(0, 4));
+    expect(loaded([...SIX].reverse(), camp(ALL))).toEqual(SIX);
+    expect(loaded(LEVELLED.slice(0, 20), camp(FIRST))).toEqual(SIX.slice(0, 2));
+  });
+
+  it('cleanBlocks reads the cap off the tier owned, and none without one', () => {
+    expect(cleanBlocks(SIX, ['card-block-1'], BLOCK_POOL)).toEqual(SIX.slice(0, 2));
+    expect(cleanBlocks(SIX, ['card-block-1', 'card-block-2'], BLOCK_POOL)).toEqual(SIX.slice(0, 4));
+    expect(cleanBlocks(SIX, [...ALL], BLOCK_POOL)).toEqual(SIX);
+    expect(cleanBlocks(SIX, [], BLOCK_POOL)).toEqual([]);
+  });
+
+  it('a v32 save owning card-block loads owning I, II and III, with its 6 blocks kept', () => {
+    const old = withBlocks(SIX, camp(['card-block']));
+    // What v32 wrote: only the one node (it is dropped by the v33 reader's own rules once re-encoded, so poke it in).
+    const back = reread(old, (j) => (j.tech = ['card-block']), 32);
+    expect(back).not.toBeNull();
+    expect(back!.game.tech).toEqual(['card-block', 'card-block-1', 'card-block-2']);
+    expect(back!.game.cardBlock).toEqual(SIX);
+  });
+
+  it('a v32 save owning nothing of Card Block loads owning none, and a v32 list without the node is none', () => {
+    const back = reread(camp(['bulk-upgrade']), (j) => (j.cardBlock = [SIX[0]]), 32);
+    expect(back!.game.tech).toEqual(['bulk-upgrade']);
+    expect('cardBlock' in back!.game).toBe(false);
+  });
+
+  it('a v32 save listing tiers it never had loses them; one listing only I and II is not given III', () => {
+    const back = reread(camp(), (j) => (j.tech = ['card-block-1', 'card-block-2']), 32);
+    expect(back!.game.tech).toBeUndefined();
+    const same = reread(camp(), (j) => (j.tech = ['card-block-1', 'card-block-2']), 33);
+    expect(same!.game.tech).toEqual(['card-block-1', 'card-block-2']);
+  });
+
+  it('a tier whose prerequisite is missing is dropped (III needs II needs I), the save kept', () => {
+    for (const [tech, want] of [
+      [['card-block'], undefined],
+      [['card-block', 'card-block-2'], undefined],
+      [['card-block', 'card-block-1'], ['card-block-1']],
+      [['card-block-2'], undefined],
+      [
+        ['card-block-2', 'card-block-1'],
+        ['card-block-1', 'card-block-2'],
+      ],
+    ] as const) {
+      const back = reread(camp(), (j) => (j.tech = [...tech]), 33);
+      expect(back, tech.join()).not.toBeNull();
+      expect(back!.game.tech, tech.join()).toEqual(want);
+    }
+  });
+
+  it('hostile payloads beside the tiers never refuse the save or grant a tier', () => {
+    for (const tech of [
+      ['card-block-3'],
+      ['Card-Block-1'],
+      ['card-block-1 '],
+      ['card-block-1' + ch(0x200b)],
+      ['card-block-1'.replace('c', ch(0x0441))],
+      [ch(0x202e) + 'card-block-1'],
+      [{ toString: () => 'card-block-1' }],
+      [['card-block-1']],
+      [1, null, true],
+      JSON.parse('["__proto__","constructor","card-block-1"]'),
+      Array.from({ length: 300 }, () => 'card-block-2'),
+    ]) {
+      const back = reread(camp(), (j) => (j.tech = tech), 33);
+      expect(back, JSON.stringify(tech).slice(0, 40)).not.toBeNull();
+      const got = back!.game.tech ?? [];
+      // Only the exact ids with their prerequisites survive: II alone (no I) never loads.
+      for (const id of got) expect(['card-block-1']).toContain(id);
+    }
+    expect(({} as Loose).polluted).toBeUndefined();
+  });
+
+  it('a list that is hostile is cleaned with the tiers as it is without them', () => {
+    expect(loaded(null, camp(FIRST))).toEqual([]);
+    expect(loaded('ricochet', camp(FIRST))).toEqual([]);
+    expect(loaded([{ toString: () => 'ricochet' }], camp(FIRST))).toEqual([]);
+    expect(loaded(new Array(2 * BLOCK_POOL.length + 1).fill(SIX[0]), camp(FIRST))).toEqual([]);
   });
 });

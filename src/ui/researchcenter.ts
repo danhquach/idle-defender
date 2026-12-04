@@ -5,18 +5,18 @@
 // reaches the page only through textContent, and the connector lines are SVG built from the
 // table's numbers.
 import {
-  CARD_BLOCK,
   TECH,
   TECH_IDS,
   TECH_TABS,
   TECH_GROUPS,
   type TechBranch,
+  type TechGroup,
   type TechId,
   type TechTab,
 } from '../core/data.ts';
 import type { GameState } from '../core/game.ts';
 import type { ModeProgress } from '../core/modes.ts';
-import { blocksOf } from '../core/cardblock.ts';
+import { blockCapOf, blocksOf, topTier } from '../core/cardblock.ts';
 import { blockChoices, kitOf } from '../core/hordeonly.ts';
 import type { UpgradeId } from '../core/hordetypes.ts';
 import { modeOpen, techOf, techReady, techState, unlocksOf } from '../core/techtree.ts';
@@ -24,6 +24,13 @@ import { blockPicker } from './cardblockpicker.ts';
 import { createCampWindow } from './campwindow.ts';
 import type { Answer } from './confirm.ts';
 import { CAMP_KEYS, campKeyCap, el, thousands } from './hudbase.ts';
+import {
+  readLogisticsFolds,
+  writeLogisticsFolds,
+  type LogisticsFolds,
+} from '../storage/settings.ts';
+import type { SaveStorage } from '../storage/save.ts';
+import { groupCount, groupOf, groupRows } from './logisticsgroups.ts';
 import { ART_URLS, techArt } from './sprites.ts';
 import {
   MODE_NAME,
@@ -86,14 +93,20 @@ const isLogistics = (tab: TechTab): boolean => tab === 'logistics';
 const firstRow = (tab: TechTab): number => (isLogistics(tab) ? 1 : 2);
 const firstColumn = (tab: TechTab): number => (isLogistics(tab) ? 3 : 2);
 
+/** The detail panel with no node picked (ID-345). */
+export const NONE_PICKED = 'Pick a node to see what it does.';
+
 /** Where the starting pick is made (ID-284), over the chart of the second tab. */
 export const KIT_NOTE = 'Pick your starting ammo and throwable on the squad screen.';
 
 /**
- * A node whose tier is its chart slot, not a step (ID-316, ID-334): a tool, and Card Block on the Ban row's
- * third column. It needs nothing, and its meta line names its group, never "Tier 3 · Ban".
+ * A node whose tier is its chart slot, not a step (ID-316): a tool. It needs nothing, and its meta line
+ * names its group, never "Tier 3 · Tools".
  */
-const isSlotNode = (id: TechId): boolean => TECH[id].branch === 'tools' || id === 'card-block';
+const isSlotNode = (id: TechId): boolean => TECH[id].branch === 'tools';
+
+/** Card Block's nodes (ID-345): the three tiers of the Block row. */
+const isBlockNode = (id: TechId): boolean => TECH[id].branch === 'block';
 
 /** The panel's meta line: the Ammo & throwables column, a slot node's group, else "Tier n · Branch". */
 function metaLine(tab: TechTab, id: TechId): string {
@@ -129,9 +142,9 @@ export function nodeFace(
 ): { state: NodeState; text: string } {
   const node = TECH[id];
   const base = techState(game, id);
-  // Card Block (ID-334) shows its list's count once researched, as a tool shows its switch.
-  if (base === 'done' && id === 'card-block')
-    return { state: 'done', text: `${blocksOf(game).length}/${CARD_BLOCK.max} blocked` };
+  // Card Block (ID-334) shows its list's count once researched, on the highest tier owned (ID-345).
+  if (base === 'done' && id === topTier(techOf(game)))
+    return { state: 'done', text: `${blocksOf(game).length}/${blockCapOf(game)} blocked` };
   if (base === 'done') return { state: 'done', text: '✓ Researched' };
   if (node.mode !== undefined && !modeOpen(game, id))
     return { state: 'locked', text: refusalText({ code: 'tech-mode', mode: node.mode }) };
@@ -214,6 +227,8 @@ export interface ResearchOptions {
   onResearch(id: TechId): Answer | Promise<Answer>;
   /** Card Block's chip (ID-334): blocks or unblocks card `id`, saved at once; refused in a fight. */
   onBlock(id: UpgradeId): { ok: true } | Refused;
+  /** Where the Logistics groups' collapsed state is kept (ID-345), a browser setting outside the save. */
+  storage?: SaveStorage | null;
   /** The window opened or closed (the rail's lit button follows). */
   onChange?: () => void;
 }
@@ -267,9 +282,11 @@ export function connectors(
   have: readonly TechId[] = [],
   active: TechId | null = null,
   tab: TechTab = 'upgrades',
+  /** Only these rows (a Logistics group's, ID-345): the lines are drawn for a stretch of rows. */
+  rows?: readonly TechBranch[],
 ): SVGSVGElement {
-  const branches: readonly TechBranch[] = TECH_TABS[tab];
-  const nodes = tabNodes(tab);
+  const branches: readonly TechBranch[] = rows ?? TECH_TABS[tab];
+  const nodes = tabNodes(tab).filter((id) => branches.includes(TECH[id].branch));
   const svg = doc.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', 'research-lines');
   svg.setAttribute('viewBox', `0 0 ${columnsOf(tab)} ${branches.length}`);
@@ -337,6 +354,8 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
   const win = createCampWindow(root);
   if (opts.onChange) win.onChange(opts.onChange);
   let drawn: { game: GameState; can: boolean } | null = null;
+  /** The Logistics groups that are collapsed (ID-345), read once from this browser's storage. */
+  const folds: LogisticsFolds = readLogisticsFolds(opts.storage ?? null);
 
   const button = el('button', 'research-button');
   button.type = 'button';
@@ -367,6 +386,8 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     scroll: HTMLElement;
     status: HTMLElement;
     selected: TechId | null;
+    /** The first node has been picked for the tab (later, no node is a choice: a collapsed group's, ID-345). */
+    seeded: boolean;
     /** Card Block's picker (ID-334, the Logistics tab only) and whether it is on show instead of the chart. */
     picker: HTMLElement | null;
     picking: boolean;
@@ -414,6 +435,7 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
       scroll,
       status,
       selected: null,
+      seeded: false,
       picker,
       picking: false,
     };
@@ -477,27 +499,121 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     return box;
   }
 
+  /** One node's button, in grid row `gridRow`. */
+  function nodeButton(v: View, game: GameState, id: TechId, gridRow: number): HTMLElement {
+    const node = TECH[id];
+    const face = nodeFace(game, id);
+    const b = el('button', 'research-node');
+    b.type = 'button';
+    b.dataset.id = id;
+    b.dataset.state = face.state;
+    // A Tier 4 combo: its edge is purple, as its lines are.
+    // (A tool's tier is its chart slot, ID-318: slot 4 is no combo.)
+    if (node.tier === 4 && node.branch !== 'tools') b.dataset.combo = 'true';
+    b.style.gridRow = String(gridRow);
+    b.style.gridColumn = String(node.tier + firstColumn(v.tab) - 1);
+    b.setAttribute('aria-pressed', String(id === v.selected));
+    b.append(
+      artEl(id, face.state),
+      el(
+        'span',
+        'research-node-name',
+        SHORT_NAMED.has(node.branch) ? TECH_SHORT[id] : TECH_NAME[id],
+      ),
+      faceEl(face.text),
+    );
+    // The short name is not the node's whole name: a screen reader hears the whole one.
+    if (SHORT_NAMED.has(node.branch))
+      b.setAttribute('aria-label', `${TECH_NAME[id]}, ${face.text}`);
+    // A face clipped by its node (a long "Needs …" line) is whole in the tooltip.
+    if (!SHORT_NAMED.has(node.branch)) b.title = `${TECH_NAME[id]}, ${face.text}`;
+    b.addEventListener('click', () => pick(v, id));
+    // A combo's lines light up while its node (or a parent) is hovered or focused.
+    for (const on of ['pointerenter', 'focus'] as const) b.addEventListener(on, () => mark(v, id));
+    for (const off of ['pointerleave', 'blur'] as const)
+      b.addEventListener(off, () => mark(v, v.selected));
+    return b;
+  }
+
+  /**
+   * A Logistics group's label (ID-345): a real button, with its name, a chevron and (folded) its count
+   * ("Card pick · 4/8"). Expanded, it sits in the group column over the group's rows; folded, it is the
+   * group's one short row.
+   */
+  function groupButton(
+    v: View,
+    game: GameState,
+    g: ReturnType<typeof groupRows>['groups'][number],
+  ): HTMLElement {
+    const { done, total } = groupCount(g.id, techOf(game));
+    const b = el('button', 'research-group');
+    b.type = 'button';
+    b.dataset.group = g.id;
+    b.setAttribute('aria-expanded', String(!g.folded));
+    b.setAttribute('aria-label', `${TECH_GROUP_NAME[g.id]}, ${done} of ${total} researched`);
+    b.style.gridRow = `${g.row} / span ${g.span}`;
+    b.style.gridColumn = g.folded ? `1 / span ${columnsOf(v.tab) + 2}` : '1';
+    const chevron = el('span', 'research-group-chevron');
+    chevron.setAttribute('aria-hidden', 'true');
+    b.append(el('span', 'research-group-name', TECH_GROUP_NAME[g.id]));
+    if (g.folded) b.append(el('span', 'research-group-count', ` · ${done}/${total}`));
+    b.append(chevron);
+    b.addEventListener('click', () => fold(v, g.id));
+    return b;
+  }
+
+  /** Collapses or expands a Logistics group; the panel empties if it held the selected node. */
+  function fold(v: View, id: TechGroup): void {
+    folds[id] = !folds[id];
+    writeLogisticsFolds(opts.storage ?? null, folds);
+    if (folds[id] && v.selected !== null && groupOf(v.selected) === id) v.selected = null;
+    draw(v);
+    v.chart.querySelector<HTMLElement>(`[data-group="${id}"]`)?.focus({ preventScroll: true });
+  }
+
+  /** The Logistics chart (ID-345): each group's rows under its button, a collapsed group one short row. */
+  function drawLogistics(v: View, game: GameState): void {
+    const { groups, tracks } = groupRows(folds);
+    const nodes: Element[] = [];
+    for (const g of groups) {
+      nodes.push(groupButton(v, game, g));
+      if (g.folded) continue;
+      // The lines of a group are one layer over its rows (every row of a layer is the same height).
+      const lines = connectors(doc, techOf(game), v.selected, v.tab, g.branches);
+      lines.style.gridArea = `${g.row} / 3 / ${g.row + g.span} / ${columnsOf(v.tab) + 3}`;
+      nodes.push(lines);
+      g.branches.forEach((branch, i) => {
+        const row = g.row + i;
+        const label = el('span', 'research-branch', TECH_BRANCH_NAME[branch]);
+        label.style.gridRow = String(row);
+        label.style.gridColumn = '2';
+        nodes.push(label);
+        for (const id of v.nodes.filter((t) => TECH[t].branch === branch))
+          nodes.push(nodeButton(v, game, id, row));
+      });
+    }
+    // The rows are as tall as a row or a folded head (the CSS's custom properties), and a chart with a
+    // group folded has the room for taller rows.
+    v.chart.style.gridTemplateRows = tracks
+      .map((t) => (t === 'head' ? 'var(--logi-head)' : 'var(--logi-row)'))
+      .join(' ');
+    v.chart.dataset.folded = String(groups.some((g) => g.folded));
+    v.chart.replaceChildren(...nodes);
+    v.scroll.dispatchEvent(new Event('scroll'));
+  }
+
   function drawChart(v: View, game: GameState): void {
+    if (isLogistics(v.tab)) return drawLogistics(v, game);
     const branches: readonly TechBranch[] = TECH_TABS[v.tab];
     const nodes: Element[] = [connectors(doc, techOf(game), v.selected, v.tab)];
-    if (!isLogistics(v.tab))
-      COLUMN_NAME[v.tab].forEach((name, i) => {
-        const head = el('span', 'research-tier', name);
-        head.style.gridColumn = String(i + 2);
-        nodes.push(head);
-      });
-    // The Logistics groups: a name over its rows, in a column of its own (ID-312).
-    if (isLogistics(v.tab))
-      for (const group of TECH_GROUPS) {
-        const at = branches.indexOf(group.branches[0]!);
-        const name = el('span', 'research-group', TECH_GROUP_NAME[group.id]);
-        name.style.gridRow = `${at + firstRow(v.tab)} / span ${group.branches.length}`;
-        nodes.push(name);
-      }
+    COLUMN_NAME[v.tab].forEach((name, i) => {
+      const head = el('span', 'research-tier', name);
+      head.style.gridColumn = String(i + 2);
+      nodes.push(head);
+    });
     branches.forEach((branch, row) => {
       const label = el('span', 'research-branch', TECH_BRANCH_NAME[branch]);
       label.style.gridRow = String(row + firstRow(v.tab));
-      if (isLogistics(v.tab)) label.style.gridColumn = '2';
       nodes.push(label);
       // A row with no unlock (Piercing Rounds, ID-296): a muted dash, not a node, not announced.
       if (
@@ -510,52 +626,19 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
         none.style.gridColumn = '2';
         nodes.push(none);
       }
-      for (const id of v.nodes.filter((t) => TECH[t].branch === branch)) {
-        const node = TECH[id];
-        const face = nodeFace(game, id);
-        const b = el('button', 'research-node');
-        b.type = 'button';
-        b.dataset.id = id;
-        b.dataset.state = face.state;
-        // A Tier 4 combo: its edge is purple, as its lines are.
-        // (A tool's tier is its chart slot, ID-318: slot 4 is no combo.)
-        if (node.tier === 4 && node.branch !== 'tools') b.dataset.combo = 'true';
-        b.style.gridRow = String(row + firstRow(v.tab));
-        b.style.gridColumn = String(node.tier + firstColumn(v.tab) - 1);
-        b.setAttribute('aria-pressed', String(id === v.selected));
-        b.append(
-          artEl(id, face.state),
-          el(
-            'span',
-            'research-node-name',
-            SHORT_NAMED.has(node.branch) ? TECH_SHORT[id] : TECH_NAME[id],
-          ),
-          faceEl(face.text),
-        );
-        // The short name is not the node's whole name: a screen reader hears the whole one.
-        if (SHORT_NAMED.has(node.branch))
-          b.setAttribute('aria-label', `${TECH_NAME[id]}, ${face.text}`);
-        // A face clipped by its node (a long "Needs …" line) is whole in the tooltip.
-        if (!SHORT_NAMED.has(node.branch)) b.title = `${TECH_NAME[id]}, ${face.text}`;
-        b.addEventListener('click', () => pick(v, id));
-        // A combo's lines light up while its node (or a parent) is hovered or focused.
-        for (const on of ['pointerenter', 'focus'] as const)
-          b.addEventListener(on, () => mark(v, id));
-        for (const off of ['pointerleave', 'blur'] as const)
-          b.addEventListener(off, () => mark(v, v.selected));
-        nodes.push(b);
-      }
+      for (const id of v.nodes.filter((t) => TECH[t].branch === branch))
+        nodes.push(nodeButton(v, game, id, row + firstRow(v.tab)));
     });
-    // Logistics: the lines layer spans the tier columns and every row (they are implicit tracks).
-    if (isLogistics(v.tab))
-      (nodes[0] as SVGElement).style.gridArea =
-        `1 / 3 / ${branches.length + 1} / ${columnsOf(v.tab) + 3}`;
     v.chart.replaceChildren(...nodes);
     v.scroll.dispatchEvent(new Event('scroll'));
   }
 
   function drawDetail(v: View, game: GameState, can: boolean): void {
-    if (v.selected === null) return;
+    // No node picked (the one picked sat in a group that was collapsed, ID-345): the panel is empty.
+    if (v.selected === null) {
+      v.detail.replaceChildren(el('p', 'research-none', NONE_PICKED));
+      return;
+    }
     const node = TECH[v.selected];
     const have = techOf(game);
     const needs = el('p', 'research-needs');
@@ -596,7 +679,7 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     ];
     if (offer.hidden) {
       parts.push(el('p', 'research-done', '✓ Researched'));
-      if (v.selected === 'card-block') {
+      if (isBlockNode(v.selected)) {
         const choose = el(
           'button',
           'hud-button btn-primary research-go research-choose',
@@ -637,6 +720,7 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     v.picker!.replaceChildren(
       blockPicker(doc, {
         rows: blockChoices(game),
+        cap: blockCapOf(game),
         locked: !can,
         starting: kit.some((c) => blocked.includes(c)),
         onToggle: (card) => pressChip(v, card),
@@ -665,11 +749,17 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     const { game, canBuy } = opts.state();
     drawn = { game, can: canBuy };
     // First time on show: the first node that can be bought, else the first node.
-    v.selected ??= v.nodes.find((id) => techState(game, id) === 'open') ?? v.nodes[0]!;
+    // Only a node whose group is not folded (ID-345) is picked; with none showing, the panel is empty.
+    const shown = v.nodes.filter((id) => !isLogistics(v.tab) || !folds[groupOf(id)]);
+    if (!v.seeded) {
+      v.selected = shown.find((id) => techState(game, id) === 'open') ?? shown[0] ?? null;
+      v.seeded = true;
+    }
+    if (v.selected !== null && !shown.includes(v.selected)) v.selected = null;
     drawChart(v, game);
     drawDetail(v, game, canBuy);
     // The picker shows only while Card Block is researched (a reload or a test seed may drop it).
-    const picking = v.picking && techOf(game).includes('card-block');
+    const picking = v.picking && blockCapOf(game) > 0;
     v.picking = picking;
     v.scroll.hidden = picking;
     v.detail.hidden = picking;

@@ -8,6 +8,7 @@ import { newGame, type GameState } from '../core/game.ts';
 import {
   createResearchCenter,
   KIT_NOTE,
+  NONE_PICKED,
   nodeFace,
   RESEARCH_WAIT,
   researchOffer,
@@ -514,7 +515,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 0/14',
       'Ammo & throwables · 0/23',
       'Gun grades · 0/2',
-      'Logistics · 0/33',
+      'Logistics · 0/35',
     ]);
     st.game = game(0, ['razor-wire', 'incendiary-rounds', 'incendiary-rounds-mk2', 'molotov']);
     rc.refresh();
@@ -522,7 +523,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 1/14',
       'Ammo & throwables · 3/23',
       'Gun grades · 0/2',
-      'Logistics · 0/33',
+      'Logistics · 0/35',
     ]);
   });
 
@@ -729,8 +730,8 @@ describe('the Logistics tab (ID-312)', () => {
     return m;
   };
 
-  it('is the fourth tab, counting its own 33 nodes', () => {
-    expect(tabLabel('logistics', 2, 33)).toBe('Logistics · 2/33');
+  it('is the fourth tab, counting its own 35 nodes', () => {
+    expect(tabLabel('logistics', 2, 35)).toBe('Logistics · 2/35');
     expect(tabNodes('logistics')).toEqual([
       'extra-reroll-1',
       'extra-reroll-2',
@@ -765,19 +766,21 @@ describe('the Logistics tab (ID-312)', () => {
       'auto-salvage',
       'auto-best-gun',
       'card-block',
+      'card-block-1',
+      'card-block-2',
     ]);
     const { rc, st } = mount(game(0));
     rc.open();
-    expect(logiTab().textContent).toBe('Logistics · 0/33');
+    expect(logiTab().textContent).toBe('Logistics · 0/35');
     expect(Object.keys(TECH_TABS)).toEqual(['upgrades', 'kit', 'grades', 'logistics']);
     st.game = game(0, ['extra-reroll-1', 'extra-reroll-2', 'extra-ban-1']);
     rc.refresh();
-    expect(logiTab().textContent).toBe('Logistics · 3/33');
+    expect(logiTab().textContent).toBe('Logistics · 3/35');
     // The other tabs count what they did.
     expect(document.querySelector('#camp-tab-upgrades')!.textContent).toBe('Upgrades · 0/14');
   });
 
-  it('draws eleven rows in five groups (Card pick: Reroll, Ban; Scrap: Find, Haul; Finds: Recruiter, Gun Runner, Draftsman; Growth: Training, Patrols, Crafting; Tools), no column headings, a node a tier', () => {
+  it('draws twelve rows in five groups (Card pick: Reroll, Ban, Block; Scrap: Find, Haul; Finds: Recruiter, Gun Runner, Draftsman; Growth: Training, Patrols, Crafting; Tools), no column headings, a node a tier', () => {
     openLogi(game(900));
     const pane = '#camp-panel-logistics';
     expect(document.querySelectorAll(`${pane} .research-tier`)).toHaveLength(0);
@@ -787,11 +790,11 @@ describe('the Logistics tab (ID-312)', () => {
         (g as HTMLElement).style.gridRow,
       ]),
     ).toEqual([
-      ['Card pick', '1 / span 2'],
-      ['Scrap', '3 / span 2'],
-      ['Finds', '5 / span 3'],
-      ['Growth', '8 / span 3'],
-      ['Tools', '11 / span 1'],
+      ['Card pick', '1 / span 3'],
+      ['Scrap', '4 / span 2'],
+      ['Finds', '6 / span 3'],
+      ['Growth', '9 / span 3'],
+      ['Tools', '12 / span 1'],
     ]);
     expect(
       [...document.querySelectorAll(`${pane} .research-branch`)].map((b) => [
@@ -801,15 +804,16 @@ describe('the Logistics tab (ID-312)', () => {
     ).toEqual([
       ['Reroll', '1'],
       ['Ban', '2'],
-      ['Find', '3'],
-      ['Haul', '4'],
-      ['Recruiter', '5'],
-      ['Gun Runner', '6'],
-      ['Draftsman', '7'],
-      ['Training', '8'],
-      ['Patrols', '9'],
-      ['Crafting', '10'],
-      ['Tools', '11'],
+      ['Block', '3'],
+      ['Find', '4'],
+      ['Haul', '5'],
+      ['Recruiter', '6'],
+      ['Gun Runner', '7'],
+      ['Draftsman', '8'],
+      ['Training', '9'],
+      ['Patrols', '10'],
+      ['Crafting', '11'],
+      ['Tools', '12'],
     ]);
     // A node sits in its branch's row, in the column of its tier (after the group and name columns).
     const at = [...document.querySelectorAll<HTMLElement>(`${pane} .research-node`)].map((n) => [
@@ -823,45 +827,59 @@ describe('the Logistics tab (ID-312)', () => {
       ['extra-reroll-3', '1', '5'],
       ['extra-ban-1', '2', '3'],
       ['extra-ban-2', '2', '4'],
-      // Card Block (ID-334): the Ban row's slot 3, no line.
-      ['card-block', '2', '5'],
-      ['scrap-find-1', '3', '3'],
-      ['scrap-find-2', '3', '4'],
-      ['scrap-find-3', '3', '5'],
-      ['scrap-haul-1', '4', '3'],
-      ['scrap-haul-2', '4', '4'],
-      ['scrap-haul-3', '4', '5'],
-      ['recruiter-1', '5', '3'],
-      ['recruiter-2', '5', '4'],
-      ['recruiter-3', '5', '5'],
-      ['gun-runner-1', '6', '3'],
-      ['gun-runner-2', '6', '4'],
-      ['gun-runner-3', '6', '5'],
-      ['draftsman-1', '7', '3'],
-      ['draftsman-2', '7', '4'],
-      ['draftsman-3', '7', '5'],
-      ['field-training-1', '8', '3'],
-      ['field-training-2', '8', '4'],
-      ['field-training-3', '8', '5'],
-      ['swift-patrols-1', '9', '3'],
-      ['swift-patrols-2', '9', '4'],
-      ['swift-patrols-3', '9', '5'],
-      ['bargain-crafting-1', '10', '3'],
-      ['bargain-crafting-2', '10', '4'],
+      // Card Block (ID-345): three tiers on the Block row, III listed first (it keeps its first ticket's id).
+      ['card-block', '3', '5'],
+      ['card-block-1', '3', '3'],
+      ['card-block-2', '3', '4'],
+      ['scrap-find-1', '4', '3'],
+      ['scrap-find-2', '4', '4'],
+      ['scrap-find-3', '4', '5'],
+      ['scrap-haul-1', '5', '3'],
+      ['scrap-haul-2', '5', '4'],
+      ['scrap-haul-3', '5', '5'],
+      ['recruiter-1', '6', '3'],
+      ['recruiter-2', '6', '4'],
+      ['recruiter-3', '6', '5'],
+      ['gun-runner-1', '7', '3'],
+      ['gun-runner-2', '7', '4'],
+      ['gun-runner-3', '7', '5'],
+      ['draftsman-1', '8', '3'],
+      ['draftsman-2', '8', '4'],
+      ['draftsman-3', '8', '5'],
+      ['field-training-1', '9', '3'],
+      ['field-training-2', '9', '4'],
+      ['field-training-3', '9', '5'],
+      ['swift-patrols-1', '10', '3'],
+      ['swift-patrols-2', '10', '4'],
+      ['swift-patrols-3', '10', '5'],
+      ['bargain-crafting-1', '11', '3'],
+      ['bargain-crafting-2', '11', '4'],
       // A tool's column is its chart slot (Auto Combine: slot 3), no lines.
-      ['auto-combine', '11', '5'],
-      ['bulk-upgrade', '11', '4'],
-      ['auto-salvage', '11', '6'],
-      ['auto-best-gun', '11', '3'],
+      ['auto-combine', '12', '5'],
+      ['bulk-upgrade', '12', '4'],
+      ['auto-salvage', '12', '6'],
+      ['auto-best-gun', '12', '3'],
     ]);
     expect(document.querySelector(`${pane} .research-chart`)!.getAttribute('aria-label')).toBe(
       'Logistics chart',
     );
-    // The lines layer spans the four tier columns (Auto Salvage's slot 4 makes the fourth) and all eleven rows; one line per prerequisite.
-    const svg = document.querySelector<SVGElement>(`${pane} .research-lines`)!;
-    expect(svg.style.gridArea).toBe('1 / 3 / 12 / 7');
-    expect(svg.getAttribute('viewBox')).toBe('0 0 4 11');
-    expect(svg.querySelectorAll('line, path')).toHaveLength(18);
+    // A lines layer a group (ID-345: the rows' heights differ once a group is folded), over the four tier
+    // columns (Auto Salvage's slot 4 makes the fourth) and the group's rows; one line per prerequisite
+    // (20 in all: Card Block's two are the new ones).
+    const layers = [...document.querySelectorAll<SVGElement>(`${pane} .research-lines`)];
+    expect(layers.map((l) => [l.style.gridArea, l.getAttribute('viewBox')])).toEqual([
+      ['1 / 3 / 4 / 7', '0 0 4 3'],
+      ['4 / 3 / 6 / 7', '0 0 4 2'],
+      ['6 / 3 / 9 / 7', '0 0 4 3'],
+      ['9 / 3 / 12 / 7', '0 0 4 3'],
+      ['12 / 3 / 13 / 7', '0 0 4 1'],
+    ]);
+    expect(layers.map((l) => l.querySelectorAll('line, path').length)).toEqual([5, 4, 6, 5, 0]);
+    expect(
+      [...document.querySelectorAll(`${pane} .research-lines [data-to^="card-block"]`)].map(
+        (l) => (l as SVGElement).dataset.from + '>' + (l as SVGElement).dataset.to,
+      ),
+    ).toEqual(['card-block-2>card-block', 'card-block-1>card-block-2']);
   });
 
   it('shows each node in its state, with a picture, and its effect in the panel', () => {
@@ -1177,25 +1195,35 @@ describe('slot nodes: the panel names the group, not a tier (ID-316, ID-334)', (
     return document.querySelector('#camp-panel-logistics .research-meta')!.textContent!;
   };
 
-  it('reads "Tools" for all four tools and "Card pick" for Card Block, "Tier n · Branch" for the rest', () => {
+  it('reads "Tools" for all four tools, "Tier n · Branch" for the rest (Card Block included)', () => {
     for (const id of ['auto-best-gun', 'bulk-upgrade', 'auto-combine', 'auto-salvage'] as const)
       expect(meta(id), id).toBe('Tools');
-    expect(meta('card-block')).toBe('Card pick');
+    // Card Block (ID-345) is three tiers of a row now, no slot node.
+    expect(meta('card-block')).toBe('Tier 3 · Block');
+    expect(meta('card-block-1')).toBe('Tier 1 · Block');
     expect(meta('extra-ban-2')).toBe('Tier 2 · Ban');
     expect(meta('extra-reroll-1')).toBe('Tier 1 · Reroll');
   });
 
-  it('Card Block is open from the start, with no line and the struck-out ring', () => {
+  it('Card Block I needs nothing, II and III need the tier before, all with the struck-out ring and a line from the tier before (ID-345)', () => {
+    meta('card-block-1');
+    expect(document.querySelector('#camp-panel-logistics .research-needs')!.textContent).toBe(
+      'Needs: nothing',
+    );
     meta('card-block');
     expect(document.querySelector('#camp-panel-logistics .research-needs')!.textContent).toBe(
-      'Open from the start',
+      'Needs: ○ Card Block II',
     );
-    const n = node('card-block');
-    expect(n.dataset.combo).toBeUndefined();
-    expect(n.querySelector('.research-art')!.getAttribute('data-art')).toBe('icon-ban');
-    expect(
-      document.querySelectorAll('#camp-panel-logistics .research-lines [data-to="card-block"]'),
-    ).toHaveLength(0);
+    for (const id of ['card-block-1', 'card-block-2', 'card-block'] as const) {
+      const n = node(id);
+      expect(n.dataset.combo).toBeUndefined();
+      expect(n.querySelector('.research-art')!.getAttribute('data-art')).toBe('icon-ban');
+    }
+    const into = (id: string) =>
+      document.querySelectorAll(`#camp-panel-logistics .research-lines [data-to="${id}"]`);
+    expect(into('card-block-1')).toHaveLength(0);
+    expect(into('card-block-2')).toHaveLength(1);
+    expect(into('card-block')).toHaveLength(1);
   });
 });
 
@@ -1216,7 +1244,7 @@ describe('Card Block (ID-334)', () => {
     document.body.replaceChildren();
     const root = document.createElement('div');
     document.body.append(root);
-    const base = game(0, opts.tech ?? ['card-block']);
+    const base = game(0, opts.tech ?? ['card-block-1', 'card-block-2', 'card-block']);
     const st: ResearchState = {
       game: {
         ...base,
@@ -1237,7 +1265,7 @@ describe('Card Block (ID-334)', () => {
     });
     rc.open();
     document.querySelector<HTMLButtonElement>('#camp-tab-logistics')!.click();
-    node('card-block').click();
+    node(opts.tech?.length === 0 ? 'card-block-1' : 'card-block').click();
     const q = <T extends Element = HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
     const choose = () => q<HTMLButtonElement>('#camp-panel-logistics .research-choose');
     const chip = (id: string) => q<HTMLButtonElement>(`.research-block-chip[data-card="${id}"]`);
@@ -1262,15 +1290,15 @@ describe('Card Block (ID-334)', () => {
   it('shows no button before it is researched, and the face is its price', () => {
     const m = open([], { tech: [] });
     expect(document.querySelector('#camp-panel-logistics .research-choose')).toBeNull();
-    expect(node('card-block').querySelector('.research-node-face')!.textContent).toBe(
-      '0/1,000 Scrap',
+    expect(node('card-block-1').querySelector('.research-node-face')!.textContent).toBe(
+      '0/500 Scrap',
     );
-    expect(m.q('#camp-panel-logistics .research-go').textContent).toBe('Research · 0/1,000 Scrap');
+    expect(m.q('#camp-panel-logistics .research-go').textContent).toBe('Research · 0/500 Scrap');
   });
 
   it('a list saved without the node is read as none by blocksOf: the face shows the price', () => {
     open(six, { tech: [] });
-    expect(node('card-block').dataset.state).toBe('short');
+    expect(node('card-block-1').dataset.state).toBe('short');
   });
 
   it('opens a picker in place of the chart and panel: heading, rule line, one chip a card, Done', () => {
@@ -1316,7 +1344,12 @@ describe('Card Block (ID-334)', () => {
   });
 
   it('a refusal (the seventh block) is on the status line, flagged, and the chip stays tappable', () => {
-    const m = open(six, {}, () => ({ ok: false, code: 'block-full', max: CARD_BLOCK.max }));
+    const m = open(six, {}, () => ({
+      ok: false,
+      code: 'block-full',
+      max: CARD_BLOCK.tiers[0].cap,
+      next: null,
+    }));
     m.choose().click();
     const other = [...document.querySelectorAll<HTMLButtonElement>('.research-block-chip')].find(
       (c) => c.getAttribute('aria-pressed') === 'false',
@@ -1343,7 +1376,7 @@ describe('Card Block (ID-334)', () => {
 
   it('a blocked starting card says it stays at Lv 1', () => {
     const m = open(['incendiary-rounds'], {
-      tech: ['card-block', 'incendiary-rounds'],
+      tech: ['card-block-1', 'card-block-2', 'card-block', 'incendiary-rounds'],
       kit: { ammo: 'incendiary-rounds' },
     });
     m.choose().click();
@@ -1351,7 +1384,7 @@ describe('Card Block (ID-334)', () => {
     expect(m.q('.research-block-warn').textContent).toBe(BLOCK_START_NOTE);
     // A start pick that is not blocked says nothing about it.
     const n = open(['ricochet'], {
-      tech: ['card-block', 'incendiary-rounds'],
+      tech: ['card-block-1', 'card-block-2', 'card-block', 'incendiary-rounds'],
       kit: { ammo: 'incendiary-rounds' },
     });
     n.choose().click();
@@ -1412,5 +1445,210 @@ describe('Card Block (ID-334)', () => {
       ['hollow-points', BLOCK_NOT_NEXT],
       [BLOCK_POOL.at(-1), BLOCK_NOT_NEXT],
     ]);
+  });
+});
+
+describe('collapsible Logistics groups (ID-345)', () => {
+  const KEY = 'idle-defender.logistics-collapsed';
+  const mem = (initial: Record<string, string> = {}) => {
+    const data = new Map(Object.entries(initial));
+    return {
+      data,
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    };
+  };
+  function open(initial: Record<string, string> = {}, tech: TechId[] = []) {
+    document.body.replaceChildren();
+    const root = document.createElement('div');
+    document.body.append(root);
+    const storage = mem(initial);
+    const st: ResearchState = { game: game(0, tech), canBuy: true, resumes: false };
+    const rc = createResearchCenter(root, {
+      state: () => st,
+      onResearch: () => ({ ok: true, text: 'done' }),
+      onBlock: () => ({ ok: true }),
+      storage,
+    });
+    rc.open();
+    document.querySelector<HTMLButtonElement>('#camp-tab-logistics')!.click();
+    return { rc, st, storage };
+  }
+  const pane = '#camp-panel-logistics';
+  const group = (id: string) =>
+    document.querySelector<HTMLButtonElement>(`${pane} .research-group[data-group="${id}"]`)!;
+  const nodeIds = () =>
+    [...document.querySelectorAll<HTMLElement>(`${pane} .research-node`)].map((n) => n.dataset.id);
+
+  it('the first show picks a node of a group on show, not a folded one (stored folds)', () => {
+    open({ [KEY]: '{"card-pick":true}' });
+    expect(nodeIds().some((id) => id!.startsWith('extra-') || id!.startsWith('card-block'))).toBe(
+      false,
+    );
+    const picked = document.querySelector<HTMLElement>(
+      `${pane} .research-node[aria-pressed="true"]`,
+    )!;
+    expect(picked.dataset.id).toMatch(/^scrap-/);
+    expect(document.querySelector(`${pane} .research-none`)).toBeNull();
+  });
+
+  it('with every group stored folded the panel is the empty text', () => {
+    open({
+      [KEY]: '{"card-pick":true,"scrap":true,"finds":true,"growth":true,"tools":true}',
+    });
+    expect(nodeIds()).toEqual([]);
+    expect(document.querySelector(`${pane} .research-none`)!.textContent).toBe(
+      'Pick a node to see what it does.',
+    );
+  });
+
+  it('each group label is a real button with aria-expanded; all start expanded', () => {
+    open();
+    const groups = [...document.querySelectorAll<HTMLButtonElement>(`${pane} .research-group`)];
+    expect(groups.map((g) => g.tagName)).toEqual([
+      'BUTTON',
+      'BUTTON',
+      'BUTTON',
+      'BUTTON',
+      'BUTTON',
+    ]);
+    expect(groups.map((g) => g.type)).toEqual(Array(5).fill('button'));
+    expect(groups.map((g) => g.getAttribute('aria-expanded'))).toEqual(Array(5).fill('true'));
+    expect(groups.map((g) => g.textContent)).toEqual([
+      'Card pick',
+      'Scrap',
+      'Finds',
+      'Growth',
+      'Tools',
+    ]);
+    expect(nodeIds()).toHaveLength(35);
+    expect(document.querySelector<HTMLElement>(`${pane} .research-chart`)!.dataset.folded).toBe(
+      'false',
+    );
+  });
+
+  it('a click collapses a group to one short row: its name, its count and a chevron; its nodes and lines are gone', () => {
+    const { storage } = open({}, [
+      'extra-reroll-1',
+      'extra-reroll-2',
+      'card-block-1',
+      'card-block-2',
+    ]);
+    group('card-pick').click();
+    const g = group('card-pick');
+    expect(g.getAttribute('aria-expanded')).toBe('false');
+    expect(g.textContent).toBe('Card pick · 4/8');
+    expect(g.querySelector('.research-group-chevron')!.getAttribute('aria-hidden')).toBe('true');
+    expect(g.style.gridRow).toBe('1 / span 1');
+    expect(g.style.gridColumn).toBe('1 / span 6');
+    expect(nodeIds()).toHaveLength(35 - 8);
+    expect(nodeIds().some((id) => id!.startsWith('extra-') || id!.startsWith('card-block'))).toBe(
+      false,
+    );
+    // One lines layer fewer, and the rows under it moved up.
+    expect(document.querySelectorAll(`${pane} .research-lines`)).toHaveLength(4);
+    expect(group('scrap').style.gridRow).toBe('2 / span 2');
+    expect(node('scrap-find-1').style.gridRow).toBe('2');
+    expect(
+      document.querySelector<HTMLElement>(`${pane} .research-chart`)!.style.gridTemplateRows,
+    ).toBe(
+      'var(--logi-head) var(--logi-row) var(--logi-row) var(--logi-row) var(--logi-row) var(--logi-row) var(--logi-row) var(--logi-row) var(--logi-row) var(--logi-row)',
+    );
+    expect(document.querySelector<HTMLElement>(`${pane} .research-chart`)!.dataset.folded).toBe(
+      'true',
+    );
+    // It is remembered, not part of the save.
+    expect(JSON.parse(storage.data.get(KEY)!)).toEqual({
+      'card-pick': true,
+      scrap: false,
+      finds: false,
+      growth: false,
+      tools: false,
+    });
+    // A second click expands it again.
+    group('card-pick').click();
+    expect(group('card-pick').getAttribute('aria-expanded')).toBe('true');
+    expect(nodeIds()).toHaveLength(35);
+  });
+
+  it('Enter and Space press the button (a real button), and focus stays on the label', () => {
+    open();
+    const before = group('tools');
+    before.focus();
+    // A real button turns Enter and Space into a click (jsdom: the click itself).
+    before.click();
+    expect(document.activeElement).toBe(group('tools'));
+    expect(group('tools').getAttribute('aria-expanded')).toBe('false');
+    group('tools').click();
+    expect(document.activeElement).toBe(group('tools'));
+    expect(group('tools').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('every group collapsed is five short rows; counts add up to the tab’s 35', () => {
+    open({}, ['auto-combine']);
+    for (const id of ['card-pick', 'scrap', 'finds', 'growth', 'tools']) group(id).click();
+    expect(nodeIds()).toHaveLength(0);
+    expect(document.querySelectorAll(`${pane} .research-lines`)).toHaveLength(0);
+    expect(
+      [...document.querySelectorAll(`${pane} .research-group`)].map((g) => g.textContent),
+    ).toEqual(['Card pick · 0/8', 'Scrap · 0/6', 'Finds · 0/9', 'Growth · 0/8', 'Tools · 1/4']);
+  });
+
+  it('the panel goes back to its empty state when the selected node’s group collapses, and stays for another group', () => {
+    open();
+    node('scrap-find-1').click();
+    expect(document.querySelector(`${pane} .research-name`)!.textContent).toBe('Scrap Find I');
+    group('card-pick').click();
+    expect(document.querySelector(`${pane} .research-name`)!.textContent).toBe('Scrap Find I');
+    group('scrap').click();
+    expect(document.querySelector(`${pane} .research-name`)).toBeNull();
+    expect(document.querySelector(`${pane} .research-none`)!.textContent).toBe(NONE_PICKED);
+    expect(document.querySelector(`${pane} .research-go`)).toBeNull();
+    // Expanding it again selects nothing by itself.
+    group('scrap').click();
+    expect(document.querySelector(`${pane} .research-name`)).toBeNull();
+    node('scrap-find-1').click();
+    expect(document.querySelector(`${pane} .research-name`)!.textContent).toBe('Scrap Find I');
+  });
+
+  it('a stored collapse is read on the next open; all groups expand when the stored value is hostile', () => {
+    open({ [KEY]: '{"scrap":true,"tools":true}' });
+    expect(group('scrap').getAttribute('aria-expanded')).toBe('false');
+    expect(group('tools').getAttribute('aria-expanded')).toBe('false');
+    expect(group('finds').getAttribute('aria-expanded')).toBe('true');
+    for (const raw of [
+      '{"scrap":"yes"}',
+      '{"bogus":true}',
+      '[]',
+      'x'.repeat(5000),
+      '{"__proto__":{}}',
+    ]) {
+      open({ [KEY]: raw });
+      expect(
+        [...document.querySelectorAll(`${pane} .research-group`)].map((g) =>
+          g.getAttribute('aria-expanded'),
+        ),
+        raw.slice(0, 20),
+      ).toEqual(Array(5).fill('true'));
+    }
+  });
+
+  it('Card Block’s Choose cards survives a collapse and a re-expand of its group', () => {
+    open({}, ['card-block-1']);
+    node('card-block-1').click();
+    expect(document.querySelector(`${pane} .research-choose`)).not.toBeNull();
+    group('card-pick').click();
+    group('card-pick').click();
+    node('card-block-1').click();
+    expect(document.querySelector(`${pane} .research-choose`)).not.toBeNull();
+  });
+
+  it('the other tabs are unchanged: no group buttons, their chart as before', () => {
+    open();
+    document.querySelector<HTMLButtonElement>('#camp-tab-upgrades')!.click();
+    expect(document.querySelectorAll('#camp-panel-upgrades .research-group')).toHaveLength(0);
+    expect(document.querySelectorAll('#camp-panel-upgrades .research-lines')).toHaveLength(1);
+    expect(document.querySelectorAll('#camp-panel-upgrades .research-tier')).toHaveLength(4);
   });
 });

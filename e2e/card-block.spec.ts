@@ -63,6 +63,17 @@ function camp(blocks: readonly string[]): GameState {
   };
 }
 const SAVE = encodeSave(camp(BLOCKED), NOW);
+/** Tier I only (ID-345): Card Block II and III not researched, the cap 2, two cards blocked. */
+const TIER1 = encodeSave(
+  {
+    ...camp(BLOCKED.slice(0, 2)),
+    tech: TECH_IDS.filter((id) => id !== 'card-block' && id !== 'card-block-2'),
+  },
+  NOW,
+);
+const back1 = decodeSave(TIER1);
+if (!back1 || back1.game.cardBlock?.length !== 2 || back1.game.tech?.includes('card-block'))
+  throw new Error('tier I save rejected');
 // A save the reader rejects would make the page start a new game: fail here instead.
 const back = decodeSave(SAVE);
 if (!back || back.game.cardBlock?.length !== 6 || back.game.tech?.length !== TECH_IDS.length)
@@ -79,12 +90,18 @@ async function stress(page: Page): Promise<void> {
 }
 
 /** Opens Research on Logistics with Card Block selected, muted, from the seeded camp, pictures loaded. */
-async function openNode(page: Page, width: number, height: number): Promise<void> {
+async function openNode(
+  page: Page,
+  width: number,
+  height: number,
+  save: string = SAVE,
+  node = 'card-block',
+): Promise<void> {
   await page.addInitScript((raw) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('idle-defender.save', raw);
-  }, SAVE);
+  }, save);
   await openIntro(page, width, height);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(
@@ -93,7 +110,7 @@ async function openNode(page: Page, width: number, height: number): Promise<void
   await page.locator('.research-button').click();
   await page.locator('#camp-tab-logistics').click();
   await expect(page.locator('#camp-panel-logistics')).toBeVisible();
-  await page.locator('#camp-panel-logistics [data-id="card-block"]').click();
+  await page.locator(`#camp-panel-logistics [data-id="${node}"]`).click();
 }
 
 /** Every picture on show has loaded: an image with no size has nothing to measure. */
@@ -291,6 +308,8 @@ for (const [name, width, height, touch] of SHAPES) {
             node: box(id('card-block')),
             ban2: box(id('extra-ban-2')),
             ban1: box(id('extra-ban-1')),
+            block1: box(id('card-block-1')),
+            block2: box(id('card-block-2')),
             reroll3: box(id('extra-reroll-3')),
             face: id('card-block').querySelector('.research-node-face')!.textContent,
             meta: pane.querySelector('.research-meta')!.textContent,
@@ -302,15 +321,21 @@ for (const [name, width, height, touch] of SHAPES) {
             screen: { w: window.innerWidth, h: window.innerHeight },
           };
         });
-        // The Ban row's third column: under Extra Reroll III, right of Extra Ban II, on the Ban row.
+        // The Block row (ID-345), under the Ban row: I, II and III in its three columns, III under Extra Reroll III.
         expect(r.face).toBe('6/6 blocked');
-        expect(r.meta).toBe('Card pick');
-        expect(r.needs).toBe('Open from the start');
+        expect(r.meta).toBe('Tier 3 · Block');
+        expect(r.needs).toBe('Needs: ✓ Card Block II');
         expect(r.node.x).toBeCloseTo(r.reroll3.x, 0);
-        expect(r.node.y).toBeCloseTo(r.ban1.y, 0);
+        expect(r.node.y).toBeCloseTo(r.block1.y, 0);
+        expect(r.node.y).toBeCloseTo(r.block2.y, 0);
+        expect(r.block1.x).toBeLessThan(r.block2.x);
+        expect(r.block2.x).toBeLessThan(r.node.x);
+        expect(r.node.y, 'the Block row is under the Ban row').toBeGreaterThanOrEqual(
+          r.ban1.y + r.ban1.h - 0.5,
+        );
         expect(
-          r.node.x - (r.ban2.x + r.ban2.w),
-          'Card Block clear of Extra Ban II',
+          r.node.x - (r.block2.x + r.block2.w),
+          'Card Block III clear of Card Block II',
         ).toBeGreaterThanOrEqual(0);
         expect(r.chooseText).toBe('Choose cards');
         expect(
@@ -443,6 +468,87 @@ for (const [name, width, height, touch] of SHAPES) {
         page.locator('#camp-panel-logistics [data-id="card-block"] .research-node-face'),
       ).toHaveText('6/6 blocked');
       await expect(page.locator('#camp-panel-logistics .research-choose')).toBeFocused();
+    });
+
+    test(`tier I: the cap is 2, the third is refused in words naming Card Block II: ${name} ${width}x${height}`, async ({
+      page,
+    }) => {
+      await openNode(page, width, height, TIER1, 'card-block-1');
+      await expect(
+        page.locator('#camp-panel-logistics [data-id="card-block-1"] .research-node-face'),
+      ).toHaveText('2/2 blocked');
+      await page.locator('#camp-panel-logistics .research-choose').scrollIntoViewIfNeeded();
+      await page.locator('#camp-panel-logistics .research-choose').click();
+      await expect(page.locator('.research-block-chip')).toHaveCount(LARGEST);
+      await expect(page.locator('.research-block-head')).toHaveText('Blocked cards · 2/2');
+      for (const forced of [false, true]) {
+        if (forced) await stress(page);
+        checkTop(
+          await page.evaluate(look),
+          touch,
+          `tier I ${name}${forced ? ' (wide fonts)' : ''}`,
+        );
+      }
+      const other = page.locator('.research-block-chip[aria-pressed="false"]').first();
+      await other.scrollIntoViewIfNeeded();
+      await other.click();
+      await expect(page.locator('.research-block-head')).toHaveText('Blocked cards · 2/2');
+      const status = page.locator('.camp-dialog .research-status:visible');
+      await expect(status).toHaveText('2 cards blocked. Research Card Block II to block more.');
+      const s = await status.evaluate((e) => {
+        const b = e.getBoundingClientRect();
+        const d = e.closest('.camp-dialog')!.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(e);
+        const words = [...range.getClientRects()].filter((w) => w.width > 0);
+        return {
+          inDialog:
+            b.left >= d.left - 0.5 && b.right <= d.right + 0.5 && b.bottom <= d.bottom + 0.5,
+          wordsIn: words.every((w) => w.left >= b.left - 0.5 && w.right <= b.right + 0.5),
+          onScreen: b.bottom <= window.innerHeight + 0.5 && b.top >= -0.5,
+        };
+      });
+      expect(s.inDialog, 'the refusal is inside the window').toBe(true);
+      expect(s.wordsIn, 'the refusal is whole, not clipped').toBe(true);
+      expect(s.onScreen, 'the refusal is on screen').toBe(true);
+    });
+
+    test(`a folded Card pick group hides the Block row, the group row is whole: ${name} ${width}x${height}`, async ({
+      page,
+    }) => {
+      await openNode(page, width, height);
+      const group = page.locator('#camp-panel-logistics .research-group[data-group="card-pick"]');
+      await group.scrollIntoViewIfNeeded();
+      await group.click();
+      await expect(group).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('#camp-panel-logistics [data-id="card-block"]')).toBeHidden();
+      await expect(group).toBeFocused();
+      for (const forced of [false, true]) {
+        if (forced) await stress(page);
+        const r = await group.evaluate((e) => {
+          const b = e.getBoundingClientRect();
+          const d = e.closest('.camp-dialog')!.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          const words = [...range.getClientRects()].filter((w) => w.width > 0);
+          return {
+            inDialog: b.left >= d.left - 0.5 && b.right <= d.right + 0.5,
+            wordsIn: words.every(
+              (w) =>
+                w.left >= b.left - 0.5 &&
+                w.right <= b.right + 0.5 &&
+                w.top >= b.top - 0.5 &&
+                w.bottom <= b.bottom + 0.5,
+            ),
+            h: b.height,
+            text: e.textContent,
+          };
+        });
+        expect(r.inDialog, 'the folded row is inside the window').toBe(true);
+        expect(r.wordsIn, 'the folded row words are inside it').toBe(true);
+        expect(r.text).toMatch(/Card pick · \d+\/\d+/);
+        if (phone) expect(r.h, 'the folded row is 44 px tall').toBeGreaterThanOrEqual(43.5);
+      }
     });
   });
 }

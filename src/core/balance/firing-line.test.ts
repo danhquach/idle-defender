@@ -29,7 +29,8 @@ describe('a full firing line on the starting wall (ID-048)', () => {
         ),
       );
     }
-  }, 60_000);
+    // 7 hordes x every seed uncached: ~57 s on a CI runner, so 60 s timed out (ID-345).
+  }, 180_000);
 
   it("doesn't trivialise the curve: Horde 5 at most half won, Horde 6 rarely, Horde 7 never", () => {
     expect(winRate(byHorde.get(5)!)).toBeLessThanOrEqual(0.5);

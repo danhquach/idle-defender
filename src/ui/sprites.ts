@@ -821,6 +821,8 @@ export const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
   // Logistics (ID-319): the existing rifle picture for Auto Best Gun (the best gun in each pair of hands).
   'auto-best-gun': 'weapon-rifle',
   // Logistics (ID-334): the existing struck-out ring for Card Block (a card kept out of the offers; Extra Ban's picture too).
+  'card-block-1': 'icon-ban',
+  'card-block-2': 'icon-ban',
   'card-block': 'icon-ban',
 };
 

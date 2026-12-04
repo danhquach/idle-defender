@@ -245,6 +245,14 @@ export const REJECTED_KEY = 'idle-defender.save.rejected';
  * refuse the save), and only while its node (`auto-best-gun`) is in the cleaned `tech`. A v30 or
  * older save has it off, and one marked so that carries the key is refused (it never wrote one).
  *
+ * 33 since Card Block in three tiers (ID-345): `tech` may hold `card-block-1` and `card-block-2`, and
+ * `card-block` is the third tier (it needs the second, which needs the first). A v32 or older save
+ * loads with those two dropped (it never wrote them), and one that owns `card-block` loads owning all
+ * three, so its owner keeps their blocks and pays nothing again. `cardBlock` is cut to the highest
+ * tier's cap (2, 4 or 6), in pool order, by the same allow-list (`cleanBlocks`); a node missing from
+ * the cleaned `tech` loads it as none. No new top-level key: a save marked older that carries an
+ * unknown key is refused as before.
+ *
  * 32 since Card Block (ID-334): the game may hold `cardBlock`, an array of card ids, written only while
  * non-empty and only while its node (`card-block`) is in the cleaned `tech`. The reader (`cleanBlocks`)
  * keeps the ids the payload holds as exact strings that are in `BLOCK_POOL`, at most 6, in pool order,
@@ -322,7 +330,7 @@ export const REJECTED_KEY = 'idle-defender.save.rejected';
  * out, none kept). A v3 save also has only the building materials in its stock (the rest
  * start at 0), and a v2 one less its perks too.
  */
-export const SAVE_VERSION = 32;
+export const SAVE_VERSION = 33;
 /** The most a save can have asking to join (ID-150): one, and a second with them (`SQUAD_JOIN`). */
 const MAX_JOINING = 2;
 /** Rows a save's base holds, and how far down today's field they sit. */
@@ -486,6 +494,7 @@ function readSave(v: unknown): Save {
   if (
     ![
       SAVE_VERSION,
+      32,
       31,
       30,
       29,
@@ -564,6 +573,7 @@ function readSave(v: unknown): Save {
     ver >= 30,
     ver >= 31,
     ver >= 32,
+    ver >= 33,
   );
   return {
     game,
@@ -615,6 +625,8 @@ function readGame(
   mayAutoBestGun: boolean,
   /** Whether the save may hold `cardBlock` (v32). */
   mayCardBlock: boolean,
+  /** Whether the save may hold Card Block I and II in `tech` (v33); an older save's Card Block is the third tier. */
+  mayCardTiers: boolean,
 ): GameState {
   const lacks = (key: string): boolean =>
     typeof v === 'object' && v !== null && !Object.hasOwn(v, key);
@@ -684,7 +696,7 @@ function readGame(
   const mode = Object.hasOwn(o, 'mode') ? oneOf(o.mode, HIGHER_MODES) : null;
   const progress = { hordeNumber, ...(modes ? { modes } : {}), ...(mode ? { mode } : {}) };
   // Read after the modes (ID-304): a grade node is kept only once its mode is open.
-  const tech = Object.hasOwn(o, 'tech') ? readTech(o.tech, progress, mayGrades) : [];
+  const tech = Object.hasOwn(o, 'tech') ? readTech(o.tech, progress, mayGrades, mayCardTiers) : [];
   const kit = Object.hasOwn(o, 'kit') ? readKit(o.kit, tech) : null;
   // An exact allow-list; anything else, or a setting whose node is not researched, reads as off (ID-318).
   const autoSalvage =
@@ -1024,14 +1036,28 @@ function readSlots(v: unknown): { squad: number; stash: number } | null {
  * nothing else. Never throws: anything that is not a list loads as none researched, and a
  * list cut to twice the node count before any work, so a hostile one costs nothing.
  */
-function readTech(v: unknown, progress: ModeProgress, mayGrades: boolean): TechId[] {
+function readTech(
+  v: unknown,
+  progress: ModeProgress,
+  mayGrades: boolean,
+  mayCardTiers: boolean,
+): TechId[] {
   if (!Array.isArray(v)) return [];
   const list = v.slice(0, TECH_IDS.length * 2);
   // The gun grade nodes (ID-304) are v29's: an older save never wrote one, so it has none.
-  return cleanTech(
-    mayGrades ? list : list.filter((id) => id !== 'grade-legendary' && id !== 'grade-mythic'),
-    progress,
-  );
+  const graded = mayGrades
+    ? list
+    : list.filter((id) => id !== 'grade-legendary' && id !== 'grade-mythic');
+  // Card Block I and II (ID-345) are v33's: an older save never wrote them, so they are dropped, and an
+  // older save's `card-block` (one 1,000 Scrap node, now the third tier) brings both, so its owner keeps
+  // every block and is not charged again.
+  const tiered = mayCardTiers
+    ? graded
+    : [
+        ...graded.filter((id) => id !== 'card-block-1' && id !== 'card-block-2'),
+        ...(graded.includes('card-block') ? ['card-block-1', 'card-block-2'] : []),
+      ];
+  return cleanTech(tiered, progress);
 }
 
 /**

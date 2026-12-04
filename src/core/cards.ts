@@ -480,6 +480,8 @@ export const TECH_CARDS: Readonly<Record<TechBranch, readonly UpgradeId[]>> = {
   // Logistics (ID-312): Rerolls and Bans, not cards.
   reroll: [],
   ban: [],
+  // Logistics (ID-345): Card Block, not cards offered.
+  block: [],
   // Logistics (ID-313): Scrap, not cards.
   'scrap-find': [],
   'scrap-haul': [],

@@ -96,7 +96,12 @@ afterEach(() => {
 
 describe('Card Block through the app (ID-334)', () => {
   /** Normal 5, four survivors; the node researched unless `tech` says, `blocks` already blocked. */
-  function cbCamp(tech: GameState['tech'] = ['card-block'], blocks: GameState['cardBlock'] = []) {
+  function cbCamp(
+    tech: GameState['tech'] = ['card-block', 'card-block-1', 'card-block-2'],
+    blocks: GameState['cardBlock'] = [],
+    /** Rewrites the saved JSON before it loads (a v32 save, say). */
+    poke: (save: { v: number; game: { tech?: unknown } }) => void = () => {},
+  ) {
     const g = newGame('horde');
     const roster = [1, 2, 3, 4].map((no) => recruit(no));
     const camp: GameState = {
@@ -107,7 +112,9 @@ describe('Card Block through the app (ID-334)', () => {
       ...(tech ? { tech } : {}),
       ...(blocks && blocks.length > 0 ? { cardBlock: blocks } : {}),
     };
-    localStorage.setItem(SAVE_KEY, encodeSave(camp, NOW));
+    const json = JSON.parse(encodeSave(camp, NOW));
+    poke(json);
+    localStorage.setItem(SAVE_KEY, JSON.stringify(json));
     vi.spyOn(Date, 'now').mockReturnValue(1);
     const booted = boot();
     step(0);
@@ -120,10 +127,10 @@ describe('Card Block through the app (ID-334)', () => {
       frame();
     };
     /** Opens Research on Logistics with Card Block selected. */
-    const openNode = () => {
+    const openNode = (id = 'card-block') => {
       booted.root.querySelector<HTMLButtonElement>('.research-button')!.click();
       document.querySelector<HTMLButtonElement>('#camp-tab-logistics')!.click();
-      document.querySelector<HTMLButtonElement>('.research-node[data-id="card-block"]')!.click();
+      document.querySelector<HTMLButtonElement>(`.research-node[data-id="${id}"]`)!.click();
     };
     const closeWindow = () => {
       for (const b of document.querySelectorAll<HTMLButtonElement>('.camp-close')) b.click();
@@ -154,7 +161,7 @@ describe('Card Block through the app (ID-334)', () => {
         .textContent,
     ).toBe('0/6 blocked');
     expect(document.querySelector('#camp-panel-logistics .research-meta')!.textContent).toBe(
-      'Card pick',
+      'Tier 3 · Block',
     );
     m.choose()!.click();
     expect(document.querySelector('.research-block-head')!.textContent).toBe('Blocked cards · 0/6');
@@ -185,7 +192,7 @@ describe('Card Block through the app (ID-334)', () => {
   });
 
   it('a reload keeps the list, and the next fight leaves the blocked card out of its pool', () => {
-    const m = cbCamp(['card-block'], ['ricochet', 'sharpshooter']);
+    const m = cbCamp(undefined, ['ricochet', 'sharpshooter']);
     m.openNode();
     m.choose()!.click();
     expect(m.chip('ricochet').getAttribute('aria-pressed')).toBe('true');
@@ -207,7 +214,7 @@ describe('Card Block through the app (ID-334)', () => {
       'reinforce',
       'patch-up',
     ] as const;
-    const m = cbCamp(['card-block'], [...six]);
+    const m = cbCamp(undefined, [...six]);
     m.openNode();
     m.choose()!.click();
     const other = [...document.querySelectorAll<HTMLButtonElement>('.research-block-chip')].find(
@@ -254,5 +261,64 @@ describe('Card Block through the app (ID-334)', () => {
     m.frame();
     expect(vi.mocked(tick).mock.calls.at(-1)![0].outcome).toBe('fighting');
     expect(poolNow()).not.toContain('ricochet');
+  });
+
+  it('Card Block I allows 2 blocks: the heading reads n/2, a third is refused naming Card Block II (ID-345)', () => {
+    const m = cbCamp(['card-block-1']);
+    m.openNode('card-block-1');
+    m.choose()!.click();
+    expect(document.querySelector('.research-block-head')!.textContent).toBe('Blocked cards · 0/2');
+    m.chip('ricochet').click();
+    m.chip('sharpshooter').click();
+    expect([...m.saved().cardBlock!].sort()).toEqual(['ricochet', 'sharpshooter']);
+    m.chip('rapid-fire').click();
+    expect(m.status()).toBe('2 cards blocked. Research Card Block II to block more.');
+    expect([...m.saved().cardBlock!].sort()).toEqual(['ricochet', 'sharpshooter']);
+    expect(document.querySelector('.research-block-head')!.textContent).toBe('Blocked cards · 2/2');
+  });
+
+  it('Card Block II allows 4, and its refusal names Card Block III (ID-345)', () => {
+    const four = ['ricochet', 'sharpshooter', 'rapid-fire', 'long-sight'] as const;
+    const m = cbCamp(['card-block-1', 'card-block-2'], [...four]);
+    m.openNode('card-block-2');
+    m.choose()!.click();
+    expect(document.querySelector('.research-block-head')!.textContent).toBe('Blocked cards · 4/4');
+    m.chip('reinforce').click();
+    expect(m.status()).toBe('4 cards blocked. Research Card Block III to block more.');
+    expect([...m.saved().cardBlock!].sort()).toEqual([...four].sort());
+  });
+
+  it('Choose cards is on every owned tier’s panel (ID-345)', () => {
+    const m = cbCamp(['card-block', 'card-block-1', 'card-block-2']);
+    for (const id of ['card-block-1', 'card-block-2', 'card-block']) {
+      m.openNode(id);
+      expect(m.choose(), id).not.toBeNull();
+    }
+  });
+
+  it('a v32 save owning card-block loads with I, II and III and its 6 blocks, and is not charged again (ID-345)', () => {
+    const six = [
+      'ricochet',
+      'sharpshooter',
+      'rapid-fire',
+      'long-sight',
+      'reinforce',
+      'patch-up',
+    ] as const;
+    const m = cbCamp(undefined, [...six], (j) => {
+      j.v = 32;
+      j.game.tech = ['card-block'];
+    });
+    m.openNode('card-block');
+    for (const id of ['card-block-1', 'card-block-2', 'card-block'])
+      expect(
+        document.querySelector<HTMLElement>(`.research-node[data-id="${id}"]`)!.dataset.state,
+        id,
+      ).toBe('done');
+    expect(
+      document.querySelector('.research-node[data-id="card-block"] .research-node-face')!
+        .textContent,
+    ).toBe('6/6 blocked');
+    expect([...m.saved().cardBlock!].sort()).toEqual([...six].sort());
   });
 });

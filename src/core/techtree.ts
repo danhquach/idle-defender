@@ -84,11 +84,22 @@ export const techReady = (g: Pick<GameState, 'tech' | 'stock'> & ModeProgress): 
 export function cleanTech(list: readonly unknown[], progress: ModeProgress): TechId[] {
   const kept = new Set<string>();
   for (const x of list) if (isTech(x)) kept.add(x);
-  const out: TechId[] = [];
-  for (const id of TECH_IDS) {
-    if (kept.has(id) && modeOpen(progress, id) && TECH[id].needs.every((n) => out.includes(n))) {
-      out.push(id);
+  // Prerequisites are read to a fixed point, not in table order: Card Block III (ID-345) keeps its first
+  // ticket's id, so its prerequisites come after it in `TECH_IDS`.
+  const ok = new Set<TechId>();
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const id of TECH_IDS) {
+      if (
+        !ok.has(id) &&
+        kept.has(id) &&
+        modeOpen(progress, id) &&
+        TECH[id].needs.every((n) => ok.has(n))
+      ) {
+        ok.add(id);
+        grew = true;
+      }
     }
   }
-  return out;
+  return TECH_IDS.filter((id) => ok.has(id));
 }

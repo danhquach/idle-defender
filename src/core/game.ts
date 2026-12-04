@@ -158,7 +158,7 @@ export interface GameState {
    */
   autoBestGun?: true;
   /**
-   * Horde-only (ID-334, Card Block): upgrade cards never offered in a fight, up to `CARD_BLOCK.max`, in
+   * Horde-only (ID-334, Card Block): upgrade cards never offered in a fight, up to the top Card Block tier's cap (6), in
    * `BLOCK_POOL` order. Absent while empty; read only while the `card-block` node is researched (`blocksOf`).
    */
   cardBlock?: UpgradeId[];
