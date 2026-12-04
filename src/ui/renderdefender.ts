@@ -1,6 +1,6 @@
 // Drawing the defenders: the body, the held gun and throw, the rush glow, the name tag and the reload pie.
 import { CARD } from '../core/data.ts';
-import { reloadIn } from '../core/hordelookup.ts';
+import { reloadIn, rushEnd } from '../core/hordelookup.ts';
 import { SAVE_CUE } from '../core/hordeshots.ts';
 import type { Defender, Grenade, HordeState } from '../core/hordetypes.ts';
 import { professionOf } from '../core/loadout.ts';
@@ -265,7 +265,7 @@ export function rushLook(scene: Pick<Scene, 'time' | 'rush'>, clock: number): Ru
   const heavy = r.heavyUntil !== undefined && scene.time < r.heavyUntil;
   // Size and colour follow the heavy window; the fade follows the whole boost, so a light
   // refresh during a heavy boost never fades the glow and pops it back.
-  const left = r.until - scene.time;
+  const left = rushEnd(r) - scene.time;
   if (!(left > 0)) return null;
   return { heavy, alpha: Math.min(1, left / CARD.rush.fade), clock };
 }

@@ -119,10 +119,10 @@ export const CARD_TEXT: Readonly<Record<UpgradeId, string>> = {
   'hollow-points': `+${Math.round((CARD.heavyRounds.damage - 1) * 100)}% damage, +${Math.round((CARD.heavyRounds.reload - 1) * 100)}% reload time`,
   'suppressing-fire': `Hit enemies ${Math.round(CARD.suppress.slow * 100)}% slower; hit bosses use skills ${Math.round(CARD.suppress.recharge * 100)}% slower`,
   cauterise: `Scorch: +${Math.round(CARD.cauterise.taken * 100)}% damage taken for ${CARD.cauterise.seconds} s; scorched bosses can’t heal`,
-  momentum: `Every ${CARD.momentum.kills} kills: guns reload. Boss kills: +1 throw each`,
-  'gas-masks': `Survivors take ${Math.round(CARD.gasMasks.cut * 100)}% less from Poison pools`,
-  'breaching-rounds': `Bullets take back ${Math.round(CARD.breach.share * 100)}% of what Shield and Armour plates cut`,
-  'adrenaline-rush': `Survivor hurt: +${Math.round(CARD.rush.rate * 100)}% fire rate for ${CARD.rush.seconds} s (${Math.round(CARD.rush.heavyRate * 100)}% on big hits)`,
+  momentum: `${CARD.momentum.kills} kills: guns reload. Boss kill: throws refill`,
+  'gas-masks': `Poison and gas can’t hurt; heal ${Math.round(CARD.gasMasks.heal * 100)}%/s in a pool`,
+  'breaching-rounds': `Ignore Shield/plates cut; +${Math.round(CARD.breach.boss * 100)}% dmg to bosses`,
+  'adrenaline-rush': `Hurt: +${Math.round(CARD.rush.rate * 100)}% fire ${CARD.rush.seconds} s (${Math.round(CARD.rush.heavyRate * 100)}% big hit); wall hit +${Math.round(CARD.rush.wallRate * 100)}%`,
 };
 
 /** Each synergy as a line for its card. */

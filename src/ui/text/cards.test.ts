@@ -478,7 +478,9 @@ describe('offer-card effect length (ID-355)', () => {
       s.taken = [id];
       s.cardLevels = { [id]: picks };
     }
-    const e = cardPitch(s, id).effect!;
+    const p = cardPitch(s, id);
+    const e = p.effect;
+    if (e === null) return p.text;
     return `${e.pre}${e.from === null ? '' : `${e.from} → `}${e.to}${e.post}`;
   };
 
@@ -486,6 +488,12 @@ describe('offer-card effect length (ID-355)', () => {
     for (const held of [0, 1, 2, 3])
       expect(line('speed-loaders', held).length).toBeLessThanOrEqual(MAX);
     expect(line('speed-loaders', 1)).toBe('Reload/throw −10% → −20%, 1st shot +35% dmg');
+  });
+
+  it('the four mode cards fit, new or held (ID-356)', () => {
+    for (const id of ['momentum', 'gas-masks', 'breaching-rounds', 'adrenaline-rush'] as const)
+      for (const held of [0, 1])
+        expect(line(id, held).length, `${id} ${held}`).toBeLessThanOrEqual(MAX);
   });
 
   it('Long Sight fits at every stack up to 100 picks', () => {

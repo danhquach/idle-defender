@@ -918,9 +918,19 @@ export interface HordeState {
    * Adrenaline (ID-245): the squad's fire-rate boost. `at`, `by` (the survivor hit) and
    * `heavy` are written when a boost starts (none running) and kept after it ends, so a long
    * frame still sees the new `at`; a refresh only moves `until` (and `heavyUntil` on a
-   * heavy hit). Absent until the card is taken and a survivor is hurt.
+   * heavy hit). `until` ends the survivor-hit boost; `wallUntil` (ID-356) ends the wall-hit one,
+   * kept apart so neither lengthens the other (`rushEnd` is the later of the two). Absent until the card is taken and a survivor is hurt.
    */
-  rush?: { at: number; by: string; heavy?: true; until: number; heavyUntil?: number };
+  rush?: {
+    at: number;
+    by: string;
+    heavy?: true;
+    until: number;
+    heavyUntil?: number;
+    wallUntil?: number;
+    /** Started by a wall hit alone (ID-356): no survivor was hurt, so the view says no line. */
+    wall?: true;
+  };
   /**
    * This horde's bosses and mini-boss (design §9, ID-099), fixed by its number; `id` is the
    * enemy's once it has come (with the first spawn of its wave), null before.

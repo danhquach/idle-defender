@@ -177,18 +177,33 @@ export const reloadIn = (
 export const repairsLeft = (s: Pick<HordeState, 'time' | 'repairsUntil'>): number =>
   s.repairsUntil !== undefined && !due(s.time, s.repairsUntil) ? s.repairsUntil - s.time : 0;
 
+/** When Adrenaline's boost is over, whichever trigger runs longest (ID-356). */
+export const rushEnd = (r: NonNullable<HordeState['rush']>): number =>
+  Math.max(r.until, r.wallUntil ?? -Infinity);
+
 /**
- * Adrenaline's fire-rate factor now (ID-245): `1 + heavyRate` while a heavy boost runs, else
- * `1 + rate` while any runs, else 1.
+ * Adrenaline's window in force now (ID-245, ID-356): the largest of the windows running, never
+ * their sum: `heavyRate` for a heavy survivor hit, `rate` for a survivor hit, `wallRate` for a
+ * wall hit, with the end of that window; null when none runs.
  */
-export const rushFactor = (s: Pick<HordeState, 'time' | 'rush'>): number =>
-  s.rush === undefined
-    ? 1
-    : s.rush.heavyUntil !== undefined && !due(s.time, s.rush.heavyUntil)
-      ? 1 + CARD.rush.heavyRate
-      : !due(s.time, s.rush.until)
-        ? 1 + CARD.rush.rate
-        : 1;
+export const rushWindow = (
+  s: Pick<HordeState, 'time' | 'rush'>,
+): { rate: number; end: number; heavy: boolean } | null => {
+  const r = s.rush;
+  if (r === undefined) return null;
+  if (r.heavyUntil !== undefined && !due(s.time, r.heavyUntil))
+    return { rate: CARD.rush.heavyRate, end: r.heavyUntil, heavy: true };
+  if (!due(s.time, r.until)) return { rate: CARD.rush.rate, end: r.until, heavy: false };
+  return r.wallUntil !== undefined && !due(s.time, r.wallUntil)
+    ? { rate: CARD.rush.wallRate, end: r.wallUntil, heavy: false }
+    : null;
+};
+
+/** The rate of `rushWindow`, 0 when none runs. */
+export const rushRate = (s: Pick<HordeState, 'time' | 'rush'>): number => rushWindow(s)?.rate ?? 0;
+
+/** Adrenaline's fire-rate factor now: `1 + rushRate`. */
+export const rushFactor = (s: Pick<HordeState, 'time' | 'rush'>): number => 1 + rushRate(s);
 
 /**
  * The squad's fire-rate factor from the epic cards' costs (ID-137): Concussion Rounds while

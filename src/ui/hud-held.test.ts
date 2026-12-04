@@ -430,7 +430,7 @@ describe('Momentum’s kill count on the strip (ID-245)', () => {
     expect(m!.badge).toBe(String(CARD.momentum.kills));
     expect(m!.live!.text).toBe(`Next reload in ${CARD.momentum.kills} kills`);
     expect(m!.spoken).toContain(`Next reload in ${CARD.momentum.kills} kills.`);
-    expect(heldCards(streak(24))[1]!.badge).toBe('1');
+    expect(heldCards(streak(CARD.momentum.kills - 1))[1]!.badge).toBe('1');
     expect(momentumLeft({ streak: 0 })).toBe(CARD.momentum.kills);
   });
 
@@ -490,6 +490,13 @@ describe('Adrenaline on the strip (ID-245)', () => {
     const [, over] = heldCards(boosted(13));
     expect(over!.live).toBeUndefined();
     expect(over!.badge).toBe('');
+  });
+
+  it('says +10% for a wall-hit boost and the larger rate when both run (ID-356)', () => {
+    const wall = { ...boosted(10.5), rush: { at: 10, by: 'a', until: 10, wallUntil: 13 } };
+    expect(heldCards(wall)[1]!.live).toEqual({ text: 'Fire rate +10%, 3 s left' });
+    const both = { ...wall, rush: { ...wall.rush, until: 12 } };
+    expect(heldCards(both)[1]!.live).toEqual({ text: 'Fire rate +20%, 2 s left' });
   });
 
   it('lights its chip (amber, red-orange when heavy), its tip counting down, rebuilt once a second', () => {

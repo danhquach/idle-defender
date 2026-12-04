@@ -299,9 +299,9 @@ describe('Armour-piercing', () => {
     const sh = enemy(s, { ...tough, x: 700, y: ROW4, shielded: true });
     expect(hitDamage(sh, 100)).toBeCloseTo(60, 9);
     expect(hitDamage(sh, 100, false, false, 0.2)).toBeCloseTo(68, 9);
-    // With Breaching Rounds' half back: plates 0.5 -> 0.75, then 20% of the rest: 0.8.
+    // With Breaching Rounds (ID-356) the plates cut nothing, and a boss takes +10%: 1.1, less the flat 20%-off armour.
     const plate2 = plates(s);
-    expect(hitDamage(plate2, 100, false, true, 0.2)).toBeCloseTo(100 * 0.8 - 2 * 0.8, 9);
+    expect(hitDamage(plate2, 100, false, true, 0.2)).toBeCloseTo(100 * 1.1 - 2 * 0.8, 9);
     expect(hitDamage(sh, 100, true, false, 0.2)).toBe(100);
   });
 

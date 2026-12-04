@@ -312,14 +312,15 @@ describe('Poison pool', () => {
     expect(t.pools).toBeUndefined();
   });
 
-  it('Gas Masks cut it by 60%', () => {
+  it('Gas Masks make it harmless', () => {
     const loss = (cards: boolean): number => {
       const { s } = lined();
       if (cards) s.taken = ['gas-masks'];
       const t = run(s, 1 + flight + 1.05);
       return t.defenders[1]!.maxHp - t.defenders[1]!.hp;
     };
-    expect(loss(true)).toBeCloseTo(loss(false) * 0.4, 6);
+    expect(loss(false)).toBeGreaterThan(0);
+    expect(loss(true)).toBe(0);
   });
 
   it('is cleared when the fight ends', () => {
