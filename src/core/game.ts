@@ -153,6 +153,11 @@ export interface GameState {
    */
   autoSalvage?: AutoSalvage;
   /**
+   * Horde-only (ID-319, Auto Best Gun): after each win, "Best gun for everyone" runs by itself.
+   * Exactly `true`; absent when off; read only while the `auto-best-gun` node is researched (`autoBestGunOf`).
+   */
+  autoBestGun?: true;
+  /**
    * Horde-only (ID-179): the Scrap purchases made so far, `squad` slots (one each, at
    * `SQUAD_SLOT_COSTS`) and `stash` ones (`STASH_SLOT.add` slots each). Absent with none.
    */

@@ -501,6 +501,12 @@ export interface Debrief {
    */
   roster?: { label: string; line: string | null };
   /**
+   * Auto Best Gun (ID-319), present once the node is researched: the "Auto" switch beside "Best gun
+   * for everyone" (`on`), and under the squad what it equipped after this win (`line`, null when
+   * nothing moved).
+   */
+  autoGuns?: { on: boolean; line: string | null };
+  /**
    * The offer line under the squad (ID-150, ID-182, ID-196), on every win and on a start
    * screen with someone still asking: `showJoin` fills it from who is asking now, and the
    * answers given stay on it.

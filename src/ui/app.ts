@@ -10,12 +10,13 @@ import { localHorde, localOf, modeOf, modeUnlocked, setMode } from '../core/mode
 import { planCombineAll } from '../core/combineall.ts';
 import { planUpgradeSquad } from '../core/bulkupgrade.ts';
 import { autoSalvageOf, setAutoSalvage } from '../core/autosalvage.ts';
+import { autoBestGunOf, setAutoBestGun } from '../core/autobestgun.ts';
 import { layoutOf, moveDefender, setFocus, standing, tick } from '../core/horde.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import {
   answerJoin,
   autoSquad,
-  bestGuns,
+  handOutGuns,
   bestSquad,
   buySquadSlot,
   buyStashSlots,
@@ -145,14 +146,7 @@ import {
   offerHolds,
   skillSlots,
 } from './hudstatus.ts';
-import {
-  bestGunsLine,
-  joinedCard,
-  joinMoves,
-  markBench,
-  squadScreen,
-  squadStart,
-} from './hudsquad.ts';
+import { bestGunsLine, joinedCard, squadScreen, squadStart } from './hudsquad.ts';
 import {
   buyQuestion,
   buyText,
@@ -744,6 +738,21 @@ export function start(root: HTMLElement, art: Art): void {
     return { ok: true, text: autoSalvageText(autoSalvageOf(game)) };
   }
   /**
+   * Auto Best Gun's switch (ID-319), from the Roster or a result or start screen: between hordes,
+   * saved at once, every switch on screen showing it. It changes no gun now; it runs after each win.
+   */
+  function setAutoBestGunNow(on: boolean): { ok: true } | Refused {
+    if (horde && !resultUp()) return { ok: false, reason: GUNS_WAIT };
+    const r = setAutoBestGun(game, on);
+    if (!r.ok) return r;
+    commit(r.game);
+    const now = autoBestGunOf(game);
+    for (const box of root.querySelectorAll<HTMLInputElement>('[data-auto-best-gun]')) {
+      box.checked = now;
+    }
+    return { ok: true };
+  }
+  /**
    * The Scrap balance a won horde's result screen reports, as it stands (ID-208): only its "now"
    * figure is set, in place (a screen waiting for the last kills is patched before it shows),
    * so a skill picked, details opened or a scroll on the screen stay as they are. Does nothing
@@ -796,33 +805,14 @@ export function start(root: HTMLElement, art: Art): void {
    */
   function handOutBestGuns(): { ok: true; moves: GunMove[] } | Refused {
     if (horde && !resultUp()) return { ok: false, reason: GUNS_WAIT };
-    const local = pickedHorde();
-    let r = bestGuns(game, local);
-    let moves = r.moves;
-    // "Auto" (ID-154) re-picks the squad on every press, new guns or not (they change
-    // Squad Power; with none, it still undoes a hand-picked squad, as the Roster says).
-    let next = autoSquad(r.game, local);
-    // Whoever Auto brought in still holds their old gun: hand out again for the squad it
-    // picked, until it stands (a few rounds at most), so one press is enough.
-    const ids = (g: GameState): string => g.roster.map((d) => d.id).join();
-    for (let round = 0; round < 3 && ids(next) !== ids(r.game); round++) {
-      r = bestGuns(next, local);
-      moves = joinMoves(moves, r.moves);
-      next = autoSquad(r.game, local);
-    }
-    // Still moving after that: one last hand-out for the squad that stands, Auto not run again.
-    if (ids(next) !== ids(r.game)) {
-      r = bestGuns(next, local);
-      moves = joinMoves(moves, r.moves);
-      next = r.game;
-    }
+    // "Auto" (ID-154) re-picks the squad on every press and the guns follow it: one press is enough.
+    const { game: next, moves } = handOutGuns(game, pickedHorde());
     if (next !== game) {
       commit(next);
       // The start screen and its squad on the wall hold the new guns (and squad) too.
       redrawSquad();
     }
-    // Marked by where each ends: Auto may have moved them between squad and bench (ID-188).
-    return { ok: true, moves: markBench(moves, new Set(squadOf(next).map((d) => d.id))) };
+    return { ok: true, moves };
   }
   /**
    * After the camp changed between hordes (the squad picked, someone joined or left): the
@@ -1209,6 +1199,7 @@ export function start(root: HTMLElement, art: Art): void {
           onBuySquad: () => buySlots('squad'),
           onCombine: combineSurvivor,
           onBestGuns: handOutBestGuns,
+          onAutoBestGun: setAutoBestGunNow,
           // "Best squad" and "Auto" (ID-154): between hordes, saved at once, the start
           // screen and its squad on the wall redrawn.
           onBestSquad: () => {
@@ -1263,6 +1254,16 @@ export function start(root: HTMLElement, art: Art): void {
     hud.toast(r.ok ? bestGunsLine(r.moves) : refusedText(r), 4000);
     // The start screen is drawn afresh on a change: the keyboard stays on the new button.
     if (!t.isConnected) root.querySelector<HTMLButtonElement>('[data-best-guns]')?.focus();
+  });
+  // Auto Best Gun's "Auto" beside the result or start screen's Best gun button (ID-319): a refusal
+  // puts the box back and says why.
+  root.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!HORDE_ONLY || !(t instanceof HTMLInputElement) || !t.closest('.debrief-auto-guns')) return;
+    const r = setAutoBestGunNow(t.checked);
+    if (r.ok) return;
+    t.checked = !t.checked;
+    hud.toast(refusedText(r), 4000);
   });
   // A survivor's name on the squad screen opens their card; "Change squad" opens the Roster
   // on the squad's first (ID-147).

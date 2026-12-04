@@ -141,6 +141,7 @@ import { chance, createRng, pick } from './rng.ts';
 import type { CampAct, Refusal } from './refusal.ts';
 import { techOf } from './techtree.ts';
 import { heldIn, splitSalvage } from './autosalvage.ts';
+import { autoBestGunOf } from './autobestgun.ts';
 import { classOf, fitContext, memberSums, powerOver, type FitContext } from './traits.ts';
 import { themeCleared, themeOf, THEME_GUN_STREAM, withCleared } from './themes.ts';
 import { hordeSeconds } from './pacing.ts';
@@ -1460,7 +1461,7 @@ export type NoJoin = 'lost' | 'no-drop' | 'camp-full' | 'nobody-first' | 'nobody
 function finishHorde(
   game: GameState,
   horde: HordeState,
-): { next: GameState; joined: RosterDefender[]; noJoin: NoJoin | null } {
+): { next: GameState; joined: RosterDefender[]; noJoin: NoJoin | null; autoGuns: GunMove[] } {
   checkFinished('finishSquadHorde', game, horde);
   const gains = squadXpGains(game, horde);
   // A loss that paid nothing, with nobody resting to count down, changes nothing.
@@ -1468,7 +1469,7 @@ function finishHorde(
   // ("Auto", ID-154, still re-picks: the player's own moves stand only until a fight.)
   const fresh = (d: RosterDefender): boolean => isFit(d) && d.startHp === undefined;
   if (still && campOf(game).every(fresh)) {
-    return { next: autoSquad(game), joined: [], noJoin: 'lost' };
+    return { next: autoSquad(game), joined: [], noJoin: 'lost', autoGuns: [] };
   }
   const downed = new Map(squadRests(game, horde).map((r) => [r.id, r]));
   const g = structuredClone(game);
@@ -1494,7 +1495,15 @@ function finishHorde(
   g.reserve = g.reserve.map(rested);
   // "Auto" (ID-154): the best squad for the camp the fight left.
   const settle = (x: GameState): GameState => autoSquad(settleSquad(x));
-  if (horde.outcome !== 'won') return { next: settle(g), joined: [], noJoin: 'lost' };
+  if (horde.outcome !== 'won') return { next: settle(g), joined: [], noJoin: 'lost', autoGuns: [] };
+  // Auto Best Gun (ID-319): after a win's guns are in the stash and "Auto" has settled who fights,
+  // the button's own `handOutGuns` runs (the horde the picker shows: a replay's own, else the next new one).
+  const armed = (x: GameState, local?: number): { next: GameState; autoGuns: GunMove[] } => {
+    const s = settle(x);
+    if (!autoBestGunOf(s)) return { next: s, autoGuns: [] };
+    const r = handOutGuns(s, local);
+    return { next: r.game, autoGuns: r.moves };
+  };
   const { drop, theme, guns, thrown, salvaged } = winStash(game, horde);
   // A win pays Scrap, and so does each gun thrown away (ID-179) and each Auto Salvage took (ID-318); no RNG, no fight changes.
   g.stock = scrapAfter(game.stock, winPay(horde).total + salvageOf(thrown) + salvageOf(salvaged));
@@ -1502,7 +1511,7 @@ function finishHorde(
   if (theme) g.themes = withCleared(game, theme.id);
   // Past `FARM.maxReplays` a replay drops nothing and the count stays (its XP is paid).
   g.armoury = stashWith(game.armoury, guns, stashCap(game)).armoury;
-  if (!drop) return { next: settle(g), joined: [], noJoin: 'no-drop' };
+  if (!drop) return { ...armed(g, localOf(horde)), joined: [], noJoin: 'no-drop' };
   if (drop.blueprint) g.craft = withBlueprint(game.craft, drop.blueprint);
   if (drop.kind === 'first') {
     // Counted now, so a refused survivor's number is never offered again. Anyone still
@@ -1511,7 +1520,7 @@ function finishHorde(
     g.camp.recruits += joined.length;
     const grown = advance(g, horde.mode ?? 'normal');
     return {
-      next: settle(withJoining(grown, joined)),
+      ...armed(withJoining(grown, joined)),
       joined,
       noJoin: joined.length > 0 ? null : noJoinWhy(game, false),
     };
@@ -1530,7 +1539,7 @@ function finishHorde(
         : Math.min(FARM.guarantee, game.farm.badLuck + 1),
   };
   return {
-    next: settle(g),
+    ...armed(g, localOf(horde)),
     joined,
     noJoin: joined.length > 0 ? null : noJoinWhy(game, true),
   };
@@ -1581,13 +1590,19 @@ export interface SquadResult {
    * without it; null when it is off or moved nobody.
    */
   auto: SquadMoves | null;
+  /**
+   * What Auto Best Gun (ID-319) equipped after this win, as `handOutGuns` reports it (the squad's first,
+   * then the bench's); absent when it is off, on a loss, or when nothing moved (so an unresearched
+   * game's result is byte for byte what it was).
+   */
+  autoGuns?: GunMove[];
   /** The theme this win beat for the first time and its gun (ID-238); absent otherwise. */
   theme?: { id: ThemeId; gun: OwnedWeapon };
 }
 
 export function squadResult(game: GameState, horde: HordeState): SquadResult {
   checkFinished('squadResult', game, horde);
-  const { next, joined, noJoin } = finishHorde(game, horde);
+  const { next, joined, noJoin, autoGuns: guns } = finishHorde(game, horde);
   const after = new Map(campOf(next).map((d) => [d.id, restOf(d)]));
   const downed = squadRests(game, horde);
   const camp = { ...game, roster: campOf(game) };
@@ -1610,6 +1625,7 @@ export function squadResult(game: GameState, horde: HordeState): SquadResult {
     ...(stash.theme ? { theme: stash.theme } : {}),
     scrap: squadScrap(game, horde),
     auto: autoMoves(game, horde, next),
+    ...(guns.length > 0 ? { autoGuns: guns } : {}),
   };
 }
 
@@ -2279,6 +2295,34 @@ function fitMove(group: Hands, stash: readonly Held[], ctx: FitContext): HandMov
 }
 
 /**
+ * Rounds of `bestGuns` as one (ID-154 Auto between them): each survivor's first gun to
+ * their last, in the order they first changed; one who ended on the gun they started with
+ * is left out.
+ */
+export function joinMoves(first: readonly GunMove[], then: readonly GunMove[]): GunMove[] {
+  const key = (h: Held): string => (typeof h === 'object' ? `uid:${h.uid}` : h);
+  const byId = new Map<string, GunMove>();
+  for (const m of [...first, ...then]) {
+    const had = byId.get(m.id);
+    byId.set(m.id, had ? { ...had, to: m.to } : m);
+  }
+  return [...byId.values()].filter((m) => key(m.from) !== key(m.to));
+}
+
+/**
+ * The moves marked by where each survivor ends (ID-188): "(bench)" for anyone not in
+ * `squadIds`, none for the squad, the squad's first. Auto (ID-154) may move a survivor
+ * between the squad and the bench between rounds, so a round's own mark can be stale.
+ */
+export function markBench(moves: readonly GunMove[], squadIds: ReadonlySet<string>): GunMove[] {
+  const all = moves.map((m): GunMove => {
+    const plain: GunMove = { id: m.id, name: m.name, from: m.from, to: m.to };
+    return squadIds.has(m.id) ? plain : { ...plain, bench: true };
+  });
+  return [...all.filter((m) => !m.bench), ...all.filter((m) => m.bench)];
+}
+
+/**
  * Hands out guns so they do the most for the squad (ID-108, ID-152, between hordes), each
  * gun scored in the hands of the survivor who would hold it (`ratedDps`, ID-247: their level
  * and profession, so a fighting job's own guns count for more): `handOut` for the squad.
@@ -2349,6 +2393,36 @@ export function bestGuns(game: GameState, local?: number): { game: GameState; mo
     ...(i >= n ? { bench: true as const } : {}),
   }));
   return { game: g, moves };
+}
+
+/**
+ * "Best gun for everyone" as the button does it, and as Auto Best Gun (ID-319) runs it after a win:
+ * `bestGuns`, then "Auto" best squad (ID-154, only when the player has it on: it re-picks the squad on
+ * every run, new guns or not, as guns change Squad Power), and while that brought someone in who still
+ * holds an old gun, `bestGuns` again for the squad it picked (3 rounds at most, then a last hand-out
+ * with "Auto" not run again). So a run on its own result moves nobody and no gun. The moves are each
+ * survivor's first gun to their last, marked by where each ends. Auto Best Gun itself never picks the
+ * squad; any change to it is the player's own "Auto" best squad.
+ */
+export function handOutGuns(
+  game: GameState,
+  local?: number,
+): { game: GameState; moves: GunMove[] } {
+  let r = bestGuns(game, local);
+  let moves = r.moves;
+  let next = autoSquad(r.game, local);
+  const ids = (g: GameState): string => g.roster.map((d) => d.id).join();
+  for (let round = 0; round < 3 && ids(next) !== ids(r.game); round++) {
+    r = bestGuns(next, local);
+    moves = joinMoves(moves, r.moves);
+    next = autoSquad(r.game, local);
+  }
+  if (ids(next) !== ids(r.game)) {
+    r = bestGuns(next, local);
+    moves = joinMoves(moves, r.moves);
+    next = r.game;
+  }
+  return { game: next, moves: markBench(moves, new Set(squadOf(next).map((d) => d.id))) };
 }
 
 /** The rarity a combine of `rarity` guns makes (ID-091), or null for Mythic, the top (ID-304). */

@@ -425,7 +425,7 @@ async function checkTabs(page: Page, tab: Tab, phone: boolean): Promise<void> {
     'Gun grades',
     'Logistics',
   ]);
-  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '31']);
+  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '32']);
   // On the phone the tabs are pills: 44 px tall, 8 px apart.
   if (phone)
     for (const t of tabs) expect(t.h, `${t.label} is 44 px tall`).toBeGreaterThanOrEqual(44);
@@ -508,6 +508,7 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
       a: byId('auto-combine'),
       u: byId('bulk-upgrade'),
       n: byId('auto-salvage'),
+      b: byId('auto-best-gun'),
     };
   });
   expect(r.heads, 'no column headings').toBe(0);
@@ -578,6 +579,14 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
     'Auto Combine and Auto Salvage do not touch',
   ).toBeGreaterThanOrEqual(0);
   expect(r.n.x, 'slot 4 is right of slot 3').toBeGreaterThan(r.a.x);
+  // Auto Best Gun (slot 1) is the first column, left of Bulk Upgrade, on the same row, never touching it.
+  expect(r.b.x).toBeCloseTo(r.r1.x, 0);
+  expect(r.b.y).toBeCloseTo(r.a.y, 0);
+  expect(
+    r.u.x - (r.b.x + r.b.w),
+    'Auto Best Gun and Bulk Upgrade do not touch',
+  ).toBeGreaterThanOrEqual(0);
+  expect(r.b.x, 'slot 1 is left of slot 2').toBeLessThan(r.u.x);
   expect(r.a.x).toBeCloseTo(r.r3.x, 0);
   expect(r.a.y).toBeGreaterThan(r.k1.y + r.k1.h - 1);
   expect(
@@ -647,6 +656,7 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
       'auto-combine',
       'bulk-upgrade',
       'auto-salvage',
+      'auto-best-gun',
     ]) {
       await page.locator(`#camp-panel-logistics [data-id="${id}"]`).click();
       const p = await page.evaluate(() => {

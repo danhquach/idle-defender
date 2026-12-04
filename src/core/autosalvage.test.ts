@@ -94,7 +94,8 @@ describe('the node (ID-318)', () => {
   it('is Tools slot 4: 800 Scrap, nothing needed, appended last', () => {
     expect(TECH[NODE]).toEqual({ branch: 'tools', tier: 4, cost: 800, needs: [] });
     expect(TECH_TABS.logistics.at(-1)).toBe('tools');
-    expect(TECH_IDS.at(-1)).toBe(NODE);
+    // (ID-319 appends the Auto Best Gun tool after it.)
+    expect(TECH_IDS.at(-2)).toBe(NODE);
   });
 });
 

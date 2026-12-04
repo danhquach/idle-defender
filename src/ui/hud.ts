@@ -126,6 +126,8 @@ import {
   HIDE_DETAILS,
   DETAILS,
   BEST_GUNS,
+  AUTO_BEST_GUN_LABEL,
+  AUTO_GUNS_HINT,
   NEW_BADGE,
   SQUAD_NO_LEVEL_UPS,
 } from './hudsquad.ts';
@@ -506,6 +508,8 @@ export function createHud(
   let joinAnswers: string[] = [];
   // The drop tile on the result screen now up (ID-209): its stash count is refreshed in place.
   let shownDrop: DropTile | null = null;
+  // Auto Best Gun's switch and line of the screen shown (ID-319); null before the node is researched.
+  let shownAutoGuns: Debrief['autoGuns'] | null = null;
   /**
    * Draws the offer line (ID-182, ID-196) from `cards`, who is asking now: one row each with
    * Accept and Refuse, then each answer given (it stays). Hidden when it has nothing to say.
@@ -1565,6 +1569,9 @@ export function createHud(
     } else if (d.empty) {
       parts.push(emptySection(d.empty));
     }
+    // What Auto Best Gun equipped after this win (ID-319), under the squad; nothing when nothing moved.
+    if (d.autoGuns?.line)
+      parts.push(el('p', 'debrief-hint debrief-auto-guns-line', d.autoGuns.line));
     // The offer line (ID-150) is not here: `showResult` puts it first in the body (ID-200).
     if (d.note) parts.push(el('p', 'debrief-note', d.note));
     if (warn && d.kind === 'lost') parts.push(warn);
@@ -1649,7 +1656,7 @@ export function createHud(
   function emptySection(text: string): HTMLElement {
     const section = el('section', 'debrief-squad');
     const head = el('div', 'debrief-squad-head');
-    head.append(el('h3', 'debrief-squad-title', 'Squad'), bestGunsButton());
+    head.append(el('h3', 'debrief-squad-title', 'Squad'), bestGunsButton(), ...autoGunsSwitch());
     section.append(head, el('p', 'debrief-empty', text));
     return section;
   }
@@ -1667,6 +1674,23 @@ export function createHud(
   }
 
   /**
+   * Auto Best Gun's "Auto" switch beside "Best gun for everyone" (ID-319), once the node is
+   * researched (none before): the app listens for its change.
+   */
+  function autoGunsSwitch(): HTMLLabelElement[] {
+    if (!shownAutoGuns) return [];
+    const label = el('label', 'debrief-auto-guns');
+    const box = el('input', 'menu-check-box');
+    box.type = 'checkbox';
+    box.checked = shownAutoGuns.on;
+    box.dataset.autoBestGun = '';
+    box.setAttribute('aria-label', 'Auto best gun after each win');
+    label.title = AUTO_GUNS_HINT;
+    label.append(box, el('span', 'debrief-auto-guns-word', AUTO_BEST_GUN_LABEL));
+    return [label];
+  }
+
+  /**
    * A squad action: its words, and an icon the phone shell shows in their place (ID-288; the
    * words stay the button's name).
    */
@@ -1681,7 +1705,7 @@ export function createHud(
   function squadSection(cards: readonly SquadCard[], roster?: Debrief['roster']): HTMLElement {
     const section = el('section', 'debrief-squad');
     const head = el('div', 'debrief-squad-head');
-    head.append(el('h3', 'debrief-squad-title', 'Squad'), bestGunsButton());
+    head.append(el('h3', 'debrief-squad-title', 'Squad'), bestGunsButton(), ...autoGunsSwitch());
     if (roster) {
       // Opens the Roster, where the squad is picked (ID-147): the app listens for it.
       const change = squadAction('debrief-change-squad', roster.label, 'squad');
@@ -2250,6 +2274,7 @@ export function createHud(
       headGoal.hidden = !goalUp;
       headGoal.textContent = goalUp ? d.goal! : '';
       shownDrop = null;
+      shownAutoGuns = d?.autoGuns ?? null;
       picker.replaceChildren(...(d ? debriefBlock(d) : []));
       // The offer line (ID-150) is the body's first card (ID-200): on screen without
       // scrolling, and nothing scrolls under it. Kept across redraws; `showJoin` fills it.
