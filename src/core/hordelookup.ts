@@ -13,6 +13,7 @@ import {
 import { gunOf, isGun } from './loadout.ts';
 import { levelScale } from './perks.ts';
 import { critChance, magazineBonus, reloadTime } from './stats.ts';
+import { timedHp, timedScale } from './timedhorde.ts';
 import { enemyHp } from './waves.ts';
 import type { HordeState, UpgradeId } from './hordetypes.ts';
 
@@ -242,5 +243,9 @@ export const skillPower = (s: Pick<HordeState, 'freeSkills'>): number => s.freeS
  * This wave's Shambler HP, on the fight's HP curve: what the skills and cards that keep up
  * with the hordes deal a share of (ID-114, ID-124).
  */
-export const shamblerHp = (s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale'>): number =>
-  enemyHp('shambler', s.hordeNumber, s.wave, s.hpScale);
+export const shamblerHp = (
+  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed'>,
+): number =>
+  s.timed
+    ? timedHp('shambler', s.hordeNumber, timedScale(s))
+    : enemyHp('shambler', s.hordeNumber, s.wave, s.hpScale);

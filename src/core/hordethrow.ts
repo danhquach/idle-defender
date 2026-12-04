@@ -345,7 +345,7 @@ export function blowFrags(s: HordeState): void {
 
 /** A Frag Grenade's burst (ID-124): `CARD.frag.share` of this wave's Shambler HP. */
 export const fragDamage = (
-  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'tech' | 'taken'>,
+  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed' | 'tech' | 'taken'>,
 ): number => mkTimes(s, 'frag-grenades', TECH_FX.mk.frag, CARD.frag.share) * shamblerHp(s);
 
 /**
@@ -354,7 +354,7 @@ export const fragDamage = (
  * skill's power (ID-100).
  */
 export const bombDamage = (
-  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'freeSkills'>,
+  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed' | 'freeSkills'>,
 ): number => SKILLS.airstrike.share * shamblerHp(s) * skillPower(s);
 
 /**

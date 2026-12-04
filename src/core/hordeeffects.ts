@@ -55,8 +55,9 @@ export function ignite(s: HordeState, e: Enemy): void {
 }
 
 /** An Incendiary Mk III burst's damage as a share of a Shambler's HP now (ID-295). */
-export const igniteBurstOf = (s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale'>): number =>
-  CARD.burn.burst.share * shamblerHp(s);
+export const igniteBurstOf = (
+  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed'>,
+): number => CARD.burn.burst.share * shamblerHp(s);
 
 /**
  * Incendiary Mk III's burst (ID-295), centred on `at`, the enemy a squad bullet just hit: `share` of
@@ -195,8 +196,9 @@ function lightSlick(s: Pick<HordeState, 'time'>, k: Slick): void {
 }
 
 /** An Oil Bomb burn's damage a second (ID-132): its share of this wave's Shambler HP. */
-export const slickDps = (s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale'>): number =>
-  CARD.oil.burn * shamblerHp(s);
+export const slickDps = (
+  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed'>,
+): number => CARD.oil.burn * shamblerHp(s);
 
 /** Whether Incendiary Rounds still has `e` alight. */
 export const burning = (s: Pick<HordeState, 'time'>, e: Enemy): boolean =>
@@ -207,7 +209,7 @@ export const burning = (s: Pick<HordeState, 'time'>, e: Enemy): boolean =>
  * Shambler HP, so it keeps up with enemy HP as hordes go up.
  */
 export const fireDps = (
-  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'tech' | 'taken'>,
+  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed' | 'tech' | 'taken'>,
 ): number => mkTimes(s, 'molotov', TECH_FX.mk.fire, CARD.molotov.burn) * shamblerHp(s);
 
 /** Whether `e` stands in a Molotov's fire (ID-139): outside the camp only. */
@@ -217,7 +219,7 @@ export const inFire = (s: Pick<HordeState, 'fires'>, e: Enemy): boolean =>
 /** An Incendiary Rounds burn's damage a second at the card's level (ID-124): its share of this wave's Shambler HP. */
 export const burnDpsOf = (
   s: Parameters<typeof cardLevel>[0] &
-    Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'tech'>,
+    Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed' | 'tech'>,
 ): number =>
   mkTimes(
     s,
@@ -229,14 +231,14 @@ export const burnDpsOf = (
 /** A Toxin Rounds poison's damage a second at the card's level (ID-285): its share of this wave's Shambler HP. */
 export const toxDpsOf = (
   s: Parameters<typeof cardLevel>[0] &
-    Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'tech'>,
+    Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed' | 'tech'>,
 ): number =>
   mkTimes(s, 'toxin-rounds', TECH_FX.mk.toxin, atLevel(s, 'toxin-rounds', CARD.toxin.share)) *
   shamblerHp(s);
 
 /** What an enemy poisoned by Toxin Rounds bursts for when it dies (ID-285): `CARD.toxin.burst` of this wave's Shambler HP. */
 export const toxBurstOf = (
-  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'tech' | 'taken'>,
+  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed' | 'tech' | 'taken'>,
 ): number => mkTimes(s, 'toxin-rounds', TECH_FX.mk.toxinBurst, CARD.toxin.burst) * shamblerHp(s);
 
 /** Whether Toxin Rounds' poison still runs in `e` (ID-285): the same check ticks it and lets it burst. */
