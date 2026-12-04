@@ -1588,7 +1588,8 @@ export function createHud(
       const b = el('button', 'tile gun-chip');
       b.type = 'button';
       b.dataset.rarity = g.rarity;
-      b.classList.toggle('gun-chip-lost', g.lost);
+      b.classList.toggle('gun-chip-lost', g.lost || g.salvaged !== undefined);
+      b.classList.toggle('gun-chip-salvaged', g.salvaged !== undefined);
       b.setAttribute('aria-controls', details.id);
       b.setAttribute('aria-expanded', 'false');
       // The whole name on hover, as one line can end it in "…".
@@ -1611,7 +1612,7 @@ export function createHud(
       else name.textContent = g.short;
       text.append(
         name,
-        el('span', 'gun-chip-power', g.lost ? 'Thrown away' : g.power),
+        el('span', 'gun-chip-power', g.salvaged ?? (g.lost ? 'Thrown away' : g.power)),
         ...(g.tag ? [el('span', 'gun-chip-tag', g.tag)] : []),
       );
       b.append(icon, text);

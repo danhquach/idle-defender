@@ -6220,6 +6220,34 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 }
 
+/* Auto Salvage (ID-318): the setting's label and select on one row under the stash heading, its note under them. */
+.inv-auto-salvage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+}
+
+.inv-auto-salvage-label {
+  font-size: var(--text-xs);
+}
+
+.inv-auto-salvage .inv-auto-salvage-select {
+  flex: 0 1 auto;
+}
+
+.inv-auto-salvage-note {
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+/* A touch screen (an iPad too): the select is 44 px tall; the row's gap keeps it 8 px from anything beside it. */
+@media (pointer: coarse) {
+  .inv-auto-salvage .inv-auto-salvage-select {
+    min-height: 44px;
+  }
+}
+
 /* Combine all (ID-316) sits beside the buy button, both at the heading row's end. */
 .inv-stash-head .inv-combine-all {
   margin-inline-start: auto;
@@ -9663,7 +9691,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .camp-scrim .research-chart[data-tab='logistics'] {
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-rows: 42px;
-    grid-template-columns: 48px 64px;
+    grid-template-columns: 44px 58px;
     grid-template-rows: none;
   }
 
@@ -9678,8 +9706,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .camp-scrim .research-chart[data-tab='logistics'] .research-node {
     grid-template-columns: 20px minmax(0, 1fr);
     margin: 4px;
-    padding-block: 1px;
-    column-gap: 3px;
+    padding: 1px 2px;
+    column-gap: 2px;
   }
 
   .camp-scrim .research-chart[data-tab='logistics'] .research-art {
@@ -9693,15 +9721,18 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 
   /* The 568 px phone's Logistics (see the narrowest sheet above): 54 px rows for a two-line name,
-     and 2 px side padding and gap so "Extra Reroll II" fits on its face line. */
-  @container (max-width: 500px) {
+     and the state line under the picture too, so "✓ Researched" fits a node of 92 px. */
+  @container (max-width: 700px) {
     .camp-scrim .research-chart[data-tab='logistics'] {
       grid-auto-rows: 54px;
     }
 
-    .camp-scrim .research-chart[data-tab='logistics'] .research-node {
-      padding-inline: 2px;
-      column-gap: 2px;
+    .camp-scrim .research-chart[data-tab='logistics'] .research-art {
+      grid-row: 1;
+    }
+
+    .camp-scrim .research-chart[data-tab='logistics'] .research-node-face {
+      grid-column: 1 / -1;
     }
   }
 
@@ -10385,6 +10416,22 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     white-space: nowrap;
   }
 
+  /* "Salvaged · +25 Scrap" (ID-318) is longer than the DPS it stands in for: its own line under the gun
+     and level, free to wrap by words, so a narrow chip never cuts it off. */
+  .gun-chip-salvaged .gun-chip-power {
+    flex: 0 0 100%;
+    white-space: normal;
+  }
+
+  /* ...and the whole row's width: a third of a 568 px sheet's half is 75 px, under the word "Salvaged". */
+  .tile.gun-chip.gun-chip-salvaged {
+    grid-column: 1 / -1;
+  }
+
+  .gun-chip-salvaged .gun-chip-lv::after {
+    content: none;
+  }
+
   .gun-chip-tag {
     flex: 0 0 100%;
     order: 3;
@@ -10816,6 +10863,36 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     min-height: 44px;
     padding: 0 var(--space-8);
     font-size: 11px;
+  }
+
+  /* Auto Salvage (ID-318): the label and a 44 px select on one row under the stash head, the note under
+     them small; neither shrinks in the column, the list below takes what is left and scrolls. */
+  .camp-scrim .inv-stash-zone > .inv-auto-salvage {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: var(--space-8);
+    margin-top: var(--space-4); /* the column's 4 px gap and this: 8 px under the head's buttons */
+  }
+
+  .camp-scrim .inv-auto-salvage .inv-auto-salvage-label {
+    flex: none;
+    font-size: 11px;
+  }
+
+  .camp-scrim .inv-auto-salvage .inv-auto-salvage-select {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 220px;
+    min-height: 44px;
+    padding: 0 var(--space-4);
+    font-size: 11px;
+  }
+
+  .camp-scrim .inv-stash-zone > .inv-auto-salvage-note {
+    flex: none;
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.3;
   }
 
   /* The squad's power: small, up to two lines, its band inline after the numbers. Nothing in the
@@ -12175,6 +12252,11 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   flex-direction: column;
 }
 
+/* A patrol gun Auto Salvage turned into Scrap (ID-318): greyed, as a thrown-away drop tile is. */
+.map-found-gun.map-found-salvaged {
+  opacity: 0.55;
+}
+
 .map-found-none {
   color: var(--color-text-muted);
 }
@@ -12822,7 +12904,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
    its rows, then the branch names and a column a tier (the tier columns and the rows are implicit: a
    node is placed by its tier and branch, and the script spans the lines layer over them). No column headings: a node's numeral is its tier. The rows are 68 px as the kit's
    are, and a node is the kit's too (the picture beside the name only, the state line under both). */
-/* 960 px since ID-314: "Gun Runner III" and its "Needs Gun Runner II" line need room on Linux fonts. */
+/* 960 px since ID-314: "Gun Runner III" and its "Needs Gun Runner II" line need room on Linux fonts. The
+   fourth column (ID-318) keeps it: a node is a quarter narrower, so a long face ends in an ellipsis instead. */
 .camp-dialog[data-tab='logistics'] {
   width: min(960px, 100%);
 }
@@ -12865,8 +12948,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   align-content: center;
   align-items: center;
   column-gap: var(--space-6);
-  margin-block: var(--space-2);
-  padding-block: var(--space-2);
+  margin-block: 1px;
+  padding-block: 1px;
 }
 
 .research-chart[data-tab='logistics'] .research-art {
@@ -12880,8 +12963,13 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   grid-column: 2;
 }
 
+/* A face too long for the node ("Needs Gun Runner II" in a quarter-width column) ends in an ellipsis, never
+   outside the node or on a third line; the whole line is the node's tooltip (ID-318). */
 .research-chart[data-tab='logistics'] .research-node-face {
   grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .research-node {
@@ -13013,6 +13101,13 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   padding: 2px;
   border-radius: var(--radius-sm);
   background: var(--color-art-plate);
+}
+
+/* The Tools row's pistol and shotgun are near black on the dark node: lifted, with a light rim, on the chart's
+   picture only (ID-318); the panel's is unchanged. */
+.research-chart[data-tab='logistics'] .research-art[data-art='weapon-pistol'] .research-art-img,
+.research-chart[data-tab='logistics'] .research-art[data-art='weapon-shotgun'] .research-art-img {
+  filter: brightness(2.2) drop-shadow(0 0 1px var(--color-art-rim));
 }
 
 .research-art[data-art='shock-net'] .research-art-img {

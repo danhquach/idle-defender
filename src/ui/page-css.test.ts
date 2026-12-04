@@ -1817,6 +1817,24 @@ describe('the phone sheets (ID-276)', () => {
     );
   });
 
+  it('Auto Salvage (ID-318): the select is 44 px on touch; on the phone shell label and select share one non-shrinking row, 8 px under the stash head, the note small under them', () => {
+    expect(rules).toMatch(/\.inv-auto-salvage \{\s*display: flex;\s*flex-wrap: wrap;/);
+    expect(rules).toMatch(
+      /@media \(pointer: coarse\) \{\s*\.inv-auto-salvage \.inv-auto-salvage-select \{\s*min-height: 44px;/,
+    );
+    expect(shell).toMatch(
+      /\.camp-scrim \.inv-stash-zone > \.inv-auto-salvage \{\s*flex: none;\s*flex-wrap: nowrap;\s*gap: var\(--space-8\);\s*margin-top: var\(--space-4\);/,
+    );
+    expect(shell).toMatch(
+      /\.camp-scrim \.inv-auto-salvage \.inv-auto-salvage-select \{\s*flex: 1 1 0;\s*min-width: 0;\s*max-width: 220px;\s*min-height: 44px;/,
+    );
+    expect(shell).toMatch(
+      /\.camp-scrim \.inv-stash-zone > \.inv-auto-salvage-note \{\s*flex: none;\s*margin: 0;\s*font-size: 10px;/,
+    );
+    // A patrol gun Auto Salvage took is greyed in the report.
+    expect(rules).toMatch(/\.map-found-gun\.map-found-salvaged \{\s*opacity: 0\.55;/);
+  });
+
   it('Logistics (ID-312): its chart has implicit rows (54 px since ID-316, 60 before it, 42 px on the phone) and no tier row; a fourth 112 px pill', () => {
     // The base chart's explicit rows (a tier row and four) must not reach it: none.
     expect(rules).toMatch(
@@ -1828,10 +1846,19 @@ describe('the phone sheets (ID-276)', () => {
     // One 13 px name over one 13 px face line, 1 + 1 padding, 2 border: 4 px clear above and below
     // in a 42 px row, so two nodes stay 8 px apart (the phone's touch spacing).
     const node = rule(".camp-scrim .research-chart[data-tab='logistics'] .research-node");
-    expect(node).toMatch(/margin: 4px;[^}]*padding-block: 1px;/);
-    expect(13 + 13 + 2 * px(node, 'padding-block') + 2).toBeLessThanOrEqual(
+    expect(node).toMatch(/margin: 4px;[^}]*padding: 1px 2px;/);
+    expect(13 + 13 + 2 * Number(/padding: (\d+)px/.exec(node)![1]) + 2).toBeLessThanOrEqual(
       px(chart, 'grid-auto-rows') - 2 * px(node, 'margin'),
     );
+    // A face too long for its quarter-width node ends in an ellipsis (ID-318); the chart's dark pistol and shotgun are lifted.
+    expect(rules).toMatch(
+      /\.research-chart\[data-tab='logistics'\] \.research-node-face \{[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/,
+    );
+    expect(rules).toMatch(
+      /\.research-chart\[data-tab='logistics'\] \.research-art\[data-art='weapon-pistol'\] \.research-art-img,\s*\.research-chart\[data-tab='logistics'\] \.research-art\[data-art='weapon-shotgun'\] \.research-art-img \{\s*filter: brightness\(2\.2\)/,
+    );
+    // A salvaged tile (ID-318) takes a phone row's whole width, its words on a line of their own.
+    expect(rules).toMatch(/\.tile\.gun-chip\.gun-chip-salvaged \{\s*grid-column: 1 \/ -1;/);
     // The pill is the other three's: two lines of 11 px, not an ellipsis, 44 px tall like every pill.
     expect(shell).toMatch(
       /\.camp-dialog\[data-tab='grades'\] \.camp-tabs \.camp-tab,\s*\.camp-scrim \.camp-dialog\[data-tab='logistics'\] \.camp-tabs \.camp-tab \{\s*width: 112px;/,

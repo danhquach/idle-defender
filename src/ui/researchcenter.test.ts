@@ -516,7 +516,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 0/14',
       'Ammo & throwables · 0/23',
       'Gun grades · 0/2',
-      'Logistics · 0/30',
+      'Logistics · 0/31',
     ]);
     st.game = game(0, ['razor-wire', 'incendiary-rounds', 'incendiary-rounds-mk2', 'molotov']);
     rc.refresh();
@@ -524,7 +524,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 1/14',
       'Ammo & throwables · 3/23',
       'Gun grades · 0/2',
-      'Logistics · 0/30',
+      'Logistics · 0/31',
     ]);
   });
 
@@ -731,8 +731,8 @@ describe('the Logistics tab (ID-312)', () => {
     return m;
   };
 
-  it('is the fourth tab, counting its own 30 nodes', () => {
-    expect(tabLabel('logistics', 2, 30)).toBe('Logistics · 2/30');
+  it('is the fourth tab, counting its own 31 nodes', () => {
+    expect(tabLabel('logistics', 2, 31)).toBe('Logistics · 2/31');
     expect(tabNodes('logistics')).toEqual([
       'extra-reroll-1',
       'extra-reroll-2',
@@ -764,14 +764,15 @@ describe('the Logistics tab (ID-312)', () => {
       'bargain-crafting-2',
       'auto-combine',
       'bulk-upgrade',
+      'auto-salvage',
     ]);
     const { rc, st } = mount(game(0));
     rc.open();
-    expect(logiTab().textContent).toBe('Logistics · 0/30');
+    expect(logiTab().textContent).toBe('Logistics · 0/31');
     expect(Object.keys(TECH_TABS)).toEqual(['upgrades', 'kit', 'grades', 'logistics']);
     st.game = game(0, ['extra-reroll-1', 'extra-reroll-2', 'extra-ban-1']);
     rc.refresh();
-    expect(logiTab().textContent).toBe('Logistics · 3/30');
+    expect(logiTab().textContent).toBe('Logistics · 3/31');
     // The other tabs count what they did.
     expect(document.querySelector('#camp-tab-upgrades')!.textContent).toBe('Upgrades · 0/14');
   });
@@ -848,14 +849,15 @@ describe('the Logistics tab (ID-312)', () => {
       // A tool's column is its chart slot (Auto Combine: slot 3), no lines.
       ['auto-combine', '11', '5'],
       ['bulk-upgrade', '11', '4'],
+      ['auto-salvage', '11', '6'],
     ]);
     expect(document.querySelector(`${pane} .research-chart`)!.getAttribute('aria-label')).toBe(
       'Logistics chart',
     );
-    // The lines layer spans the three tier columns and all eleven rows; one line per prerequisite.
+    // The lines layer spans the four tier columns (Auto Salvage's slot 4 makes the fourth) and all eleven rows; one line per prerequisite.
     const svg = document.querySelector<SVGElement>(`${pane} .research-lines`)!;
-    expect(svg.style.gridArea).toBe('1 / 3 / 12 / 6');
-    expect(svg.getAttribute('viewBox')).toBe('0 0 3 11');
+    expect(svg.style.gridArea).toBe('1 / 3 / 12 / 7');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 4 11');
     expect(svg.querySelectorAll('line, path')).toHaveLength(18);
   });
 
@@ -948,11 +950,13 @@ describe('the Logistics tab (ID-312)', () => {
     expect(node('field-training-1').getAttribute('aria-label')).toBe(
       'Field Training I, ✓ Researched',
     );
-    // Other rows keep their whole names and no label of their own.
+    // Other rows keep their whole names and no label of their own; a face the node may clip (ID-318)
+    // is whole in the tooltip.
     expect(node('extra-ban-1').querySelector('.research-node-name')!.textContent).toBe(
       'Extra Ban I',
     );
     expect(node('extra-ban-1').hasAttribute('aria-label')).toBe(false);
+    expect(node('extra-ban-2').title).toBe('Extra Ban II, Needs Extra Ban I');
     node('bargain-crafting-2').click();
     expect(
       document.querySelector('#camp-panel-logistics .research-detail .research-name')!.textContent,
@@ -999,6 +1003,27 @@ describe('the Logistics tab (ID-312)', () => {
     expect(n.style.gridColumnStart).not.toBe(node('auto-combine').style.gridColumnStart);
     openLogi(game(399));
     expect(node('bulk-upgrade').dataset.state).toBe('short');
+  });
+
+  it('shows Auto Salvage in its slot (4), with the pistol picture, open from the start and no line (ID-318)', () => {
+    openLogi(game(800));
+    const n = node('auto-salvage');
+    expect(n.querySelector('.research-art')!.getAttribute('data-art')).toBe('weapon-pistol');
+    expect(n.querySelector('.research-node-name')!.textContent).toBe('Auto Salvage');
+    expect(n.dataset.state).toBe('open');
+    n.click();
+    const detail = document.querySelector('#camp-panel-logistics .research-detail')!;
+    expect(detail.querySelector('.research-name')!.textContent).toBe('Auto Salvage');
+    expect(detail.querySelector('.research-needs')!.textContent).toBe('Open from the start');
+    expect(detail.querySelector('.research-effect')!.textContent).toBe(TECH_EFFECT['auto-salvage']);
+    expect(TECH_EFFECT['auto-salvage']).toContain('“Auto Salvage” setting');
+    // The four tools sit side by side in one row, slots 2, 3 and 4 (and the first, Auto Best Gun, to come).
+    expect(n.style.gridRow).toBe(node('auto-combine').style.gridRow);
+    expect(n.style.gridColumnStart).toBe('6');
+    // Slot 4 is a column, not a Tier 4 combo: no purple edge, no line.
+    expect(n.dataset.combo).toBeUndefined();
+    openLogi(game(799));
+    expect(node('auto-salvage').dataset.state).toBe('short');
   });
 
   it('says the new counts, from the table', () => {

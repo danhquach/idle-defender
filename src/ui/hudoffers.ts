@@ -6,6 +6,7 @@ import {
   RARITY_ORDER,
   STASH_SLOT,
   WEAPONS,
+  type AutoSalvage,
   type Rarity,
   type WeaponId,
 } from '../core/data.ts';
@@ -18,7 +19,7 @@ import {
   nextStashSlotCost,
   upgradeCost,
 } from '../core/hordeonly.ts';
-import { type Refused, levelName, RARITY_NAME } from './text/index.ts';
+import { type Refused, AUTO_SALVAGE_NAME, levelName, RARITY_NAME } from './text/index.ts';
 import { thousands, BUY_WAIT } from './hudbase.ts';
 
 /** Which slots a purchase gives (ID-179). */
@@ -253,6 +254,10 @@ export const upgradeSquadText = (
   left: number,
 ): string =>
   `Upgraded ${plan.steps.length} squad ${plan.steps.length === 1 ? 'gun' : 'guns'} · ${thousands(plan.total)} Scrap spent, ${thousands(left)} left.`;
+
+/** What changing Auto Salvage's setting says (ID-318); `null` is Off. */
+export const autoSalvageText = (setting: AutoSalvage | null): string =>
+  `Auto Salvage: ${AUTO_SALVAGE_NAME[setting ?? 'off']}.`;
 
 /** What a bulk salvage did (ID-215). */
 export const bulkSalvageText = (n: number, scrap: number, now: number): string =>

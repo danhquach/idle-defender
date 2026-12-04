@@ -13,6 +13,7 @@ import {
 import {
   COMBINE_COUNT,
   RARITY_ORDER,
+  type AutoSalvage,
   type GunBase,
   type GradeId,
   type GunClass,
@@ -33,6 +34,7 @@ import {
 } from '../core/hordeonly.ts';
 import { upgradeSquadRefusal } from '../core/bulkupgrade.ts';
 import { nextCombineSet } from '../core/combineall.ts';
+import { autoSalvageOf } from '../core/autosalvage.ts';
 import { isGun } from '../core/loadout.ts';
 import { effHorde, modeOf } from '../core/modes.ts';
 import { techOf } from '../core/techtree.ts';
@@ -130,6 +132,11 @@ export interface UpgradeSquadOffer {
   note: string;
 }
 
+/** The Auto Salvage setting (ID-318): drawn once the node is researched; `value` is Off or the rarity, as saved. */
+export interface AutoSalvageOffer {
+  value: 'off' | AutoSalvage;
+}
+
 export interface InventoryView {
   /** "Stash 12/40"; "Stash 40/40 (full)" once the next drop would throw the weakest away. */
   stashHeading: string;
@@ -139,6 +146,8 @@ export interface InventoryView {
   combineAll: CombineAllOffer | null;
   /** Upgrade squad, in the squad heading; null until Bulk Upgrade is researched (ID-317). */
   upgradeSquad: UpgradeSquadOffer | null;
+  /** Auto Salvage, under the stash heading; null until Auto Salvage is researched (ID-318). */
+  autoSalvage: AutoSalvageOffer | null;
   /** The stash, strongest first; anything that is no gun after the guns. Every gun, whatever the pick. */
   stash: InventoryItem[];
   /** The stash as the grid shows it (ID-192): `stash` under `pick`'s filters, in `pick`'s sort. */
@@ -360,7 +369,15 @@ export function inventoryView(
     Partial<
       Pick<
         GameState,
-        'slots' | 'stock' | 'mode' | 'modes' | 'hordeNumber' | 'reserve' | 'map' | 'tech'
+        | 'slots'
+        | 'stock'
+        | 'mode'
+        | 'modes'
+        | 'hordeNumber'
+        | 'reserve'
+        | 'map'
+        | 'tech'
+        | 'autoSalvage'
       >
     >,
   horde: number | null = null,
@@ -437,6 +454,9 @@ export function inventoryView(
       game.stock && techOf(game).includes('bulk-upgrade')
         ? upgradeSquadOffer({ ...game, stock: game.stock }, canCombine)
         : null,
+    autoSalvage: techOf(game).includes('auto-salvage')
+      ? { value: autoSalvageOf(game) ?? 'off' }
+      : null,
     // A stable sort: equal guns keep the stash's order.
     stash: [...rows].sort(byDps).map(toItem),
     shown,

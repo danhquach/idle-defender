@@ -34,6 +34,7 @@ import {
   ITEMS,
   FREE_WEAPONS,
   THEME,
+  type AutoSalvage,
   type HigherMode,
   type JobId,
   type PerkId,
@@ -146,6 +147,11 @@ export interface GameState {
    * an accepted joiner, a let-go and "Best gun for everyone". Absent when off.
    */
   autoSquad?: true;
+  /**
+   * Horde-only (ID-318, Auto Salvage): new guns of this rarity or lower turn into Scrap as they arrive.
+   * Absent when off; read only while the `auto-salvage` node is researched (`autoSalvageOf`).
+   */
+  autoSalvage?: AutoSalvage;
   /**
    * Horde-only (ID-179): the Scrap purchases made so far, `squad` slots (one each, at
    * `SQUAD_SLOT_COSTS`) and `stash` ones (`STASH_SLOT.add` slots each). Absent with none.

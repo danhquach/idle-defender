@@ -2,6 +2,7 @@
 // and the details panel. Each takes its state in and hands the elements back.
 import { type OwnedWeapon } from '../core/armoury.ts';
 import {
+  AUTO_SALVAGE,
   COMBINE_COUNT,
   GUN_UPGRADE,
   RARITY_ORDER,
@@ -15,7 +16,7 @@ import { shortOffer } from './campwindow.ts';
 import { classBadge } from './classicon.ts';
 import { gradePip } from './gradepip.ts';
 import { ART_URLS } from './sprites.ts';
-import { RARITY_NAME, WEAPON_NAME } from './text/index.ts';
+import { AUTO_SALVAGE_NAME, AUTO_SALVAGE_NOTE, RARITY_NAME, WEAPON_NAME } from './text/index.ts';
 import {
   type InventoryItem,
   slotLabel,
@@ -193,6 +194,28 @@ function bulkNote(why: string | undefined): HTMLElement[] {
   return why ? [el('p', 'menu-note inv-bulk-why', why)] : [];
 }
 
+/**
+ * The Auto Salvage setting under the stash heading (ID-318), once the node is researched: a select
+ * that names itself (Off, Rusty, Common and lower, Military and lower), and the note under it.
+ */
+function autoSalvageRow(view: InventoryView): HTMLElement[] {
+  if (!view.autoSalvage) return [];
+  const row = el('div', 'inv-auto-salvage');
+  const label = el('label', 'inv-auto-salvage-label', 'Auto Salvage');
+  const sel = el('select', 'inv-pick inv-auto-salvage-select');
+  sel.dataset.autoSalvage = '';
+  sel.id = 'inv-auto-salvage';
+  label.htmlFor = sel.id;
+  for (const value of ['off', ...AUTO_SALVAGE] as const) {
+    const opt = el('option', '', AUTO_SALVAGE_NAME[value]);
+    opt.value = value;
+    sel.append(opt);
+  }
+  sel.value = view.autoSalvage.value;
+  row.append(label, sel);
+  return [row, el('p', 'menu-note inv-auto-salvage-note', AUTO_SALVAGE_NOTE)];
+}
+
 /** The stash heading with its buy button beside it (ID-179); the button only while slots remain. */
 function stashHead(view: InventoryView): HTMLElement {
   const heading = el('h3', 'menu-heading inv-stash-heading');
@@ -315,6 +338,7 @@ export function inventoryGrid(
   const stash = section(
     stashHead(view),
     ...bulkNote(view.combineAll?.note),
+    ...autoSalvageRow(view),
     ...(view.stash.length > 0
       ? [stashTools(view, selecting, filter)]
       : [el('p', 'menu-note', STASH_EMPTY)]),

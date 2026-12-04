@@ -473,7 +473,8 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
         b.dataset.id = id;
         b.dataset.state = face.state;
         // A Tier 4 combo: its edge is purple, as its lines are.
-        if (node.tier === 4) b.dataset.combo = 'true';
+        // (A tool's tier is its chart slot, ID-318: slot 4 is no combo.)
+        if (node.tier === 4 && node.branch !== 'tools') b.dataset.combo = 'true';
         b.style.gridRow = String(row + firstRow(v.tab));
         b.style.gridColumn = String(node.tier + firstColumn(v.tab) - 1);
         b.setAttribute('aria-pressed', String(id === v.selected));
@@ -489,6 +490,8 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
         // The short name is not the node's whole name: a screen reader hears the whole one.
         if (SHORT_NAMED.has(node.branch))
           b.setAttribute('aria-label', `${TECH_NAME[id]}, ${face.text}`);
+        // A face clipped by its node (a long "Needs …" line) is whole in the tooltip.
+        if (!SHORT_NAMED.has(node.branch)) b.title = `${TECH_NAME[id]}, ${face.text}`;
         b.addEventListener('click', () => pick(v, id));
         // A combo's lines light up while its node (or a parent) is hovered or focused.
         for (const on of ['pointerenter', 'focus'] as const)

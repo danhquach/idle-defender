@@ -816,6 +816,8 @@ export const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
   'auto-combine': 'weapon-shotgun',
   // Logistics (ID-317): the existing rank chevrons for Bulk Upgrade (every gun up a step).
   'bulk-upgrade': 'icon-xp',
+  // Logistics (ID-318): the existing pistol picture for Auto Salvage (a gun turned into Scrap; the scrap pile is Scrap Haul's).
+  'auto-salvage': 'weapon-pistol',
 };
 
 /**

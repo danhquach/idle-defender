@@ -171,7 +171,13 @@ function measureChart(phone: boolean): Report {
     for (const sel of ['.research-node-name', '.research-node-face']) {
       const text = n.querySelector(sel)!;
       const lines = lineRects(text);
-      for (const r of lines) {
+      // A line the element clips (overflow hidden, an ellipsis) is judged where it is drawn.
+      const clip =
+        getComputedStyle(text).overflow === 'hidden' ? rect(text.getBoundingClientRect()) : null;
+      for (const r0 of lines) {
+        const r = clip
+          ? { ...r0, w: Math.max(0, Math.min(r0.x + r0.w, clip.x + clip.w) - r0.x) }
+          : r0;
         if (!inside(r, box)) issues.push(`${id}: ${sel} text outside its node`);
         if (overlap(r, art) > 0.25) issues.push(`${id}: ${sel} text over the art`);
         bottom = Math.max(bottom, r.y + r.h);
@@ -419,7 +425,7 @@ async function checkTabs(page: Page, tab: Tab, phone: boolean): Promise<void> {
     'Gun grades',
     'Logistics',
   ]);
-  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '30']);
+  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '31']);
   // On the phone the tabs are pills: 44 px tall, 8 px apart.
   if (phone)
     for (const t of tabs) expect(t.h, `${t.label} is 44 px tall`).toBeGreaterThanOrEqual(44);
@@ -501,6 +507,7 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
       k2: byId('bargain-crafting-2'),
       a: byId('auto-combine'),
       u: byId('bulk-upgrade'),
+      n: byId('auto-salvage'),
     };
   });
   expect(r.heads, 'no column headings').toBe(0);
@@ -564,6 +571,13 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
   expect(r.u.x).toBeCloseTo(r.r2.x, 0);
   expect(r.u.y).toBeCloseTo(r.a.y, 0);
   expect(r.a.x - (r.u.x + r.u.w), 'the two tools do not touch').toBeGreaterThanOrEqual(0);
+  // Auto Salvage (slot 4) is beside Auto Combine in the fourth column, on the same row, never touching it.
+  expect(r.n.y).toBeCloseTo(r.a.y, 0);
+  expect(
+    r.n.x - (r.a.x + r.a.w),
+    'Auto Combine and Auto Salvage do not touch',
+  ).toBeGreaterThanOrEqual(0);
+  expect(r.n.x, 'slot 4 is right of slot 3').toBeGreaterThan(r.a.x);
   expect(r.a.x).toBeCloseTo(r.r3.x, 0);
   expect(r.a.y).toBeGreaterThan(r.k1.y + r.k1.h - 1);
   expect(
@@ -632,6 +646,7 @@ async function checkLogistics(page: Page, phone: boolean): Promise<void> {
       'bargain-crafting-2',
       'auto-combine',
       'bulk-upgrade',
+      'auto-salvage',
     ]) {
       await page.locator(`#camp-panel-logistics [data-id="${id}"]`).click();
       const p = await page.evaluate(() => {
