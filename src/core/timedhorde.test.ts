@@ -677,3 +677,28 @@ describe('field repairs, breach, clock', () => {
     expect(overtimeOf(s)).toBe(0);
   });
 });
+
+describe('the surge tag (ID-339)', () => {
+  it('marks the enemies that come inside a surge, and only those; the wave path never does', () => {
+    const s = timedFight(5);
+    const first = new Set<number>();
+    const tagged = new Set<number>();
+    const steps = Math.round(s.timed!.seconds / STEP);
+    for (let i = 0; i < steps; i++) {
+      const t = s.time;
+      run(s, STEP);
+      for (const e of s.enemies) {
+        if (e.horror || e.elite || first.has(e.id)) continue;
+        first.add(e.id);
+        // Came this step: tagged exactly when the step began inside the 54-60 s surge.
+        expect(e.surge === true).toBe(t >= 54 - 1e-6);
+        if (e.surge) tagged.add(e.id);
+      }
+    }
+    expect(tagged.size).toBeGreaterThan(0);
+    expect(tagged.size).toBeLessThan(first.size);
+    const wave = newHorde(1, { ...setup(), hordeNumber: 5, harder: true });
+    run(wave, 5);
+    expect(wave.enemies.some((e) => e.surge)).toBe(false);
+  });
+});

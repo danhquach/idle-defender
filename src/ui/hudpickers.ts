@@ -59,6 +59,8 @@ import {
 import { themeIn, themeOf, themeSequence } from '../core/themes.ts';
 import { classOf, fitContext, fitOfSquad, type FitBand } from '../core/traits.ts';
 import { horrorAbility, waveCount } from '../core/waves.ts';
+import { timedHordes } from '../core/timedhorde.ts';
+import { clockChip } from './hudclock.ts';
 import { classChip } from './classicon.ts';
 import { fitText, traitText } from './statlines.ts';
 import { CARD_ICON } from './sprites.ts';
@@ -380,7 +382,12 @@ export function hordePicker(
           ...(boss ? [{ text: 'Boss horde', tone: 'boss' as const }] : []),
           ...(theme ? [{ text: THEME_NAME[theme], tone: 'boss' as const }] : []),
           ...(isNew ? [] : [{ text: 'Replay', tone: 'ok' as const }]),
-          { text: `${waveCount(effHorde(mode, n))} waves`, tone: 'ok' as const },
+          // The clock path (ID-339) names the clock the horde runs, the wave path its waves.
+          {
+            // `boss` is `horrorAbility(n)`: the horde core gives bosses (`bosses.some(!elite)`) and the 90 s clock.
+            text: timedHordes() ? clockChip(boss) : `${waveCount(effHorde(mode, n))} waves`,
+            tone: 'ok' as const,
+          },
           { text: `Squad ${squadOf(game).length}/${squadCap(game)}`, tone: 'ok' as const },
         ],
       },

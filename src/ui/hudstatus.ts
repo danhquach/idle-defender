@@ -21,6 +21,7 @@ import { repairsLock, repairsState, skillLeft, skillLock } from '../core/skills.
 import type { Refusal } from '../core/refusal.ts';
 import { lockText, hordeName, PERK_NAME, SHOP_NAME, ACTIVE_SKILL_NAME } from './text/index.ts';
 import { xpToNext } from '../core/waves.ts';
+import { picksDone } from './hudclock.ts';
 import type { ButtonVariant } from './kit.ts';
 import {
   SKILL_KEYS,
@@ -102,14 +103,25 @@ export function swapNote(s: Pick<HordeState, 'swaps' | 'time' | 'outcome'>): str
  * The fight XP bar (ID-066): the fight's level (not a survivor's), and XP into it out of
  * what the next one costs: "Fight Lv 2 · 7/14 XP".
  */
-export function xpBar(s: Pick<HordeState, 'level' | 'xp'>): {
+export function xpBar(s: Pick<HordeState, 'level' | 'xp' | 'timed'>): {
   label: string;
   /** The corner panel's short form (ID-098): "Lv 5 · 62/100". */
   text: string;
   value: number;
   max: number;
+  /** A timed fight that has had every pick it offers (ID-339): no bar, so none shows full and never opens. */
+  done?: true;
 } {
   const max = xpToNext(s.level);
+  if (picksDone(s)) {
+    return {
+      label: `Fight Lv ${s.level} · all picks taken`,
+      text: `Lv ${s.level} · picks done`,
+      value: 0,
+      max,
+      done: true,
+    };
+  }
   return {
     label: `Fight Lv ${s.level} · ${s.xp}/${max} XP`,
     text: `Lv ${s.level} · ${s.xp}/${max}`,
