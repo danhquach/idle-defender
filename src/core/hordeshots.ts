@@ -55,6 +55,7 @@ import {
   taken,
   toxBurstOf,
   toxDpsOf,
+  wireBand,
 } from './hordeeffects.ts';
 import { hasWall, radiusOf, wallFront } from './hordefield.ts';
 import {
@@ -847,12 +848,8 @@ export function fireWallGun(s: HordeState): void {
   s.nextGunAt = nextShot(s.time, s.nextGunAt, every);
 }
 
-/** Shock Net's band (ID-264): the wire band's reach in front of the wall's face; null with no wall. */
-export function netBand(s: Pick<HordeState, 'layers'>): { from: number; to: number } | null {
-  if (!hasWall(s)) return null;
-  const front = wallFront(s);
-  return { from: front + CARD.wire.from, to: front + CARD.wire.to };
-}
+/** Shock Net's band (ID-264): the wire band (`wireBand`, ID-353); null with no wall. */
+export const netBand = wireBand;
 
 /**
  * Shock Net (ID-264): when due, every enemy in the band that a Flashbang could stun and that

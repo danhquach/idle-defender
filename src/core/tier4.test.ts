@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { chooseCard, offerWeights, rollOffer } from './cards.ts';
 import { CARD, STEP, TECH_FX, TECH_IDS, WEAPONS, type TechId } from './data.ts';
 import { hitDamage, netBand, WALL_GUN } from './hordeshots.ts';
-import { moatPhase } from './hordeeffects.ts';
+import { barbedWire, moatPhase, moatSlows, moatStrip, wireBand } from './hordeeffects.ts';
 import { newHorde, tick } from './horde.ts';
 import { shamblerHp } from './hordelookup.ts';
 import { wallFront } from './hordefield.ts';
@@ -212,6 +212,17 @@ describe('Shock Net', () => {
     expect(band(s)).toEqual({ from: FRONT + CARD.wire.from, to: FRONT + CARD.wire.to });
   });
 
+  it('stuns every 4 s, with Barbed Wire held or not (ID-353)', () => {
+    expect(CARD.net.every).toBe(4);
+    for (const extra of [[], ['barbed-wire']] as UpgradeId[][]) {
+      let s = picked(quiet(), 'shock-net', ...extra);
+      const e = enemy(s, { x: band(s).from + 20, y: 300, hp: 1e6, maxHp: 1e6 });
+      s = tick(s, STEP);
+      expect(find(s, e.id).stunnedUntil).toBeCloseTo(CARD.net.seconds, 9);
+      expect(s.nextNetAt).toBeCloseTo(4, 9);
+    }
+  });
+
   it('stuns each enemy in the band for 2 s, never touches dazedUntil, and nets again only after its last net', () => {
     let s = netted();
     const inBand = enemy(s, { x: band(s).from + 20, y: 300, hp: 1e6, maxHp: 1e6 });
@@ -228,7 +239,7 @@ describe('Shock Net', () => {
       expect(find(s, e.id).stunnedUntil).toBe(0);
     }
     expect(s.nextNetAt).toBeCloseTo(CARD.net.every, 9);
-    // The stun holds it in place, so the next pulse (6 s) nets it again.
+    // The stun holds it in place, so the next pulse (4 s) nets it again.
     s = run(s, CARD.net.every - 0.5);
     // It walked on out of the band while the stun ran out; put it back for the second pulse.
     find(s, inBand.id).x = band(s).from + 20;
@@ -276,12 +287,20 @@ describe('Shock Net', () => {
   });
 });
 
+describe('Barbed Wire numbers (ID-353)', () => {
+  it('slows 25 / 35 / 45% and bleeds 50% more than before: 0.6 / 1.2 / 1.8% a second', () => {
+    expect(CARD.wire.slow).toEqual([0.25, 0.35, 0.45]);
+    const old = [0.004, 0.008, 0.012];
+    CARD.wire.bleed.forEach((b, i) => expect(b).toBeCloseTo(old[i]! * 1.5, 9));
+  });
+});
+
 describe('Tar Moat', () => {
   const moated = (): HordeState => picked(quiet(), 'tar-moat');
-  const held = (s: HordeState, x = FRONT + 30) =>
+  const held = (s: HordeState, x = FRONT + 300) =>
     enemy(s, { x, y: 300, hp: 1e6, maxHp: 1e6, stunnedUntil: 1e9 });
 
-  it('is a strip along the wall’s face, full at the pick', () => {
+  it('is a strip in the wire band, full at the pick', () => {
     const s = moated();
     expect(s.moat).toEqual({});
     expect(moatPhase(s.moat!)).toBe('full');
@@ -328,21 +347,39 @@ describe('Tar Moat', () => {
     expect(s.moat!.touchedAt).toBeDefined();
   });
 
-  it('slows an enemy inside by 40%, a full or lit moat alike, and not a gone one or an enemy outside', () => {
+  it('slows an enemy inside by 50%, a full or lit moat alike, and not a gone one or an enemy outside', () => {
     const step = (x: number, mutate?: (s: HordeState) => void): number => {
       const s = moated();
       const e = enemy(s, { x, y: 300, hp: 1e6, maxHp: 1e6 });
       mutate?.(s);
       return x - find(tick(s, STEP), e.id).x;
     };
-    const full = step(FRONT + 50);
-    const outside = step(FRONT + 300);
+    const full = step(FRONT + 300);
+    const outside = step(FRONT + 50);
     expect(full / outside).toBeCloseTo(1 - CARD.moat.slow, 9);
-    expect(step(FRONT + 50, (s) => (s.moat = { litAt: 0 })) / outside).toBeCloseTo(0.6, 9);
-    expect(step(FRONT + 50, (s) => (s.moat = { litAt: -9, refillAt: 9 })) / outside).toBeCloseTo(
+    expect(step(FRONT + 300, (s) => (s.moat = { litAt: 0 })) / outside).toBeCloseTo(0.5, 9);
+    expect(step(FRONT + 300, (s) => (s.moat = { litAt: -9, refillAt: 9 })) / outside).toBeCloseTo(
       1,
       9,
     );
+  });
+
+  it('lies where Barbed Wire’s band does, held or not, and never at the wall’s face (ID-353)', () => {
+    const bare = moated();
+    expect(moatStrip(bare)).toEqual({ from: FRONT + CARD.wire.from, to: FRONT + CARD.wire.to });
+    expect(moatStrip(bare)).toEqual(wireBand(bare));
+    const wired = picked(moated(), 'barbed-wire');
+    expect(moatStrip(wired)).toEqual(barbedWire(wired));
+    expect(barbedWire(bare)).toBeNull();
+    // The old strip at the wall's face is gone: an enemy there is not slowed, not lit by.
+    const s0 = moated();
+    const e = held(s0, FRONT + 30);
+    const s = run(s0, 3);
+    expect(s.moat!.touchedAt).toBeUndefined();
+    expect(moatSlows(s, find(s, e.id))).toBe(false);
+    expect(moatSlows(s, { ...find(s, e.id), x: FRONT + CARD.wire.from + 1 })).toBe(true);
+    // No wall, no strip.
+    expect(moatStrip({ layers: [], moat: {} })).toBeNull();
   });
 
   const lightsAtOnce = (add: (s: HordeState) => void): boolean => {
@@ -353,23 +390,23 @@ describe('Tar Moat', () => {
 
   it('lights at once from a lit slick overlapping it, not an unlit or a far one', () => {
     expect(
-      lightsAtOnce((s) => s.slicks.push({ x: FRONT + 100, y: 300, at: 0, until: 9, litAt: 0 })),
+      lightsAtOnce((s) => s.slicks.push({ x: FRONT + 300, y: 300, at: 0, until: 9, litAt: 0 })),
     ).toBe(true);
-    expect(lightsAtOnce((s) => s.slicks.push({ x: FRONT + 100, y: 300, at: 0, until: 9 }))).toBe(
+    expect(lightsAtOnce((s) => s.slicks.push({ x: FRONT + 300, y: 300, at: 0, until: 9 }))).toBe(
       false,
     );
     expect(
-      lightsAtOnce((s) => s.slicks.push({ x: FRONT + 400, y: 300, at: 0, until: 9, litAt: 0 })),
+      lightsAtOnce((s) => s.slicks.push({ x: FRONT + 30, y: 300, at: 0, until: 9, litAt: 0 })),
     ).toBe(false);
   });
 
   it('lights at once from a Molotov fire overlapping it, not a far one', () => {
-    expect(lightsAtOnce((s) => s.fires.push({ x: FRONT + 70, y: 300, at: 0, until: 4 }))).toBe(
+    expect(lightsAtOnce((s) => s.fires.push({ x: FRONT + 300, y: 300, at: 0, until: 4 }))).toBe(
       true,
     );
     expect(
       lightsAtOnce((s) =>
-        s.fires.push({ x: FRONT + 60 + CARD.molotov.radius + 30, y: 300, at: 0, until: 4 }),
+        s.fires.push({ x: FRONT + 250 - CARD.molotov.radius - 30, y: 300, at: 0, until: 4 }),
       ),
     ).toBe(false);
   });
@@ -396,20 +433,20 @@ describe('Tar Moat', () => {
       });
       return tick(s, STEP);
     };
-    const inside = hitAt(FRONT + 30);
+    const inside = hitAt(FRONT + 300);
     expect(inside.moat!.litAt).toBeDefined();
     expect(inside.time).toBeLessThan(CARD.moat.fuse);
-    expect(hitAt(FRONT + 300).moat!.litAt).toBeUndefined();
+    expect(hitAt(FRONT + 30).moat!.litAt).toBeUndefined();
   });
 
   it('a gone moat is not lit again by a fire, and a lit one is left as it is', () => {
     const s = moated();
     s.moat = { litAt: -9, refillAt: 5 };
-    s.fires.push({ x: FRONT + 70, y: 300, at: 0, until: 4 });
+    s.fires.push({ x: FRONT + 300, y: 300, at: 0, until: 4 });
     expect(tick(s, STEP).moat).toEqual({ litAt: -9, refillAt: 5 });
     const lit = moated();
     lit.moat = { litAt: 0 };
-    lit.fires.push({ x: FRONT + 70, y: 300, at: 0, until: 4 });
+    lit.fires.push({ x: FRONT + 300, y: 300, at: 0, until: 4 });
     expect(tick(lit, STEP).moat!.litAt).toBe(0);
   });
 });

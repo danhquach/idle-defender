@@ -1235,7 +1235,7 @@ function move(s: HordeState): Moves {
       STEP *
       (slowed ? 1 - wireSlow : 1) *
       (s.slicks.length > 0 && slicksUnder(s, e).length > 0 ? 1 - CARD.oil.slow : 1) *
-      // Tar Moat (ID-264): the strip along the wall's face.
+      // Tar Moat (ID-264, ID-353): the strip in the wire band.
       (s.moat !== undefined && moatSlows(s, e) ? 1 - CARD.moat.slow : 1) *
       // Molotov's cost (ID-139): the flames drive enemies on.
       (s.fires.length > 0 && inFire(s, e) ? 1 + CARD.molotov.panic : 1) *

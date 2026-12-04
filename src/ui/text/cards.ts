@@ -101,7 +101,8 @@ export const CARD_TEXT: Readonly<Record<UpgradeId, string>> = {
   flashbang: `Stuns within ${CARD.flashbang.radius} px for ${CARD.flashbang.seconds[0]} s; ${glareText}`,
   'toxin-canister': canisterText(CARD.canister.seconds[0]!, CARD.canister.share),
   molotov: `Fire, ${CARD.molotov.seconds[0]} s: ${Math.round(CARD.molotov.burn * 100)}% Shambler HP/s; enemies ${Math.round(CARD.molotov.panic * 100)}% faster in it`,
-  'barbed-wire': 'Wire strung out in the field slows and cuts enemies crossing it; heals slowly',
+  'barbed-wire':
+    'Wire strung out in the field slows enemies crossing it and cuts them harder; heals slowly',
   'aim-for-the-head': 'Squad hits crit more often',
   'hollow-point-rounds': 'Squad crits hit harder',
   'vests-medkits': 'Survivors take less from each hit and get one auto medkit',
@@ -111,7 +112,7 @@ export const CARD_TEXT: Readonly<Record<UpgradeId, string>> = {
   // The Tier 4 cards (ID-264): no cost, and the pick spends an epic slot (the cost is that).
   'wall-machine-gun': `${CARD.wallGun.burst}-round burst every ${CARD.wallGun.every} s; stronger vs big hordes; ignores ${Math.round(TECH_FX.pierce * 100)}% armour`,
   'shock-net': `Every ${CARD.net.every} s, enemies near the wire are stunned for ${CARD.net.seconds} s`,
-  'tar-moat': `Wall tar: ${Math.round(CARD.moat.slow * 100)}% slower; lit by fire or contact (${Math.round(CARD.moat.burn * 100)}% Shambler HP/s)`,
+  'tar-moat': `Field tar: ${Math.round(CARD.moat.slow * 100)}% slower; lit by fire or contact (${Math.round(CARD.moat.burn * 100)}% Shambler HP/s)`,
   recharge: 'Add 25% of the bank’s cap to the battery bank',
   'power-surge': 'Turrets draw no charge until this wave ends',
   // The gain and its cost (ID-136): "+38% damage, +25% reload time".
@@ -280,7 +281,7 @@ export function effectAt(
       return {
         pre: 'Wire slows ',
         value: pct(lv(CARD.wire.slow)),
-        post: ' and cuts; heals slowly',
+        post: ' and cuts harder; heals slowly',
       };
     default:
       return null;

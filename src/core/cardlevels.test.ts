@@ -151,7 +151,7 @@ describe('levels (ID-097)', () => {
     expect(CARD.ricochet.share).toEqual([0.1, 0.18, 0.25]);
     expect(CARD.burn.share).toEqual([0.03, 0.06, 0.09]);
     expect(CARD.shock.seconds).toEqual([0.2, 0.3, 0.4]);
-    expect(CARD.wire.slow).toEqual([0.15, 0.25, 0.35]);
+    expect(CARD.wire.slow).toEqual([0.25, 0.35, 0.45]);
   });
 
   it('Barbed Wire: each level slows enemies in the band by its share', () => {
