@@ -4,12 +4,12 @@
 // sizes, also under wider (Linux, CI) fonts, which a second pass forces (Verdana, 0.03em letter-spacing), on a
 // fresh save (most cards locked) and a late save (all unlocked): the Cards entry sits whole in the tab strip;
 // the heading with its count, Back and the filter are whole, inside the Menu and the screen and clear of each
-// other; every tile is one size and whole, its icon and name inside it, the icon left of the name, none over
-// another; the details sit right of the list, whole, their words inside them, and a locked card's Unlock block
-// shows without a scroll; only the list and the details scroll (Back, the heading and the filter stay where
-// they were); on a touch screen Cards, Back, the filter and the tiles are at least 44 px tall and 8 px apart.
-// Back and Esc return to the Menu. Real Chromium, muted, from a seeded save. No scrollHeight checks on text
-// (Linux fonts differ, ID-285): boxes and Range rects only.
+// other; every tile is one size and whole, its icon and name inside it, the name under the icon (beside it on
+// the 568 px phone), none over another; the details sit right of the list, whole, their words inside them, and
+// a locked card's Unlock block shows without a scroll; only the list and the details scroll (Back, the heading
+// and the filter stay where they were); on a touch screen Cards, Back, the filter and the tiles are at least 44
+// px tall and 8 px apart. Back and Esc return to the Menu. Real Chromium, muted, from a seeded save. No
+// scrollHeight checks on text (Linux fonts differ, ID-285): boxes and Range rects only.
 import { expect, test, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
 import { cardIndex } from '../src/core/cardindex.ts';
@@ -285,10 +285,18 @@ function checkCards(r: Look, touch: boolean, what: string): void {
       inside(c.icon, c.box),
       `${what}: ${c.card} icon ${fmt(c.icon)} inside the tile ${fmt(c.box)}`,
     ).toBe(true);
+    // The name sits under its icon, clear of it; beside it on the narrowest phone, whose one-column list holds
+    // flat tiles.
+    const flat = touch && r.screen.w <= 600;
     for (const w of c.words)
-      expect(w.x, `${what}: ${c.card} name right of its icon`).toBeGreaterThanOrEqual(
-        c.icon.x + c.icon.w + 3.5,
-      );
+      if (flat)
+        expect(w.x, `${what}: ${c.card} name beside its icon`).toBeGreaterThanOrEqual(
+          c.icon.x + c.icon.w + 3.5,
+        );
+      else
+        expect(w.y, `${what}: ${c.card} name under its icon`).toBeGreaterThanOrEqual(
+          c.icon.y + c.icon.h + 3.5,
+        );
     expect(c.lock !== null, `${what}: ${c.card} padlock while locked`).toBe(c.state === 'locked');
     if (c.lock !== null) {
       // The padlock's shackle rises 7 px above its body.
@@ -297,9 +305,10 @@ function checkCards(r: Look, touch: boolean, what: string): void {
         true,
       );
       for (const w of c.words)
-        expect(w.x, `${what}: ${c.card} name clear of the padlock`).toBeGreaterThanOrEqual(
-          lock.x + lock.w,
-        );
+        expect(
+          overlap(w, lock),
+          `${what}: ${c.card} name clear of the padlock`,
+        ).toBeLessThanOrEqual(0.5);
     }
     expect(c.words.length, `${what}: ${c.card} has its name`).toBeGreaterThan(0);
     for (const w of c.words)
@@ -478,10 +487,11 @@ for (const [name, width, height, touch] of SHAPES) {
           checkCards(r, touch, what);
           checkDetail(r, what, true);
           // Desktop and iPad: the Menu grows while the index shows, two tile columns or more beside the details;
-          // the phone shell keeps its sheet and one tile column, so the details get the width.
+          // the phone shell keeps its sheet: two columns or more of upright tiles, but one of flat tiles on
+          // the narrowest phone (568), so the details keep their width.
           const phoneShell = touch && height <= 540;
           const columns = new Set(r.cards.map((c) => Math.round(c.box.x))).size;
-          if (phoneShell) expect(columns, `${what}: one tile column`).toBe(1);
+          if (phoneShell && width <= 600) expect(columns, `${what}: one tile column`).toBe(1);
           else expect(columns, `${what}: two tile columns or more`).toBeGreaterThanOrEqual(2);
           // Only the list scrolls: to its end, Back, the heading and the filter stay put, the Menu has
           // not moved, and the last card is whole inside the list.

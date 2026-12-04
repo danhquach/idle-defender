@@ -57,13 +57,12 @@ describe('card index: the list', () => {
       expect(t.querySelector('.card-index-lock'), t.dataset.card).toBeNull();
   });
 
-  it('a tile is its rarity colour, its icon and its name: no kind or effect', () => {
+  it('a tile is its icon and its name (its rarity a data attribute for the border colour): no kind or effect', () => {
     for (const save of [FRESH, LATE]) {
       const { all } = index(save);
       for (const t of all('.card-index-card')) {
         const id = t.dataset.card as keyof typeof UPGRADES;
         expect(t.dataset.rarity).toBe(UPGRADES[id].rarity);
-        expect(t.querySelector('.card-index-swatch')).not.toBeNull();
         const art = t.querySelector<HTMLElement>('.card-index-tile-art')!;
         expect(art.dataset.art, id).toBe(CARD_ICON[id]);
         // A locked icon carries the padlock (the tile's "Locked"); an unlocked one is decoration.
@@ -81,8 +80,7 @@ describe('card index: the list', () => {
         expect(t.querySelector('.card-index-name')!.textContent).toBe(CARD_NAME[id]);
         expect(t.textContent).toBe(CARD_NAME[id]);
         expect(t.querySelector('.card-index-kind, .card-index-effect')).toBeNull();
-        expect([...t.children].map((c) => c.className).slice(0, 3)).toEqual([
-          'card-index-swatch',
+        expect([...t.children].map((c) => c.className)).toEqual([
           'card-index-tile-art',
           'card-index-name',
         ]);

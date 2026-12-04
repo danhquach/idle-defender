@@ -92,7 +92,8 @@ function tileArt(doc: Document, row: CardRow): HTMLElement {
   return art;
 }
 
-/** A list tile: the rarity's colour, the card's icon and its name, every tile one size. The padlock rides on the
+/** A list tile: its rarity's colour as its border, the card's icon and its name under it, every tile one
+ *  size. The padlock rides on the
  *  icon, so a locked tile's name has the same room as an unlocked one's. */
 function tile(doc: Document, row: CardRow): HTMLButtonElement {
   const b = el('button', 'card-index-card');
@@ -100,9 +101,7 @@ function tile(doc: Document, row: CardRow): HTMLButtonElement {
   b.dataset.card = row.card;
   b.dataset.state = row.unlocked ? 'unlocked' : 'locked';
   b.dataset.rarity = UPGRADES[row.card].rarity;
-  const swatch = el('span', 'card-index-swatch');
-  swatch.setAttribute('aria-hidden', 'true');
-  b.append(swatch, tileArt(doc, row), el('span', 'card-index-name', CARD_NAME[row.card]));
+  b.append(tileArt(doc, row), el('span', 'card-index-name', CARD_NAME[row.card]));
   return b;
 }
 

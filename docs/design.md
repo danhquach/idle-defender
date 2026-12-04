@@ -2445,10 +2445,11 @@ spacing real hordes have (see the ID-077 note below).
   not upgrade cards and are not listed), grouped Stat, Behaviour, Barrier in a fixed order with the unlocked cards
   first in each group. One row at the top holds Back, the heading with the count ("Cards · 25/36 unlocked") and the
   filter All / Unlocked / Locked (the shown one filled in the accent colour with dark text); it wraps when narrow.
-  List and details (ID-348): the left side lists every card as a tile of one size (40 px tall, 44 px on a touch
-  screen): its rarity's colour (a bar: common grey, rare blue, epic purple), the card's icon (ID-349: 28 px, 24 px
-  on the narrowest phone, so a card is known at a glance) and its name; a locked tile is dashed, its name muted,
-  its icon greyed with a padlock on its corner. Picking a tile shows that card's details on the right (the
+  List and details (ID-348): the left side lists every card as a tile of one size: since ID-349 its border in its rarity's colour (common grey, rare blue, epic purple), the card's icon
+  (so a card is known at a glance) and its name centred under it, 96 px tall (88 px on a phone, 4 or 3 tiles a
+  row; on the narrowest phone, one a row, the tile lies flat: a 24 px icon beside the name, 44 px tall); a locked
+  tile is dashed, its name muted, its icon greyed with a padlock on its corner; the picked one has an accent ring
+  inside its border. Picking a tile shows that card's details on the right (the
   first card shown is picked on opening; a filter keeps the pick while it shows it, else picks the first card
   shown): the picture (grey with a padlock while locked), the name, rarity and category, then a **Description**
   block with the effect (a levelled card every level, with "Lv 1:", "Lv 2:", "Lv Max:" in a muted semibold lead,
@@ -2463,7 +2464,8 @@ spacing real hordes have (see the ID-077 note below).
   Back (and Esc) returns to the Menu's tabs, Esc there closes the Menu. The Menu holds a fight, so the index does
   too: it opens in a fight and between hordes (with the Paused chip clear of the pills and of the top row), and the
   fight resumes when the Menu closes. On desktop and iPad the Menu grows while the index shows (880 x 820 at most):
-  two or three tile columns beside 220 to 320 px of details; the phone sheet keeps its size with one tile column,
+  three or four tile columns beside 220 to 320 px of details; the phone sheet keeps its size with three tile columns
+  (one on a 568 px phone),
   the details taking the rest (two thirds on a 568 px phone, the words a size down, the name and kind on one
   line beside a 24 px picture), so a locked card's Unlock block shows without a
   scroll. The list and the details scroll on their own (a list with more below fades at its foot); Back, the
