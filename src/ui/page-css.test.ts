@@ -1884,7 +1884,17 @@ describe('the phone sheets (ID-276)', () => {
   it('Logistics (ID-312): its chart has implicit rows (52 px since ID-345, 50 px on an iPad portrait, 54 px with a group folded, 54 since ID-316 and 60 before it, 52 px on the phone) and no tier row; a fourth 112 px pill', () => {
     // The base chart's explicit rows (a tier row and four) must not reach it: none.
     expect(rules).toMatch(
-      /\.research-chart\[data-tab='logistics'\] \{\s*--logi-row: 52px;[^}]*grid-auto-rows: var\(--logi-row\);[^}]*grid-template-columns: 48px 72px;[^}]*grid-template-rows: none;/,
+      /\.research-chart\[data-tab='logistics'\] \{\s*--logi-row: 52px;[^}]*grid-auto-rows: var\(--logi-row\);[^}]*grid-template-columns: 56px 72px;[^}]*grid-template-rows: none;/,
+    );
+    // ID-347: a group button keeps clear of the branch names: 8 px on desktop, 6 px in a 50 px column on the phone.
+    expect(rules).toMatch(
+      /\.research-chart\[data-tab='logistics'\] \.research-group \{[^}]*margin: 0 var\(--space-8\) 0 0;/,
+    );
+    expect(rules).toMatch(
+      /\.camp-scrim \.research-chart\[data-tab='logistics'\] \{[^}]*grid-template-columns: 50px 62px;/,
+    );
+    expect(rules).toMatch(
+      /\.camp-scrim \.research-chart\[data-tab='logistics'\] \.research-group \{\s*min-height: 44px;\s*margin-inline-end: 6px;/,
     );
     expect(rules).toMatch(
       /@media \(min-width: 700px\) and \(min-height: 600px\) and \(max-height: 800px\) \{\s*\.research-chart\[data-tab='logistics'\],\s*\.research-chart\[data-tab='logistics'\]\[data-folded='true'\] \{\s*--logi-row: 50px;[^}]*\}[^}]*margin-block: 1px;[^}]*padding-block: 0;[^}]*\}[^}]*line-height: 1\.15;[^}]*\}\s*\.research-body:has\(\.research-chart\[data-tab='logistics'\]\) \{/,
