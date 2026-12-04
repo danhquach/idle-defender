@@ -92,6 +92,7 @@ const PINS: Pins = {
   'combine-top': [
     [{ code: 'combine-top' }, 'A Mythic gun is the best there is: it can’t be combined'],
   ],
+  'combine-all-none': [[{ code: 'combine-all-none' }, 'Nothing to combine (sets of 3 at +0)']],
   'combine-grade': [
     [{ code: 'combine-grade', grade: 'legendary' }, 'Research Legendary guns to combine Relics'],
     [{ code: 'combine-grade', grade: 'mythic' }, 'Research Mythic guns to combine Legendaries'],

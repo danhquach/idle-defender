@@ -86,6 +86,8 @@ export type RefusalWhy =
   | { code: 'combine-grade'; grade: GradeId }
   /** A Mythic gun combines no further (ID-304; was 'combine-relic'). */
   | { code: 'combine-top' }
+  /** Combine all (ID-316) has no set of 3 at +0 to combine. */
+  | { code: 'combine-all-none' }
   | { code: 'pistol-salvage' }
   | { code: 'salvage-gun-only' }
   | { code: 'area-missing' }

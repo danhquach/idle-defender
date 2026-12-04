@@ -491,6 +491,8 @@ export const TECH_CARDS: Readonly<Record<TechBranch, readonly UpgradeId[]>> = {
   'field-training': [],
   'swift-patrols': [],
   'bargain-crafting': [],
+  // Logistics (ID-316): a tool, not cards.
+  tools: [],
 };
 
 /**

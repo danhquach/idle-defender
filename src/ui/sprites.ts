@@ -812,6 +812,8 @@ export const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
   'swift-patrols-3': 'icon-patrol-clock',
   'bargain-crafting-1': 'icon-price-tag',
   'bargain-crafting-2': 'icon-price-tag',
+  // Logistics (ID-316): the existing shotgun picture for Auto Combine (guns turned into a better gun).
+  'auto-combine': 'weapon-shotgun',
 };
 
 /**

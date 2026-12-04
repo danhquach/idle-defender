@@ -31,8 +31,10 @@ import {
   type CombineSet,
   type GunChoice,
 } from '../core/hordeonly.ts';
+import { nextCombineSet } from '../core/combineall.ts';
 import { isGun } from '../core/loadout.ts';
 import { effHorde, modeOf } from '../core/modes.ts';
+import { techOf } from '../core/techtree.ts';
 import { classOf } from '../core/traits.ts';
 import { recommendedPower, squadPower } from '../core/squadpower.ts';
 import { survivorDps } from '../core/stats.ts';
@@ -111,11 +113,19 @@ export interface Seat {
   uid: string | null;
 }
 
+/** The Combine all button (ID-316): drawn once Auto Combine is researched; greyed, with `title` saying why. */
+export interface CombineAllOffer {
+  disabled: boolean;
+  title: string;
+}
+
 export interface InventoryView {
   /** "Stash 12/40"; "Stash 40/40 (full)" once the next drop would throw the weakest away. */
   stashHeading: string;
   /** The button that buys more stash slots (ID-179); null once every slot is bought. */
   buy: SlotOffer | null;
+  /** Combine all, beside the buy button; null until Auto Combine is researched (ID-316). */
+  combineAll: CombineAllOffer | null;
   /** The stash, strongest first; anything that is no gun after the guns. Every gun, whatever the pick. */
   stash: InventoryItem[];
   /** The stash as the grid shows it (ID-192): `stash` under `pick`'s filters, in `pick`'s sort. */
@@ -235,6 +245,18 @@ export interface CombineRow {
   uses: OwnedWeapon[] | null;
 }
 
+/** The Combine all button for `game`: greyed with `COMBINE_WAIT` in a fight, with the none-to-combine words when no set can (ID-316). */
+function combineAllOffer(
+  game: Pick<GameState, 'armoury' | 'tech'>,
+  canCombine: boolean,
+): CombineAllOffer {
+  const none = nextCombineSet(game) === undefined;
+  return {
+    disabled: !canCombine || none,
+    title: !canCombine ? COMBINE_WAIT : none ? refusalText({ code: 'combine-all-none' }) : '',
+  };
+}
+
 /** What the Combine confirm shows: the guns used up and what comes out. */
 export interface CombinePreview {
   used: InventoryItem[];
@@ -305,11 +327,15 @@ export function item(
 export function inventoryView(
   game: Pick<GameState, 'armoury' | 'roster'> &
     Partial<
-      Pick<GameState, 'slots' | 'stock' | 'mode' | 'modes' | 'hordeNumber' | 'reserve' | 'map'>
+      Pick<
+        GameState,
+        'slots' | 'stock' | 'mode' | 'modes' | 'hordeNumber' | 'reserve' | 'map' | 'tech'
+      >
     >,
   horde: number | null = null,
   canBuy = false,
   pickIn: Partial<Record<PickKind, unknown>> = DEFAULT_PICK,
+  canCombine = false,
 ): InventoryView {
   const n = game.armoury.length;
   const cap = stashCap(game);
@@ -375,6 +401,7 @@ export function inventoryView(
       isFiltered(pick) && n > 0 ? ` · ${shown.length} shown` : ''
     }`,
     buy: game.stock ? slotOffer({ slots: game.slots, stock: game.stock }, 'stash', canBuy) : null,
+    combineAll: techOf(game).includes('auto-combine') ? combineAllOffer(game, canCombine) : null,
     // A stable sort: equal guns keep the stash's order.
     stash: [...rows].sort(byDps).map(toItem),
     shown,

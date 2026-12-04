@@ -5027,7 +5027,7 @@ Unresearched games stay byte for byte what they were. Every number is a starting
       uids, so the confirm's preview is the result, and the same stash always gives the same guns
       as combining by hand in this order.
     - *The confirm* lists what will be left, not the steps: "Combine 14 guns into 4 (5 combines)?
-      Makes: Lv 12 Prototype SMG · Lv 12 Military Carbine ×2 · Lv 9 Military Shotgun. The 14 guns
+      Makes: Lv 12 Prototype SMG · Lv 12 Military Carbine ×2 · Lv 9 Military Pump Shotgun. The 14 guns
       are gone for good." with Combine and Keep. It is worked out again after the answer; if the
       plan changed, nothing happens. Then: "Combined 14 guns into 4." With no set to combine the
       button is greyed: "Nothing to combine (sets of 3 at +0)".
@@ -5126,6 +5126,7 @@ Unresearched games stay byte for byte what they were. Every number is a starting
     refused is the reason, with no strike-through; `blueprintSalvage` is 7 / 10 for the Salvage button,
     its question and `salvageBlueprint`. While a discount applies the slider readout says "220 Scrap · pays 154" (and its aria-valuetext); the Growth nodes show "Training II", "Patrols III", "Crafting I" on the chart. Pictures, drawn: rank chevrons (`icon-xp`), a stopwatch
     (`icon-patrol-clock`), a price tag (`icon-price-tag`).
+  - *Built (ID-316):* the Tools group (one row, `tools`, one node so far: Auto Combine, `auto-combine`, 600 Scrap) under Growth, eleven rows in all ("Logistics · n/29"; the desktop rows shrink from 60 to 54 px so eleven fit a 1024x768 window). A tool's `tier` is its chart slot (Auto Combine: 3), so its column is the third and the other tools take theirs as they merge; it needs nothing and its panel says "Open from the start". Picture: the existing shotgun (`weapon-shotgun`). **Combine all** is `planCombineAll` (`core/combineall.ts`): `combineSets` over the stash guns at +0, the first set of 3 or more that may combine, its 3 weakest through `combineGuns`, again until none is left; one function for the button's greyed state, the confirm and the commit, planned again after the answer (a plan that differs says "That changed while you were deciding" and does nothing). The confirm lists what is left (strongest grade first, then `WEAPONS` order, the same guns together "×2"), with Combine and Keep; the greyed words are the title and name of the button ("Nothing to combine (sets of 3 at +0)", or Combine's wait note in a fight). It sits in the stash heading beside the slots button; where the Stash / Bench tabs share the heading and the column is under 360 px (a phone) the two buttons take a second row under the tabs. A touch screen's confirm buttons are 44 px tall. No save change.
   - *Field Training probe (ID-315):* the scripted player's campaign (`playSquadCampaign`'s loop, nothing
     bought but the three nodes, seeds 1000, 2000, 3000 to Horde 51) reached 51 with and without III. Mean
     squad level going into the first fight of Horde 30: 23.7 without, 26.9 with (+3.2); into Horde 50:

@@ -193,8 +193,22 @@ function stashHead(view: InventoryView): HTMLElement {
   const heading = el('h3', 'menu-heading inv-stash-heading');
   // The word apart, so the phone shell can leave it to the Stash tab beside it (ID-277).
   heading.append(el('span', 'inv-stash-word', 'Stash '), view.stashHeading.replace(/^Stash /, ''));
-  if (!view.buy) return heading;
+  if (!view.buy && !view.combineAll) return heading;
   const row = el('div', 'inv-stash-head');
+  row.append(heading);
+  // Combine all (ID-316), once Auto Combine is researched: greyed in a fight or with nothing to combine, its reason in the name.
+  if (view.combineAll) {
+    const c = button('Combine all', () => {}, 'inv-combine-all');
+    c.dataset.combineAll = 'stash';
+    c.disabled = view.combineAll.disabled;
+    c.title = view.combineAll.title;
+    c.setAttribute(
+      'aria-label',
+      `Combine all${view.combineAll.title ? `: ${view.combineAll.title}` : ''}`,
+    );
+    row.append(c);
+  }
+  if (!view.buy) return row;
   const b = button(view.buy.text, () => {}, 'inv-buy');
   b.replaceChildren(...shortOffer(view.buy.text));
   b.dataset.buy = 'stash';
@@ -204,7 +218,7 @@ function stashHead(view: InventoryView): HTMLElement {
     'aria-label',
     `Buy ${STASH_SLOT.add} stash slots. ${view.buy.text}${view.buy.title ? `. ${view.buy.title}` : ''}`,
   );
-  row.append(heading, b);
+  row.append(b);
   return row;
 }
 

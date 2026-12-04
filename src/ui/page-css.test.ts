@@ -1784,10 +1784,23 @@ describe('the phone sheets (ID-276)', () => {
     );
   });
 
-  it('Logistics (ID-312): its chart has implicit rows (60 px since ID-315, 42 px on the phone) and no tier row; a fourth 112 px pill', () => {
+  it('Combine all (ID-316): a 44 px button on the phone beside the slots button, 8 px apart; the stash head takes a second row under the tabs at a narrow stash; the confirm buttons are 44 px on touch', () => {
+    expect(shell).toMatch(
+      /\.camp-scrim \.inv-stash-head \.inv-combine-all \{[^}]*min-height: 44px;/,
+    );
+    expect(shell).toMatch(/\.inv-combine-all \+ \.inv-buy \{\s*margin-left: var\(--space-8\);/);
+    expect(shell).toMatch(
+      /@container \(max-width: 359px\) \{[\s\S]*?\.inv-stash-head \{\s*flex-wrap: wrap;\s*margin-left: 0;[\s\S]*?\.inv-stash-heading \{[^}]*min-height: 44px;[^}]*margin-left: 140px;/,
+    );
+    expect(rules).toMatch(
+      /@media \(pointer: coarse\) \{\s*\.confirm-actions \.menu-action \{\s*min-height: 44px;/,
+    );
+  });
+
+  it('Logistics (ID-312): its chart has implicit rows (54 px since ID-316, 60 before it, 42 px on the phone) and no tier row; a fourth 112 px pill', () => {
     // The base chart's explicit rows (a tier row and four) must not reach it: none.
     expect(rules).toMatch(
-      /\.research-chart\[data-tab='logistics'\] \{[^}]*grid-auto-rows: 60px;[^}]*grid-template-columns: 48px 72px;[^}]*grid-template-rows: none;/,
+      /\.research-chart\[data-tab='logistics'\] \{[^}]*grid-auto-rows: 54px;[^}]*grid-template-columns: 48px 72px;[^}]*grid-template-rows: none;/,
     );
     const chart = rule(".camp-scrim .research-chart[data-tab='logistics']");
     expect(px(chart, 'grid-auto-rows')).toBe(42);

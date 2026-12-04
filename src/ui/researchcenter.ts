@@ -518,7 +518,8 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     if (node.mode !== undefined)
       needParts.push([modeOpen(game, v.selected), `${MODE_NAME[node.mode]} unlocked`]);
     if (needParts.length === 0)
-      needs.textContent = node.tier > 1 ? 'Open from the start' : 'Needs: nothing';
+      needs.textContent =
+        node.tier > 1 || node.branch === 'tools' ? 'Open from the start' : 'Needs: nothing';
     else {
       needs.append('Needs: ');
       needParts.forEach(([done, name], i) => {
