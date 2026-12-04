@@ -1,14 +1,15 @@
 /// <reference types="node" />
-// ID-346: the Menu's Cards index; ID-348: same-size tiles on the left, the picked card's details on the
-// right. Layout goal at desktop 16:10, 16:9, 21:9, 1024x768, iPad and phone sizes,
-// also under wider (Linux, CI) fonts, which a second pass forces (Verdana, 0.03em letter-spacing), on a fresh
-// save (most cards locked) and a late save (all unlocked): the Cards entry sits whole in the tab strip; the
-// heading with its count, Back and the filter are whole, inside the Menu and the screen and clear of each
-// other; every tile is one size and whole, its name inside it, none over another; the details sit right of the
-// list, whole, their words inside them, and a locked card's Unlock block shows without a scroll; only the list
-// and the details scroll (Back, the heading and the filter stay where they were); on a touch screen Cards, Back,
-// the filter and the tiles are at least 44 px tall and 8 px apart. Back and Esc return to the Menu. Real Chromium, muted, from a seeded save. No scrollHeight
-// checks on text (Linux fonts differ, ID-285): boxes and Range rects only.
+// ID-346: the Menu's Cards index; ID-348: same-size tiles on the left, the picked card's details on the right;
+// ID-349: each tile shows its card's icon. Layout goal at desktop 16:10, 16:9, 21:9, 1024x768, iPad and phone
+// sizes, also under wider (Linux, CI) fonts, which a second pass forces (Verdana, 0.03em letter-spacing), on a
+// fresh save (most cards locked) and a late save (all unlocked): the Cards entry sits whole in the tab strip;
+// the heading with its count, Back and the filter are whole, inside the Menu and the screen and clear of each
+// other; every tile is one size and whole, its icon and name inside it, the icon left of the name, none over
+// another; the details sit right of the list, whole, their words inside them, and a locked card's Unlock block
+// shows without a scroll; only the list and the details scroll (Back, the heading and the filter stay where
+// they were); on a touch screen Cards, Back, the filter and the tiles are at least 44 px tall and 8 px apart.
+// Back and Esc return to the Menu. Real Chromium, muted, from a seeded save. No scrollHeight checks on text
+// (Linux fonts differ, ID-285): boxes and Range rects only.
 import { expect, test, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
 import { cardIndex } from '../src/core/cardindex.ts';
@@ -133,7 +134,16 @@ interface Look {
   listTop: number;
   listMax: number;
   dialogTop: number;
-  cards: { card: string; state: string; pressed: string | null; box: Box; words: Box[] }[];
+  cards: {
+    card: string;
+    state: string;
+    pressed: string | null;
+    box: Box;
+    icon: Box;
+    iconLoaded: boolean;
+    lock: Box | null;
+    words: Box[];
+  }[];
   detail: Box;
   detailCard: string;
   detailParts: { what: string; box: Box; words: Box[] }[];
@@ -178,6 +188,9 @@ const look = (): Look => {
       state: c.dataset.state!,
       pressed: c.getAttribute('aria-pressed'),
       box: box(c),
+      icon: box(c.querySelector('.card-index-tile-art')!),
+      iconLoaded: c.querySelector<HTMLImageElement>('.card-index-tile-art img')!.naturalWidth > 0,
+      lock: c.querySelector('.card-index-lock') ? box(c.querySelector('.card-index-lock')!) : null,
       words: words(c.querySelector('.card-index-name')!),
     })),
     detail: box(detail),
@@ -265,6 +278,29 @@ function checkCards(r: Look, touch: boolean, what: string): void {
     expect(c.box.x + c.box.w, `${what}: ${c.card} inside the list (right)`).toBeLessThanOrEqual(
       r.list.x + r.list.w + 0.5,
     );
+    expect(c.iconLoaded, `${what}: ${c.card} icon loaded`).toBe(true);
+    expect(c.icon.w, `${what}: ${c.card} icon at least 24 px`).toBeGreaterThanOrEqual(24);
+    expect(c.icon.h, `${what}: ${c.card} icon square`).toBeCloseTo(c.icon.w, 0);
+    expect(
+      inside(c.icon, c.box),
+      `${what}: ${c.card} icon ${fmt(c.icon)} inside the tile ${fmt(c.box)}`,
+    ).toBe(true);
+    for (const w of c.words)
+      expect(w.x, `${what}: ${c.card} name right of its icon`).toBeGreaterThanOrEqual(
+        c.icon.x + c.icon.w + 3.5,
+      );
+    expect(c.lock !== null, `${what}: ${c.card} padlock while locked`).toBe(c.state === 'locked');
+    if (c.lock !== null) {
+      // The padlock's shackle rises 7 px above its body.
+      const lock = { ...c.lock, y: c.lock.y - 7, h: c.lock.h + 7 };
+      expect(inside(lock, c.box), `${what}: ${c.card} padlock ${fmt(lock)} inside the tile`).toBe(
+        true,
+      );
+      for (const w of c.words)
+        expect(w.x, `${what}: ${c.card} name clear of the padlock`).toBeGreaterThanOrEqual(
+          lock.x + lock.w,
+        );
+    }
     expect(c.words.length, `${what}: ${c.card} has its name`).toBeGreaterThan(0);
     for (const w of c.words)
       expect(

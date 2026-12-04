@@ -2446,8 +2446,9 @@ spacing real hordes have (see the ID-077 note below).
   first in each group. One row at the top holds Back, the heading with the count ("Cards · 25/36 unlocked") and the
   filter All / Unlocked / Locked (the shown one filled in the accent colour with dark text); it wraps when narrow.
   List and details (ID-348): the left side lists every card as a tile of one size (40 px tall, 44 px on a touch
-  screen), only its rarity's colour (a bar: common grey, rare blue, epic purple) and its name; a locked tile is
-  dashed, its name muted, a padlock at its right. Picking a tile shows that card's details on the right (the
+  screen): its rarity's colour (a bar: common grey, rare blue, epic purple), the card's icon (ID-349: 28 px, 24 px
+  on the narrowest phone, so a card is known at a glance) and its name; a locked tile is dashed, its name muted,
+  its icon greyed with a padlock on its corner. Picking a tile shows that card's details on the right (the
   first card shown is picked on opening; a filter keeps the pick while it shows it, else picks the first card
   shown): the picture (grey with a padlock while locked), the name, rarity and category, then a **Description**
   block with the effect (a levelled card every level, with "Lv 1:", "Lv 2:", "Lv Max:" in a muted semibold lead,

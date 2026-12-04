@@ -1,5 +1,5 @@
 // The Cards index (ID-346; list and detail since ID-348): the Menu's read-only list of every upgrade card the
-// game can offer. The left side lists the cards as same-size tiles, each only its rarity's colour and its name
+// game can offer. The left side lists the cards as same-size tiles, each its rarity's colour, icon (ID-349) and name
 // (a locked one dashed and greyed with a padlock); the picked card's details show on the right: picture, name,
 // rarity and category, a Description block (its effect at every level) and an Unlock block (whether it is
 // unlocked and how). A heading with the count and a Back button and the All / Unlocked / Locked filter stay
@@ -55,9 +55,9 @@ function effectLines(row: CardRow, game: GameState): { level: string | null; tex
   }));
 }
 
-/** A card's picture, grey with a padlock while locked. */
-function picture(doc: Document, row: CardRow): HTMLElement {
-  const art = el('span', 'card-index-art');
+/** A card's icon in a box of the given class. */
+function icon(doc: Document, row: CardRow, cls: string): HTMLElement {
+  const art = el('span', cls);
   art.dataset.art = CARD_ICON[row.card];
   const img = doc.createElement('img');
   img.className = 'card-index-img';
@@ -66,6 +66,12 @@ function picture(doc: Document, row: CardRow): HTMLElement {
   img.draggable = false;
   img.src = ART_URLS[CARD_ICON[row.card]]!;
   art.append(img);
+  return art;
+}
+
+/** A card's picture, grey with a padlock while locked. */
+function picture(doc: Document, row: CardRow): HTMLElement {
+  const art = icon(doc, row, 'card-index-art');
   if (!row.unlocked) art.append(lock());
   else art.setAttribute('aria-hidden', 'true');
   return art;
@@ -78,8 +84,17 @@ function lock(): HTMLElement {
   return l;
 }
 
-/** A list tile: the rarity's colour and the name only, every tile one size. */
-function tile(row: CardRow): HTMLButtonElement {
+/** A tile's small icon (decoration: the name is the label), greyed with a padlock on its corner while locked. */
+function tileArt(doc: Document, row: CardRow): HTMLElement {
+  const art = icon(doc, row, 'card-index-tile-art');
+  if (!row.unlocked) art.append(lock());
+  else art.setAttribute('aria-hidden', 'true');
+  return art;
+}
+
+/** A list tile: the rarity's colour, the card's icon and its name, every tile one size. The padlock rides on the
+ *  icon, so a locked tile's name has the same room as an unlocked one's. */
+function tile(doc: Document, row: CardRow): HTMLButtonElement {
   const b = el('button', 'card-index-card');
   b.type = 'button';
   b.dataset.card = row.card;
@@ -87,8 +102,7 @@ function tile(row: CardRow): HTMLButtonElement {
   b.dataset.rarity = UPGRADES[row.card].rarity;
   const swatch = el('span', 'card-index-swatch');
   swatch.setAttribute('aria-hidden', 'true');
-  b.append(swatch, el('span', 'card-index-name', CARD_NAME[row.card]));
-  if (!row.unlocked) b.append(lock());
+  b.append(swatch, tileArt(doc, row), el('span', 'card-index-name', CARD_NAME[row.card]));
   return b;
 }
 
@@ -199,7 +213,7 @@ export function createCardIndex(doc: Document, opts: CardIndexOptions): CardInde
       const ul = el('ul', 'card-index-cards');
       for (const r of ordered) {
         picked ??= r.card;
-        const b = tile(r);
+        const b = tile(doc, r);
         b.setAttribute('aria-pressed', String(r.card === picked));
         b.addEventListener('click', () => {
           picked = r.card;

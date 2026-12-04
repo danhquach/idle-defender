@@ -4194,8 +4194,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   min-width: 0;
 }
 
-/* A tile: the rarity's colour as a bar at its left, the name, and (locked) a padlock at its right. Every tile is
-   one size: 40 px tall, the name on up to two lines. */
+/* A tile: the rarity's colour as a bar at its left, the card's icon (ID-349; locked: a padlock on its corner), then
+   the name. Every tile is one size: 40 px tall, the name on up to two lines. */
 .card-index-card {
   display: flex;
   flex: 1;
@@ -4248,6 +4248,35 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   background: var(--color-epic);
 }
 
+/* The tile's icon: a 28 px plate, greyed on a locked tile like the locked detail picture. */
+.card-index-tile-art {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--color-art-plate);
+}
+
+/* Fainter than the locked detail picture's 0.45: the icon must still be known at a glance. */
+.card-index-card[data-state='locked'] .card-index-img {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+/* The padlock on a tile's icon: smaller than the 16 x 12 default, so most of the icon shows. */
+.card-index-tile-art > .card-index-lock {
+  right: -3px;
+  bottom: -3px;
+  width: 12px;
+  height: 10px;
+}
+
+.card-index-tile-art > .card-index-lock::before {
+  top: -5px;
+  height: 5px;
+}
+
 .card-index-card > .card-index-name {
   display: -webkit-box;
   flex: 1;
@@ -4259,7 +4288,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   line-clamp: 2;
 }
 
-/* A locked tile: dashed, its name and colour muted, a padlock at its right. */
+/* A locked tile: dashed, its name and colour muted, a padlock on its icon. */
 .card-index-card[data-state='locked'] {
   border-style: dashed;
   color: var(--color-text-muted);
@@ -4267,14 +4296,6 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
 .card-index-card[data-state='locked'] > .card-index-swatch {
   opacity: 0.5;
-}
-
-/* In a tile the padlock sits in the row; 6 px down, so the body and its shackle (7 px above it) centre together. */
-.card-index-card > .card-index-lock {
-  position: relative;
-  right: auto;
-  bottom: auto;
-  margin-top: 6px;
 }
 
 /* The detail: the picture, name and kind, then the Description and Unlock blocks; as tall as its content (no
@@ -4341,11 +4362,13 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 /* Shock Net's pale glow vanishes on the light plate: a dark plate and the Research picture's lift and rim,
    here and on the Card Block chip (ID-346). */
 .card-index-art[data-art='shock-net'],
+.card-index-tile-art[data-art='shock-net'],
 .research-block-art[data-art='shock-net'] {
   background: var(--color-surface-sunken);
 }
 
 .card-index-art[data-art='shock-net'] img,
+.card-index-tile-art[data-art='shock-net'] img,
 .research-block-art[data-art='shock-net'] img {
   object-fit: cover;
   filter: contrast(1.4) brightness(1.3) drop-shadow(0 0 1px var(--color-net-rim));
@@ -4365,7 +4388,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 }
 
 /* A locked Shock Net keeps its lift, so it is as bright as its locked neighbours. */
-.card-index-detail-head[data-state='locked'] .card-index-art[data-art='shock-net'] .card-index-img {
+.card-index-detail-head[data-state='locked'] .card-index-art[data-art='shock-net'] .card-index-img,
+.card-index-card[data-state='locked'] .card-index-tile-art[data-art='shock-net'] .card-index-img {
   filter: grayscale(1) contrast(1.4) brightness(1.3);
 }
 
@@ -9860,6 +9884,30 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .menu-scrim .card-index-detail {
+    gap: var(--space-6);
+    padding: var(--space-8);
+  }
+
+  .menu-scrim .card-index-detail-head {
+    gap: var(--space-8);
+  }
+
+  .menu-scrim .card-index-art {
+    width: 36px;
+    height: 36px;
+  }
+
+  .menu-scrim .card-index-block {
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-8);
+  }
+
+  .menu-scrim .card-index-block-head {
+    margin-bottom: 0;
+  }
+
+  /* After the phone rules above, so it wins over them (ID-349: it sat before them and lost to them). */
   /* The narrowest phones (568 px): the details take two thirds and the blocks close up, so a locked card's
      Unlock block fits. */
   @container (max-width: 570px) {
@@ -9884,34 +9932,39 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
       height: 24px;
     }
 
+    /* A smaller padlock on the 24 px picture, so most of it shows. */
+    .menu-scrim .card-index-art > .card-index-lock {
+      right: -3px;
+      bottom: -3px;
+      width: 14px;
+      height: 11px;
+      border-width: 1px;
+    }
+
+    .menu-scrim .card-index-art > .card-index-lock::before {
+      top: -6px;
+      height: 6px;
+      border-width: 2px;
+    }
+
     .menu-scrim .card-index-detail-head .card-index-words {
       flex-flow: row wrap;
       align-items: baseline;
       column-gap: var(--space-8);
     }
-  }
 
-  .menu-scrim .card-index-detail {
-    gap: var(--space-6);
-    padding: var(--space-8);
-  }
+    /* A tile closes up round a 24 px icon and its name goes a size down, so the longest name keeps to two lines
+       in the third-wide list. */
+    .menu-scrim .card-index-card {
+      gap: var(--space-6);
+      padding-inline-end: var(--space-6);
+      font-size: var(--text-xs);
+    }
 
-  .menu-scrim .card-index-detail-head {
-    gap: var(--space-8);
-  }
-
-  .menu-scrim .card-index-art {
-    width: 36px;
-    height: 36px;
-  }
-
-  .menu-scrim .card-index-block {
-    gap: var(--space-2);
-    padding: var(--space-6) var(--space-8);
-  }
-
-  .menu-scrim .card-index-block-head {
-    margin-bottom: 0;
+    .menu-scrim .card-index-tile-art {
+      width: 24px;
+      height: 24px;
+    }
   }
 
   /* Craft: the body starts at the 24 px band's foot (28 + 24 = 52 px), the heading is the pill's

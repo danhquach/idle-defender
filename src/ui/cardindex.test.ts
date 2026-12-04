@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-// ID-346: the Cards index in the Menu; ID-348: same-size tiles on the left, the picked card's details
-// on the right. Its heading count, the filter, the order (unlocked first in a group), what a tile and the
-// details show for a locked and an unlocked card, the pick, read-only, and the way in and out: the Cards entry
-// opens it, Back and Esc return to the Menu, the Menu's own Esc closes the Menu.
+// ID-346: the Cards index in the Menu; ID-348: same-size tiles on the left, the picked card's details on the
+// right; ID-349: each tile shows its card's icon. Its heading count, the filter, the order (unlocked first in a
+// group), what a tile and the details show for a locked and an unlocked card, the pick, read-only, and the way
+// in and out: the Cards entry opens it, Back and Esc return to the Menu, the Menu's own Esc closes the Menu.
 import { describe, expect, it } from 'vitest';
 import { UPGRADES } from '../core/cards.ts';
 import { cardIndex } from '../core/cardindex.ts';
@@ -10,6 +10,7 @@ import { TECH_IDS } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { createCardIndex } from './cardindex.ts';
 import { createMenu } from './menu.ts';
+import { ART_URLS, CARD_ICON } from './sprites.ts';
 import { CARD_NAME, cardIndexHeading, unlockedLine, unlockLine } from './text/index.ts';
 
 /** Cards a fresh save has locked: 2 boss, 6 mode, 3 Tier 4. */
@@ -56,15 +57,36 @@ describe('card index: the list', () => {
       expect(t.querySelector('.card-index-lock'), t.dataset.card).toBeNull();
   });
 
-  it('a tile is only its rarity colour and its name: no picture, kind or effect', () => {
-    const { all } = index(LATE);
-    for (const t of all('.card-index-card')) {
-      const id = t.dataset.card as keyof typeof UPGRADES;
-      expect(t.dataset.rarity).toBe(UPGRADES[id].rarity);
-      expect(t.querySelector('.card-index-swatch')).not.toBeNull();
-      expect(t.querySelector('.card-index-name')!.textContent).toBe(CARD_NAME[id]);
-      expect(t.textContent).toBe(CARD_NAME[id]);
-      expect(t.querySelector('img, .card-index-kind, .card-index-effect')).toBeNull();
+  it('a tile is its rarity colour, its icon and its name: no kind or effect', () => {
+    for (const save of [FRESH, LATE]) {
+      const { all } = index(save);
+      for (const t of all('.card-index-card')) {
+        const id = t.dataset.card as keyof typeof UPGRADES;
+        expect(t.dataset.rarity).toBe(UPGRADES[id].rarity);
+        expect(t.querySelector('.card-index-swatch')).not.toBeNull();
+        const art = t.querySelector<HTMLElement>('.card-index-tile-art')!;
+        expect(art.dataset.art, id).toBe(CARD_ICON[id]);
+        // A locked icon carries the padlock (the tile's "Locked"); an unlocked one is decoration.
+        if (t.dataset.state === 'locked') {
+          const lock = art.querySelector('.card-index-lock')!;
+          expect(lock, id).not.toBeNull();
+          expect(lock.getAttribute('role')).toBe('img');
+          expect(lock.getAttribute('aria-label')).toBe('Locked');
+          expect(art.hasAttribute('aria-hidden')).toBe(false);
+        } else expect(art.getAttribute('aria-hidden')).toBe('true');
+        const img = art.querySelector('img')!;
+        expect(img.getAttribute('src')).toBe(ART_URLS[CARD_ICON[id]]);
+        expect(img.alt).toBe('');
+        expect(t.querySelectorAll('img').length).toBe(1);
+        expect(t.querySelector('.card-index-name')!.textContent).toBe(CARD_NAME[id]);
+        expect(t.textContent).toBe(CARD_NAME[id]);
+        expect(t.querySelector('.card-index-kind, .card-index-effect')).toBeNull();
+        expect([...t.children].map((c) => c.className).slice(0, 3)).toEqual([
+          'card-index-swatch',
+          'card-index-tile-art',
+          'card-index-name',
+        ]);
+      }
     }
   });
 
