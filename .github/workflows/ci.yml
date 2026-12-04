@@ -13,10 +13,15 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # ID-268: whether this run needs the balance jobs. A pull request runs them only when it
-  # touches the simulation (a non-test file in src/core), a balance test, this workflow or
-  # the Vite/Vitest config; a UI-only change skips them. A push to main always runs them, which
-  # keeps the balance cache warm for every branch.
+  # ID-268: whether this run needs the balance jobs (tools/balance-needed.mjs). A pull request
+  # runs them only when it touches the simulation (a non-test file in src/core), a balance test,
+  # this workflow or the Vite/Vitest config; a UI-only change skips them. A push to main always
+  # runs them, which keeps the balance cache warm for every branch.
+  # ID-344: a pull request labelled `skip-balance` skips them on a simulation change too, for
+  # work behind a flag that is off (the timed-horde tickets T1-T3). The label is ignored when the
+  # pull request touches a balance test, this workflow, its rule or the Vite/Vitest config. The label is read
+  # from the event: set it when opening the pull request, or push after adding or removing it (a
+  # re-run keeps the old labels). Label events start no run of their own.
   changes:
     name: Balance needed?
     runs-on: ubuntu-latest
@@ -29,19 +34,15 @@ jobs:
       - id: diff
         env:
           EVENT: ${{ github.event_name }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        # A pull request's checkout is its merge into the base: HEAD^1 is the base, so this
+        # lists the pull request's own changes (--no-renames: a moved file shows both names).
+        # `shell: bash` adds pipefail: a failed git diff fails the step instead of feeding an empty
+        # list that would skip balance; so does a run that wrote no answer.
+        shell: bash
         run: |
-          if [ "$EVENT" != "pull_request" ]; then
-            echo "balance=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # A pull request's checkout is its merge into the base: HEAD^1 is the base, so
-          # this lists the pull request's own changes.
-          files=$(git diff --name-only HEAD^1 HEAD)
-          sim=$(printf '%s\n' "$files" | grep -E '^src/core/.+\.ts$' | grep -Ev '\.test\.ts$' || true)
-          other=$(printf '%s\n' "$files" | grep -E '^(src/core/balance/|\.github/workflows/ci\.yml$|vite(st)?\.config\.ts$)' || true)
-          if [ -n "$sim$other" ]; then balance=true; else balance=false; fi
-          echo "balance=$balance" >> "$GITHUB_OUTPUT"
-          printf 'balance=%s\n%s\n%s\n' "$balance" "$sim" "$other"
+          git diff --no-renames --name-only HEAD^1 HEAD | node tools/balance-needed.mjs
+          grep -q '^balance=' "$GITHUB_OUTPUT"
 
   build:
     name: ${{ matrix.name }}

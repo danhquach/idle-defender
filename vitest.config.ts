@@ -18,6 +18,7 @@ export default mergeConfig(
         'src/page-meta.test.ts',
         'src/version-checks.test.ts',
         'src/deps-hash.test.ts',
+        'src/balance-needed.test.ts',
         'src/pacing-search.test.ts',
         'src/lint.test.ts',
       ],

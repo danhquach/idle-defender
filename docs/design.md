@@ -5541,7 +5541,15 @@ behind one flag: the shipping build keeps waves until the switch turns the flag 
 
 No ticket touches data the code does not control: no save, text input or URL change, and the debug
 switch is a button held in memory, never read from storage. So none needs the injection audit; if
-a ticket ever saves the switch, it does. T6 still runs `npm run test:balance`.
+a ticket ever saves the switch, it does.
+
+**Balance runs (ID-344).** T1–T3 change `src/core` but skip balance runs: with `timed` off the
+balance results cannot move, and each ticket's "every golden digest unchanged" check proves it.
+They skip `npm run test:balance` locally, and their pull requests carry the `skip-balance` label
+(set when the pull request is opened) so CI skips its balance jobs too; a push to `main` still runs
+them all. T4 and T5 are UI tickets and skip balance under the usual rules. T6 is the first ticket to
+run balance with the flag on, and the switch ticket runs it again on the new default; neither
+carries the label.
 
 #### 9. Edge cases
 
