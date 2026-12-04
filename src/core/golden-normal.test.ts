@@ -85,6 +85,8 @@ const GOLDEN: Record<string, string> = {
 const NODE_22: Record<string, string> = {
   // ID-352: taken from the branch on CI after the re-record above (the old entries went stale).
   'h20-L18-lost': 'b39c88b5:40803',
+  // ID-355: h20-L40-won taken from CI after its Node 25 value changed.
+  'h20-L40-won': '71066596:19858',
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

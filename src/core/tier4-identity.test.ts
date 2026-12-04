@@ -78,6 +78,8 @@ const NODE_22: Record<string, [string, number]> = {
   // ID-353: bare-h9 and empty-h9 re-taken from CI after their Node 25 values changed.
   'bare-h9': ['eb07b0bb:7025', 1620602782],
   'empty-h9': ['eb07b0bb:7025', 1620602782],
+  // ID-355: tier13-h9 taken from CI after its Node 25 value changed.
+  'tier13-h9': ['b412759e:6850', 3143956386],
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */
