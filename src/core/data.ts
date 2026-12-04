@@ -761,6 +761,9 @@ export const BASE_RARITY_ORDER: readonly BaseRarity[] = [
 ];
 /** Every rarity, lowest first (ID-303: Legendary and Mythic after Relic). */
 export const RARITY_ORDER: readonly Rarity[] = [...BASE_RARITY_ORDER, 'legendary', 'mythic'];
+/** Auto Salvage's settings above Off (ID-318): each turns new guns of that rarity or lower into Scrap; a rarity name, so the order is `RARITY_ORDER`'s. */
+export const AUTO_SALVAGE = ['rusty', 'common', 'military'] as const;
+export type AutoSalvage = (typeof AUTO_SALVAGE)[number];
 /**
  * The gun grades above Relic (ID-303, ID-304), each switched on by a Research Center node (`node`).
  * A win's gun drop rolls one extra, upgrade-only draw per gun place: Legendary from effective
@@ -2635,6 +2638,8 @@ export const TECH_IDS = [
   'auto-combine',
   // Logistics (ID-317): the Bulk Upgrade tool (Tools, slot 2), appended last, as the order is save format.
   'bulk-upgrade',
+  // Logistics (ID-318): the Auto Salvage tool (Tools, slot 4), appended last, as the order is save format.
+  'auto-salvage',
 ] as const;
 export type TechId = (typeof TECH_IDS)[number];
 export type TechBranch =
@@ -2732,7 +2737,7 @@ export interface TechNode {
   /** A higher mode that must be unlocked before this node can be researched (permanent, ID-304). */
   mode?: HigherMode;
 }
-/** The nodes, one per id; the Scrap costs add up to 126,100 (gun grades 28,000 of it, Logistics 39,000). */
+/** The nodes, one per id; the Scrap costs add up to 126,900 (gun grades 28,000 of it, Logistics 39,800). */
 export const TECH: Readonly<Record<TechId, TechNode>> = {
   'reinforced-wall': {
     branch: 'wall',
@@ -3023,6 +3028,8 @@ export const TECH: Readonly<Record<TechId, TechNode>> = {
   'auto-combine': { branch: 'tools', tier: 3, cost: 600, needs: [] },
   // Logistics (ID-317): Bulk Upgrade, Tools slot 2, open from the start, 400 Scrap.
   'bulk-upgrade': { branch: 'tools', tier: 2, cost: 400, needs: [] },
+  // Logistics (ID-318): Auto Salvage, Tools slot 4, open from the start, 800 Scrap.
+  'auto-salvage': { branch: 'tools', tier: 4, cost: 800, needs: [] },
 };
 /** The card a Tier 4 node puts in the fight's pool (ID-264); its id is the node's. */
 export const TECH_CARD = {

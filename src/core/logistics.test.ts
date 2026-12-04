@@ -59,8 +59,8 @@ describe('the nodes', () => {
   it('are five in the Logistics tab, two rows (Reroll, Ban) in the first group (Card pick), appended in order', () => {
     expect(TECH_TABS.logistics.slice(0, 2)).toEqual(['reroll', 'ban']);
     expect(TECH_GROUPS[0]).toEqual({ id: 'card-pick', branches: ['reroll', 'ban'] });
-    // ID-313 appends six more after them, ID-314 nine, ID-315 eight, ID-316 and ID-317 one each.
-    expect(TECH_IDS.slice(-30, -25)).toEqual([ER1, ER2, ER3, EB1, EB2]);
+    // ID-313 appends six more after them, ID-314 nine, ID-315 eight, ID-316, ID-317 and ID-318 one each.
+    expect(TECH_IDS.slice(-31, -26)).toEqual([ER1, ER2, ER3, EB1, EB2]);
   });
 
   it('cost 300 / 800 / 2,000 and 500 / 1,500 Scrap (5,100 in all), each tier needing the one below', () => {

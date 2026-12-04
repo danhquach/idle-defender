@@ -123,6 +123,11 @@ export interface InventoryOptions {
    * when the player said no. Without it the squad has no Upgrade squad.
    */
   onUpgradeSquad?: () => Answer | Promise<Answer>;
+  /**
+   * Auto Salvage's setting changed (ID-318): `value` is the select's text, checked against the allow-list by
+   * the app. What it said, or why not. Without it the stash has no setting.
+   */
+  onAutoSalvage?: (value: string) => { ok: true; text: string } | Refused;
   /** Combines the stash guns `uids` (ID-091); without it the details have no Combine. */
   onCombine?: (uids: string[]) => { ok: true; weapon: OwnedWeapon } | Refused;
   /**
@@ -543,6 +548,14 @@ export function createInventory(
   // A sort or filter picked: only a known value counts, the select's value being page data.
   body.addEventListener('change', (e) => {
     const t = e.target;
+    // Auto Salvage (ID-318): the app checks the value; the select is redrawn from the saved game.
+    if (t instanceof HTMLSelectElement && t.matches('select[data-auto-salvage]')) {
+      const r = opts.onAutoSalvage?.(t.value);
+      redraw();
+      if (r) say(r.ok ? r.text : refusedText(r), !r.ok);
+      body.querySelector<HTMLElement>('select[data-auto-salvage]')?.focus({ preventScroll: true });
+      return;
+    }
     if (!(t instanceof Element) || !t.matches('select[data-pick]')) return;
     const kind = (t as HTMLSelectElement).dataset.pick as PickKind;
     if (kind !== 'sort' && kind !== 'type' && kind !== 'rarity') return;

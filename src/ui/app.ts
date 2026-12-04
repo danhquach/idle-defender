@@ -9,6 +9,7 @@ import { finishHorde, newGame, recover, startHorde, type GameState } from '../co
 import { localHorde, localOf, modeOf, modeUnlocked, setMode } from '../core/modes.ts';
 import { planCombineAll } from '../core/combineall.ts';
 import { planUpgradeSquad } from '../core/bulkupgrade.ts';
+import { autoSalvageOf, setAutoSalvage } from '../core/autosalvage.ts';
 import { layoutOf, moveDefender, setFocus, standing, tick } from '../core/horde.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import {
@@ -160,6 +161,7 @@ import {
   combineAllText,
   upgradeSquadQuestion,
   upgradeSquadText,
+  autoSalvageText,
   bulkSalvageText,
   salvageAsks,
   salvageGuns,
@@ -732,6 +734,16 @@ export function start(root: HTMLElement, art: Art): void {
     return { ok: true, text: upgradeSquadText(now, game.stock.scrap) };
   }
   /**
+   * Auto Salvage's setting (ID-318) from the Weapons window's select: any text but a setting is Off. Saved at
+   * once; it takes effect on the next win or patrol report, and sweeps nothing already owned.
+   */
+  function setAutoSalvageNow(value: string): { ok: true; text: string } | Refused {
+    const r = setAutoSalvage(game, value);
+    if (!r.ok) return r;
+    commit(r.game);
+    return { ok: true, text: autoSalvageText(autoSalvageOf(game)) };
+  }
+  /**
    * The Scrap balance a won horde's result screen reports, as it stands (ID-208): only its "now"
    * figure is set, in place (a screen waiting for the last kills is patched before it shows),
    * so a skill picked, details opened or a scroll on the screen stay as they are. Does nothing
@@ -1044,6 +1056,7 @@ export function start(root: HTMLElement, art: Art): void {
       onSalvageMany: HORDE_ONLY ? salvageGunsNow : undefined,
       onCombineAll: HORDE_ONLY ? combineAllNow : undefined,
       onUpgradeSquad: HORDE_ONLY ? upgradeSquadNow : undefined,
+      onAutoSalvage: HORDE_ONLY ? setAutoSalvageNow : undefined,
       onBuyStash: HORDE_ONLY ? () => buySlots('stash') : undefined,
       onBestGuns: HORDE_ONLY ? handOutBestGuns : undefined,
     },

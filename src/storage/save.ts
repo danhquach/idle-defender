@@ -122,6 +122,7 @@ import {
 } from '../core/data.ts';
 import { themedSlotsBeaten } from '../core/themes.ts';
 import { cleanTech } from '../core/techtree.ts';
+import { asAutoSalvage } from '../core/autosalvage.ts';
 import { tripMsCut, type MapArea, type MapPatrol, type WorldMap } from '../core/scout.ts';
 import {
   beatenIn,
@@ -232,6 +233,12 @@ export const REJECTED_KEY = 'idle-defender.save.rejected';
  * only while patched up and never with `rest`. A rest is at most `INJURY_REST.max` (1); a
  * v19–v21 save's rest of up to `OLD_REST_MAX` loads cut to it. Older saves have no `startHp`.
  *
+ * 30 since Auto Salvage (ID-318): the game may hold `autoSalvage`, written only while set: exactly
+ * `'rusty'`, `'common'` or `'military'` (an allow-list on exact text). Anything else (a number, an
+ * object, a long, bidi, zero-width or look-alike string, another rarity) loads with it off and never
+ * refuses the save, and so does a value whose node (`auto-salvage`) is not in the cleaned `tech`. A
+ * v29 or older save has it off, and one marked so that carries the key is refused (it never wrote one).
+ *
  * 21 since "Auto" best squad (ID-154): the game may hold `autoSquad`, written only while
  * ticked. Exactly `true` turns it on; any other value loads with it off (nothing else in
  * the save depends on it). A v20 or older save has it off.
@@ -302,7 +309,7 @@ export const REJECTED_KEY = 'idle-defender.save.rejected';
  * out, none kept). A v3 save also has only the building materials in its stock (the rest
  * start at 0), and a v2 one less its perks too.
  */
-export const SAVE_VERSION = 29;
+export const SAVE_VERSION = 30;
 /** The most a save can have asking to join (ID-150): one, and a second with them (`SQUAD_JOIN`). */
 const MAX_JOINING = 2;
 /** Rows a save's base holds, and how far down today's field they sit. */
@@ -466,6 +473,7 @@ function readSave(v: unknown): Save {
   if (
     ![
       SAVE_VERSION,
+      29,
       28,
       27,
       26,
@@ -538,6 +546,7 @@ function readSave(v: unknown): Save {
     ver >= 27,
     ver >= 28,
     ver >= 29,
+    ver >= 30,
   );
   return {
     game,
@@ -583,6 +592,8 @@ function readGame(
   mayKit: boolean,
   /** Whether the save may hold a Legendary or Mythic gun (v29). */
   mayGrades: boolean,
+  /** Whether the save may hold `autoSalvage` (v30). */
+  mayAutoSalvage: boolean,
 ): GameState {
   const lacks = (key: string): boolean =>
     typeof v === 'object' && v !== null && !Object.hasOwn(v, key);
@@ -633,6 +644,8 @@ function readGame(
     ...(mayTech && !lacks('tech') ? ['tech'] : []),
     // Written only once a starting card is picked (ID-284).
     ...(mayKit && !lacks('kit') ? ['kit'] : []),
+    // Written only while Auto Salvage is set (ID-318).
+    ...(mayAutoSalvage && !lacks('autoSalvage') ? ['autoSalvage'] : []),
   ]);
   const craft = Object.hasOwn(o, 'craft') ? readCraft(o.craft) : null;
   const slots = Object.hasOwn(o, 'slots') ? readSlots(o.slots) : null;
@@ -648,6 +661,11 @@ function readGame(
   // Read after the modes (ID-304): a grade node is kept only once its mode is open.
   const tech = Object.hasOwn(o, 'tech') ? readTech(o.tech, progress, mayGrades) : [];
   const kit = Object.hasOwn(o, 'kit') ? readKit(o.kit, tech) : null;
+  // An exact allow-list; anything else, or a setting whose node is not researched, reads as off (ID-318).
+  const autoSalvage =
+    Object.hasOwn(o, 'autoSalvage') && tech.includes('auto-salvage')
+      ? asAutoSalvage(o.autoSalvage)
+      : null;
   // A mode is open once the one before has beaten Horde 50; read off the hordes (ID-218).
   for (const m of HIGHER_MODES) {
     const before = modeBefore(m)!;
@@ -841,6 +859,7 @@ function readGame(
     ...(medicine > 0 ? { medicine } : {}),
     ...(tech.length > 0 ? { tech } : {}),
     ...(kit ? { kit } : {}),
+    ...(autoSalvage ? { autoSalvage } : {}),
   };
   if (!HORDE_ONLY) return loaded;
   // A stash past the loaded slots' cap (an older save's) is kept as it is and never grows.

@@ -21,6 +21,7 @@ import {
   TECH_FX,
   TOP_CRIT,
   AREAS,
+  AUTO_SALVAGE,
   DANGERS,
   ENEMY_TRAITS,
   ITEMS,
@@ -37,6 +38,7 @@ import {
   TIERS,
   TRAPS,
   isPlaza,
+  type AutoSalvage,
   type PlaceId,
   type Profession,
   type ResearchId,
@@ -45,6 +47,7 @@ import {
   type TechId,
 } from '../../core/data.ts';
 import { perkOfEntry, type QueueId } from '../../core/research.ts';
+import { RARITY_NAME } from './guns.ts';
 
 /** Horde `local` of `mode` as the screens name it (ID-267): "Normal 12", "Nightmare 30", "Hell 15". */
 export const hordeName = (mode: Mode, local: number): string => `${MODE_NAME[mode]} ${local}`;
@@ -366,6 +369,7 @@ export const TECH_NAME: Readonly<Record<TechId, string>> = {
   'bargain-crafting-2': 'Bargain Crafting II',
   'auto-combine': 'Auto Combine',
   'bulk-upgrade': 'Bulk Upgrade',
+  'auto-salvage': 'Auto Salvage',
 };
 
 /** Each node in one word, for a Tier 4 combo's locked face ("Needs Armour + Spiked"; ID-264). */
@@ -439,6 +443,7 @@ export const TECH_SHORT: Readonly<Record<TechId, string>> = {
   'bargain-crafting-2': 'Crafting II',
   'auto-combine': 'Auto Combine',
   'bulk-upgrade': 'Bulk Upgrade',
+  'auto-salvage': 'Auto Salvage',
 };
 
 /** A number to at most 3 decimals, no trailing zeros: 0.345, 3.5, 4. */
@@ -670,6 +675,8 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
   'auto-combine': `Unlocks the “Combine all” button in the Weapons window, between hordes: every set of ${COMBINE_COUNT} stash guns of one kind and rarity at +0 combines, again and again while new sets form. Guns in a survivor’s hands and guns with an upgrade step are left alone.`,
   // Logistics (ID-317): the tool's words; the top step is GUN_UPGRADE.max.
   'bulk-upgrade': `Unlocks the “Upgrade squad” button in the Weapons window’s squad heading, between hordes: each squad survivor’s primary gun goes up one upgrade step (+${GUN_UPGRADE.max} at most), each for its own upgrade price. The free pistol, the bench and the stash are left alone. When Scrap is short, the cheapest steps go first.`,
+  // Logistics (ID-318): the tool's words; the Scrap is each rarity's `salvage`.
+  'auto-salvage': `Unlocks the “Auto Salvage” setting in the Weapons window’s stash heading: new guns of the grade you pick or lower turn into Scrap as they arrive (${AUTO_SALVAGE.map((r) => `${RARITIES[r].salvage}`).join(' / ')} for ${AUTO_SALVAGE.map((r) => RARITY_NAME[r]).join(' / ')}) and never enter the stash. Guns you already own, a gun that would be an upgrade for a squad survivor, a theme’s first-clear gun and crafted or combined guns are never salvaged.`,
 };
 
 /** Each Research Center branch's name, the chart's rows (ID-263). */
@@ -708,3 +715,15 @@ export const TECH_GROUP_NAME: Readonly<Record<TechGroup, string>> = {
   growth: 'Growth',
   tools: 'Tools',
 };
+
+/** Auto Salvage's setting as the Weapons window's select shows it (ID-318); Off is the default. */
+export const AUTO_SALVAGE_NAME: Readonly<Record<'off' | AutoSalvage, string>> = {
+  off: 'Off',
+  rusty: 'Rusty',
+  common: 'Common and lower',
+  military: 'Military and lower',
+};
+
+/** The line under the setting (ID-318). */
+export const AUTO_SALVAGE_NOTE =
+  'Salvaged guns can’t be combined. Keeps upgrades for the squad only.';

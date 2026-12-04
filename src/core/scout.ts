@@ -35,9 +35,11 @@ import {
   scrapAfter,
   stashCap,
   stashWith,
+  squadGain,
   survivorPower,
   winScrap,
 } from './hordeonly.ts';
+import { splitSalvage } from './autosalvage.ts';
 import { topBeaten } from './modes.ts';
 import { chance, createRng, int, pick, type Rng } from './rng.ts';
 import type { Refusal } from './refusal.ts';
@@ -348,11 +350,13 @@ export interface MapReport {
   members: ReportMember[];
   /** Members whose one loot roll found something: at most one each. */
   finds: number;
-  /** Guns found, in roll order, and the ones a full stash throws away for them. */
+  /** Guns found that go on to the stash, in roll order, and the ones a full stash throws away for them. */
   weapons: OwnedWeapon[];
   thrown: OwnedWeapon[];
+  /** Guns found that Auto Salvage turned into Scrap (ID-318): not in `weapons`; absent with none. */
+  salvaged?: OwnedWeapon[];
   blueprints: ReportBlueprint[];
-  /** Scrap found, and Scrap the thrown guns salvage for. */
+  /** Scrap found, and Scrap the thrown and the auto-salvaged guns salvage for. */
   scrap: number;
   salvage: number;
   medicine: number;
@@ -417,7 +421,9 @@ export function patrolReport(game: GameState, p: MapPatrol): MapReport {
       medicine += int(rng, from, to);
     }
   }
-  const thrown = stashWith(game.armoury, weapons, stashCap(game)).thrown;
+  // Auto Salvage (ID-318): after every roll, so the report's draws are the same; a squad upgrade is kept.
+  const split = splitSalvage(game, weapons, squadGain(game));
+  const thrown = stashWith(game.armoury, split.kept, stashCap(game)).thrown;
   // What the store takes: Medicine past `MAP_PATROL.medicineMax` is lost, so it isn't shown.
   medicine = Math.min(medicine, Math.max(0, MAP_PATROL.medicineMax - (game.medicine ?? 0)));
   return {
@@ -426,11 +432,12 @@ export function patrolReport(game: GameState, p: MapPatrol): MapReport {
     danger: p.danger,
     members,
     finds,
-    weapons,
+    weapons: split.kept,
     thrown,
+    ...(split.salvaged.length > 0 ? { salvaged: split.salvaged } : {}),
     blueprints,
     scrap,
-    salvage: salvageOf(thrown),
+    salvage: salvageOf(thrown) + salvageOf(split.salvaged),
     medicine,
   };
 }

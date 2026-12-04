@@ -140,6 +140,7 @@ import {
 import { chance, createRng, pick } from './rng.ts';
 import type { CampAct, Refusal } from './refusal.ts';
 import { techOf } from './techtree.ts';
+import { heldIn, splitSalvage } from './autosalvage.ts';
 import { classOf, fitContext, memberSums, powerOver, type FitContext } from './traits.ts';
 import { themeCleared, themeOf, THEME_GUN_STREAM, withCleared } from './themes.ts';
 import { hordeSeconds } from './pacing.ts';
@@ -1494,9 +1495,9 @@ function finishHorde(
   // "Auto" (ID-154): the best squad for the camp the fight left.
   const settle = (x: GameState): GameState => autoSquad(settleSquad(x));
   if (horde.outcome !== 'won') return { next: settle(g), joined: [], noJoin: 'lost' };
-  const { drop, theme, guns, thrown } = winStash(game, horde);
-  // A win pays Scrap, and so does each gun thrown away (ID-179); no RNG, no fight changes.
-  g.stock = scrapAfter(game.stock, winPay(horde).total + salvageOf(thrown));
+  const { drop, theme, guns, thrown, salvaged } = winStash(game, horde);
+  // A win pays Scrap, and so does each gun thrown away (ID-179) and each Auto Salvage took (ID-318); no RNG, no fight changes.
+  g.stock = scrapAfter(game.stock, winPay(horde).total + salvageOf(thrown) + salvageOf(salvaged));
   // A theme beaten for the first time (ID-238) is kept, and its gun goes in the stash with the drop's.
   if (theme) g.themes = withCleared(game, theme.id);
   // Past `FARM.maxReplays` a replay drops nothing and the count stays (its XP is paid).
@@ -1629,6 +1630,7 @@ export function squadScrap(
     | 'slots'
     | 'stock'
     | 'tech'
+    | 'autoSalvage'
   >,
   horde: Pick<
     HordeState,
@@ -1637,7 +1639,11 @@ export function squadScrap(
 ): { total: number; salvage: number; now: number; haul?: number; find?: number } {
   if (horde.outcome !== 'won') return { total: 0, salvage: 0, now: game.stock.scrap };
   const pay = winPay(horde);
-  const total = scrapGain(game.stock, pay.total + salvageOf(winStash(game, horde).thrown));
+  const stash = winStash(game, horde);
+  const total = scrapGain(
+    game.stock,
+    pay.total + salvageOf(stash.thrown) + salvageOf(stash.salvaged),
+  );
   // Under the Scrap cap the parts shrink from the last added: Find first, then Haul.
   const find = Math.min(pay.find, Math.max(0, total - pay.win - pay.haul));
   const haul = Math.min(pay.haul, Math.max(0, total - pay.win));
@@ -1693,6 +1699,11 @@ export interface SquadDrop {
   weapon: OwnedWeapon;
   /** Bonus guns (ID-122), lower grades most (`SQUAD_BONUS`), in the order they go in. */
   bonus: OwnedWeapon[];
+  /**
+   * The drop's and bonus guns Auto Salvage turned into Scrap as they arrived (ID-318): never in the
+   * stash, so never in `dropGuns` or `thrown`; absent with none (and without the setting).
+   */
+  salvaged?: OwnedWeapon[];
   /**
    * The gun a theme's first clear gives on top (ID-238, uid `t<k>`), last in the order the guns
    * go in; absent with none due, and on a drop that is itself the theme's (`kind` 'theme').
@@ -1807,6 +1818,7 @@ export function squadDrop(
     | 'craft'
     | 'themes'
     | 'tech'
+    | 'autoSalvage'
   >,
   horde: Pick<
     HordeState,
@@ -1870,9 +1882,13 @@ export function squadDrop(
   );
   const blueprint = rolled !== null && blueprintCount(game, rolled) < BLUEPRINT.cap ? rolled : null;
   const theme = themeReward(game, horde);
+  // Auto Salvage (ID-318): after every roll above, so no draw, uid or bad-luck count moves. Its guns
+  // never reach the stash; `upgrade` below still counts them (a gun that is an upgrade is never salvaged).
+  const { salvaged } = splitSalvage(game, [weapon, ...bonus], gain);
   const drop: SquadDrop = {
     weapon,
     bonus,
+    ...(salvaged.length > 0 ? { salvaged } : {}),
     ...(theme ? { theme: theme.gun } : {}),
     ...(blueprint ? { blueprint } : {}),
     thrown: [],
@@ -1928,12 +1944,17 @@ function rollGrades(
   return { places: out, upgraded };
 }
 
-/** The guns a drop puts in the stash, in order (ID-238): the drop, its bonus guns, then a theme's gun. */
-export const dropGuns = (drop: Pick<SquadDrop, 'weapon' | 'bonus' | 'theme'>): OwnedWeapon[] => [
+/** Every gun a drop rolled, in order (ID-238): the drop, its bonus guns, then a theme's gun; Auto Salvage's (ID-318) included. */
+export const rolledGuns = (drop: Pick<SquadDrop, 'weapon' | 'bonus' | 'theme'>): OwnedWeapon[] => [
   drop.weapon,
   ...drop.bonus,
   ...(drop.theme ? [drop.theme] : []),
 ];
+
+/** The guns a drop puts in the stash, in order (ID-238): `rolledGuns` less the ones Auto Salvage took (ID-318). */
+export const dropGuns = (
+  drop: Pick<SquadDrop, 'weapon' | 'bonus' | 'theme' | 'salvaged'>,
+): OwnedWeapon[] => rolledGuns(drop).filter((w) => !heldIn(drop.salvaged, w));
 
 /**
  * The gun a win over a theme not yet beaten gives (ID-238), with the theme: one that answers
@@ -1968,6 +1989,8 @@ export function themeReward(
  */
 export interface WinStash {
   drop: SquadDrop | null;
+  /** The guns Auto Salvage turned into Scrap as they arrived (ID-318); empty without the setting. */
+  salvaged: OwnedWeapon[];
   theme: { id: ThemeId; gun: OwnedWeapon } | null;
   guns: OwnedWeapon[];
   thrown: OwnedWeapon[];
@@ -1988,6 +2011,7 @@ export function winStash(
     | 'craft'
     | 'themes'
     | 'tech'
+    | 'autoSalvage'
   >,
   horde: Pick<
     HordeState,
@@ -2009,7 +2033,7 @@ export function winStash(
         farmFrom: null,
       }
     : null;
-  return { drop, theme, guns, thrown, shown: drop ?? alone };
+  return { drop, salvaged: drop?.salvaged ?? [], theme, guns, thrown, shown: drop ?? alone };
 }
 
 /**

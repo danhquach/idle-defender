@@ -1,6 +1,6 @@
 // Shared leaves of the HUD: the DOM builder `el`, the names of posts and slots, the key letters and prompts, and the small
 // labels and chips more than one HUD module reads. Imported by the other hud modules and by hud.ts; imports none of them.
-import { gunPower, isOwned, type Held } from '../core/armoury.ts';
+import { gunPower, gunSalvage, isOwned, type Held, type OwnedWeapon } from '../core/armoury.ts';
 import { type Camp, type Room } from '../core/camp.ts';
 import {
   HELL_SKILLS,
@@ -264,6 +264,10 @@ export const retryLabel = (mode: Mode, hordeNumber: number): string =>
 
 export const thousands = (n: number): string => Math.round(n).toLocaleString('en-US');
 
+/** A gun Auto Salvage turned into Scrap, on its tile (ID-318): "Salvaged · +10 Scrap". */
+export const salvagedText = (w: OwnedWeapon): string =>
+  `Salvaged · +${thousands(gunSalvage(w))} Scrap`;
+
 /** The word for a band, shown beside the colour so colour is never the only cue (ID-098). */
 export const BAND_WORD: Readonly<Record<PowerBand, string>> = {
   ok: 'ok',
@@ -516,6 +520,8 @@ export interface DropGun {
   tag?: string;
   /** Thrown away: the stash full of better guns. */
   lost: boolean;
+  /** Auto Salvage turned it into Scrap on arrival (ID-318): "Salvaged · +10 Scrap", shown greyed in the power's place; absent otherwise. */
+  salvaged?: string;
   /** Its details, shown on a click: kind and rarity, role and trait, affixes. */
   lines: string[];
   /** Its class (ID-254) and the `lines` entry that says it, which gets the badge before it. */

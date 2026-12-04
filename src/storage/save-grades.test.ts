@@ -57,12 +57,12 @@ function at(game: GameState, v: number, change: (g: Loose) => void = () => {}) {
 
 describe('save v29: the gun grades (ID-304)', () => {
   it('is version 29, and round-trips Legendary and Mythic guns, in the stash and in hands, byte for byte', () => {
-    expect(SAVE_VERSION).toBe(29);
+    expect(SAVE_VERSION).toBe(30);
     const g = grades({ tech: BOTH });
     expect(g.roster[0]!.loadout.primary).toMatchObject({ uid: 'h3', rarity: 'mythic' });
     expect(g.armoury.map((w) => w.rarity)).toEqual(['legendary', 'relic']);
     const text = encodeSave(g, NOW);
-    expect(JSON.parse(text).v).toBe(29);
+    expect(JSON.parse(text).v).toBe(30);
     const loaded = decodeSave(text)!;
     expect(loaded.game).toEqual(g);
     expect(encodeSave(loaded.game, NOW)).toBe(text);

@@ -9,7 +9,7 @@
 // between hordes only. Text reaches the page only through textContent.
 import { MAP_PATROL, type AreaId, type Danger } from '../core/data.ts';
 import type { GameState, RosterDefender } from '../core/game.ts';
-import { restOf, survivorPower } from '../core/hordeonly.ts';
+import { restOf, salvageOf, survivorPower } from '../core/hordeonly.ts';
 import {
   areaDrops,
   backPatrols,
@@ -34,7 +34,7 @@ import {
 } from '../core/scout.ts';
 import { levelOf } from '../core/stats.ts';
 import type { CampWindow } from './campwindow.ts';
-import { el } from './hudbase.ts';
+import { el, salvagedText } from './hudbase.ts';
 import { AREA_ART, ART_URLS } from './sprites.ts';
 import { LOOT_NAME, patrolsOut, patrolTime, pct, tripText } from './maptext.ts';
 import {
@@ -504,6 +504,16 @@ export function createMapView(opts: MapOptions, win: CampWindow, button: HTMLEle
       li.dataset.rarity = w.rarity;
       found.append(li);
     }
+    // Auto Salvage (ID-318): the guns it turned into Scrap, greyed, with what each paid.
+    for (const w of r.salvaged ?? []) {
+      const li = el(
+        'li',
+        'map-found-item map-found-gun map-found-salvaged',
+        `${levelName(w)} · ${salvagedText(w)}`,
+      );
+      li.dataset.rarity = w.rarity;
+      found.append(li);
+    }
     for (const b of r.blueprints) {
       item(`${WEAPON_NAME[b.base]} blueprint${b.kept ? '' : ' (at the cap: lost)'}`);
     }
@@ -528,7 +538,7 @@ export function createMapView(opts: MapOptions, win: CampWindow, button: HTMLEle
         el(
           'p',
           'map-sub',
-          `Stash full: ${r.thrown.map((w) => levelName(w)).join(', ')} thrown away for ${r.salvage} Scrap.`,
+          `Stash full: ${r.thrown.map((w) => levelName(w)).join(', ')} thrown away for ${salvageOf(r.thrown)} Scrap.`,
         ),
       );
     }

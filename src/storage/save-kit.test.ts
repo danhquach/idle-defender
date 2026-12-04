@@ -56,10 +56,10 @@ describe('save: Toxin Rounds (ID-285, no version bump)', () => {
   const TOX: TechId[] = ['toxin-rounds', 'toxin-rounds-mk2', 'toxin-rounds-mk3'];
 
   it('round-trips its three nodes and the pick at version 28', () => {
-    expect(SAVE_VERSION).toBe(29);
+    expect(SAVE_VERSION).toBe(30);
     const g = camp({ tech: TOX, kit: { ammo: 'toxin-rounds' } });
     expect(reread(g)!.game).toEqual(g);
-    expect(JSON.parse(encodeSave(g, NOW)).v).toBe(29);
+    expect(JSON.parse(encodeSave(g, NOW)).v).toBe(30);
     const code = importCode(exportCode(encodeSave(g, NOW)));
     expect(code.ok && code.save.game.kit).toEqual({ ammo: 'toxin-rounds' });
   });
@@ -106,10 +106,10 @@ describe('save: Toxin Canister (ID-286, no version bump)', () => {
   const CAN: TechId[] = ['toxin-canister', 'toxin-canister-mk2', 'toxin-canister-mk3'];
 
   it('round-trips its three nodes and the pick at version 28', () => {
-    expect(SAVE_VERSION).toBe(29);
+    expect(SAVE_VERSION).toBe(30);
     const g = camp({ tech: CAN, kit: { throwable: 'toxin-canister' } });
     expect(reread(g)!.game).toEqual(g);
-    expect(JSON.parse(encodeSave(g, NOW)).v).toBe(29);
+    expect(JSON.parse(encodeSave(g, NOW)).v).toBe(30);
     const code = importCode(exportCode(encodeSave(g, NOW)));
     expect(code.ok && code.save.game.kit).toEqual({ throwable: 'toxin-canister' });
   });
@@ -156,7 +156,7 @@ describe('save: Toxin Canister (ID-286, no version bump)', () => {
 
 describe('save: the starting pick (ID-284)', () => {
   it('is version 28; a game with no pick writes no key, and loads as before', () => {
-    expect(SAVE_VERSION).toBe(29);
+    expect(SAVE_VERSION).toBe(30);
     const g = camp();
     expect('kit' in JSON.parse(encodeSave(g, NOW)).game).toBe(false);
     expect(reread(g)!.game).toEqual(g);

@@ -42,7 +42,8 @@ import {
   tripText,
 } from './maptext.ts';
 import { stashCap, survivorPower } from '../core/hordeonly.ts';
-import { rollWeapon } from '../core/armoury.ts';
+import { gunSalvage, rollWeapon } from '../core/armoury.ts';
+import { levelName } from './text/index.ts';
 import { createRng } from '../core/rng.ts';
 import {
   bestFit,
@@ -447,6 +448,41 @@ describe('the World map tab: the report (ID-219)', () => {
     expect(box.firstElementChild!.textContent).toMatch(/^Stash full: /);
     expect(box.tabIndex).toBe(0);
     expect(q('.map-report-team')!.tabIndex).toBe(0);
+  });
+
+  it('shows the guns Auto Salvage turned into Scrap greyed, with what each paid (ID-318)', () => {
+    const base = camp();
+    const strong = {
+      ...base,
+      tech: ['auto-salvage' as const],
+      autoSalvage: 'military' as const,
+      roster: base.roster.map((d) => ({
+        ...d,
+        loadout: { ...d.loadout, primary: rollWeapon(createRng(7), 'h1', 'rifle', 'relic', 9) },
+      })),
+    };
+    let g: GameState | null = null;
+    for (let seed = 1; seed < 400 && !g; seed++) {
+      const r = sendMapPatrol(
+        strong,
+        strong.map!.areas[1]!.kind,
+        ['recruit-2', 'recruit-3', 'recruit-4', 'recruit-5'],
+        seed,
+        NOW,
+      );
+      if (!r.ok) throw new Error(r.code);
+      if (patrolReport(r.game, r.game.map!.patrols[0]!).salvaged) g = r.game;
+    }
+    expect(g, 'no seed salvaged a gun').not.toBeNull();
+    const report = patrolReport(g!, g!.map!.patrols[0]!);
+    const { q, all } = mount({ game: g!, now: g!.map!.patrols[0]!.backAt });
+    const greyed = all('.map-found-salvaged').map((n) => n.textContent);
+    expect(greyed).toEqual(
+      report.salvaged!.map((w) => `${levelName(w)} · Salvaged · +${gunSalvage(w)} Scrap`),
+    );
+    // The guns that go on to the stash are listed plain, and no figure is claimed twice.
+    expect(all('.map-found-gun:not(.map-found-salvaged)')).toHaveLength(report.weapons.length);
+    expect(q('.map-found-box')!.textContent).not.toMatch(/thrown away for/);
   });
 
   it('keeps the report shut during a fight', () => {

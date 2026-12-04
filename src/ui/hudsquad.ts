@@ -12,6 +12,7 @@ import {
   paramedicPoints,
   atCamp,
   dropGuns,
+  rolledGuns,
   salvageOf,
   squadCap,
   squadOf,
@@ -20,6 +21,7 @@ import {
   type GunMove,
   type SquadDrop,
 } from '../core/hordeonly.ts';
+import { heldIn } from '../core/autosalvage.ts';
 import {
   advance,
   effHorde,
@@ -58,6 +60,7 @@ import {
   type SquadCard,
   type DropTile,
   gunDpsText,
+  salvagedText,
   thousands,
   type ResultScreen,
   goalChip,
@@ -104,11 +107,16 @@ export function squadDropLines(
   const cap = stashCap(game);
   let count = game.armoury.length;
   const thrown = [...drop.thrown];
-  for (const w of dropGuns(drop)) {
+  for (const w of rolledGuns(drop)) {
     const got =
       w === drop.weapon && !w.uid.startsWith('t')
         ? `Weapon drop (${DROP_KIND[drop.kind]}): ${gunLabel(w)}`
         : `${gunTag(drop, w)}: ${gunLabel(w)}`;
+    // Auto Salvage (ID-318) took it on arrival: it never reaches the stash.
+    if (heldIn(drop.salvaged, w)) {
+      lines.push(`${got} · ${salvagedText(w)}`);
+      continue;
+    }
     // As `stashWith` puts them in: under the cap it goes in, else one is thrown away.
     if (count < cap) {
       count += 1;
@@ -164,7 +172,10 @@ export function dropTile(
   drop: SquadDrop,
 ): DropTile {
   const { weapon, thrown } = drop;
+  const rolled = rolledGuns(drop);
+  // What goes into the stash: Auto Salvage's guns (ID-318) never do.
   const own = dropGuns(drop);
+  const salvaged = drop.salvaged ?? [];
   const lost = thrown.includes(weapon);
   const count = game.armoury.length + own.length - thrown.length;
   // Stash weapons thrown for room, not this win's own guns.
@@ -187,8 +198,8 @@ export function dropTile(
     stash: `Stash ${count}/${stashCap(game)}${lost ? ' · thrown away' : ''}`,
     // The theme's gun first on screen (ID-238), whatever order the stash takes them in.
     guns: [
-      ...own.filter((w) => w.uid.startsWith('t')),
-      ...own.filter((w) => !w.uid.startsWith('t')),
+      ...rolled.filter((w) => w.uid.startsWith('t')),
+      ...rolled.filter((w) => !w.uid.startsWith('t')),
     ].map((w) => {
       const line = classLine(w, matchupsOpen(game)) ?? '';
       return {
@@ -198,6 +209,7 @@ export function dropTile(
         power: gunDpsText(gunPower(w)),
         icon: GUN_ICON[w.base as GunId],
         lost: thrown.includes(w),
+        ...(heldIn(salvaged, w) ? { salvaged: salvagedText(w) } : {}),
         cls: classOf(w),
         classLine: line,
         lines: [
@@ -221,6 +233,10 @@ export function dropTile(
         ...(old.length > 0 ? [`Thrown away: ${old.map((w) => levelName(w)).join(', ')}`] : []),
         // What the result chip's Scrap is made of (ID-179): the salvage shows by the guns.
         ...(thrown.length > 0 ? [`salvaged for ${thousands(salvageOf(thrown))} Scrap`] : []),
+        // Auto Salvage's guns (ID-318), paid on arrival.
+        ...(salvaged.length > 0
+          ? [`Auto Salvage: ${salvaged.length} for ${thousands(salvageOf(salvaged))} Scrap`]
+          : []),
       ].join(' · ') || null,
   };
 }
