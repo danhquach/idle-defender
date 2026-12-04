@@ -49,13 +49,15 @@ const ARMS: Record<string, { n: number; level: number; tech?: TechId[] }> = {
  * arms re-recorded (Node 25): their plays pick Long Sight or Speed Loaders, whose new effects
  * (tighter spread, a shorter throw gap) change those fights; with the effects backed out, the
  * recorded values above reproduce exactly. The bare and empty arms are unchanged.
+ * ID-351: every arm re-recorded (Node 25): Reinforce and Sandbags became Bulwark, one card offered from the
+ * start, so every play's offers reshuffle. NODE_22 holds CI's Node 22 values.
  */
 const RECORDED: Record<string, [string, number]> = {
-  'bare-h4': ['b8be995c:5383', 1257596436],
-  'bare-h9': ['f9ea044d:6792', 2297896252],
-  'empty-h9': ['f9ea044d:6792', 2297896252],
-  'tier13-h4': ['102b1f4:5768', 3182493940],
-  'tier13-h9': ['6905daf2:7020', 364507742],
+  'bare-h4': ['727a64ec:5370', 1257596436],
+  'bare-h9': ['8f9e0955:6598', 1056953812],
+  'empty-h9': ['8f9e0955:6598', 1056953812],
+  'tier13-h4': ['e8fcc1c0:5525', 249689884],
+  'tier13-h9': ['2e2d2dc9:7218', 2168771125],
 };
 
 /**
@@ -63,11 +65,10 @@ const RECORDED: Record<string, [string, number]> = {
  * RNG positions are the same; only float text in the state differs. Taken from the branch on CI.
  */
 const NODE_22: Record<string, [string, number]> = {
-  // ID-286: taken from the branch on CI after the pool change (the ID-285 entries were stale).
-  'bare-h9': ['b38d9479:6787', 2297896252],
-  'empty-h9': ['b38d9479:6787', 2297896252],
-  // ID-320: taken from the branch on CI after the re-record above (its ID-286 value went stale).
-  'tier13-h9': ['4af7e96c:7015', 364507742],
+  // ID-351: taken from the branch on CI after the re-record above (the old entries went stale).
+  'bare-h9': ['502ee095:6593', 1056953812],
+  'empty-h9': ['502ee095:6593', 1056953812],
+  'tier13-h9': ['17388bc9:7213', 2168771125],
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

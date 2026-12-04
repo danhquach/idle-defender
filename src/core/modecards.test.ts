@@ -1035,7 +1035,7 @@ describe('the scripted player (ID-222)', () => {
 
   it('takes a mode card over a utility card, but not over the damage core', () => {
     for (const id of MODE_CARDS) {
-      expect(squadPick(offer('sandbags', id)), id).toBe(1);
+      expect(squadPick(offer('bulwark', id)), id).toBe(1);
       expect(squadPick(offer(id, 'sharpshooter')), id).toBe(1);
       expect(squadPick(offer(id, 'long-sight')), id).toBe(0);
     }

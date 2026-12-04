@@ -1574,10 +1574,9 @@ export const CARD = {
   heavyRounds: { damage: 1.38, reload: 1.25 },
   /**
    * The repeatable cards' step a pick (ID-097), added up then multiplied once with the
-   * rest: Sharpshooter's damage, Rapid Fire's fire rate, Long Sight's range, and
-   * Reinforce's share of each segment's max HP at the start of the horde.
+   * rest: Sharpshooter's damage, Rapid Fire's fire rate and Long Sight's range.
    */
-  step: { damage: 0.1, fireRate: 0.075, range: 0.06, reinforce: 0.1 },
+  step: { damage: 0.1, fireRate: 0.075, range: 0.06 },
   /**
    * Long Sight's accuracy (ID-320): share off every gun's spread cone per pick, its own
    * bonus (multiplied after the level and profession bonus in `spreadOf`), capped so a
@@ -1639,8 +1638,13 @@ export const CARD = {
   armour: [1, 2, 3],
   /** First Aid Kits (ID-131): share of max HP a survivor on the line recovers a second, per level. */
   firstAid: [0.005, 0.01, 0.015],
-  /** Sandbags (ID-132): share of each hit the outermost built layer doesn't take, per level. */
-  sandbags: [0.1, 0.2, 0.3],
+  /**
+   * Bulwark (ID-351, Reinforce and Sandbags in one), per level: `hp` the total share of each segment's
+   * starting max HP added; `shield` the share of each hit the outermost built layer doesn't take
+   * (Sandbags' ID-132 effect); `cover` the share of each hit a survivor on the line doesn't take while
+   * the outermost built layer has no broken segment.
+   */
+  bulwark: { hp: [0.15, 0.3, 0.45], shield: [0.1, 0.2, 0.3], cover: [0.05, 0.1, 0.15] },
   /** Scavenged Ammo (ID-132): chance a squad gun's shot uses no round, per level. */
   scavenge: [0.2, 0.3, 0.4],
   /**

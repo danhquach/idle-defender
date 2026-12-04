@@ -23,7 +23,7 @@ tablet and phone (landscape):
   swarm waves, elites, eight enemy kinds (from Shamblers and Runners to
   Brutes and Mutated Horrors) and a boss every 10th horde.
 - **Level up in the fight.** Kills give fight XP; each level offers three
-  cards (stats, behaviours, barriers such as Barbed Wire and Sandbags) with
+  cards (stats, behaviours, barriers such as Barbed Wire and Bulwark) with
   reroll, skip and ban. Throwables (Frag Grenades, Flashbang, Molotov), the
   Airstrike on cooldown (aimed, or on Auto) and the Field Repairs card, a
   button that refills the wall when you choose.

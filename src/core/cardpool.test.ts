@@ -13,6 +13,7 @@ import {
 import {
   BANK_CAP,
   CARD,
+  CARD_MAX_LEVEL,
   ENEMIES,
   MAX_CONDITION,
   SEGMENT_HEIGHT,
@@ -85,9 +86,17 @@ describe('card data', () => {
     for (const id of ['sharpshooter', 'rapid-fire', 'long-sight'] as const) {
       expect(UPGRADES[id]).toMatchObject({ category: 'stat', rarity: 'common', levels: null });
     }
-    for (const id of ['patch-up', 'reinforce'] as const) {
-      expect(UPGRADES[id]).toMatchObject({ category: 'barrier', rarity: 'common', levels: null });
-    }
+    expect(UPGRADES['patch-up']).toMatchObject({
+      category: 'barrier',
+      rarity: 'common',
+      levels: null,
+    });
+    // Reinforce and Sandbags became one rare, levelled card (ID-351).
+    expect(UPGRADES.bulwark).toMatchObject({
+      category: 'barrier',
+      rarity: 'rare',
+      levels: CARD_MAX_LEVEL,
+    });
   });
 });
 
@@ -141,7 +150,7 @@ describe('rarity', () => {
       'barbed-wire',
       'aim-for-the-head',
       'hollow-point-rounds',
-      'sandbags',
+      'bulwark',
       'scavenged-ammo',
     );
     // No turret, so Power Surge (rare) is out too: down to common.
@@ -171,7 +180,7 @@ describe('offers', () => {
     s.offer = [
       { kind: 'upgrade', id: 'sharpshooter' },
       { kind: 'upgrade', id: 'speed-loaders' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     s = chooseCard(s, 0);
     expect(s.taken).toEqual(['frag-grenades', 'sharpshooter']);
@@ -367,7 +376,7 @@ describe('behaviour cards', () => {
     s.offer = [
       { kind: 'upgrade', id: 'frag-grenades' },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     s = chooseCard(s, 0);
     const group = [-30, 0, 30].map((dy) => enemy(s, { ...tough, ...still, x: 900, y: ROW4 + dy }));
@@ -411,7 +420,7 @@ describe('behaviour cards', () => {
     s.offer = [
       { kind: 'upgrade', id: 'frag-grenades' },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     s = chooseCard(s, 0);
     const e = enemy(s, { ...tough, x: 420 + CARD.frag.range + 40, y: ROW4 });
@@ -749,7 +758,7 @@ describe('power cards', () => {
     s.offer = [
       { kind: 'upgrade', id: 'recharge' },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     expect(chooseCard(s, 0).energy).toBe(100 + CARD.recharge * BANK_CAP);
     s.energy = BANK_CAP - 1;
@@ -765,7 +774,7 @@ describe('power cards', () => {
     s.offer = [
       { kind: 'upgrade', id: 'power-surge' },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     s = chooseCard(s, 0);
     expect(turretState(s, s.turrets[0]!)).toBe('lit');

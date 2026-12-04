@@ -71,7 +71,7 @@ export function toggleBlock(
  * `capOf(tech)` (a list longer than the owned tier's cap is cut to it). It reads as none, never refusing the
  * save, when `v` is not a real array, is longer than twice the pool (checked before any entry is read), or no
  * Card Block tier is in the cleaned `tech`. Otherwise it walks `pool` and keeps the ids the payload holds as
- * exact strings (never an index by payload text), so an unknown id, a survivor id, a power card, a duplicate
+ * exact strings (never an index by payload text; a legacy `reinforce` or `sandbags` reads as `bulwark`, once), so an unknown id, a survivor id, a power card, a duplicate
  * and a non-string drop.
  */
 export function cleanBlocks(
@@ -84,7 +84,8 @@ export function cleanBlocks(
   const held = new Set<string>();
   for (let i = 0; i < v.length; i++) {
     const x: unknown = v[i];
-    if (typeof x === 'string') held.add(x);
+    // Reinforce and Sandbags became Bulwark (ID-351): an old save's block on either is a block on it.
+    if (typeof x === 'string') held.add(x === 'reinforce' || x === 'sandbags' ? 'bulwark' : x);
   }
   return pool.filter((c) => held.has(c)).slice(0, cap);
 }

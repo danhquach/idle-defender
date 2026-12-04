@@ -197,6 +197,21 @@ describe('save: Card Block (ID-334)', () => {
     ).toBeNull();
   });
 
+  it('a legacy reinforce or sandbags block loads as a block on bulwark, once, beside hostile entries (ID-351)', () => {
+    for (const legacy of [
+      ['reinforce'],
+      ['sandbags'],
+      ['sandbags', 'reinforce', 'bulwark', 'reinforce'],
+      ['__proto__', 'reinforce', 7, null, 'Sandbags', { toString: 'sandbags' }, 'constructor'],
+      ['bulwark', 'reinforce\u{200B}', '\u{202E}sandbags', 'Reinforce'],
+    ])
+      expect(loaded(legacy), JSON.stringify(legacy)).toEqual(['bulwark']);
+    expect(loaded(['reinforce', 'ricochet'])).toEqual(['ricochet', 'bulwark'].sort(byPool));
+    expect(BLOCK_POOL).toContain('bulwark');
+    expect(BLOCK_POOL).not.toContain('reinforce');
+    expect(BLOCK_POOL).not.toContain('sandbags');
+  });
+
   it('keeps the valid ids beside garbage, once each, in pool order', () => {
     const [a, b] = [SIX[1]!, SIX[0]!];
     expect(loaded([a, 7, null, b, a, 'nope', {}])).toEqual([SIX[0], SIX[1]]);

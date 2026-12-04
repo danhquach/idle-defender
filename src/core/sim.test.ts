@@ -55,7 +55,7 @@ describe('answerOffer', () => {
     s.offer = [
       { kind: 'upgrade', id: 'sharpshooter' },
       { kind: 'recruit', defender: { ...s.bench[1]! } },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     const after = answerOffer(s);
     expect(after.offer).toBeNull();
@@ -68,7 +68,7 @@ describe('answerOffer', () => {
     s.offer = [
       { kind: 'upgrade', id: 'sharpshooter' },
       { kind: 'upgrade', id: 'rapid-fire' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     expect(answerOffer(s).mods.damage).toBeCloseTo(1.1);
   });

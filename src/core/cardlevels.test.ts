@@ -88,7 +88,7 @@ describe('levels (ID-097)', () => {
         'molotov',
         'piercing-rounds',
         'ricochet',
-        'sandbags',
+        'bulwark',
         'scavenged-ammo',
         'shock-rounds',
         'speed-loaders',
@@ -107,7 +107,7 @@ describe('levels (ID-097)', () => {
     let s = quiet();
     // The survivor cards are offered only while the line is in trouble (ID-131).
     s.defenders[0]!.hp = 1;
-    // Sandbags is offered only once enemies have reached the outer wall (ID-132).
+    // Patch Up and Oil Bomb need a hit wall (ID-132).
     s.layers[0]!.segments[0]!.hp -= 1;
     // Flashbang and Molotov only while a crowd stands on the field (ID-139).
     for (let i = 0; i < CARD.crowd; i++) enemy(s, { ...tough, x: 900, y: ROW4 + i * 10 });
@@ -451,14 +451,20 @@ describe('repeatable cards (ID-097)', () => {
     expect(reloadIn(s, d, 'pistol')).toBeCloseTo(plain * 0.7 * 1.25, 9);
   });
 
-  it('Reinforce: each pick adds 10% of the segment’s starting max HP, and the same HP', () => {
-    const s = quiet();
-    const seg = s.layers[0]!.segments[0]!;
-    const start = seg.maxHp;
-    seg.hp = start / 2;
-    const r = picked(s, 'reinforce', 4).layers[0]!.segments[0]!;
-    expect(r.maxHp).toBeCloseTo(start * 1.4, 9);
-    expect(r.hp).toBeCloseTo(start / 2 + start * 0.4, 9);
+  it('Bulwark: each level adds to +15%, +30%, +45% of the segment’s starting max HP, and the same HP', () => {
+    for (const [n, share] of [
+      [1, 0.15],
+      [2, 0.3],
+      [3, 0.45],
+    ] as const) {
+      const s = quiet();
+      const seg = s.layers[0]!.segments[0]!;
+      const start = seg.maxHp;
+      seg.hp = start / 2;
+      const r = picked(s, 'bulwark', n).layers[0]!.segments[0]!;
+      expect(r.maxHp).toBeCloseTo(start * (1 + share), 9);
+      expect(r.hp).toBeCloseTo(start / 2 + start * share, 9);
+    }
   });
 
   it('repeatable cards stay in the pool however often taken', () => {

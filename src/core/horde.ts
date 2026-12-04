@@ -437,7 +437,7 @@ export function tickInPlace(s: HordeState, dt: number): HordeState {
 /**
  * The base after a fight: each built segment keeps the fight's HP, rounded up (a
  * sliver left standing stays standing) and capped at the base's max HP (so an
- * in-fight Reinforce never sticks); under Fortify, scaled back by its factor first.
+ * in-fight Bulwark never sticks); under Fortify, scaled back by its factor first.
  * Returns a new base.
  */
 export function baseAfter(base: Base, horde: HordeState): Base {
@@ -1465,8 +1465,10 @@ export const HIT_MARK_GAP = 0.4;
 /** Takes `damage` off a standing segment; only the damage it actually takes wears its turret. */
 function hitSegment(s: HordeState, layer: Layer, segment: Segment, hit: number): void {
   if (segment.hp <= 0) return;
-  // Sandbags (ID-132): the outermost built layer takes less of every hit.
-  const damage = sandbagged(s, layer) ? hit * (1 - atLevel(s, 'sandbags', CARD.sandbags)) : hit;
+  // Bulwark (ID-351, Sandbags' effect, ID-132): the outermost built layer takes less of every hit.
+  const damage = sandbagged(s, layer)
+    ? hit * (1 - atLevel(s, 'bulwark', CARD.bulwark.shield))
+    : hit;
   // What it lost (ID-082), on its camp-side face, away from the enemies striking it.
   const y = (segment.index + 0.5) * SEGMENT_HEIGHT;
   const lost = Math.min(damage, segment.hp);
@@ -1478,9 +1480,23 @@ function hitSegment(s: HordeState, layer: Layer, segment: Segment, hit: number):
   if (damage > 0 && !(s.time - (segment.hitAt ?? -Infinity) < HIT_MARK_GAP)) segment.hitAt = s.time;
 }
 
-/** Whether Sandbags (ID-132) shields `layer`: held, and `layer` is the outermost built one. */
+/** Whether Bulwark (ID-351) shields `layer` (and bags stand in front of it): held, and `layer` is the outermost built one. */
 export const sandbagged = (s: Pick<HordeState, 'taken' | 'layers'>, layer: Layer): boolean =>
-  took(s, 'sandbags') && layer.x + WALL.depth >= wallFront(s) - EPS;
+  took(s, 'bulwark') && layer.x + WALL.depth >= wallFront(s) - EPS;
+
+/**
+ * Bulwark's cover (ID-351): the share of each hit a survivor on the line doesn't take, 0 unless it is held
+ * and the outermost built layer has no broken segment (a built one at 0 HP).
+ */
+export const coverOf = (s: Pick<HordeState, 'taken' | 'layers' | 'cardLevels'>): number =>
+  took(s, 'bulwark') &&
+  !s.layers.some(
+    (l) =>
+      l.x + WALL.depth >= wallFront(s) - EPS &&
+      l.segments.some((g) => g.kind !== null && g.hp <= 0),
+  )
+    ? atLevel(s, 'bulwark', CARD.bulwark.cover)
+    : 0;
 
 /** Design §9: a Swollen's blast on segment `row` of `layer`, and on its standing neighbours. */
 function blast(s: HordeState, layer: Layer, row: number, scale = 1): void {
@@ -1536,7 +1552,7 @@ function spit(s: HordeState, e: Enemy, rng: Rng): boolean {
  */
 function hurt(s: HordeState, d: Defender, damage: number, rng: Rng): void {
   const before = d.hp;
-  const hit = damageTaken(d, damage, cardArmour(s));
+  const hit = damageTaken(d, damage * (1 - coverOf(s)), cardArmour(s));
   const hp = before - hit;
   if (hp > 0) {
     d.hp = hp;

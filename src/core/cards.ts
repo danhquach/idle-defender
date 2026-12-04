@@ -89,10 +89,10 @@ export const UPGRADES: Readonly<
     rarity: 'common',
     levels: null,
   },
-  reinforce: {
+  bulwark: {
     category: 'barrier',
-    rarity: 'common',
-    levels: null,
+    rarity: 'rare',
+    levels: CARD_MAX_LEVEL,
   },
   'piercing-rounds': {
     category: 'behaviour',
@@ -169,11 +169,6 @@ export const UPGRADES: Readonly<
   'first-aid-kits': {
     category: 'stat',
     rarity: 'common',
-    levels: CARD_MAX_LEVEL,
-  },
-  sandbags: {
-    category: 'barrier',
-    rarity: 'rare',
     levels: CARD_MAX_LEVEL,
   },
   'scavenged-ammo': {
@@ -369,9 +364,9 @@ export function eligible(state: HordeState, id: UpgradeId): boolean {
   // Survivors are hit only once enemies reach them (ID-131): until then these do nothing,
   // and as commons they would crowd the offers the squad needs.
   if ((id === 'kevlar-vests' || id === 'first-aid-kits') && !survivorHurt(state)) return false;
-  // Sandbags guard the outer wall, and Oil Bomb holds enemies off it (ID-132): offered once
-  // enemies have reached it; before, they would crowd the offers the squad needs.
-  if ((id === 'sandbags' || id === 'oil-bomb') && !outerWallHit(state)) return false;
+  // Oil Bomb holds enemies off the outer wall (ID-132): offered once enemies have reached it;
+  // before, it would crowd the offers the squad needs. Bulwark has no gate (ID-351).
+  if (id === 'oil-bomb' && !outerWallHit(state)) return false;
   // Flashbang, Molotov and Toxin Canister work on groups (ID-139, ID-286): offered while one
   // stands on the field.
   if ((id === 'flashbang' || id === 'molotov' || id === 'toxin-canister') && !crowded(state)) {
@@ -397,7 +392,7 @@ export const crowded = (s: Pick<HordeState, 'enemies'>): boolean =>
 
 /**
  * Whether enemies have reached the outer wall this fight (ID-132): a built segment of the
- * outermost built layer below its max HP, or broken. Until then Sandbags does nothing.
+ * outermost built layer below its max HP, or broken. Until then Oil Bomb is not offered.
  */
 export const outerWallHit = (s: Pick<HordeState, 'layers'>): boolean =>
   s.layers.some(
@@ -565,7 +560,7 @@ function rollCard(rng: Rng, state: HordeState, shown: readonly Card[]): Card | n
   }
   const showing = new Set(shown.flatMap((c) => (c.kind === 'upgrade' ? [c.id] : [])));
   const left = UPGRADE_IDS.filter((id) => !showing.has(id) && eligible(state, id));
-  // Five repeatable cards are always eligible, so 3 slots run dry only when bans, blocks (Card Block,
+  // Three repeatable cards are always eligible (a fourth, Patch Up, while the wall is damaged), so 3 slots run dry only when bans, blocks (Card Block,
   // ID-334) or a small card pool take them (ID-210).
   if (left.length === 0) return null;
   const tech = state.tech ?? [];
@@ -766,11 +761,13 @@ function applyUpgrade(s: HordeState, id: UpgradeId): void {
     case 'patch-up':
       repair((seg) => Math.min(seg.maxHp, seg.hp + CARD.patchUp * seg.maxHp));
       break;
-    case 'reinforce': {
-      // Each pick adds a step of the max HP the segment started the horde with.
-      const before = 1 + CARD.step.reinforce * (stack(s, 'reinforce') - 1);
+    case 'bulwark': {
+      // Each level adds a step of the max HP the segment started the horde with (ID-351).
+      const n = stack(s, 'bulwark');
+      const hp = CARD.bulwark.hp;
+      const before = 1 + (hp[n - 2] ?? 0);
       for (const seg of segments) {
-        const gain = (seg.maxHp / before) * CARD.step.reinforce;
+        const gain = (seg.maxHp / before) * (hp[n - 1]! - (hp[n - 2] ?? 0));
         seg.maxHp += gain;
         seg.hp += gain;
       }

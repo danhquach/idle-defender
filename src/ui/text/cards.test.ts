@@ -111,7 +111,7 @@ describe('card names and texts (ID-269)', () => {
     expect(CARD_NAME['aim-for-the-head']).toBe('Aim for the Head');
     expect(CARD_NAME['hollow-point-rounds']).toBe('Hollow Points');
     expect(CARD_NAME['hollow-points']).toBe('Heavy Rounds');
-    expect(CARD_NAME.sandbags).toBe('Sandbags');
+    expect(CARD_NAME.bulwark).toBe('Bulwark');
     expect(CARD_NAME['scavenged-ammo']).toBe('Scavenged Ammo');
     expect(CARD_NAME['oil-bomb']).toBe('Oil Bomb');
     expect(CARD_TEXT['hollow-points']).toBe('+38% damage, +25% reload time');
@@ -190,17 +190,19 @@ describe('card names and texts (ID-269)', () => {
   });
 
   it('card texts show the exact numbers', () => {
-    expect(effectAt('sandbags', 1)).toEqual({
-      pre: 'The outer wall takes ',
-      value: '−10%',
-      post: ' damage',
+    expect(effectAt('bulwark', 1)).toEqual({
+      pre: 'Wall HP ',
+      value: '+15%',
+      post: ', outer wall −10%, squad −5% till a breach',
     });
-    expect(effectAt('sandbags', 3)!.value).toBe('−30%');
+    expect(effectAt('bulwark', 2)!.post).toContain('−20%, squad −10%');
+    expect(effectAt('bulwark', 3)).toMatchObject({ value: '+45%' });
+    expect(effectAt('bulwark', 3)!.post).toContain('−30%, squad −15%');
     expect(effectAt('scavenged-ammo', 1)!.value).toBe('20%');
     expect(effectAt('scavenged-ammo', 3)!.value).toBe('40%');
-    const lv2 = cardPitch(picked(quiet(), 'sandbags'), 'sandbags');
+    const lv2 = cardPitch(picked(quiet(), 'bulwark'), 'bulwark');
     expect(lv2.tag).toBe('Lv 1 → 2');
-    expect(lv2.effect).toMatchObject({ from: '−10%', to: '−20%' });
+    expect(lv2.effect).toMatchObject({ from: '+15%', to: '+30%' });
     // The epic card names its gain and its cost (ID-137), with the numbers.
     const oil = CARD_TEXT['oil-bomb'];
     for (const part of ['20 s', '60%', 'fire', '20%']) {

@@ -72,12 +72,12 @@ describe('Reinforced Wall and Steel Plating', () => {
     expect(base.some((seg) => seg.maxHp > 0)).toBe(true);
   });
 
-  it('applies in every fight, and stacks with Reinforce (a step of the max HP it started with)', () => {
+  it('applies in every fight, and stacks with Bulwark (a step of the max HP it started with)', () => {
     for (let fight = 0; fight < 3; fight++) {
       expect(segs(quiet(WALL2))[0]!.maxHp).toBeCloseTo(segs(quiet())[0]!.maxHp * 1.3, 9);
     }
-    const plain = picked(quiet(), 'reinforce');
-    const researched = picked(quiet(WALL2), 'reinforce');
+    const plain = picked(quiet(), 'bulwark');
+    const researched = picked(quiet(WALL2), 'bulwark');
     segs(researched).forEach((seg, i) => {
       expect(seg.maxHp).toBeCloseTo(segs(plain)[i]!.maxHp * 1.3, 9);
     });

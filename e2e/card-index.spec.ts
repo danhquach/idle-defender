@@ -33,7 +33,7 @@ const SHAPES: readonly [string, number, number, boolean][] = [
 ];
 
 const NOW = 1_800_000_000_000;
-const TOTAL = 36;
+const TOTAL = 35;
 /** Cards a fresh save has locked: the boss, mode and Tier 4 cards (the ammo cards and throwables are in every pool). */
 const FRESH_LOCKED = 11;
 if (cardIndex(newGame('horde')).filter((r) => !r.unlocked).length !== FRESH_LOCKED)

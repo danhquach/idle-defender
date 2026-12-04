@@ -261,8 +261,7 @@ const SQUAD_PICKS: readonly UpgradeId[] = [
   'barbed-wire',
   'oil-bomb',
   'tar-moat',
-  'sandbags',
-  'reinforce',
+  'bulwark',
   'field-repairs',
   'patch-up',
 ];
