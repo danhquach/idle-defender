@@ -1090,8 +1090,7 @@ function hunger(s: HordeState, d: Defender, kills: number): void {
 
 /**
  * A Paramedic on the field (ID-149): each survivor on the field recovers the highest-level
- * one's share of max HP a second, up to max (two never stack; always under First Aid Kits'
- * first level).
+ * one's share of max HP a second, up to max (two never stack; always under 0.5% a second).
  */
 export function heal(s: HordeState): void {
   const rate = fieldBonus(s.defenders, 'squadHeal');

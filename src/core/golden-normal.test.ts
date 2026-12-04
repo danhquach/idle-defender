@@ -43,17 +43,17 @@ const CASES: [number, number][] = [
  * the balance cache is keyed on Node's version too), so CI's Node 22 has its own entries below.
  */
 const GOLDEN: Record<string, string> = {
-  'h1-L1-won': 'cf7c0a52:11909',
-  'h10-L9-won': '4b207f3a:19347',
-  'h20-L18-lost': 'fd5b041:40302',
-  'h20-L40-won': 'da0a21b4:19790',
-  'h30-L27-lost': '49d48cde:46318',
-  'h30-L70-won': '258ef41a:20236',
-  'h4-L4-won': '3469a96b:17022',
-  'h45-L40-lost': '97f64d3a:52375',
-  'h5-L5-won': '2768f1a7:18785',
-  'h50-L150-won': '76cc7312:20075',
-  'h50-L45-lost': '4bd402df:48434',
+  'h1-L1-won': '858e8c11:11951',
+  'h10-L9-won': 'd193efbc:20014',
+  'h20-L18-lost': '4b0f6a1f:40822',
+  'h20-L40-won': '7182a4a2:20164',
+  'h30-L27-lost': 'a8f0eedb:47205',
+  'h30-L70-won': '79e658fa:20047',
+  'h4-L4-won': 'baf34c4b:16990',
+  'h45-L40-lost': 'e3178b8:66434',
+  'h5-L5-won': '52515aca:18533',
+  'h50-L150-won': '6368fbf6:20127',
+  'h50-L45-lost': 'cae409e9:45227',
   // ID-286: every entry re-recorded locally (Node 25): Toxin Canister joins every fight's offer pool (the
   // pool is in the state's text; a played fight also reshuffles). With it left out of `SQUAD_CARDS` the
   // ID-285 values below reproduce exactly (4ee18ea1:11963 for h1, 4ce48d19:13596 for the replay), so the
@@ -68,7 +68,9 @@ const GOLDEN: Record<string, string> = {
   // out differently. With those two effects backed out, the values above reproduce exactly.
   // ID-351: every entry re-recorded locally (Node 25): Reinforce and Sandbags became Bulwark, one card offered
   // from the start, so the offers (and the RNG) shift. NODE_22 holds CI's Node 22 values.
-  'replay-won': 'a93aa0e6:13659',
+  // ID-354: every entry re-recorded locally (Node 25): Kevlar Vests and First Aid Kits became Vests & Medkits,
+  // one card offered from the start (no hurt-survivor gate), so the offers (and the RNG) shift.
+  'replay-won': '70ae6090:13584',
 };
 
 /**
@@ -76,9 +78,9 @@ const GOLDEN: Record<string, string> = {
  * (re-taken in ID-236), the same code path that matches main above byte for byte on Node 25.
  */
 const NODE_22: Record<string, string> = {
-  // ID-351: taken from the branch on CI after the re-record above (the old entries went stale).
-  'h20-L18-lost': '83f763d:40306',
-  'h20-L40-won': '1319602:19794',
+  // ID-354: taken from the branch on CI after the re-record above (the old entries went stale).
+  'h20-L18-lost': '5c55c179:40829',
+  'h20-L40-won': 'b671ed28:20168',
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

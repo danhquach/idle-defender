@@ -1251,7 +1251,7 @@ keep, part of the same job budget.
   whole squad is worn down on the line, mostly with the wall still standing,
   so survival bonuses at the starting points barely moved a fight. The
   Construction worker got more HP and armour plus a little wall, the
-  Paramedic a squad heal (always under First Aid Kits' first level, 0.5%/s),
+  Paramedic a squad heal (always under 0.5%/s, the first level of the First Aid Kits card, which ID-354 merged into Vests & Medkits),
   the Soldier and Security guard were trimmed to 1.0 cap a specialty, and
   the Student levels twice as fast at the cap. Every gun is covered by at least one fighting job (the
   Machine Pistol by two).
@@ -1908,8 +1908,8 @@ Incendiary Rounds, Shock Rounds and Toxin Rounds (ID-285) are real-world special
 spacing real hordes have (see the ID-077 note below).
 
 - **Stat cards:** +damage, +fire rate, +range, bigger magazines, faster
-  reloads, +crit chance, +crit damage (ID-130), survivor armour and HP
-  recovery (ID-131), scavenged ammo (ID-132).
+  reloads, +crit chance, +crit damage (ID-130), Vests & Medkits (ID-354: survivor
+  armour and an auto medkit), scavenged ammo (ID-132).
 - **Behaviour cards:** pierce, ricochet, incendiary rounds, shock rounds,
   concussion rounds, frag grenades, oil bombs from wall mortars (ID-132).
 - **Barrier cards:** repairs, barbed wire out
@@ -1945,8 +1945,7 @@ spacing real hordes have (see the ID-077 note below).
   | Barbed Wire | barrier | rare | Coils strung across the field in the band **250–400 px** in front of the outermost layer, where most kills happen; enemies inside move **15%** slower and bleed **0.4%** of this wave's Shambler HP a second (ID-236); each row has **10** HP, more in a big wave, heals **0.3%** of its max a second, works again at **25%** once broken, and is rebuilt at each level-up (more below) | 25%; 0.8%; 20 HP; heals 0.6% | 35%; 1.2%; 30 HP; heals 1% |
   | Aim for the Head (ID-130) | stat | rare | Every squad hit, any weapon, has **+5%** crit chance, added to the gun's own (the Rifle's trait, crit affixes), the level's and the Gunner's | +10% | +15% |
   | Hollow Points (ID-130; id `hollow-point-rounds`, as `hollow-points` is Heavy Rounds) | stat | rare | Every squad crit deals **+25%** of the hit more, added to the ×2 (and to a crit damage affix's share): ×2.25 with nothing else | +50% (×2.5) | +75% (×2.75) |
-  | Kevlar Vests (ID-131) | stat | common | Every hit on a survivor on the line takes **1 HP** off, added to the level's armour; a hit still keeps half its damage (a Shambler's 5 is never under 2.5) | 2 HP | 3 HP |
-  | First Aid Kits (ID-131) | stat | common | Every survivor on the line recovers **0.5%** of their max HP a second, up to max | 1% | 1.5% |
+  | Vests & Medkits (ID-354; replaces Kevlar Vests and First Aid Kits, id `vests-medkits`) | stat | common | Two effects, both growing with the level. **Vests:** every hit on a survivor on the line takes **2 HP** off, added to the level's armour; a hit still keeps half its damage (a Shambler's 5 is never under 2.5). **Auto medkit:** the first time a hit or a Poison tick leaves a survivor on the line standing under **40%** of their max HP, they heal **30%** of their max HP at once (up to max), once per survivor per fight (tracked by survivor id in `HordeState.medkitUsed`); the level held when it fires counts. A survivor already under 40% when the card is picked uses theirs on their next hit that leaves them under 40%; a survivor swapped in (ID-148) has a medkit of their own; a survivor downed (0 HP) gets none. The old First Aid Kits regen (0.5% of max HP a second) is gone. Offered from the start of a fight (no gate: the vests work from the first hit) | 4 HP; 40% | 6 HP; 50% |
   | Bulwark (ID-351; replaces Reinforce and Sandbags, id `bulwark`) | barrier | rare | Three effects, all growing with the level. **Wall HP:** every built segment's max HP is **+15%** of what it started the horde with and gains the same HP (it never sticks to the base after the fight, and the Fortify perk and the research wall nodes multiply the start). **Hard outer wall (Sandbags' old effect):** the outermost built layer takes **10%** less of every hit (an enemy's blow, a Swollen's blast, a slab), shown as a low layer of bags on the ground in front of each standing segment of it. **Cover:** a survivor on the line takes **5%** less of every hit, while the outermost built layer has no broken segment (a built segment at 0 HP); the cut comes off the hit before armour, and returns when the segment is repaired. Shown as Reinforce's steel brace on every segment plus the bags. Offered from the start of a fight (no gate: HP and cover work from the first wave) | +30% HP; −20%; −10% | +45% HP; −30%; −15% |
   | Scavenged Ammo (ID-132) | stat | rare | Each squad gun shot has a **20%** chance not to use a round, rolled on the fight's seeded RNG (a whole shot: every pellet of a shotgun's) | 30% | 40% |
 
@@ -2006,7 +2005,8 @@ spacing real hordes have (see the ID-077 note below).
   the balance test now applies Sharpshooter's +50% damage, which it held
   without its damage before).
 
-  **Survivor cards (ID-131).** Kevlar Vests and First Aid Kits act only on
+  **Survivor cards (ID-131; merged into Vests & Medkits, ID-354).** Kevlar Vests and First Aid Kits (the
+  measurements below are of the two cards as they were; ID-354's numbers are starting values, tuned in ID-357) act only on
   survivors on the field (the bench neither heals nor is hit). Survivors are
   hit only by an enemy in the camp and by a Spewer's spit, so in a fight the
   squad wins cleanly they take nothing: measured once when the cards were
@@ -2024,7 +2024,7 @@ spacing real hordes have (see the ID-077 note below).
   Hordes 10 and 15 on most seeds. The balance test
   `balance/survivor-cards.test.ts` checks the Horde 15 fight.
 
-  **Offered only when the line is in trouble.** As commons that do nothing
+  **Offered only when the line is in trouble (dropped by ID-354: Vests & Medkits is offered from the start, and ID-357 watches the Horde 9 target).** As commons that do nothing
   until enemies reach the survivors, the pair would crowd the cards a
   fight needs out of the offers: offered always, the horde-only build fell
   under its targets (Horde 8 won 55%, Horde 15 at Recommended Power 10%);
@@ -2443,9 +2443,9 @@ spacing real hordes have (see the ID-077 note below).
   offer never runs dry, unless the player blocks them (Card Block, ID-334).
 
 - **Card index (ID-346).** Menu → **Cards ›** (the last pill of the tab strip) lists every upgrade card the shipping
-  game can offer, once (35: the 26 squad cards, the 6 mode cards, the 3 Tier 4 cards; recruit and power cards are
+  game can offer, once (34: the 25 squad cards, the 6 mode cards, the 3 Tier 4 cards; recruit and power cards are
   not upgrade cards and are not listed), grouped Stat, Behaviour, Barrier in a fixed order with the unlocked cards
-  first in each group. One row at the top holds Back, the heading with the count ("Cards · 24/35 unlocked") and the
+  first in each group. One row at the top holds Back, the heading with the count ("Cards · 24/34 unlocked") and the
   filter All / Unlocked / Locked (the shown one filled in the accent colour with dark text); it wraps when narrow.
   List and details (ID-348): the left side lists every card as a tile of one size: since ID-349 its border in its rarity's colour (common grey, rare blue, epic purple), the card's icon
   (so a card is known at a glance) and its name centred under it, 96 px tall (88 px on a phone, 4 or 3 tiles a
@@ -5041,8 +5041,8 @@ Unresearched games stay byte for byte what they were. Every number is a starting
     appended last to `TECH_IDS`, after III, so `cleanTech` reads prerequisites to a fixed point instead of
     in list order. Picture: the existing struck-out ring (`icon-ban`) for all three, as Bulk Upgrade reuses
     `icon-xp`. The cap is `capOf(tech)`: the highest tier owned.
-  - **Which cards.** Any upgrade card a horde-only fight's pool can hold: `SQUAD_CARDS` (27), the mode cards
-    (6) and the three Tier 4 cards, 36 in all (`BLOCK_POOL`). The repeatable cards (the 5 with no levels) are
+  - **Which cards.** Any upgrade card a horde-only fight's pool can hold: `SQUAD_CARDS` (25 since ID-354), the mode cards
+    (6) and the three Tier 4 cards, 34 in all (`BLOCK_POOL`). The repeatable cards (the 4 with no levels) are
     included, as Ban does. Recruit cards and power cards can't be blocked because they are not in that pool
     at all.
   - **What the picker lists.** The cards the next fight's pool holds (`poolCards(game)`: `SQUAD_CARDS` +
@@ -5079,7 +5079,7 @@ Unresearched games stay byte for byte what they were. Every number is a starting
     left, so they shift a little with blocks; that is meant. A blocked starting card is still held at Lv 1
     (`grantCard` does not read the pool); its later levels are not offered.
   - **Bans and the short pool.** A blocked card is never shown, so it can't be banned and costs no Ban. With 6
-    blocks and 3 Bans on the smallest pool (Horde 1, wave 1: 16 cards, 12 once the repeatables are blocked,
+    blocks and 3 Bans on the smallest pool (Horde 1, wave 1: 17 cards, 14 once the repeatables are blocked,
     pinned in `cardblock.test.ts`) the offer still shows three distinct cards. **Blocking the repeatable cards
     can dry late offers:** once the levelled cards are maxed nothing is left, and a level-up then opens the §8
     short pick: fewer cards, or "No cards left to offer" with Skip (+1 reroll) closing it. Nothing crashes or

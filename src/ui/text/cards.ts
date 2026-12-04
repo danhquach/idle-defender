@@ -63,8 +63,7 @@ export const CARD_NAME: Readonly<Record<UpgradeId, string>> = {
   'barbed-wire': 'Barbed Wire',
   'aim-for-the-head': 'Aim for the Head',
   'hollow-point-rounds': 'Hollow Points',
-  'kevlar-vests': 'Kevlar Vests',
-  'first-aid-kits': 'First Aid Kits',
+  'vests-medkits': 'Vests & Medkits',
   'scavenged-ammo': 'Scavenged Ammo',
   'oil-bomb': 'Oil Bomb',
   recharge: 'Recharge',
@@ -106,8 +105,7 @@ export const CARD_TEXT: Readonly<Record<UpgradeId, string>> = {
   'barbed-wire': 'Wire strung out in the field slows and cuts enemies crossing it; heals slowly',
   'aim-for-the-head': 'Squad hits crit more often',
   'hollow-point-rounds': 'Squad crits hit harder',
-  'kevlar-vests': 'Survivors on the line take less damage from each hit',
-  'first-aid-kits': 'Survivors on the line recover HP over time',
+  'vests-medkits': 'Survivors take less from each hit and get one auto medkit',
   'scavenged-ammo': 'Each gun shot has a chance not to use a round',
   // The gain and its cost (ID-137); the shell's flight and burn-out left to play (ID-310).
   'oil-bomb': oilText([]),
@@ -204,13 +202,11 @@ export function effectAt(
         value: `+${pct(lv(CARD.critDamage))}`,
         post: ', added to the ×2',
       };
-    case 'kevlar-vests':
-      return { pre: 'Each hit on a survivor ', value: `−${lv(CARD.armour)} HP`, post: '' };
-    case 'first-aid-kits':
+    case 'vests-medkits':
       return {
-        pre: 'Survivors recover ',
-        value: pct(lv(CARD.firstAid)),
-        post: ' of max HP a second',
+        pre: 'Survivor hits ',
+        value: `−${lv(CARD.vests.armour)} HP`,
+        post: `; heal ${pct(lv(CARD.vests.heal))} once under ${pct(CARD.vests.below)} HP`,
       };
     case 'scavenged-ammo':
       return {

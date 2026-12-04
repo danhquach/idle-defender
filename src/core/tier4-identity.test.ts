@@ -51,13 +51,15 @@ const ARMS: Record<string, { n: number; level: number; tech?: TechId[] }> = {
  * recorded values above reproduce exactly. The bare and empty arms are unchanged.
  * ID-351: every arm re-recorded (Node 25): Reinforce and Sandbags became Bulwark, one card offered from the
  * start, so every play's offers reshuffle. NODE_22 holds CI's Node 22 values.
+ * ID-354: every arm re-recorded (Node 25): Kevlar Vests and First Aid Kits became Vests & Medkits, one card
+ * offered from the start (no hurt-survivor gate), so every play's offers reshuffle.
  */
 const RECORDED: Record<string, [string, number]> = {
-  'bare-h4': ['727a64ec:5370', 1257596436],
-  'bare-h9': ['8f9e0955:6598', 1056953812],
-  'empty-h9': ['8f9e0955:6598', 1056953812],
-  'tier13-h4': ['e8fcc1c0:5525', 249689884],
-  'tier13-h9': ['2e2d2dc9:7218', 2168771125],
+  'bare-h4': ['e677d56d:5354', 1257596436],
+  'bare-h9': ['cadab8bd:6532', 199658554],
+  'empty-h9': ['cadab8bd:6532', 199658554],
+  'tier13-h4': ['4f7c9081:5574', 1393055130],
+  'tier13-h9': ['b6a85287:7106', 2217559722],
 };
 
 /**
@@ -65,10 +67,10 @@ const RECORDED: Record<string, [string, number]> = {
  * RNG positions are the same; only float text in the state differs. Taken from the branch on CI.
  */
 const NODE_22: Record<string, [string, number]> = {
-  // ID-351: taken from the branch on CI after the re-record above (the old entries went stale).
-  'bare-h9': ['502ee095:6593', 1056953812],
-  'empty-h9': ['502ee095:6593', 1056953812],
-  'tier13-h9': ['17388bc9:7213', 2168771125],
+  // ID-354: taken from the branch on CI after the re-record above (the old entries went stale).
+  'bare-h9': ['8b132e31:6527', 199658554],
+  'empty-h9': ['8b132e31:6527', 199658554],
+  'tier13-h9': ['ee5f8e4d:7101', 2217559722],
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

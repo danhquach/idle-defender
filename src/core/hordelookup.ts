@@ -210,13 +210,13 @@ export const cardCrit = (s: Parameters<typeof cardLevel>[0]): number =>
 export const cardCritDamage = (s: Parameters<typeof cardLevel>[0]): number =>
   took(s, 'hollow-point-rounds') ? atLevel(s, 'hollow-point-rounds', CARD.critDamage) : 0;
 
-/** Kevlar Vests (ID-131): armour it adds to each survivor on the line, 0 when not held. */
+/** Vests & Medkits (ID-354, the vests): armour it adds to each survivor on the line, 0 when not held. */
 export const cardArmour = (s: Parameters<typeof cardLevel>[0]): number =>
-  took(s, 'kevlar-vests') ? atLevel(s, 'kevlar-vests', CARD.armour) : 0;
+  took(s, 'vests-medkits') ? atLevel(s, 'vests-medkits', CARD.vests.armour) : 0;
 
-/** First Aid Kits (ID-131): share of max HP each survivor on the line recovers a second, 0 when not held. */
-export const cardFirstAid = (s: Parameters<typeof cardLevel>[0]): number =>
-  took(s, 'first-aid-kits') ? atLevel(s, 'first-aid-kits', CARD.firstAid) : 0;
+/** Vests & Medkits (ID-354, the medkit): share of max HP it heals at once at the level held, 0 when not held. */
+export const cardMedkit = (s: Parameters<typeof cardLevel>[0]): number =>
+  took(s, 'vests-medkits') ? atLevel(s, 'vests-medkits', CARD.vests.heal) : 0;
 
 /**
  * Whether any survivor on the field can crit (ID-130): Aim for the Head held, or a weapon

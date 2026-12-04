@@ -161,12 +161,7 @@ export const UPGRADES: Readonly<
     rarity: 'rare',
     levels: CARD_MAX_LEVEL,
   },
-  'kevlar-vests': {
-    category: 'stat',
-    rarity: 'common',
-    levels: CARD_MAX_LEVEL,
-  },
-  'first-aid-kits': {
+  'vests-medkits': {
     category: 'stat',
     rarity: 'common',
     levels: CARD_MAX_LEVEL,
@@ -343,8 +338,7 @@ export function rarityOdds(wave: number): Record<CardRarity, number> {
  * Whether `id` may show in an offer now: not banned this horde (ID-210); in the fight's
  * card pool, if it has one; a card
  * with levels not yet at its max (ID-097); Patch Up only while some built segment is below
- * its max HP; Hollow Points only while the squad can crit (ID-130); Kevlar Vests and
- * First Aid Kits only once the line is in trouble (`survivorHurt`, ID-131); power only with
+ * its max HP; Hollow Points only while the squad can crit (ID-130); power only with
  * a turret; a research card only once researched.
  */
 export function eligible(state: HordeState, id: UpgradeId): boolean {
@@ -361,9 +355,7 @@ export function eligible(state: HordeState, id: UpgradeId): boolean {
   if (id === 'patch-up' && patchUpGain(state).segments === 0) return false;
   // Hollow Points does nothing for a squad that never crits (ID-130).
   if (id === 'hollow-point-rounds' && !squadCanCrit(state)) return false;
-  // Survivors are hit only once enemies reach them (ID-131): until then these do nothing,
-  // and as commons they would crowd the offers the squad needs.
-  if ((id === 'kevlar-vests' || id === 'first-aid-kits') && !survivorHurt(state)) return false;
+  // Vests & Medkits has no gate (ID-354; Kevlar Vests and First Aid Kits waited for a hurt survivor).
   // Oil Bomb holds enemies off the outer wall (ID-132): offered once enemies have reached it;
   // before, it would crowd the offers the squad needs. Bulwark has no gate (ID-351).
   if (id === 'oil-bomb' && !outerWallHit(state)) return false;
@@ -374,14 +366,6 @@ export function eligible(state: HordeState, id: UpgradeId): boolean {
   }
   return u.category !== 'power' || state.turrets.length > 0;
 }
-
-/**
- * Whether the line is in trouble this fight (ID-131): a survivor on it below half their max
- * HP, or one injured. Any scratch was tried first; it offered the cards so often that the
- * horde-only build fell under its Horde 9 target.
- */
-export const survivorHurt = (s: Pick<HordeState, 'defenders' | 'injured'>): boolean =>
-  s.injured.length > 0 || s.defenders.some((d) => d.hp < d.maxHp / 2);
 
 /**
  * Whether a group stands on the field (ID-139): at least `CARD.crowd` enemies outside the
