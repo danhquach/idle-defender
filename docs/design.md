@@ -2463,7 +2463,8 @@ spacing real hordes have (see the ID-077 note below).
   too: it opens in a fight and between hordes (with the Paused chip clear of the pills and of the top row), and the
   fight resumes when the Menu closes. On desktop and iPad the Menu grows while the index shows (880 x 820 at most):
   two or three tile columns beside 220 to 320 px of details; the phone sheet keeps its size with one tile column,
-  the details taking the rest (two thirds on a 568 px phone), so a locked card's Unlock block shows without a
+  the details taking the rest (two thirds on a 568 px phone, the name and kind on one line beside a 24 px
+  picture), so a locked card's Unlock block shows without a
   scroll. The list and the details scroll on their own (a list with more below fades at its foot); Back, the
   heading and the filter stay in view.
 

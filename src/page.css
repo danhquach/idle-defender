@@ -9860,10 +9860,33 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* The narrowest phones (568 px): the details take two thirds, so a locked card's Unlock block fits. */
+  /* The narrowest phones (568 px): the details take two thirds and the blocks close up, so a locked card's
+     Unlock block fits. */
   @container (max-width: 559px) {
     .menu-scrim .card-index-main {
       grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+
+    /* Tighter still, so the Unlock block fits under the wider Linux fonts too. */
+    .menu-scrim .card-index-detail {
+      gap: var(--space-4);
+      padding: var(--space-6) var(--space-8);
+    }
+
+    .menu-scrim .card-index-block {
+      padding: var(--space-4) var(--space-8);
+    }
+
+    /* The name and the kind share a line beside a 24 px picture. */
+    .menu-scrim .card-index-art {
+      width: 24px;
+      height: 24px;
+    }
+
+    .menu-scrim .card-index-detail-head .card-index-words {
+      flex-flow: row wrap;
+      align-items: baseline;
+      column-gap: var(--space-8);
     }
   }
 
