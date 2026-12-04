@@ -170,6 +170,8 @@ const TEXT: Texts = {
   'tech-mode': (r) => `Unlock ${MODE_NAME[r.mode]} to research`,
   'kit-locked': () => 'Research it first',
   'kit-slot': () => 'Not a card for that slot',
+  'block-full': (r) => `${r.max} cards blocked. Unblock one first.`,
+  'block-card': () => 'Not a card that can be blocked',
   'tech-scrap': (r) => `Needs ${r.need.toLocaleString('en-US')} Scrap`,
 };
 

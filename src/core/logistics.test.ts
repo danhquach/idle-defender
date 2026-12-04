@@ -59,8 +59,8 @@ describe('the nodes', () => {
   it('are five in the Logistics tab, two rows (Reroll, Ban) in the first group (Card pick), appended in order', () => {
     expect(TECH_TABS.logistics.slice(0, 2)).toEqual(['reroll', 'ban']);
     expect(TECH_GROUPS[0]).toEqual({ id: 'card-pick', branches: ['reroll', 'ban'] });
-    // ID-313 appends six more after them, ID-314 nine, ID-315 eight, ID-316, ID-317, ID-318 and ID-319 one each.
-    expect(TECH_IDS.slice(-32, -27)).toEqual([ER1, ER2, ER3, EB1, EB2]);
+    // ID-313 appends six more after them, ID-314 nine, ID-315 eight, ID-316, ID-317, ID-318, ID-319 and ID-334 one each.
+    expect(TECH_IDS.slice(-33, -28)).toEqual([ER1, ER2, ER3, EB1, EB2]);
   });
 
   it('cost 300 / 800 / 2,000 and 500 / 1,500 Scrap (5,100 in all), each tier needing the one below', () => {
@@ -70,6 +70,12 @@ describe('the nodes', () => {
     expect(TECH[EB1]).toEqual({ branch: 'ban', tier: 1, cost: 500, needs: [] });
     expect(TECH[EB2]).toEqual({ branch: 'ban', tier: 2, cost: 1500, needs: [EB1] });
     expect([...REROLLS, ...BANS].reduce((n, id) => n + TECH[id].cost, 0)).toBe(5100);
+  });
+
+  it('Card pick, with Card Block, comes to 6,100 Scrap', () => {
+    expect(
+      [...REROLLS, ...BANS, 'card-block' as const].reduce((n, id) => n + TECH[id].cost, 0),
+    ).toBe(6100);
   });
 
   it('give +1 / +2 / +3 Rerolls and +1 / +2 Bans in the table', () => {

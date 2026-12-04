@@ -5,6 +5,7 @@ import { tripMsCut } from '../../core/scout.ts';
 import { MODE_UNLOCK_HORDE, modeBefore, type Mode } from '../../core/modes.ts';
 import {
   BAN,
+  CARD_BLOCK,
   BLUEPRINT,
   CARD,
   COMBINE_COUNT,
@@ -371,6 +372,7 @@ export const TECH_NAME: Readonly<Record<TechId, string>> = {
   'bulk-upgrade': 'Bulk Upgrade',
   'auto-salvage': 'Auto Salvage',
   'auto-best-gun': 'Auto Best Gun',
+  'card-block': 'Card Block',
 };
 
 /** Each node in one word, for a Tier 4 combo's locked face ("Needs Armour + Spiked"; ID-264). */
@@ -446,6 +448,7 @@ export const TECH_SHORT: Readonly<Record<TechId, string>> = {
   'bulk-upgrade': 'Bulk Upgrade',
   'auto-salvage': 'Auto Salvage',
   'auto-best-gun': 'Auto Best Gun',
+  'card-block': 'Card Block',
 };
 
 /** A number to at most 3 decimals, no trailing zeros: 0.345, 3.5, 4. */
@@ -681,6 +684,8 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
   'auto-salvage': `Unlocks the “Auto Salvage” setting in the Weapons window’s stash heading: new guns of the grade you pick or lower turn into Scrap as they arrive (${AUTO_SALVAGE.map((r) => `${RARITIES[r].salvage}`).join(' / ')} for ${AUTO_SALVAGE.map((r) => RARITY_NAME[r]).join(' / ')}) and never enter the stash. Guns you already own, a gun that would be an upgrade for a squad survivor, a theme’s first-clear gun and crafted or combined guns are never salvaged.`,
   // Logistics (ID-319): the tool's words.
   'auto-best-gun': `Unlocks the “Auto” switch beside “Best gun for everyone”: after each win, everyone is re-equipped as the button would. Never after a loss or patrol report, and it never takes a gun from a survivor on patrol.`,
+  // Logistics (ID-334): the tool-like node's words; the number is `CARD_BLOCK.max`.
+  'card-block': `Unlocks “Blocked cards” here: up to ${CARD_BLOCK.max} upgrade cards are never offered in a fight. Set between hordes; a Ban still lasts one fight.`,
 };
 
 /** Each Research Center branch's name, the chart's rows (ID-263). */

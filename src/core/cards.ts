@@ -563,8 +563,8 @@ function rollCard(rng: Rng, state: HordeState, shown: readonly Card[]): Card | n
   }
   const showing = new Set(shown.flatMap((c) => (c.kind === 'upgrade' ? [c.id] : [])));
   const left = UPGRADE_IDS.filter((id) => !showing.has(id) && eligible(state, id));
-  // Five repeatable cards are always eligible, so 3 slots run dry only when bans or a
-  // small card pool take them (ID-210).
+  // Five repeatable cards are always eligible, so 3 slots run dry only when bans, blocks (Card Block,
+  // ID-334) or a small card pool take them (ID-210).
   if (left.length === 0) return null;
   const tech = state.tech ?? [];
   const w = tech.length === 0 ? [] : offerWeights(left, tech);
