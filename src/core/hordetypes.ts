@@ -246,6 +246,15 @@ export interface HorrorClock {
    * under fire; gone when the skill goes off.
    */
   longer?: Partial<Record<BossSkill, number>>;
+  /**
+   * The squad skills' working state (ID-338, timed hordes only), each absent until it happens.
+   * `drum`: HP lost since Toxic Bomb's wind-up began (`BOSS_SKILL.toxic.break` of max HP breaks
+   * the throw). `grab`: the enemy id Fling has lifted for its wind-up. `hold`: Fling is ready
+   * but has nothing in reach, so it waits for the first step a plain enemy is.
+   */
+  drum?: number;
+  grab?: number;
+  hold?: true;
 }
 /**
  * A boss's Poison glob (ID-222), thrown at `at` from `(fromX, fromY)` to a survivor's slot at
@@ -265,6 +274,26 @@ export interface Pool {
   y: number;
   at: number;
   until: number;
+}
+/**
+ * A Toxic Bomb's cloud on the ground (ID-338): a pool of `BOSS_SKILL.toxic.radius` px. A drum
+ * the boss was made to drop leaves a `harmless` one, drawn so the counter is seen.
+ */
+export interface Fume extends Pool {
+  harmless?: true;
+}
+/**
+ * An enemy a boss's Fling has thrown (ID-338): out of the field (untargetable) from `at`,
+ * landing at `lands` on the outermost standing wall segment nearest row `row`; `enemy` is
+ * whole, HP and statuses kept, and goes back among the enemies when it lands.
+ */
+export interface Flung {
+  enemy: Enemy;
+  fromX: number;
+  fromY: number;
+  at: number;
+  lands: number;
+  row: number;
 }
 /**
  * A boss's thrown slab (ID-099), from `(fromX, fromY)` at `at` to `(x, y)`, landing at
@@ -391,6 +420,13 @@ export interface Defender extends DefenderSpec {
   hitBy: EnemyKind | null;
   /** Max HP a Chef on the field adds to theirs now (ID-149); absent = none. */
   fed?: number;
+  /**
+   * A boss's Howl (ID-338, timed hordes only): fight time the stun ends (no shots, no throws;
+   * reloads go on), and the time they can be stunned again (a stun's end + `BOSS_SKILL.howl.immune`
+   * s); absent = never howled at.
+   */
+  stunnedUntil?: number;
+  stunImmuneUntil?: number;
 }
 /** A defender injured in this fight, and the post they held (stood on or walked to). */
 export interface Injury {
@@ -889,5 +925,9 @@ export interface HordeState {
   /** Poison globs in flight and pools on the ground (ID-222); absent until a boss throws one. */
   globs?: Glob[];
   pools?: Pool[];
+  /** Toxic Bomb drums in flight and clouds on the ground; Fling's enemies in the air (ID-338, timed only). */
+  drums?: Glob[];
+  fumes?: Fume[];
+  flung?: Flung[];
   outcome: Outcome;
 }

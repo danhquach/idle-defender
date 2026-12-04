@@ -633,6 +633,10 @@ export const WIND_COLOUR: Readonly<Record<BossSkill, string>> = {
   enrage: '#ff2a2a',
   shield: '#5cc8ff',
   poison: '#b6e03a',
+  // The squad skills (ID-338): placeholders until the UI ticket picks each tell's colour.
+  toxic: '#7bd88f',
+  howl: '#c9a0ff',
+  fling: '#e0b080',
 };
 
 /** `img` lying flat on the ground at `(x, y)`, `2r` across, squashed by the camera's tilt. */

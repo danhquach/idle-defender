@@ -1,6 +1,7 @@
 // Bosses and horrors (ID-331): skill clocks, mutate and its helpers.
 import {
   BOSS_SKILL,
+  BOSS_SQUAD_SKILLS,
   type BossSkill,
   CARD,
   ENEMIES,
@@ -8,6 +9,7 @@ import {
   HORROR,
   SEGMENT_HEIGHT,
   STEP,
+  TIMED,
   WALL,
 } from './data.ts';
 import { int, type Rng } from './rng.ts';
@@ -15,6 +17,7 @@ import { barbedWire, scorched, stunned, underFire } from './hordeeffects.ts';
 import { place, radiusOf, segmentAt } from './hordefield.ts';
 import { due, EPS } from './hordelookup.ts';
 import type { Defender, Enemy, HordeState, HorrorClock } from './hordetypes.ts';
+import type { BossSpec } from './waves.ts';
 
 /** How often each timed boss skill goes off, in s. */
 const SKILL_EVERY: Readonly<Partial<Record<BossSkill, number>>> = {
@@ -23,7 +26,54 @@ const SKILL_EVERY: Readonly<Partial<Record<BossSkill, number>>> = {
   roar: BOSS_SKILL.roar.every,
   slab: BOSS_SKILL.slab.every,
   poison: BOSS_SKILL.poison.every,
+  toxic: BOSS_SKILL.toxic.every,
+  howl: BOSS_SKILL.howl.every,
+  fling: BOSS_SKILL.fling.every,
 };
+
+/**
+ * A timed horde's boss clock scale (ID-338, design part 5): every repeating skill's `every` ×
+ * max(`floor`, 1 − `step` × (b − 1)), b the boss horde's index on the effective horde `n` (10 → 1,
+ * 20 → 2, ...): ×1 at Horde 10, ×0.9 at 30, ×0.8 at 50, the ×0.6 floor from 90. Never above ×1.
+ */
+export const clockScale = (n: number): number =>
+  Math.min(
+    1,
+    Math.max(
+      TIMED.bossClock.floor,
+      1 - TIMED.bossClock.step * (Math.floor(n / HORROR.every + EPS) - 1),
+    ),
+  );
+
+/** How often skill `k` of `e` goes off now: its clock, scaled by horde in a timed fight (a mini-boss ×1). */
+const everyOf = (
+  s: Pick<HordeState, 'timed' | 'hordeNumber'>,
+  e: Pick<Enemy, 'elite'>,
+  k: BossSkill,
+): number => (s.timed && !e.elite ? SKILL_EVERY[k]! * clockScale(s.hordeNumber) : SKILL_EVERY[k]!);
+
+/**
+ * The squad skills a timed horde's bosses carry (ID-338, design part 5): none on the first boss
+ * horde, the first boss only on the second and third, every boss from the fourth on. Boss k
+ * (from 0) of boss horde b takes `BOSS_SQUAD_SKILLS[(b − 2 + k) % 3]`, listed last; a boss with
+ * Poison pool never takes Toxic Bomb (Hell's rule): it takes the next one in turn. Mini-bosses
+ * never carry one. Returns a new list; `bosses` is untouched.
+ */
+export function withSquadSkills(bosses: readonly BossSpec[], n: number): BossSpec[] {
+  const b = Math.floor(n / HORROR.every + EPS);
+  if (b < TIMED.squadSkill.from) return [...bosses];
+  const count = BOSS_SQUAD_SKILLS.length;
+  // Position among the real bosses: a mini-boss listed first never takes the first boss's skill.
+  let k = -1;
+  return bosses.map((boss) => {
+    if (boss.elite) return boss;
+    k++;
+    if (b < TIMED.squadSkill.all && k > 0) return boss;
+    let at = (((b - 2 + k) % count) + count) % count;
+    if (boss.skills.includes('poison') && BOSS_SQUAD_SKILLS[at] === 'toxic') at = (at + 1) % count;
+    return { ...boss, skills: [...boss.skills, BOSS_SQUAD_SKILLS[at]!] };
+  });
+}
 
 /** The Hell skills that go off once (ID-222): their clock is dropped when they do. */
 const ONE_SHOT: readonly BossSkill[] = ['enrage', 'shield'];
@@ -33,10 +83,10 @@ const ONE_SHOT: readonly BossSkill[] = ['enrage', 'shield'];
  * clock until the boss falls to its HP (`mutate` arms it), Shield `BOSS_SKILL.shield.after` s
  * in, the rest their `SKILL_EVERY` after the spawn.
  */
-export function firstAt(k: BossSkill, time: number): number | undefined {
+export function firstAt(k: BossSkill, time: number, scale = 1): number | undefined {
   if (k === 'enrage') return undefined;
   if (k === 'shield') return time + BOSS_SKILL.shield.after;
-  return time + SKILL_EVERY[k]!;
+  return time + (scale === 1 ? SKILL_EVERY[k]! : SKILL_EVERY[k]! * scale);
 }
 
 /** Whether the horde is a boss horde: a Mutated Horror comes, not just a mini-boss (ID-099). */
@@ -84,6 +134,9 @@ export function mutate(s: HordeState, rng: Rng): void {
     ) {
       e.hp = Math.min(e.maxHp, e.hp + HORROR.regen.rate * e.maxHp * STEP);
     }
+    // The squad skills' counters (ID-338): a broken throw, a grab made, held or cancelled.
+    if (h.skills.includes('toxic')) breakDrum(s, e, h);
+    if (h.skills.includes('fling')) grabFor(s, e, h);
     // A charge's end takes its step: no skill goes off in it.
     if (h.chargeUntil > 0 && due(s.time, h.chargeUntil)) h.chargeUntil = 0;
     else {
@@ -91,7 +144,7 @@ export function mutate(s: HordeState, rng: Rng): void {
         const at = h.next[k];
         if (at === undefined || !due(s.time, at)) continue;
         if (ONE_SHOT.includes(k)) delete h.next[k];
-        else h.next[k] = s.time + SKILL_EVERY[k]!;
+        else h.next[k] = s.time + everyOf(s, e, k);
         h.fired[k] = s.time;
         if (h.longer) {
           delete h.longer[k];
@@ -107,9 +160,17 @@ export function mutate(s: HordeState, rng: Rng): void {
         else if (k === 'enrage') h.enraged = true;
         else if (k === 'shield') h.shieldOn = true;
         else if (k === 'poison') throwPoison(s, e);
+        else if (k === 'toxic') throwDrum(s, e);
+        else if (k === 'howl') howl(s, e);
+        else if (k === 'fling') fling(s, e);
       }
     }
     h.seenHp = e.hp;
+  }
+  // Enemies Fling threw this step leave the field (after the loop, which indexes into it).
+  if (s.flung) {
+    const air = new Set(s.flung.map((f) => f.enemy.id));
+    s.enemies = s.enemies.filter((o) => !air.has(o.id));
   }
 }
 
@@ -267,6 +328,219 @@ function brood(s: HordeState, e: Enemy, rng: Rng): void {
     // A timed horde's brood pays its kind's XP ("broods pay as ever", ID-336).
     if (s.timed) delete child.wave;
   }
+}
+
+/** Whether skill `k` of `h` is inside its wind-up now (the window `windingUp` reads). */
+const inWindUp = (s: Pick<HordeState, 'time'>, h: HorrorClock, k: BossSkill): boolean => {
+  const at = h.next[k];
+  return at !== undefined && at - s.time <= BOSS_SKILL.windUp + (h.longer?.[k] ?? 0) + EPS;
+};
+
+/** Drops `k`'s stretched wind-up (Suppressing Fire's) once it goes off or is cancelled. */
+function unstretch(h: HorrorClock, k: BossSkill): void {
+  if (!h.longer) return;
+  delete h.longer[k];
+  if (Object.keys(h.longer).length === 0) delete h.longer;
+}
+
+/**
+ * The slot a boss's Toxic Bomb is thrown at (ID-338): the living survivor's slot whose cloud would
+ * cover the most living survivors (itself and those within `BOSS_SKILL.toxic.radius` px); ties →
+ * the slot nearest the boss's row, then the upper one. Null with none standing. The view marks
+ * it from the wind-up's start.
+ */
+export function toxicTarget(
+  s: Pick<HordeState, 'defenders'>,
+  e: Pick<Enemy, 'y'>,
+): { x: number; y: number } | null {
+  const alive = s.defenders.filter((d) => d.hp > 0);
+  let best: { d: Defender; n: number } | null = null;
+  for (const d of alive) {
+    const n = alive.filter(
+      (o) => Math.hypot(o.x - d.x, o.y - d.y) <= BOSS_SKILL.toxic.radius + EPS,
+    ).length;
+    const gap = Math.abs(d.y - e.y);
+    const held = best ? Math.abs(best.d.y - e.y) : 0;
+    if (
+      best === null ||
+      n > best.n ||
+      (n === best.n && (gap < held - EPS || (Math.abs(gap - held) <= EPS && d.y < best.d.y - EPS)))
+    ) {
+      best = { d, n };
+    }
+  }
+  return best ? { x: best.d.x, y: best.d.y } : null;
+}
+
+/** Toxic Bomb (ID-338): a drum at the best slot; none from the camp or with no one to aim at. */
+function throwDrum(s: HordeState, e: Enemy): void {
+  delete e.horror!.drum;
+  if (e.inCamp) return;
+  const target = toxicTarget(s, e);
+  if (!target) return;
+  (s.drums ??= []).push({
+    fromX: e.x,
+    fromY: e.y,
+    x: target.x,
+    y: target.y,
+    at: s.time,
+    lands: s.time + BOSS_SKILL.toxic.flight,
+  });
+}
+
+/**
+ * Toxic Bomb's counter (ID-338): the boss's HP lost during its wind-up adds up; at
+ * `BOSS_SKILL.toxic.break` of its max HP it drops the drum at its own feet, a harmless cloud,
+ * and the clock starts over. Outside the wind-up (or stunned: the caller skips those) the count is cleared.
+ */
+function breakDrum(s: HordeState, e: Enemy, h: HorrorClock): void {
+  if (!inWindUp(s, h, 'toxic')) {
+    delete h.drum;
+    return;
+  }
+  h.drum = (h.drum ?? 0) + Math.max(0, h.seenHp - e.hp);
+  if (h.drum < e.maxHp * BOSS_SKILL.toxic.break - EPS) return;
+  delete h.drum;
+  unstretch(h, 'toxic');
+  h.next.toxic = s.time + everyOf(s, e, 'toxic');
+  (s.fumes ??= []).push({
+    x: e.x,
+    y: e.y,
+    at: s.time,
+    until: s.time + BOSS_SKILL.toxic.seconds,
+    harmless: true,
+  });
+}
+
+/**
+ * Drums that land this step become clouds, and ended clouds go (ID-338). A cloud's poison is
+ * dealt in `poison` with the pools': the stronger rate only.
+ */
+export function landDrums(s: HordeState): void {
+  if (s.drums) {
+    for (const g of s.drums) {
+      if (!due(s.time, g.lands)) continue;
+      (s.fumes ??= []).push({
+        x: g.x,
+        y: g.y,
+        at: g.lands,
+        until: g.lands + BOSS_SKILL.toxic.seconds,
+      });
+    }
+    s.drums = s.drums.filter((g) => !due(s.time, g.lands));
+    if (s.drums.length === 0) delete s.drums;
+  }
+  if (s.fumes) {
+    s.fumes = s.fumes.filter((f) => !due(s.time, f.until));
+    if (s.fumes.length === 0) delete s.fumes;
+  }
+}
+
+/** Howl (ID-338): every living survivor within `BOSS_SKILL.howl.radius` px that is not immune is stunned. */
+function howl(s: HordeState, e: Enemy): void {
+  for (const d of s.defenders) {
+    if (d.hp <= 0 || Math.hypot(d.x - e.x, d.y - e.y) > BOSS_SKILL.howl.radius + EPS) continue;
+    if (!due(s.time, d.stunImmuneUntil ?? 0)) continue;
+    d.stunnedUntil = s.time + BOSS_SKILL.howl.stun;
+    d.stunImmuneUntil = d.stunnedUntil + BOSS_SKILL.howl.immune;
+  }
+}
+
+/**
+ * The outermost layer with a standing segment and that layer's standing segment nearest row
+ * `row` (ties → the upper one), as a Slab throw aims; null with the walls down (ID-338).
+ */
+export function wallTarget(
+  s: Pick<HordeState, 'layers'>,
+  row: number,
+): {
+  layer: HordeState['layers'][number];
+  segment: HordeState['layers'][number]['segments'][number];
+} | null {
+  const layer = [...s.layers]
+    .sort((a, b) => b.x - a.x)
+    .find((l) => l.segments.some((seg) => seg.hp > 0));
+  const segment = layer?.segments
+    .filter((seg) => seg.hp > 0)
+    .sort((a, b) => Math.abs(a.index - row) - Math.abs(b.index - row) || a.index - b.index)[0];
+  return layer && segment ? { layer, segment } : null;
+}
+
+/**
+ * The enemy Fling would grab (ID-338): the nearest living plain enemy within
+ * `BOSS_SKILL.fling.reach` px of `e` (ties → lowest id) — never a boss, a mini-boss, a Swollen,
+ * one inside the camp, or the boss itself. The view outlines it from the wind-up's start.
+ */
+export function flingTarget(s: Pick<HordeState, 'enemies' | 'flung'>, e: Enemy): Enemy | null {
+  let best: { o: Enemy; d: number } | null = null;
+  // One enemy, one boss: never one another boss already holds or has in the air.
+  const held = new Set<number>(s.flung?.map((f) => f.enemy.id));
+  for (const b of s.enemies) if (b !== e && b.horror?.grab !== undefined) held.add(b.horror.grab);
+  for (const o of s.enemies) {
+    if (o === e || o.hp <= 0 || o.horror || o.elite || o.kind === 'swollen' || o.inCamp) continue;
+    if (held.has(o.id)) continue;
+    const d = Math.hypot(o.x - e.x, o.y - e.y);
+    if (d > BOSS_SKILL.fling.reach + EPS) continue;
+    if (best === null || d < best.d - EPS || (Math.abs(d - best.d) <= EPS && o.id < best.o.id)) {
+      best = { o, d };
+    }
+  }
+  return best ? best.o : null;
+}
+
+/**
+ * Fling's wind-up and its counter (ID-338). When the clock reaches the wind-up it lifts the
+ * nearest plain enemy (`grab`); with none in reach (or no wall standing, or the boss inside the
+ * camp) it holds ready (`hold`, its clock kept just outside the wind-up, no tell) and winds up
+ * on the first step one is. The grabbed enemy dying (or going) in the wind-up cancels the throw
+ * and the clock starts over.
+ */
+function grabFor(s: HordeState, e: Enemy, h: HorrorClock): void {
+  const at = h.next.fling;
+  if (at === undefined) return;
+  if (h.grab === undefined && !h.hold) {
+    if (!inWindUp(s, h, 'fling')) return;
+    h.hold = true;
+  }
+  if (h.hold) {
+    const prey = e.inCamp || !wallTarget(s, segmentAt(e.y)) ? null : flingTarget(s, e);
+    if (!prey) {
+      // Just outside the wind-up: the tell stays dark, and the next step looks again.
+      h.next.fling = s.time + BOSS_SKILL.windUp + 2 * STEP;
+      return;
+    }
+    delete h.hold;
+    h.grab = prey.id;
+    h.next.fling = s.time + BOSS_SKILL.windUp;
+    return;
+  }
+  if (!s.enemies.some((o) => o.id === h.grab && o.hp > 0)) {
+    delete h.grab;
+    unstretch(h, 'fling');
+    h.next.fling = s.time + everyOf(s, e, 'fling');
+  }
+}
+
+/**
+ * Fling (ID-338): the grabbed enemy leaves the field (untargetable) for `BOSS_SKILL.fling.flight`
+ * s, to land on the outermost standing wall segment (`landFlung` in horde.ts). `mutate` takes
+ * it out of `enemies` once its loop is done.
+ */
+function fling(s: HordeState, e: Enemy): void {
+  const h = e.horror!;
+  const prey = s.enemies.find((o) => o.id === h.grab && o.hp > 0);
+  delete h.grab;
+  // Let go if the wall fell, the boss or its prey is inside the camp now, or it is already in the air.
+  if (!prey || e.inCamp || prey.inCamp || !wallTarget(s, segmentAt(e.y))) return;
+  if (s.flung?.some((f) => f.enemy.id === prey.id)) return;
+  (s.flung ??= []).push({
+    enemy: prey,
+    fromX: prey.x,
+    fromY: prey.y,
+    at: s.time,
+    lands: s.time + BOSS_SKILL.fling.flight,
+    row: segmentAt(e.y),
+  });
 }
 
 /** Whether a Rammer's charge is on. */

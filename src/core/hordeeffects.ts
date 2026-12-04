@@ -17,7 +17,16 @@ import {
 import { hasWall, segmentAt, wallFront } from './hordefield.ts';
 import { atLevel, cardLevel, due, EPS, hasTech, mkTimes, shamblerHp, took } from './hordelookup.ts';
 import { popOn } from './hordepops.ts';
-import type { Bullet, Cloud, Enemy, HordeState, Moat, Slick, Trap } from './hordetypes.ts';
+import type {
+  Bullet,
+  Cloud,
+  Defender,
+  Enemy,
+  HordeState,
+  Moat,
+  Slick,
+  Trap,
+} from './hordetypes.ts';
 
 /** An Oil Bomb slick's radius (ID-263): wider with Wide Slick, which writes it at landing. */
 export const slickRadius = (k: Pick<Slick, 'radius'>): number => k.radius ?? CARD.oil.radius;
@@ -359,6 +368,10 @@ export function gas(s: HordeState): void {
 /** Whether a flashbang still holds `e` (fight time, so it waits out picks too). */
 export const stunned = (s: Pick<HordeState, 'time'>, e: Enemy): boolean =>
   !due(s.time, e.stunnedUntil);
+
+/** Whether a boss's Howl (ID-338, timed hordes) still holds survivor `d`: no shots, no throws. */
+export const howled = (s: Pick<HordeState, 'time'>, d: Pick<Defender, 'stunnedUntil'>): boolean =>
+  d.stunnedUntil !== undefined && !due(s.time, d.stunnedUntil);
 
 /** Whether a flashbang's daze still holds `e` (ID-107): the view's ring of stars. */
 export const dazed = (s: Pick<HordeState, 'time'>, e: Enemy): boolean =>

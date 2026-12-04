@@ -312,7 +312,7 @@ const bossesHave = (
 /**
  * Whether the fight has what mode card `id` answers (ID-222), read off its bosses: Suppressing
  * Fire, Cauterise, Momentum and Adrenaline always (ID-235, ID-245: each works in every fight
- * of its mode); Gas Masks Poison pool; Breaching Rounds Shield or Armour plates. The others
+ * of its mode); Gas Masks Poison pool or Toxic Bomb (ID-338); Breaching Rounds Shield or Armour plates. The others
  * are offered only then, so they never crowd the offers (ID-131).
  */
 const modeCardRelevant = (s: Pick<HordeState, 'bosses'>, id: ModeCard): boolean => {
@@ -325,7 +325,7 @@ const modeCardRelevant = (s: Pick<HordeState, 'bosses'>, id: ModeCard): boolean 
     case 'adrenaline-rush':
       return true;
     case 'gas-masks':
-      return has('poison');
+      return has('poison', 'toxic');
     case 'breaching-rounds':
       return has('shield', 'plates');
   }

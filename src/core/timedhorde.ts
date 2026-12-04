@@ -147,9 +147,11 @@ export function stagesHeld(
   return Math.floor((clockOf(s) * s.waveCount) / c.seconds + EPS);
 }
 
-/** Won: the clock out, the field clear, every boss come (and so dead). */
-export const timedWon = (s: Pick<HordeState, 'time' | 'timed' | 'enemies' | 'bosses'>): boolean =>
-  clockOut(s) && s.enemies.length === 0 && s.bosses.every((b) => b.id !== null);
+/** Won: the clock out, the field clear (nobody flung and still to land either), every boss come (and so dead). */
+export const timedWon = (
+  s: Pick<HordeState, 'time' | 'timed' | 'enemies' | 'bosses' | 'flung'>,
+): boolean =>
+  clockOut(s) && s.enemies.length === 0 && !s.flung?.length && s.bosses.every((b) => b.id !== null);
 
 /** Seconds past the clock's end. */
 export const overtimeOf = (s: Pick<HordeState, 'time' | 'timed'>): number =>
