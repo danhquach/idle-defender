@@ -2440,6 +2440,44 @@ spacing real hordes have (see the ID-077 note below).
   always stay in the pool (Patch Up only while the wall is damaged), so an
   offer never runs dry, unless the player blocks them (Card Block, ID-334).
 
+- **Card index (ID-346).** Menu → **Cards ›** (the last pill of the tab strip) lists every upgrade card the shipping
+  game can offer, once (36: the 27 squad cards, the 6 mode cards, the 3 Tier 4 cards; recruit and power cards are
+  not upgrade cards and are not listed), grouped Stat, Behaviour, Barrier in a fixed order with the unlocked cards
+  first in each group. One row at the top holds Back, the heading with the count ("Cards · 25/36 unlocked") and the
+  filter All / Unlocked / Locked (the shown one filled in the accent colour with dark text); it wraps when narrow.
+  An unlocked card shows its picture, name, rarity and category and its effect (a levelled card every level, with
+  "Lv 1:", "Lv 2:", "Lv Max:" in a muted semibold lead, as its offer card spells it, with the Research Center's Mk
+  numbers); a locked card has a dashed edge, a muted name, the picture grey with a padlock and the condition in
+  plain words at body size, one rule for every line (no closing full stop): "Beat Horde 10 to unlock" (a boss card,
+  on Normal), "Beat Horde 20 on Nightmare to unlock" (a mode card), "Research Wall Machine Gun to unlock" (a Tier 4
+  card). A mode card whose mode is itself still locked says what to do in order, with the real numbers: "Unlock
+  Nightmare (beat Horde 50 on Normal), then beat Horde 20 on Nightmare". It is read-only and a screen of the Menu:
+  Back (and Esc) returns to the Menu's tabs, Esc there closes the Menu. The Menu holds a fight, so the index does
+  too: it opens in a fight and between hordes (with the Paused chip clear of the pills and of the top row), and the
+  fight resumes when the Menu closes. On desktop and iPad the Menu grows while the index shows (880 x 820 at most)
+  to three columns of cards; the phone sheet keeps its size. Only the list scrolls; Back, the heading and the filter
+  stay in view.
+
+  "Unlocked" means a fight pool the player can reach now can offer the card, whatever mode is being played (a mode
+  card needs its Horde beaten on a mode that is open). **This deviates from the issue's example line "Research Toxin
+  Rounds to unlock" on purpose (PM decision):** the seven ammo and throwable cards are in every fight's pool whether
+  or not their node is researched (the node only lets the squad start a fight holding one), so calling them locked
+  would say a fight can't offer what it can. They show as unlocked, and until the node is researched a muted second
+  line says "Research Toxin Rounds to take it as a starting pick" (the line goes once it is). Only a card no
+  reachable fight can offer yet is locked: a boss card, a mode card or a Tier 4 card. Power cards (Recharge, Power
+  Surge) are not listed: they need a turret, the horde-only fight has none and its card pool excludes them, so they
+  belong to the full game only.
+
+  *Built (ID-346):* `cardIndex(game)` in `core/cardindex.ts` is the one pure function (rows of card, category,
+  `unlocked` and a typed `CardUnlock`: `boss` Horde, `mode` + Horde + whether the mode is open, `research`
+  node, or `start` for an ammo card or a throwable: its node and whether it is researched), reading `BLOCK_POOL`, `BOSS_UNLOCKS`, `MODE_UNLOCKS`, `squadUnlocks`, `techCards`, `kitCards` and
+  `modeUnlocked`; no RNG, no save change, no simulation change. The words are `ui/text/unlocks.ts` (a template
+  per gated card id, so a new gated card without words fails tsc) and `CARD_NAME` / `cardLine`; the screen is
+  `ui/cardindex.ts`, opened from the "Cards" button at the end of the Menu's tab strip (`ui/menu.ts`). Tests:
+  `src/core/cardindex.test.ts` (every pool card once; unlocked agrees with the pool and the kit check on a fresh,
+  a mid and a late save), `src/ui/cardindex.test.ts`, `e2e/card-index.spec.ts` (desktop 16:10, 16:9, 21:9,
+  1024x768, iPad, phones, wide fonts; fresh and late saves).
+
 - **Card pick: Reroll, Skip and Ban (ID-210).** Three buttons sit under the
   cards on every pick (in the heading's row on a window 540 px tall or less),
   each with a key beside 1 2 3 (a dim key hint on each button, hidden on a
