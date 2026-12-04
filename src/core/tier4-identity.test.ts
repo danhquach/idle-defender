@@ -55,11 +55,13 @@ const ARMS: Record<string, { n: number; level: number; tech?: TechId[] }> = {
  * offered from the start (no hurt-survivor gate), so every play's offers reshuffle.
  * ID-352: every arm re-recorded (Node 25): Patch Up and Field Repairs became Repair Crew (rare, offered for a
  * hurt survivor too, and it heals), so every play's offers reshuffle.
+ * ID-353: bare-h9 and empty-h9 re-recorded (Node 25): their plays pick Barbed Wire, whose slow and bleed rose;
+ * their NODE_22 entries are dropped until CI's Node 22 values are filled in. The other arms are unchanged.
  */
 const RECORDED: Record<string, [string, number]> = {
   'bare-h4': ['7552b9e5:5341', 1257596436],
-  'bare-h9': ['34912e78:7074', 108742954],
-  'empty-h9': ['34912e78:7074', 108742954],
+  'bare-h9': ['94f3976d:7030', 1620602782],
+  'empty-h9': ['94f3976d:7030', 1620602782],
   'tier13-h4': ['3c61f225:5561', 1393055130],
   'tier13-h9': ['888dd839:6643', 562664900],
 };
@@ -70,8 +72,9 @@ const RECORDED: Record<string, [string, number]> = {
  */
 const NODE_22: Record<string, [string, number]> = {
   // ID-352: taken from the branch on CI after the re-record above (the old entries went stale).
-  'bare-h9': ['b3867b8a:7069', 108742954],
-  'empty-h9': ['b3867b8a:7069', 108742954],
+  // ID-353: bare-h9 and empty-h9 re-taken from CI after their Node 25 values changed.
+  'bare-h9': ['eb07b0bb:7025', 1620602782],
+  'empty-h9': ['eb07b0bb:7025', 1620602782],
   'tier13-h9': ['17af3b77:6638', 562664900],
 };
 

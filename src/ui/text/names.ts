@@ -556,7 +556,7 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
   // The Tier 4 words read the card's numbers from CARD, so they can't drift (ID-264).
   'wall-machine-gun': `A wall-mounted gun fires a ${CARD.wallGun.burst}-round burst every ${CARD.wallGun.every} s at the nearest enemy, anywhere on the field. Ignores part of its armour and keeps pace with bigger hordes.`,
   'shock-net': `Every ${CARD.net.every} s, stuns enemies near the wire for ${CARD.net.seconds} s.`,
-  'tar-moat': `A tar strip along the wall slows enemies by ${Math.round(CARD.moat.slow * 100)}%. It catches fire after ${CARD.moat.fuse} s, or at once if something lights it.`,
+  'tar-moat': `A tar strip out in the field, in the wire band, slows enemies by ${Math.round(CARD.moat.slow * 100)}%. It catches fire after ${CARD.moat.fuse} s, or at once if something lights it.`,
   // Ammo and throwables (ID-284); every number is read from the tables, so the words can't drift.
   'incendiary-rounds': 'Can be the squad’s starting ammo card.',
   'incendiary-rounds-mk2': `Burn ${mkPct(MK.burn[0])} (${per(

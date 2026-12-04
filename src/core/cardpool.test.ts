@@ -704,7 +704,7 @@ describe('barrier cards', () => {
   });
 
   it('Barbed Wire: an enemy in a working row bleeds its level’s share of this wave’s Shambler HP a second (ID-236)', () => {
-    expect(CARD.wire.bleed).toEqual([0.004, 0.008, 0.012]);
+    expect(CARD.wire.bleed).toEqual([0.006, 0.012, 0.018]);
     for (let lv = 1; lv <= 3; lv++) {
       const s = quiet('barbed-wire');
       s.cardLevels['barbed-wire'] = lv;

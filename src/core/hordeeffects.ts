@@ -12,7 +12,6 @@ import {
   TRAP_RESEARCH,
   TRAP_STRIP,
   TRAPS,
-  WALL,
 } from './data.ts';
 import { hasWall, segmentAt, wallFront } from './hordefield.ts';
 import { atLevel, cardLevel, due, EPS, hasTech, mkTimes, shamblerHp, took } from './hordelookup.ts';
@@ -108,13 +107,11 @@ export const shocked = (s: Pick<HordeState, 'time'>, e: Enemy): boolean =>
 export const flashable = (s: Pick<HordeState, 'time'>, e: Enemy): boolean =>
   !stunned(s, e) && s.time >= (e.dazedUntil ?? -Infinity) + CARD.flashbang.immune - EPS;
 
-/** Tar Moat's strip (ID-264): the wall's face out `CARD.moat.depth` px; null without the card or a wall. */
+/** Tar Moat's strip (ID-264, ID-353): the wire band, held or not; null without the card or a wall. */
 export function moatStrip(
   s: Pick<HordeState, 'layers' | 'moat'>,
 ): { from: number; to: number } | null {
-  if (!s.moat || !hasWall(s)) return null;
-  const front = wallFront(s);
-  return { from: front, to: front + CARD.moat.depth };
+  return s.moat ? wireBand(s) : null;
 }
 
 /** The moat's look and effect now (ID-264): `full`, `lit` (burning) or `gone` (until it refills). */
@@ -438,10 +435,16 @@ export function burn(s: HordeState): void {
 export function barbedWire(
   s: Pick<HordeState, 'taken' | 'layers'>,
 ): { from: number; to: number } | null {
-  if (!took(s, 'barbed-wire')) return null;
-  const built = s.layers.filter((l) => l.segments.some((seg) => seg.kind !== null));
-  if (built.length === 0) return null;
-  const front = Math.max(...built.map((l) => l.x)) + WALL.depth;
+  return took(s, 'barbed-wire') ? wireBand(s) : null;
+}
+
+/**
+ * The wire band's x-range whether or not Barbed Wire is held (ID-353): where the coils lie, and
+ * where Tar Moat's tar does; null with no built layer.
+ */
+export function wireBand(s: Pick<HordeState, 'layers'>): { from: number; to: number } | null {
+  if (!hasWall(s)) return null;
+  const front = wallFront(s);
   return { from: front + CARD.wire.from, to: front + CARD.wire.to };
 }
 

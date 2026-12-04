@@ -1684,15 +1684,15 @@ export const CARD = {
    * `from`–`to`) that a Flashbang could stun, and not netted in the last `seconds`, is stunned
    * `seconds` s. It never writes the Flashbang's daze clock.
    */
-  net: { every: 6, seconds: 2 },
+  net: { every: 4, seconds: 2 },
   /**
-   * Tar Moat (ID-264, research): a strip `depth` px deep along the outermost wall face; enemies
+   * Tar Moat (ID-264, research): a strip along the wire band (`CARD.wire`'s `from`–`to`, ID-353); enemies
    * inside move `slow` slower. A full moat lights `fuse` s after the first enemy steps in, or
    * at once from a lit slick, a Molotov fire or an Incendiary hit inside. Lit, it burns everyone
    * inside for `burn` of this wave's Shambler HP a second for `CARD.oil.burnFor` s, then is gone
    * and refills `refill` s later.
    */
-  moat: { depth: 60, slow: 0.4, fuse: 2, burn: 0.1, refill: 10 },
+  moat: { slow: 0.5, fuse: 2, burn: 0.1, refill: 10 },
   /**
    * Concussion Rounds (was Stopping Power): px of knock-back per point of damage dealt;
    * `heavy` of it for the big kinds; none again until `gap` s after the last push, and at
@@ -1813,14 +1813,14 @@ export const CARD = {
   wire: {
     from: 250,
     to: 400,
-    slow: [0.15, 0.25, 0.35],
+    slow: [0.25, 0.35, 0.45],
     durability: [10, 20, 30],
     perWave: 30,
     /** A timed horde's wire sizes to the enemies standing plus those due in this many seconds (ID-336). */
     window: 15,
     heal: [0.003, 0.006, 0.01],
     back: 0.25,
-    bleed: [0.004, 0.008, 0.012],
+    bleed: [0.006, 0.012, 0.018],
     wear: {
       shambler: 1,
       runner: 1,

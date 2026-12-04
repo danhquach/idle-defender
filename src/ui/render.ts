@@ -317,6 +317,8 @@ export function drawScene(
         still: anim?.reduced ?? true,
         research: wallTier(scene.tech),
       };
+  // Tar Moat's strip (ID-264) shares the wire's band (ID-353): the tar goes down first, under the coils.
+  if (!build) drawMoat(ctx, art, scene, cam);
   // Barbed Wire's band (ID-077) and traps lie flat on the ground, under every sprite.
   if (!build) drawWire(ctx, art, scene, cam);
   for (const t of scene.traps) drawTrap(ctx, art, t, cam);
@@ -347,11 +349,8 @@ export function drawScene(
     const look = cloudLook(c, scene.time, anim?.reduced ? 0 : scene.time, cam);
     if (look) paintCloud(ctx, look);
   }
-  // Tar Moat's strip (ID-264) and Shock Net's pulse lie flat on the ground, under every sprite.
-  if (!build) {
-    drawMoat(ctx, art, scene, cam);
-    drawNetPulse(ctx, art, scene, cam);
-  }
+  // Shock Net's pulse lies flat on the ground, under every sprite (the tar is drawn with the wire, above).
+  if (!build) drawNetPulse(ctx, art, scene, cam);
   // Poison pools lie flat too (ID-222), with the mark of the one about to land.
   for (const p of scene.pools ?? []) {
     drawPool(ctx, art, p, scene.time, anim?.reduced ? 0 : scene.time, cam);
