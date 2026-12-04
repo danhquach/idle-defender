@@ -1553,6 +1553,16 @@ button[data-card='tar-moat'] .hud-held-icon,
   font-size: var(--text-xs);
 }
 
+/* Auto Best Gun's "Auto" switch (ID-319), beside "Best gun for everyone". */
+.debrief-auto-guns {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 32px;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
 /* The bench line under the squad (ID-147). */
 .debrief-hint {
   margin: var(--space-6) 0 0;
@@ -6315,6 +6325,25 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   cursor: default;
 }
 
+/* Auto Best Gun's switch (ID-319): shown only once its node is researched. */
+.rv-auto-guns[hidden] {
+  display: none;
+}
+
+/* The Roster header's Auto Best Gun switch keeps 8 px from Best gun beside it (the header's own gap is 6). */
+.camp-tools .rv-auto-guns {
+  margin-inline-start: var(--space-4);
+}
+
+/* A touch screen (an iPad too, not only the phone shell): each "Auto" label is a 44 px target. */
+@media (pointer: coarse) {
+  .debrief-auto-guns,
+  .rv-auto {
+    min-height: 44px;
+    padding-inline: var(--space-8);
+  }
+}
+
 /* A patrol's row (ID-234) holds at most four, side by side, each tab as wide as the
    squad's (ID-187). */
 .rv-bench {
@@ -10239,6 +10268,18 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     height: 22px;
   }
 
+  /* Auto Best Gun's switch (ID-319): a 44 px square in the icon column, its word under the box. */
+  .debrief-auto-guns {
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    gap: 0;
+    font-size: 11px;
+    line-height: 1.1;
+  }
+
   .debrief-action-label {
     position: absolute;
     width: 1px;
@@ -10548,6 +10589,32 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .camp-scrim .camp-tools .rv-btn,
   .camp-scrim .camp-tools .rv-auto {
     flex: none;
+  }
+
+  /* The label's 44 px height is the target; its sides stay slim so the header's one row holds. */
+  .camp-scrim .camp-tools .rv-auto {
+    padding-inline: var(--space-4);
+  }
+
+  /* Auto Best Gun's switch (ID-319) takes the room "for everyone" needed: with it shown the
+     button reads "Best gun" (its name for a screen reader is still the whole). */
+  .camp-scrim .camp-tools .rv-best:has(+ .rv-auto-guns:not([hidden])) .camp-long {
+    display: none;
+  }
+
+  /* The two Best / Auto pairs read apart: Best squad + Auto, then a divider, then Best gun + Auto. */
+  .camp-scrim .camp-tools .rv-best:has(+ .rv-auto-guns:not([hidden])) {
+    position: relative;
+    margin-inline-start: var(--space-12);
+  }
+
+  .camp-scrim .camp-tools .rv-best:has(+ .rv-auto-guns:not([hidden]))::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--space-8);
+    inset-inline-start: calc(-1 * var(--space-6) - 1px);
+    width: 1px;
+    background: var(--color-border-strong);
   }
 
   /* A gun's DPS line wraps by words, never cut. */
@@ -13122,6 +13189,15 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
    dark node at 20 to 28 px (ID-314). Only the Research picture has this class and art; the same
    box size, so no layout moves. */
 .research-art[data-art='weapon-smg'] {
+  box-sizing: border-box;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--color-art-plate);
+}
+
+/* Auto Best Gun's rifle (ID-319) is black too: on the same light plate as the SMG, in the chart and the panel
+   (the only Research picture with this art). */
+.research-art[data-art='weapon-rifle'] {
   box-sizing: border-box;
   padding: 2px;
   border-radius: var(--radius-sm);

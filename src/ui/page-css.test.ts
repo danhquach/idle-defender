@@ -1817,6 +1817,29 @@ describe('the phone sheets (ID-276)', () => {
     );
   });
 
+  it('Auto Best Gun (ID-319): its switch is a 44 px square in the squad heading on the phone shell, a label and box on the Roster header that drops "for everyone" to fit, hidden until researched', () => {
+    expect(rules).toMatch(/\.debrief-auto-guns \{\s*display: inline-flex;\s*align-items: center;/);
+    expect(shell).toMatch(
+      /\.debrief-auto-guns \{\s*flex: none;\s*flex-direction: column;\s*justify-content: center;\s*width: 44px;\s*min-height: 44px;/,
+    );
+    expect(rules).toMatch(/\.rv-auto-guns\[hidden\] \{\s*display: none;/);
+    expect(shell).toMatch(
+      /\.camp-scrim \.camp-tools \.rv-best:has\(\+ \.rv-auto-guns:not\(\[hidden\]\)\) \.camp-long \{\s*display: none;/,
+    );
+    // A 44 px target on any touch screen (an iPad too), the caption 11 px, a divider between the two Best / Auto pairs.
+    expect(rules).toMatch(
+      /@media \(pointer: coarse\) \{\s*\.debrief-auto-guns,\s*\.rv-auto \{\s*min-height: 44px;\s*padding-inline: var\(--space-8\);/,
+    );
+    expect(shell).toMatch(/\.debrief-auto-guns \{[^}]*font-size: 11px;/);
+    expect(shell).toMatch(
+      /\.rv-best:has\(\+ \.rv-auto-guns:not\(\[hidden\]\)\)::before \{\s*content: '';[^}]*width: 1px;/,
+    );
+    // The rifle picture sits on the SMG's light plate, in the chart and the panel.
+    expect(rules).toMatch(
+      /\.research-art\[data-art='weapon-rifle'\] \{\s*box-sizing: border-box;[^}]*background: var\(--color-art-plate\);/,
+    );
+  });
+
   it('Auto Salvage (ID-318): the select is 44 px on touch; on the phone shell label and select share one non-shrinking row, 8 px under the stash head, the note small under them', () => {
     expect(rules).toMatch(/\.inv-auto-salvage \{\s*display: flex;\s*flex-wrap: wrap;/);
     expect(rules).toMatch(

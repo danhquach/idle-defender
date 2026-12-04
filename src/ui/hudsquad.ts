@@ -18,10 +18,11 @@ import {
   squadOf,
   stashCap,
   squadResult,
-  type GunMove,
   type SquadDrop,
 } from '../core/hordeonly.ts';
 import { heldIn } from '../core/autosalvage.ts';
+import { autoBestGunOf } from '../core/autobestgun.ts';
+import { techOf } from '../core/techtree.ts';
 import {
   advance,
   effHorde,
@@ -334,6 +335,35 @@ export const BEST_GUNS_TAIL = ' for everyone';
 export const BEST_GUNS = `${BEST_GUNS_LEAD}${BEST_GUNS_TAIL}`;
 export const BEST_GUNS_NONE = 'Everyone already holds the best gun they can get.';
 
+/** Auto Best Gun (ID-319): the switch's label beside "Best gun for everyone", and the name its result line opens with. */
+export const AUTO_BEST_GUN_LABEL = 'Auto';
+export const AUTO_BEST_GUN_NAME = 'Auto Best gun';
+/** The switch's hover line, and the Roster's status line when it is ticked or cleared (ID-319). */
+export const AUTO_GUNS_HINT = 'Auto: after each win, Best gun for everyone runs by itself';
+export const AUTO_GUNS_ON =
+  'Auto Best gun on: after each win, everyone is re-equipped as Best gun for everyone would.';
+export const AUTO_GUNS_OFF = 'Auto Best gun off: guns stay as you hand them out.';
+
+/**
+ * What Auto Best Gun equipped after a win (ID-319), under the squad, in the button's own words:
+ * "Auto Best gun · Equipped: Mara → Military SMG · Sam → Common Shotgun". Null when nothing moved.
+ */
+export function autoGunsLine(
+  moves: readonly { name: string; to: Held; bench?: true }[],
+): string | null {
+  return moves.length > 0 ? `${AUTO_BEST_GUN_NAME} · ${bestGunsLine(moves)}` : null;
+}
+
+/**
+ * The debrief's Auto Best Gun part (ID-319): present once the node is researched, `on` as the
+ * game holds it and `line` what it equipped after this win (null when nothing).
+ */
+const autoGunsOf = (
+  game: GameState,
+  line: string | null,
+): { autoGuns: { on: boolean; line: string | null } } | Record<never, never> =>
+  techOf(game).includes('auto-best-gun') ? { autoGuns: { on: autoBestGunOf(game), line } } : {};
+
 /** The most moves `bestGunsLine` names (ID-188): a full camp's would fill a phone's toast. */
 export const BEST_GUNS_SHOWN = 4;
 
@@ -355,33 +385,8 @@ export function bestGunsLine(moves: readonly { name: string; to: Held; bench?: t
   return `Equipped: ${shown.join(' · ')}`;
 }
 
-/**
- * Rounds of `bestGuns` as one (ID-154 Auto between them): each survivor's first gun to
- * their last, in the order they first changed; one who ended on the gun they started with
- * is left out.
- */
-export function joinMoves(first: readonly GunMove[], then: readonly GunMove[]): GunMove[] {
-  const key = (h: Held): string => (typeof h === 'object' ? `uid:${h.uid}` : h);
-  const byId = new Map<string, GunMove>();
-  for (const m of [...first, ...then]) {
-    const had = byId.get(m.id);
-    byId.set(m.id, had ? { ...had, to: m.to } : m);
-  }
-  return [...byId.values()].filter((m) => key(m.from) !== key(m.to));
-}
-
-/**
- * The moves marked by where each survivor ends (ID-188): "(bench)" for anyone not in
- * `squadIds`, none for the squad, the squad's first. Auto (ID-154) may move a survivor
- * between the squad and the bench between rounds, so a round's own mark can be stale.
- */
-export function markBench(moves: readonly GunMove[], squadIds: ReadonlySet<string>): GunMove[] {
-  const all = moves.map((m): GunMove => {
-    const plain: GunMove = { id: m.id, name: m.name, from: m.from, to: m.to };
-    return squadIds.has(m.id) ? plain : { ...plain, bench: true };
-  });
-  return [...all.filter((m) => !m.bench), ...all.filter((m) => m.bench)];
-}
+/** Rounds of `bestGuns` as one (ID-154), and the moves marked by where each ends (ID-188): in `core/hordeonly.ts` since ID-319, which the win's run shares. */
+export { joinMoves, markBench } from '../core/hordeonly.ts';
 
 /**
  * In place of a win's cards when nobody levelled up in it (ID-134); it points at the Roster,
@@ -457,6 +462,7 @@ export function squadStart(game: GameState, picked: number = localHorde(game)): 
       cards: squad.map((d) => plainCard(d)),
       empty: null,
       roster: { label: CHANGE_SQUAD, line: bench },
+      ...autoGunsOf(game, null),
       ...(asking.length > 0 ? { join: true as const } : {}),
     },
   };
@@ -509,8 +515,11 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
     drop,
     scrap,
     auto,
+    autoGuns,
     theme: beaten,
   } = squadResult(game, s);
+  // Auto Best Gun (ID-319): what it equipped after this win, so a re-equip never happens unseen.
+  const gunsLine = autoGunsLine(autoGuns ?? []);
   const benchXp = benchXpText(bench);
   // "Auto" (ID-154): who it moved once the fight was over, so a pick never changes unseen.
   const moved = auto ? movesText(auto) : null;
@@ -578,6 +587,7 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
         ...(rewardNote ? [rewardNote] : []),
         ...(rested ? [rested] : []),
         ...(autoNote ? [autoNote] : []),
+        ...(gunsLine ? [gunsLine] : []),
         ...(goalLine ? [goalLine] : []),
       ],
       button: ending ? 'Continue' : goOn,
@@ -649,6 +659,7 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
         drop: drop ? dropTile(game, drop) : null,
         cards: ups,
         empty: ups.length > 0 ? null : SQUAD_NO_LEVEL_UPS,
+        ...autoGunsOf(game, gunsLine),
         // The offer line (ID-150, ID-170, ID-182), on every win: newcomers ask there
         // (`showJoin`); with nobody, the details say why.
         join: true,
@@ -698,6 +709,7 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
       drop: null,
       cards: xp > 0 ? xpCards() : squadOf(game).map((d) => plainCard(d)),
       empty: null,
+      ...autoGunsOf(game, null),
     },
   };
 }

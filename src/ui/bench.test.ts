@@ -592,7 +592,7 @@ describe('the Roster and the bench (ID-147)', () => {
     expect(m.q('[data-key="best-squad"]').disabled).toBe(true);
     expect(m.q('[data-key="best-squad"]').title).toBe(SQUAD_WAIT);
     expect(m.q<HTMLInputElement>('[data-key="auto-squad"]').disabled).toBe(true);
-    expect(m.q('.rv-auto').title).toBe(SQUAD_WAIT);
+    expect(m.q('.rv-squad-row .rv-auto').title).toBe(SQUAD_WAIT);
     // In words too, for a phone, where a tooltip never shows.
     expect(m.q('.rv-squad-wait').hidden).toBe(false);
     expect(m.q('.rv-squad-wait').textContent).toBe(SQUAD_WAIT);

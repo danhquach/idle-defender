@@ -22,8 +22,8 @@ const withScrap = (scrap: number, tech?: TechId[]): GameState => {
 };
 
 describe('the table', () => {
-  it('has 70 nodes in 24 branches, costing 126,900 in all (ID-318: 1, 800, Auto Salvage, the fourth tool; ID-317: 1, 400, Bulk Upgrade, the second tool; ID-316: 1, 600, Auto Combine, the first tool; ID-315: 8, 12,600, Field Training, Swift Patrols and Bargain Crafting; ID-314: 9, 11,800, Recruiter, Gun Runner and Draftsman; ID-313: 6, 8,500, Scrap Find and Haul; ID-312: 5, 5,100, the Logistics card pick; ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
-    expect(TECH_IDS.length).toBe(70);
+  it('has 71 nodes in 24 branches, costing 127,200 in all (ID-319: 1, 300, Auto Best Gun, the first tool; ID-318: 1, 800, Auto Salvage, the fourth tool; ID-317: 1, 400, Bulk Upgrade, the second tool; ID-316: 1, 600, Auto Combine, the first tool; ID-315: 8, 12,600, Field Training, Swift Patrols and Bargain Crafting; ID-314: 9, 11,800, Recruiter, Gun Runner and Draftsman; ID-313: 6, 8,500, Scrap Find and Haul; ID-312: 5, 5,100, the Logistics card pick; ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
+    expect(TECH_IDS.length).toBe(71);
     expect(Object.keys(TECH).sort()).toEqual([...TECH_IDS].sort());
     expect(TECH_BRANCHES).toEqual([
       'wall',
@@ -51,7 +51,7 @@ describe('the table', () => {
       'bargain-crafting',
       'tools',
     ]);
-    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(126900);
+    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(127200);
     const kit = TECH_IDS.filter((id) => TECH_TABS.kit.includes(TECH[id].branch as never));
     expect(kit.length).toBe(23);
     expect(kit.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(33300);
@@ -179,6 +179,8 @@ describe('the table', () => {
       'bulk-upgrade',
       // ID-318: the Auto Salvage tool, appended last.
       'auto-salvage',
+      // ID-319: the Auto Best Gun tool, appended last.
+      'auto-best-gun',
     ]);
   });
 
@@ -386,6 +388,7 @@ describe('techReady (the top bar’s dot)', () => {
       'auto-combine',
       'bulk-upgrade',
       'auto-salvage',
+      'auto-best-gun',
     ];
     // The new unlocks open a node at 500: the dot is lit by them too.
     expect(

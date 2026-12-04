@@ -43,7 +43,19 @@ import {
 import { isShortTouch, watchShortTouch } from './landscape.ts';
 import type { Answer } from './confirm.ts';
 import { BEST_GUN_KEY, CAMP_KEYS, campKeyCap, dpsCaption, el } from './hudbase.ts';
-import { BEST_GUNS, BEST_GUNS_LEAD, BEST_GUNS_TAIL, bestGunsLine, movesText } from './hudsquad.ts';
+import {
+  AUTO_BEST_GUN_LABEL,
+  AUTO_GUNS_HINT,
+  AUTO_GUNS_OFF,
+  AUTO_GUNS_ON,
+  BEST_GUNS,
+  BEST_GUNS_LEAD,
+  BEST_GUNS_TAIL,
+  bestGunsLine,
+  movesText,
+} from './hudsquad.ts';
+import { autoBestGunOf } from '../core/autobestgun.ts';
+import { techOf } from '../core/techtree.ts';
 import { shortCount } from './hudstatus.ts';
 import { slotOffer } from './hudoffers.ts';
 import { GUNS_WAIT } from './invview.ts';
@@ -241,7 +253,16 @@ export interface RosterOptions {
       Partial<
         Pick<
           GameState,
-          'slots' | 'stock' | 'map' | 'medicine' | 'mode' | 'modes' | 'hordeNumber' | 'themes'
+          | 'slots'
+          | 'stock'
+          | 'map'
+          | 'medicine'
+          | 'mode'
+          | 'modes'
+          | 'hordeNumber'
+          | 'themes'
+          | 'tech'
+          | 'autoBestGun'
         >
       > & {
         reserve?: readonly RosterDefender[];
@@ -278,6 +299,8 @@ export interface RosterOptions {
   onBestSquad: () => { ok: true; moves: SquadMoves } | Refused;
   /** "Auto" ticked or unticked (ID-154): who the tick moved, or why not. */
   onAutoSquad: (on: boolean) => { ok: true; moves: SquadMoves } | Refused;
+  /** Auto Best Gun's switch (ID-319): saved at once; the switch shows only once the node is researched. */
+  onAutoBestGun?: (on: boolean) => { ok: true } | Refused;
 }
 
 export interface Roster {
@@ -348,6 +371,16 @@ export function createRoster(
   const bestKey = el('kbd', 'menu-key', BEST_GUN_KEY);
   bestKey.setAttribute('aria-hidden', 'true');
   bestButton.append(bestKey);
+  // Auto Best Gun's "Auto" switch beside it (ID-319), shown once the node is researched.
+  const gunsBox = el('input', 'menu-check-box');
+  gunsBox.type = 'checkbox';
+  gunsBox.id = 'rv-auto-guns';
+  gunsBox.dataset.key = 'auto-guns';
+  gunsBox.dataset.autoBestGun = '';
+  const gunsLabel = el('label', 'rv-auto rv-auto-guns');
+  gunsLabel.htmlFor = gunsBox.id;
+  gunsLabel.append(gunsBox, el('span', '', AUTO_BEST_GUN_LABEL));
+  gunsLabel.hidden = true;
   const tabs = el('ul', 'rv-tabs');
   tabs.setAttribute('aria-label', 'Squad');
   // The bench (ID-147): its own row under the squad's, with a label over each row.
@@ -542,6 +575,15 @@ export function createRoster(
     setStatus(r.ok ? bestGunsLine(r.moves) : refusedText(r), r.ok ? 'ok' : 'danger');
     draw('best');
   });
+  gunsBox.addEventListener('change', () => {
+    const r = opts.onAutoBestGun?.(gunsBox.checked);
+    if (r && !r.ok) setStatus(refusedText(r), 'danger');
+    else if (r) {
+      // Says when it runs: a tooltip never shows on a phone.
+      setStatus(gunsBox.checked ? AUTO_GUNS_ON : AUTO_GUNS_OFF);
+    }
+    draw('auto-guns');
+  });
   function setStatus(text: string, tone: 'ok' | 'danger' = 'ok'): void {
     status = { text, tone };
   }
@@ -570,6 +612,15 @@ export function createRoster(
     }
     win.setResumes(resumes);
     bestButton.disabled = !canGear;
+    const guns = techOf(game).includes('auto-best-gun') && opts.onAutoBestGun !== undefined;
+    gunsLabel.hidden = !guns;
+    gunsBox.disabled = !canGear;
+    gunsBox.checked = autoBestGunOf(game);
+    gunsLabel.title = canGear ? AUTO_GUNS_HINT : GUNS_WAIT;
+    gunsBox.setAttribute(
+      'aria-label',
+      `Auto best gun after each win${canGear ? '' : `. ${GUNS_WAIT}`}`,
+    );
     bestButton.title = canGear ? `${BEST_GUNS} (${BEST_GUN_KEY})` : GUNS_WAIT;
 
     const now = Date.now();
@@ -1298,7 +1349,7 @@ export function createRoster(
     id: 'roster',
     label: 'Roster',
     panel: pane,
-    tools: [bestButton],
+    tools: [bestButton, gunsLabel],
     status: statusLine,
     button,
     show() {

@@ -818,6 +818,8 @@ export const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
   'bulk-upgrade': 'icon-xp',
   // Logistics (ID-318): the existing pistol picture for Auto Salvage (a gun turned into Scrap; the scrap pile is Scrap Haul's).
   'auto-salvage': 'weapon-pistol',
+  // Logistics (ID-319): the existing rifle picture for Auto Best Gun (the best gun in each pair of hands).
+  'auto-best-gun': 'weapon-rifle',
 };
 
 /**
