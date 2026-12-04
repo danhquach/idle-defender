@@ -246,9 +246,30 @@ export function winNow(s: HordeState): DebugFight {
   next.enemies = [];
   next.focusId = null;
   next.toSpawn = 0;
-  next.wave = next.waveCount;
+  if (next.timed) {
+    // A timed fight (ID-336): all sent, the clock at its end; `advanceClock` wins it by its rule.
+    next.timed.sent = next.timed.total;
+    next.timed.owed = 0;
+    next.timed.skip = Math.max(next.timed.skip ?? 0, next.timed.seconds - next.time);
+  } else {
+    next.wave = next.waveCount;
+  }
   for (const b of next.bosses) if (b.id === null) b.id = next.nextEnemyId++;
   tickInPlace(next, STEP);
+  return { ok: true, state: next };
+}
+
+/**
+ * Jumps a timed fight's clock to 0:00 (ID-336): overtime starts at the next step, which spawns
+ * nothing more (what is unsent is dropped) and brings any boss not yet come. The field is left
+ * as it is. The clock moves by `timed.skip`, not `s.time`, so cooldowns and skill clocks don't.
+ */
+export function jumpToZero(s: HordeState): DebugFight {
+  const lock = fightLock(s);
+  if (lock) return refuse(lock);
+  if (!s.timed) return refuse('Timed fights only');
+  const next = structuredClone(s);
+  next.timed!.skip = Math.max(next.timed!.skip ?? 0, next.timed!.seconds - next.time);
   return { ok: true, state: next };
 }
 

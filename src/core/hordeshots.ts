@@ -78,6 +78,7 @@ import {
   took,
 } from './hordelookup.ts';
 import { popOn } from './hordepops.ts';
+import { armourOf } from './timedhorde.ts';
 import type {
   Bullet,
   Defender,
@@ -433,7 +434,8 @@ function crossed(s: HordeState, b: Bullet, travel: number): { enemy: Enemy; at: 
 /**
  * What a bullet of `damage` does to `e`: a boss's armour plates halve it, then a Brute's or
  * Horror's armour takes some off (design §9); an armour-piercing round, `ap` (a Sniper
- * rifle's, ID-099, ID-101), ignores both.
+ * rifle's, ID-099, ID-101), ignores both. `armour` scales that armour and its minimum (a timed
+ * horde's `armourOf`, ID-337).
  */
 export function hitDamage(
   e: Enemy,
@@ -442,6 +444,7 @@ export function hitDamage(
   breach = false,
   /** Armour-piercing (ID-263): the share of armour a squad bullet ignores; 0 = none. */
   ignore = 0,
+  armour = 1,
 ): number {
   if (ap) return damage;
   // A Hell boss's Shield (ID-222) cuts a bullet like plates do; Breaching Rounds (`breach`)
@@ -453,9 +456,9 @@ export function hitDamage(
   let d = plated(e) ? damage * cut(BOSS_SKILL.plates.factor) : damage;
   if (e.shielded) d *= cut(BOSS_SKILL.shield.factor);
   return e.kind === 'brute'
-    ? Math.max(BRUTE.min, d - BRUTE.armour * (1 - ignore))
+    ? Math.max(BRUTE.min * armour, d - BRUTE.armour * armour * (1 - ignore))
     : e.kind === 'horror'
-      ? Math.max(HORROR.min, d - HORROR.armour * (1 - ignore))
+      ? Math.max(HORROR.min * armour, d - HORROR.armour * armour * (1 - ignore))
       : d;
 }
 
@@ -474,6 +477,7 @@ export function fly(s: HordeState, rng: Rng): void {
     hasTech(s, 'armour-piercing') && TECH_FX.ammoCards.some((id) => took(s, id))
       ? TECH_FX.pierce
       : 0;
+  const armour = armourOf(s);
   s.bullets = s.bullets.filter((b) => {
     let travel = Math.min(b.speed * STEP, b.left);
     for (let hit = crossed(s, b, travel); hit; hit = crossed(s, b, travel)) {
@@ -503,6 +507,7 @@ export function fly(s: HordeState, rng: Rng): void {
           !b.owner.startsWith('turret:') && took(s, 'breaching-rounds'),
           // The Wall Machine Gun always ignores its share of armour (ID-264); a turret's bullet none.
           ignore,
+          armour,
         ),
       );
       popOn(
@@ -710,7 +715,14 @@ function chain(s: HordeState, b: Bullet, e: Enemy, dealt: number, ignore: number
     const dmg = taken(
       s,
       next,
-      hitDamage(next, base * fx.share, b.ap === true, took(s, 'breaching-rounds'), ignore),
+      hitDamage(
+        next,
+        base * fx.share,
+        b.ap === true,
+        took(s, 'breaching-rounds'),
+        ignore,
+        armourOf(s),
+      ),
     );
     popOn(s, next, dmg);
     next.hp -= dmg;

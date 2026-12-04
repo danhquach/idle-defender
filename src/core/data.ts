@@ -1162,6 +1162,72 @@ export const ELITE: {
 export const SWARM = { from: 5, share: 0.25, growth: 0.01, cap: 0.5, size: 2, runners: 2 } as const;
 
 /**
+ * Timed hordes (ID-335, design "Timed hordes"; ID-336): the one switch. Off, every fight is
+ * wave-shaped as before; on, a horde-only fight starts on a clock (`HordeSetup.timed`).
+ * `core/timedhorde.ts` holds the in-memory flag the debug panel flips; this is its default
+ * and stays off until the switch ticket.
+ */
+export const TIMED_HORDES: boolean = false;
+
+/**
+ * A timed horde's numbers (design "Timed hordes" parts 1-2, starting values for the balance
+ * pass): the clock's `seconds` (a boss horde's longer); `rate`, enemies a second from Horde
+ * `from` (today's average, enemies over `hordeSeconds`); `hpMid`, the count-weighted mean of
+ * today's wave HP factor from Horde `from`; `ramp`, the spawn curve's first and last
+ * second (`lo`, `hi`, reached at `peakAt` of the clock); `surge`, the `seconds`-long burst at
+ * `rate` times the curve that replaces swarm waves (`counts`: how many from Horde `from`, a
+ * boss horde `boss` more; the first `from` is `SWARM.from`; `warn` seconds of warning for
+ * the UI); `elite`, a mini-boss's arrival as a share of the clock (the middle wave's, the
+ * last wave's); `bossAt`, a Horror's arrival in seconds; `liveCap`, the most enemies
+ * standing; `picks`, the card picks a fight offers at most (a `horde`'s, a `boss` horde's;
+ * `every` seconds is the pace they stand for).
+ * Scaling by horde (part 4, ID-337), on the effective horde: `speed`, every kind's walk factor,
+ * 1 to Horde `from`, `step` more a horde after, at most `cap`; `speedMax`, px/s no walk
+ * passes after every buff (a boss's Charge exempt); `armour`, a Brute's and a Horror's armour
+ * and its minimum × (1 + `step`) a horde past `from` (the gun level's step, so a level-matched
+ * bullet loses the same share as at Horde `from`, where Brutes join).
+ */
+export const TIMED = {
+  seconds: { horde: 60, boss: 90 },
+  rate: [
+    { from: 1, rate: 1.0 },
+    { from: 5, rate: 1.4 },
+    { from: 6, rate: 1.8 },
+    { from: 7, rate: 1.9 },
+    { from: 11, rate: 2.0 },
+    { from: 20, rate: 2.1 },
+    { from: 30, rate: 2.3 },
+  ],
+  hpMid: [
+    { from: 1, x: 1.28 },
+    { from: 3, x: 1.36 },
+    { from: 5, x: 1.52 },
+    { from: 7, x: 1.6 },
+    { from: 9, x: 1.71 },
+    { from: 11, x: 1.8 },
+  ],
+  ramp: { lo: 0.5, hi: 1.5, peakAt: 1 },
+  surge: {
+    seconds: 6,
+    rate: 2,
+    warn: 3,
+    counts: [
+      { from: 5, n: 1 },
+      { from: 11, n: 2 },
+      { from: 30, n: 3 },
+    ],
+    boss: 1,
+  },
+  elite: { mid: 0.4, last: 0.75 },
+  bossAt: 30,
+  liveCap: 300,
+  picks: { horde: 6, boss: 9, every: 10 },
+  speed: { from: 10, step: 0.0125, cap: 1.5 },
+  speedMax: 180,
+  armour: { from: 8, step: GUN_LEVEL_DAMAGE },
+} as const;
+
+/**
  * Themed hordes (ID-238): every horde of a mode from Horde `THEME.from`, on the horde at the
  * middle of a boss cycle (15, 25, 35, ...), is built around one enemy kind.
  * THEME_IDS' order is save format (a gun's uid `t<k>` names `THEME_IDS[k - 1]`): append only,
@@ -1716,6 +1782,8 @@ export const CARD = {
     slow: [0.15, 0.25, 0.35],
     durability: [10, 20, 30],
     perWave: 30,
+    /** A timed horde's wire sizes to the enemies standing plus those due in this many seconds (ID-336). */
+    window: 15,
     heal: [0.003, 0.006, 0.01],
     back: 0.25,
     bleed: [0.004, 0.008, 0.012],

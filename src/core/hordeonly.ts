@@ -145,6 +145,7 @@ import { autoBestGunOf } from './autobestgun.ts';
 import { classOf, fitContext, memberSums, powerOver, type FitContext } from './traits.ts';
 import { themeCleared, themeOf, THEME_GUN_STREAM, withCleared } from './themes.ts';
 import { hordeSeconds } from './pacing.ts';
+import { stagesHeld, timedHordes } from './timedhorde.ts';
 import { enemyHp, swarmWave, themeMix, themeScale, waveCount, waveMix, waveSize } from './waves.ts';
 import {
   fieldBonus,
@@ -911,6 +912,7 @@ export function startSquadHorde(
     line: line.slots,
     spawnX: SQUAD_SPAWN_X,
     harder: true,
+    ...(timedHordes() ? { timed: true } : {}),
     skills: [...game.skillPick],
     freeSkills: { power: skillPickPower(game.skillPick) },
     tech: techOf(game),
@@ -1344,7 +1346,10 @@ export function squadXpGains(game: GameState, horde: HordeState): ReturnType<typ
   // A loss pays its share of what a win of this horde would (halved far down too).
   const win = far ? FARM.farXp : 1;
   const share =
-    horde.outcome === 'won' ? win : (win * FARM.lossXp * wavesCleared(horde)) / horde.waveCount;
+    horde.outcome === 'won'
+      ? win
+      : (win * FARM.lossXp * (horde.timed ? stagesHeld(horde) : wavesCleared(horde))) /
+        horde.waveCount;
   const fought = fieldOf(game, horde);
   const taught = 1 + fieldBonus(fought, 'squadXp');
   // From the unrounded XP, so a share never rounds twice.

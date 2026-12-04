@@ -31,6 +31,7 @@ import { squadPower } from './squadpower.ts';
 import { replaceInjured, replacePosts, skipReplace } from './replace.ts';
 import { levelOf } from './stats.ts';
 import { FARM, FIELD, WALL } from './data.ts';
+import { clockOf, overtimeOf } from './timedhorde.ts';
 
 /** Longest a simulated horde may run, in fight seconds, before it counts as stuck. */
 const MAX_FIGHT = 3600;
@@ -50,6 +51,13 @@ export interface HordeRun {
   injured: number;
   /** Share of the base's wall and gate HP left at the end, 0…1. */
   wallLeft: number;
+  /**
+   * A timed horde (ID-336): the clock's length, the seconds of it held, and the seconds of
+   * overtime; `wave` and `waveCount` then report the stage and the stage count.
+   */
+  clock?: number;
+  held?: number;
+  overtime?: number;
 }
 
 /** A horde-only campaign's fight (`playSquadCampaign`). */
@@ -153,6 +161,13 @@ export function summarise(horde: HordeState, seed: number): HordeRun {
     tookPart: horde.tookPart.length,
     injured: horde.injured.length,
     wallLeft: max > 0 ? segs.reduce((n, g) => n + Math.max(0, g.hp), 0) / max : 0,
+    ...(horde.timed
+      ? {
+          clock: horde.timed.seconds,
+          held: Math.round(Math.min(clockOf(horde), horde.timed.seconds)),
+          overtime: Math.round(overtimeOf(horde)),
+        }
+      : {}),
   };
 }
 
