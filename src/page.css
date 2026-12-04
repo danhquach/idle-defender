@@ -4182,7 +4182,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
 .card-index-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: var(--space-8);
   margin: 0;
   padding: 0;
@@ -4194,27 +4194,28 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   min-width: 0;
 }
 
-/* A tile: the rarity's colour as a bar at its left, the name, and (locked) a padlock at its right. Every tile is
-   one size: 40 px tall, the name on up to two lines. */
+/* A tile (ID-349): a border in its rarity's colour, the card's icon (locked: a padlock on its corner), the name
+   under it with 8 px between, centred. Every tile is one size: 96 px tall, the name on up to two lines. */
 .card-index-card {
   display: flex;
   flex: 1;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-4);
   box-sizing: border-box;
   min-width: 0;
-  height: 40px;
+  height: 96px;
   margin: 0;
-  padding: 0 var(--space-12) 0 0;
+  padding: var(--space-10) var(--space-6) var(--space-6);
   overflow: hidden;
-  border: 1px solid var(--color-divider);
+  border: 2px solid var(--color-common);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
   font-size: var(--text-body-sm);
   line-height: 1.2;
-  text-align: start;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -4227,31 +4228,56 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   outline-offset: 1px;
 }
 
-/* The picked tile: the accent edge and a lifted fill. */
+/* The tile's border is its rarity's colour: common grey, rare blue, epic purple. */
+.card-index-card[data-rarity='rare'] {
+  border-color: var(--color-rare);
+}
+
+.card-index-card[data-rarity='epic'] {
+  border-color: var(--color-epic);
+}
+
+/* The picked tile: an accent ring inside the rarity border and a lifted fill. */
 .card-index-card[aria-pressed='true'] {
-  border-color: var(--color-accent);
   background: var(--color-surface-hover);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
 }
 
-.card-index-swatch {
+/* The tile's icon: a 36 px plate, greyed on a locked tile like the locked detail picture. */
+.card-index-tile-art {
+  position: relative;
   flex: none;
-  align-self: stretch;
-  width: 6px;
-  background: var(--color-common);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--color-art-plate);
 }
 
-[data-rarity='rare'] > .card-index-swatch {
-  background: var(--color-rare);
+/* Fainter than the locked detail picture's 0.45: the icon must still be known at a glance. */
+.card-index-card[data-state='locked'] .card-index-img {
+  filter: grayscale(1);
+  opacity: 0.7;
 }
 
-[data-rarity='epic'] > .card-index-swatch {
-  background: var(--color-epic);
+/* The padlock on a tile's icon: smaller than the 16 x 12 default, so most of the icon shows. */
+.card-index-tile-art > .card-index-lock {
+  right: -3px;
+  bottom: -3px;
+  width: 12px;
+  height: 10px;
+}
+
+.card-index-tile-art > .card-index-lock::before {
+  top: -5px;
+  height: 5px;
 }
 
 .card-index-card > .card-index-name {
   display: -webkit-box;
-  flex: 1;
+  flex: none;
+  align-self: stretch;
   min-width: 0;
+  margin-top: var(--space-4);
   overflow: hidden;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
@@ -4259,22 +4285,10 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   line-clamp: 2;
 }
 
-/* A locked tile: dashed, its name and colour muted, a padlock at its right. */
+/* A locked tile: dashed, its name and colour muted, a padlock on its icon. */
 .card-index-card[data-state='locked'] {
   border-style: dashed;
   color: var(--color-text-muted);
-}
-
-.card-index-card[data-state='locked'] > .card-index-swatch {
-  opacity: 0.5;
-}
-
-/* In a tile the padlock sits in the row; 6 px down, so the body and its shackle (7 px above it) centre together. */
-.card-index-card > .card-index-lock {
-  position: relative;
-  right: auto;
-  bottom: auto;
-  margin-top: 6px;
 }
 
 /* The detail: the picture, name and kind, then the Description and Unlock blocks; as tall as its content (no
@@ -4341,11 +4355,13 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 /* Shock Net's pale glow vanishes on the light plate: a dark plate and the Research picture's lift and rim,
    here and on the Card Block chip (ID-346). */
 .card-index-art[data-art='shock-net'],
+.card-index-tile-art[data-art='shock-net'],
 .research-block-art[data-art='shock-net'] {
   background: var(--color-surface-sunken);
 }
 
 .card-index-art[data-art='shock-net'] img,
+.card-index-tile-art[data-art='shock-net'] img,
 .research-block-art[data-art='shock-net'] img {
   object-fit: cover;
   filter: contrast(1.4) brightness(1.3) drop-shadow(0 0 1px var(--color-net-rim));
@@ -4365,7 +4381,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 }
 
 /* A locked Shock Net keeps its lift, so it is as bright as its locked neighbours. */
-.card-index-detail-head[data-state='locked'] .card-index-art[data-art='shock-net'] .card-index-img {
+.card-index-detail-head[data-state='locked'] .card-index-art[data-art='shock-net'] .card-index-img,
+.card-index-card[data-state='locked'] .card-index-tile-art[data-art='shock-net'] .card-index-img {
   filter: grayscale(1) contrast(1.4) brightness(1.3);
 }
 
@@ -4497,10 +4514,6 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .card-index-back,
   .card-index-filter-button {
     min-height: 44px;
-  }
-
-  .card-index-card {
-    height: 44px;
   }
 }
 
@@ -9849,17 +9862,53 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     padding-right: 96px;
   }
 
-  /* ID-348: one tile column, so the details get the width and a locked card's Unlock block fits the
-     303 px screen; a 36 px picture and tighter blocks. */
+  /* ID-348: the list two fifths, so the details get the width and a locked card's Unlock block fits the
+     303 px screen; a 36 px picture and tighter blocks. ID-349: upright tiles, as many a row as fit. */
   .menu-scrim .card-index-main {
     grid-template-columns: minmax(150px, 2fr) minmax(0, 3fr);
     gap: var(--space-8);
   }
 
   .menu-scrim .card-index-cards {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   }
 
+  /* Phone tiles: a 32 px icon and the name a size down, 88 px tall. */
+  .menu-scrim .card-index-card {
+    height: 88px;
+    padding: var(--space-8) var(--space-2) var(--space-6);
+    font-size: var(--text-xs);
+  }
+
+  .menu-scrim .card-index-tile-art {
+    width: 32px;
+    height: 32px;
+  }
+
+  .menu-scrim .card-index-detail {
+    gap: var(--space-6);
+    padding: var(--space-8);
+  }
+
+  .menu-scrim .card-index-detail-head {
+    gap: var(--space-8);
+  }
+
+  .menu-scrim .card-index-art {
+    width: 36px;
+    height: 36px;
+  }
+
+  .menu-scrim .card-index-block {
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-8);
+  }
+
+  .menu-scrim .card-index-block-head {
+    margin-bottom: 0;
+  }
+
+  /* After the phone rules above, so it wins over them (ID-349: it sat before them and lost to them). */
   /* The narrowest phones (568 px): the details take two thirds and the blocks close up, so a locked card's
      Unlock block fits. */
   @container (max-width: 570px) {
@@ -9884,34 +9933,46 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
       height: 24px;
     }
 
+    /* The third-wide list holds one tile a row, so a tile lies flat there: a 24 px icon beside the name, 44 px tall. */
+    .menu-scrim .card-index-card {
+      flex-direction: row;
+      gap: var(--space-6);
+      height: 44px;
+      padding: 0 var(--space-6);
+      text-align: start;
+    }
+
+    .menu-scrim .card-index-tile-art {
+      width: 24px;
+      height: 24px;
+    }
+
+    .menu-scrim .card-index-card > .card-index-name {
+      flex: 1;
+      align-self: center;
+      margin-top: 0;
+    }
+
+    /* A smaller padlock on the 24 px picture, so most of it shows. */
+    .menu-scrim .card-index-art > .card-index-lock {
+      right: -3px;
+      bottom: -3px;
+      width: 14px;
+      height: 11px;
+      border-width: 1px;
+    }
+
+    .menu-scrim .card-index-art > .card-index-lock::before {
+      top: -6px;
+      height: 6px;
+      border-width: 2px;
+    }
+
     .menu-scrim .card-index-detail-head .card-index-words {
       flex-flow: row wrap;
       align-items: baseline;
       column-gap: var(--space-8);
     }
-  }
-
-  .menu-scrim .card-index-detail {
-    gap: var(--space-6);
-    padding: var(--space-8);
-  }
-
-  .menu-scrim .card-index-detail-head {
-    gap: var(--space-8);
-  }
-
-  .menu-scrim .card-index-art {
-    width: 36px;
-    height: 36px;
-  }
-
-  .menu-scrim .card-index-block {
-    gap: var(--space-2);
-    padding: var(--space-6) var(--space-8);
-  }
-
-  .menu-scrim .card-index-block-head {
-    margin-bottom: 0;
   }
 
   /* Craft: the body starts at the 24 px band's foot (28 + 24 = 52 px), the heading is the pill's
