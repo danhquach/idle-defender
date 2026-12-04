@@ -25,7 +25,7 @@ const PINS: Pins = {
   'buff-active': [[{ code: 'buff-active' }, 'Already active']],
   'no-patch': [[{ code: 'no-patch' }, 'No wall to patch']],
   'no-fix': [[{ code: 'no-fix' }, 'No turret to fix']],
-  'pick-repairs': [[{ code: 'pick-repairs' }, 'Pick Field Repairs first']],
+  'pick-repairs': [[{ code: 'pick-repairs' }, 'No Field Repairs charge']],
   'repairs-used': [[{ code: 'repairs-used' }, 'Already used']],
   'wall-full': [[{ code: 'wall-full' }, 'The wall is full']],
   'no-offer-reroll': [[{ code: 'no-offer-reroll' }, 'No offer to reroll']],

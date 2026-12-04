@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AMMO_CARDS,
   chooseCard,
-  patchUpGain,
+  repairGain,
   synergyOf,
   THROWABLE_CARDS,
   UPGRADE_IDS,
@@ -134,24 +134,43 @@ describe('card names and texts (ID-269)', () => {
     expect(synergyOf(picked(quiet(), 'incendiary-rounds'), 'oil-bomb')).toBe('oil-incendiary');
   });
 
-  it('Patch Up shows what it restores', () => {
+  it('Repair Crew shows what it restores: the wall, the survivors, or both', () => {
     const s = quiet();
     const segs = s.layers[0]!.segments;
     const max = segs[0]!.maxHp;
     segs[0]!.hp = max - 20;
     segs[1]!.hp = 0;
-    expect(patchUpGain(s).segments).toBe(2);
-    expect(cardPitch(s, 'patch-up').text).toBe(
-      `Repairs ${Math.round(20 + 0.3 * max)} HP across 2 segments`,
-    );
-    expect(cardPitch(s, 'patch-up')).toMatchObject({
+    expect(repairGain(s).segments).toBe(2);
+    expect(cardPitch(s, 'repair-crew').text).toBe(`Wall +${Math.round(20 + 0.4 * max)} HP`);
+    expect(cardPitch(s, 'repair-crew')).toMatchObject({
       tag: 'Repeatable',
       effect: {
-        pre: 'Repairs ',
-        to: `${Math.round(20 + 0.3 * max)} HP`,
-        post: ' across 2 segments',
+        pre: 'Wall +',
+        to: `${Math.round(20 + 0.4 * max)} HP`,
+        post: '',
       },
     });
+    // A hurt survivor adds the heal.
+    s.defenders[0]!.hp = s.defenders[0]!.maxHp / 2;
+    expect(cardPitch(s, 'repair-crew').text).toBe(
+      `Wall +${Math.round(20 + 0.4 * max)} HP, survivors +${Math.round(repairGain(s).heal)} HP`,
+    );
+    // A whole wall with a hurt survivor: the heal alone.
+    for (const g of segs) g.hp = g.maxHp;
+    const heal = Math.round(repairGain(s).heal);
+    expect(cardPitch(s, 'repair-crew')).toMatchObject({
+      text: `Survivors +${heal} HP`,
+      effect: { pre: 'Survivors +', to: `${heal} HP`, post: '' },
+    });
+    // With Horde 20's boss beaten the pick names the Field Repairs charge too, and stays short.
+    const unlocked = { ...s, research: [...s.research, 'field-repairs' as const] };
+    expect(cardPitch(unlocked, 'repair-crew').text).toBe(`Survivors +${heal} HP + Field Repairs`);
+    expect(cardPitch(unlocked, 'repair-crew').effect!.post).toBe(' + Field Repairs');
+    for (const g of s.layers[0]!.segments) g.hp = 0;
+    const both = cardPitch(unlocked, 'repair-crew').text;
+    expect(both).toMatch(/^Wall \+\d+ HP, survivors \+\d+ HP \+ Field Repairs$/);
+    expect(both.length).toBeLessThanOrEqual(48);
+    expect(cardPitch(s, 'repair-crew').text).not.toContain('Field Repairs');
   });
 
   it('warns what a pick replaces: a unique card has no level to lose', () => {
@@ -268,7 +287,7 @@ describe('card names and texts (ID-269)', () => {
     expect(CARD_TEXT['frag-grenades']).toBe(
       'Hits the biggest group: 25% Shambler HP; thrower waits 1.5 s',
     );
-    expect(CARD_TEXT['field-repairs']).toBe('Skill: fully repair the wall; −25% fire rate for 5 s');
+    expect(CARD_TEXT['repair-crew']).toBe('Wall +40%, survivors +25% HP');
     expect(CARD_TEXT['hollow-points']).toBe('+38% damage, +25% reload time');
     // ID-132: its gain and what lights it; ID-310 left the flight and burn-out to play.
     expect(CARD_TEXT['oil-bomb']).toBe(
@@ -285,7 +304,7 @@ describe('card names and texts (ID-269)', () => {
     expect(costs.every((c) => c.length > 0)).toBe(true);
     expect(new Set(costs).size).toBe(EPIC.length);
     // The two fire-rate costs differ in size and in how long they last.
-    expect(CARD.concussion.fireRate).not.toBe(CARD.fieldRepairs.fireRate);
+    expect(CARD.concussion.fireRate).not.toBe(CARD.repairCrew.fireRate);
   });
 });
 

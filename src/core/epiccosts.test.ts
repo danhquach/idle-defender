@@ -30,10 +30,11 @@ function picked(s: HordeState, id: UpgradeId): HordeState {
   t.offer = null;
   return t;
 }
-/** `s` with Field Repairs picked and then used (ID-231), over a wall scratched so there is something to mend. */
+/** `s` with Repair Crew picked and then used (ID-231), over a wall scratched so there is something to mend. */
 function repaired(s: HordeState): HordeState {
-  s.layers[0]!.segments[1]!.hp -= 10;
-  const r = useRepairs(picked(s, 'field-repairs'));
+  const t = picked(s, 'repair-crew');
+  t.layers[0]!.segments[1]!.hp -= 10;
+  const r = useRepairs(t);
   if (!r.ok) throw new Error(r.code);
   return r.state;
 }
@@ -77,16 +78,9 @@ const EPIC = UPGRADE_IDS.filter((id) => UPGRADES[id].rarity === 'epic');
 const TIER_4_EPICS = ['shock-net', 'tar-moat', 'wall-machine-gun'];
 
 describe('every epic card names its gain and a cost (ID-137), but the Tier 4 epics', () => {
-  it('the epic cards are Heavy Rounds, Concussion Rounds, Frag Grenades, Field Repairs, Oil Bomb and the three Tier 4 cards', () => {
+  it('the epic cards are Heavy Rounds, Concussion Rounds, Frag Grenades, Oil Bomb and the three Tier 4 cards', () => {
     expect([...EPIC].sort()).toEqual(
-      [
-        'concussion-rounds',
-        'field-repairs',
-        'frag-grenades',
-        'hollow-points',
-        'oil-bomb',
-        ...TIER_4_EPICS,
-      ].sort(),
+      ['concussion-rounds', 'frag-grenades', 'hollow-points', 'oil-bomb', ...TIER_4_EPICS].sort(),
     );
   });
 });
@@ -249,7 +243,7 @@ describe('Field Repairs: −25% squad fire rate for 5 s after its use (ID-137, I
     let s = field();
     s.time = 12;
     s = repaired(s);
-    expect(s.repairsUntil).toBeCloseTo(12 + CARD.fieldRepairs.seconds, 9);
+    expect(s.repairsUntil).toBeCloseTo(12 + CARD.repairCrew.seconds, 9);
     expect(repairsLeft(s)).toBeCloseTo(5, 9);
     expect(cardFireRate(s)).toBeCloseTo(0.75, 9);
     s = steps(s, Math.round(4.5 / STEP));
@@ -263,8 +257,8 @@ describe('Field Repairs: −25% squad fire rate for 5 s after its use (ID-137, I
   it('the squad’s shots come 1/0.75 times as far apart while it runs, as before after', () => {
     const plain = interval(field());
     const s = repaired(field());
-    expect(interval(s)).toBeCloseTo(plain / CARD.fieldRepairs.fireRate, 6);
-    const later = steps(s, Math.round((CARD.fieldRepairs.seconds + 1) / STEP));
+    expect(interval(s)).toBeCloseTo(plain / CARD.repairCrew.fireRate, 6);
+    const later = steps(s, Math.round((CARD.repairCrew.seconds + 1) / STEP));
     // A full magazine and a shot due now, so no reload falls between the two shots measured.
     const fresh = field().defenders[0]!;
     Object.assign(later.defenders[0]!, {

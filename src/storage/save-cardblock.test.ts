@@ -242,6 +242,25 @@ describe('save: Card Block (ID-334)', () => {
     expect(BLOCK_POOL).not.toContain('first-aid-kits');
   });
 
+  it('a legacy patch-up or field-repairs block loads as a block on repair-crew, once, beside hostile entries (ID-352)', () => {
+    for (const legacy of [
+      ['patch-up'],
+      ['field-repairs'],
+      ['field-repairs', 'patch-up', 'repair-crew', 'patch-up'],
+      ['__proto__', 'patch-up', 7, null, 'Patch Up', { toString: 'field-repairs' }, 'constructor'],
+      ['repair-crew', 'patch-up\u{200B}', '\u{202E}field-repairs', 'Field-Repairs'],
+      ['hasOwnProperty', 'toString', 'valueOf', 'field-repairs'],
+    ])
+      expect(loaded(legacy), JSON.stringify(legacy)).toEqual(['repair-crew']);
+    // The two legacy ids and the new one fill a single slot, not three.
+    expect(loaded(['patch-up', 'field-repairs', 'ricochet'])).toEqual(
+      ['ricochet', 'repair-crew'].sort(byPool),
+    );
+    expect(BLOCK_POOL).toContain('repair-crew');
+    expect(BLOCK_POOL).not.toContain('patch-up');
+    expect(BLOCK_POOL).not.toContain('field-repairs' as never);
+  });
+
   it('keeps the valid ids beside garbage, once each, in pool order', () => {
     const [a, b] = [SIX[1]!, SIX[0]!];
     expect(loaded([a, 7, null, b, a, 'nope', {}])).toEqual([SIX[0], SIX[1]]);

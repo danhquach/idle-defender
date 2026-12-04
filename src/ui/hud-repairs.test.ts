@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// ID-231: Field Repairs' skill button in the fight HUD: hidden until the card is held, ready,
+// ID-231: Field Repairs' skill button in the fight HUD: hidden until a Repair Crew pick leaves a charge, ready,
 // counting its cost, used, or refused on a full wall; its key is F; it sits after Airstrike.
 import { describe, expect, it } from 'vitest';
 import { SKILL_IDS } from '../core/data.ts';
@@ -25,11 +25,11 @@ function mount(squad: boolean) {
   return { root, hud, button, strike };
 }
 
-/** A fight with Field Repairs held and the wall hurt. */
+/** A fight with a Field Repairs charge (a Repair Crew pick, ID-352) and the wall hurt. */
 function hurt(): HordeState {
   const s = newHorde(1, { ...setup(), skills: [...SKILL_IDS] });
   s.toSpawn = 0;
-  s.taken = ['field-repairs'];
+  s.repairsReady = true;
   const seg = s.layers[0]!.segments.find((g) => g.kind !== null)!;
   seg.hp = seg.maxHp / 2;
   return s;
@@ -103,9 +103,7 @@ describe('the Field Repairs button (ID-231)', () => {
       expect(button.hidden).toBe(true);
       hud.update(squad ? startSquadHorde(newGame(), 1, NOW) : newHorde(1, setup()));
       expect(button.hidden).toBe(true);
-      const s = squad
-        ? { ...startSquadHorde(newGame(), 1, NOW), taken: ['field-repairs' as const] }
-        : hurt();
+      const s = squad ? { ...startSquadHorde(newGame(), 1, NOW), repairsReady: true } : hurt();
       if (squad) {
         const seg = s.layers.flatMap((l) => l.segments).find((g) => g.kind !== null)!;
         seg.hp = seg.maxHp / 2;

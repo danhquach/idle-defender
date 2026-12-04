@@ -84,9 +84,9 @@ export const UPGRADES: Readonly<
     rarity: 'common',
     levels: null,
   },
-  'patch-up': {
+  'repair-crew': {
     category: 'barrier',
-    rarity: 'common',
+    rarity: 'rare',
     levels: null,
   },
   bulwark: {
@@ -189,11 +189,6 @@ export const UPGRADES: Readonly<
   // Research cards (ID-035): only in the pool once researched.
   'hollow-points': {
     category: 'stat',
-    rarity: 'epic',
-    levels: 1,
-  },
-  'field-repairs': {
-    category: 'barrier',
     rarity: 'epic',
     levels: 1,
   },
@@ -337,8 +332,8 @@ export function rarityOdds(wave: number): Record<CardRarity, number> {
 /**
  * Whether `id` may show in an offer now: not banned this horde (ID-210); in the fight's
  * card pool, if it has one; a card
- * with levels not yet at its max (ID-097); Patch Up only while some built segment is below
- * its max HP; Hollow Points only while the squad can crit (ID-130); power only with
+ * with levels not yet at its max (ID-097); Repair Crew only while some built segment is below
+ * its max HP or a survivor on the line is hurt (ID-352); Hollow Points only while the squad can crit (ID-130); power only with
  * a turret; a research card only once researched.
  */
 export function eligible(state: HordeState, id: UpgradeId): boolean {
@@ -352,7 +347,10 @@ export function eligible(state: HordeState, id: UpgradeId): boolean {
   if (isTechCard(id) && !state.cardPool) return false;
   if (u.levels !== null && cardLevel(state, id) >= u.levels) return false;
   if (isResearchCard(id) && !state.research.includes(id)) return false;
-  if (id === 'patch-up' && patchUpGain(state).segments === 0) return false;
+  if (id === 'repair-crew') {
+    const gain = repairGain(state);
+    if (gain.segments === 0 && gain.survivors === 0) return false;
+  }
   // Hollow Points does nothing for a squad that never crits (ID-130).
   if (id === 'hollow-point-rounds' && !squadCanCrit(state)) return false;
   // Vests & Medkits has no gate (ID-354; Kevlar Vests and First Aid Kits waited for a hurt survivor).
@@ -386,22 +384,36 @@ export const outerWallHit = (s: Pick<HordeState, 'layers'>): boolean =>
   );
 
 /**
- * What a Patch Up would restore now (ID-097): the HP it adds across the built segments
- * below their max HP (a broken one included), and how many segments that is.
+ * What a Repair Crew pick would restore now (ID-097, ID-352): the HP it adds across the built segments
+ * below their max HP (a broken one included) and how many segments that is; the HP it heals across
+ * the survivors on the line below their max HP (a downed one is not healed) and how many survivors.
  */
-export function patchUpGain(state: Pick<HordeState, 'layers'>): { hp: number; segments: number } {
+export function repairGain(state: Pick<HordeState, 'layers' | 'defenders'>): {
+  hp: number;
+  segments: number;
+  heal: number;
+  survivors: number;
+} {
   let hp = 0;
   let segments = 0;
   for (const seg of state.layers.flatMap((l) => l.segments)) {
-    const gain = Math.min(seg.maxHp, seg.hp + CARD.patchUp * seg.maxHp) - seg.hp;
+    const gain = Math.min(seg.maxHp, seg.hp + CARD.repairCrew.wall * seg.maxHp) - seg.hp;
     if (seg.maxHp <= 0 || gain <= EPS) continue;
     hp += gain;
     segments += 1;
   }
-  return { hp, segments };
+  let heal = 0;
+  let survivors = 0;
+  for (const d of state.defenders) {
+    const gain = Math.min(d.maxHp, d.hp + CARD.repairCrew.heal * d.maxHp) - d.hp;
+    if (d.hp <= 0 || gain <= EPS) continue;
+    heal += gain;
+    survivors += 1;
+  }
+  return { hp, segments, heal, survivors };
 }
 
-export const isResearchCard = (id: UpgradeId): id is ResearchCard =>
+export const isResearchCard = (id: string): id is ResearchCard =>
   (RESEARCH_CARDS as readonly string[]).includes(id);
 
 /** A synergy a card turns on with another held card (ID-132, ID-181); the UI words it. */
@@ -544,7 +556,7 @@ function rollCard(rng: Rng, state: HordeState, shown: readonly Card[]): Card | n
   }
   const showing = new Set(shown.flatMap((c) => (c.kind === 'upgrade' ? [c.id] : [])));
   const left = UPGRADE_IDS.filter((id) => !showing.has(id) && eligible(state, id));
-  // Three repeatable cards are always eligible (a fourth, Patch Up, while the wall is damaged), so 3 slots run dry only when bans, blocks (Card Block,
+  // Three repeatable cards are always eligible (a fourth, Repair Crew, while the wall is damaged or a survivor hurt), so 3 slots run dry only when bans, blocks (Card Block,
   // ID-334) or a small card pool take them (ID-210).
   if (left.length === 0) return null;
   const tech = state.tech ?? [];
@@ -715,13 +727,16 @@ function applyUpgrade(s: HordeState, id: UpgradeId): void {
   if (THROWABLE_CARDS.includes(id)) s.nextThrowAt ??= s.time;
   if (!s.taken.includes(id)) s.taken.push(id);
   s.cardLevels[id] = stack(s, id) + 1;
-  // Field Repairs glows when it is used (ID-231), not when it is picked.
-  if (UPGRADES[id].category === 'barrier' && id !== 'field-repairs') s.barrierAt = s.time;
+  // Repair Crew pulses the wall only when it repaired a segment (below), so a heal alone doesn't.
+  if (UPGRADES[id].category === 'barrier' && id !== 'repair-crew') s.barrierAt = s.time;
   // A repair card marks only the segments it actually heals (ID-075).
   const repair = (heal: (seg: (typeof segments)[number]) => number): void => {
     for (const seg of segments) {
       const hp = heal(seg);
-      if (hp > seg.hp) seg.repairAt = s.time;
+      if (hp > seg.hp) {
+        seg.repairAt = s.time;
+        if (id === 'repair-crew') s.barrierAt = s.time;
+      }
       seg.hp = hp;
     }
   };
@@ -742,8 +757,14 @@ function applyUpgrade(s: HordeState, id: UpgradeId): void {
       s.mods.spread =
         1 - Math.min(CARD.sight.spread * stack(s, 'long-sight'), CARD.sight.spreadCap);
       break;
-    case 'patch-up':
-      repair((seg) => Math.min(seg.maxHp, seg.hp + CARD.patchUp * seg.maxHp));
+    case 'repair-crew':
+      repair((seg) => Math.min(seg.maxHp, seg.hp + CARD.repairCrew.wall * seg.maxHp));
+      for (const d of s.defenders) {
+        if (d.hp > 0) d.hp = Math.min(d.maxHp, d.hp + CARD.repairCrew.heal * d.maxHp);
+      }
+      // Once Horde 20's boss is beaten (ID-352) a pick also gives one Field Repairs use (ID-231):
+      // one charge at a time, the skill itself heals the wall and costs the fire rate.
+      if (s.research.includes('field-repairs')) s.repairsReady = true;
       break;
     case 'bulwark': {
       // Each level adds a step of the max HP the segment started the horde with (ID-351).
@@ -759,9 +780,6 @@ function applyUpgrade(s: HordeState, id: UpgradeId): void {
     }
     case 'recharge':
       s.energy = Math.min(s.bankCap, s.energy + CARD.recharge * s.bankCap);
-      break;
-    case 'field-repairs':
-      // A skill (ID-231): the pick only gives the button; `useRepairs` heals and costs.
       break;
     case 'power-surge':
       s.freeWave = s.wave;

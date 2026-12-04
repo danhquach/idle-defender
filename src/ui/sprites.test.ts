@@ -44,6 +44,7 @@ import {
   PLATED_ART,
   PLATE_DEBRIS_ART,
   BOMB_ART,
+  REPAIRS_ICON,
   SKILL_ICON,
   TIER_ART,
   TRAP_ART,
@@ -167,6 +168,7 @@ describe('art coverage', () => {
       ...Object.values(DEATH.art),
       ...Object.values(SHOP_ICON),
       ...Object.values(SKILL_ICON),
+      REPAIRS_ICON,
       ...Object.values(CARD_ICON),
       // Every Research Center node has art (ID-298); it throws for one without.
       ...TECH_IDS.map(techArt),

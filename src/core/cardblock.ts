@@ -12,7 +12,7 @@ import { techOf } from './techtree.ts';
 import type { TechId } from './data.ts';
 
 /**
- * Cards merged into another (ID-351, ID-354): an old save's block on one is a block on the card that
+ * Cards merged into another (ID-351, ID-354, ID-352): an old save's block on one is a block on the card that
  * took its place. A Map, so a payload id like `__proto__` finds nothing.
  */
 const LEGACY_CARD: ReadonlyMap<string, string> = new Map([
@@ -20,6 +20,8 @@ const LEGACY_CARD: ReadonlyMap<string, string> = new Map([
   ['sandbags', 'bulwark'],
   ['kevlar-vests', 'vests-medkits'],
   ['first-aid-kits', 'vests-medkits'],
+  ['patch-up', 'repair-crew'],
+  ['field-repairs', 'repair-crew'],
 ]);
 
 /** How many cards `tech` lets the player block: the highest Card Block tier owned (2 / 4 / 6), 0 with none. */
@@ -82,7 +84,7 @@ export function toggleBlock(
  * `capOf(tech)` (a list longer than the owned tier's cap is cut to it). It reads as none, never refusing the
  * save, when `v` is not a real array, is longer than twice the pool (checked before any entry is read), or no
  * Card Block tier is in the cleaned `tech`. Otherwise it walks `pool` and keeps the ids the payload holds as
- * exact strings (never an index by payload text; a legacy `reinforce` or `sandbags` reads as `bulwark`, and `kevlar-vests` or `first-aid-kits` as `vests-medkits`, once), so an unknown id, a survivor id, a power card, a duplicate
+ * exact strings (never an index by payload text; a legacy `reinforce` or `sandbags` reads as `bulwark`, `kevlar-vests` or `first-aid-kits` as `vests-medkits`, and `patch-up` or `field-repairs` as `repair-crew`, once), so an unknown id, a survivor id, a power card, a duplicate
  * and a non-string drop.
  */
 export function cleanBlocks(

@@ -212,7 +212,7 @@ describe('Card Block through the app (ID-334)', () => {
       'rapid-fire',
       'long-sight',
       'bulwark',
-      'patch-up',
+      'repair-crew',
     ] as const;
     const m = cbCamp(undefined, [...six]);
     m.openNode();
@@ -303,7 +303,7 @@ describe('Card Block through the app (ID-334)', () => {
       'rapid-fire',
       'long-sight',
       'bulwark',
-      'patch-up',
+      'repair-crew',
     ] as const;
     const m = cbCamp(undefined, [...six], (j) => {
       j.v = 32;

@@ -14,7 +14,6 @@ const START = 'Research {node} to take it as a starting pick';
 /** What unlocks each gated card, as a template. */
 export const UNLOCK_TEXT: Readonly<Record<GatedCard, string>> = {
   'hollow-points': BOSS,
-  'field-repairs': BOSS,
   'suppressing-fire': MODE,
   cauterise: MODE,
   momentum: MODE,

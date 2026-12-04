@@ -31,7 +31,7 @@ const SHAPES: readonly [string, number, number, boolean][] = [
 
 const NOW = 1_800_000_000_000;
 /** The largest pool: Hell played with every mode and boss card open and all three Tier 4 cards researched. */
-const LARGEST = 34;
+const LARGEST = 33;
 /**
  * Six cards blocked (a repeatable one, the starting card and four more: the longest set of lines), the
  * largest pool, the node researched; every node researched so the three Tier 4 cards are in the pool.

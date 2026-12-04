@@ -56,6 +56,7 @@ import {
   avatarOf,
   CARD_ICON,
   ENEMY_ART,
+  REPAIRS_ICON,
   SHOP_ICON,
   SKILL_ICON,
   type ArtId,
@@ -775,8 +776,8 @@ export function createHud(
   shop.append(autoNoteEl);
   let autoNoteTimer: ReturnType<typeof setTimeout> | undefined;
   // Field Repairs (ID-231): its own button after the Airstrike group, usable any time in a
-  // fight, during picks too; it never arms or aims. Shown once the card is held.
-  const repairsItem = iconButton('hud-button hud-shop-item hud-repairs', 'card-field-repairs', () =>
+  // fight, during picks too; it never arms or aims. Shown once a Repair Crew pick leaves a charge.
+  const repairsItem = iconButton('hud-button hud-shop-item hud-repairs', REPAIRS_ICON, () =>
     repairsHandler?.(),
   );
   let repairsHandler: (() => void) | null = null;
@@ -1954,7 +1955,7 @@ export function createHud(
       // The Airstrike's wrapper (ID-232) shows with its button; the Auto pill sits on the
       // button's corner and takes no room of its own.
       const strikeWas = strikeWrap.hidden;
-      // So does Field Repairs (ID-231), which shows once its card is held.
+      // So does Field Repairs (ID-231), which shows once a Repair Crew pick leaves a charge.
       const repairsWas = repairsItem.button.hidden;
       repairsItem.button.hidden = false;
       if (squad) {

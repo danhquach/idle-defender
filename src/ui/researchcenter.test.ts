@@ -1234,7 +1234,7 @@ describe('Card Block (ID-334)', () => {
     'rapid-fire',
     'long-sight',
     'speed-loaders',
-    'patch-up',
+    'repair-crew',
   ];
   function open(
     blocks: UpgradeId[] = [],
@@ -1369,7 +1369,7 @@ describe('Card Block (ID-334)', () => {
     };
     expect(rule(['ricochet'])).toBeNull();
     // Each of the four repeatable cards trips it, one at a time.
-    for (const id of ['sharpshooter', 'rapid-fire', 'long-sight', 'patch-up'] as const)
+    for (const id of ['sharpshooter', 'rapid-fire', 'long-sight', 'repair-crew'] as const)
       expect(rule([id]), id).toBe(BLOCK_REPEAT_WARN);
     expect(BLOCK_REPEAT_WARN).toBe('With repeatable cards blocked, late picks can come up empty.');
   });

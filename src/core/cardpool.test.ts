@@ -86,9 +86,10 @@ describe('card data', () => {
     for (const id of ['sharpshooter', 'rapid-fire', 'long-sight'] as const) {
       expect(UPGRADES[id]).toMatchObject({ category: 'stat', rarity: 'common', levels: null });
     }
-    expect(UPGRADES['patch-up']).toMatchObject({
+    // Patch Up and Field Repairs became one rare, repeatable card (ID-352).
+    expect(UPGRADES['repair-crew']).toMatchObject({
       category: 'barrier',
-      rarity: 'common',
+      rarity: 'rare',
       levels: null,
     });
     // Reinforce and Sandbags became one rare, levelled card (ID-351).
@@ -207,10 +208,10 @@ describe('offers', () => {
   });
 
   it('never runs the pool dry: at least 3 repeatable cards need no turret', () => {
-    // Patch Up is left out while the wall is whole (ID-097), so it doesn't count.
+    // Repair Crew is left out while the wall is whole and everyone fit (ID-097, ID-352), so it doesn't count.
     const always = UPGRADE_IDS.filter(
       (id) =>
-        UPGRADES[id].levels === null && UPGRADES[id].category !== 'power' && id !== 'patch-up',
+        UPGRADES[id].levels === null && UPGRADES[id].category !== 'power' && id !== 'repair-crew',
     );
     expect(always.length).toBeGreaterThanOrEqual(3);
     expect(always.every((id) => UPGRADES[id].rarity === 'common')).toBe(true);
@@ -477,24 +478,41 @@ describe('barrier cards', () => {
       return chooseCard(s, 0).barrierAt;
     };
     for (const id of UPGRADE_IDS) {
-      // Field Repairs glows when it is used, not picked (ID-231).
-      const pulses = UPGRADES[id].category === 'barrier' && id !== 'field-repairs';
+      // Repair Crew pulses only when it repairs a segment (the next test), and the wall is whole here.
+      const pulses = UPGRADES[id].category === 'barrier' && id !== 'repair-crew';
       expect(pick(id), id).toBe(pulses ? 12.5 : undefined);
     }
   });
 
+  it('Repair Crew pulses the wall only when it repaired a segment, not for a heal alone (ID-352)', () => {
+    const pick = (hurtWall: boolean) => {
+      const s = quiet();
+      s.time = 12.5;
+      s.defenders[0]!.hp = s.defenders[0]!.maxHp / 2;
+      if (hurtWall) s.layers[0]!.segments[1]!.hp = 1;
+      s.offer = [{ kind: 'upgrade', id: 'repair-crew' }];
+      return chooseCard(s, 0);
+    };
+    expect(pick(true).barrierAt).toBe(12.5);
+    const healed = pick(false);
+    expect(healed.barrierAt).toBeUndefined();
+    expect(healed.defenders[0]!.hp).toBeGreaterThan(healed.defenders[0]!.maxHp / 2);
+  });
+
   it('a repair card marks only the segments it heals (ID-075)', () => {
-    for (const id of ['patch-up', 'field-repairs'] as const) {
+    // Repair Crew's pick and, with Field Repairs unlocked, its skill's use (ID-231, ID-352).
+    for (const id of ['repair-crew', 'field-repairs-skill'] as const) {
       const s = quiet();
       s.time = 7;
       const segs = s.layers[0]!.segments;
       segs[1]!.hp = segs[1]!.maxHp / 2;
       segs[2]!.hp = 0;
-      s.offer = [{ kind: 'upgrade', id }];
+      s.research = [...s.research, 'field-repairs'];
+      s.offer = [{ kind: 'upgrade', id: 'repair-crew' }];
       const picked = chooseCard(s, 0);
-      // Field Repairs heals when it is used (ID-231).
+      // The skill heals when it is used (ID-231); the pick alone marks the 40% it healed.
       const used =
-        id === 'field-repairs' ? useRepairs(picked) : { ok: true as const, state: picked };
+        id === 'field-repairs-skill' ? useRepairs(picked) : { ok: true as const, state: picked };
       const t = (used.ok ? used.state : picked).layers[0]!.segments;
       expect(t[1]!.repairAt, id).toBe(7);
       expect(t[2]!.repairAt, id).toBe(7);

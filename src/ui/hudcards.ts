@@ -146,9 +146,9 @@ export function heldCards(
         : u.levels === null
           ? `taken ${n} times`
           : `level ${max ? 'max' : n}`;
-    const secs = id === 'field-repairs' && left > 0 ? Math.ceil(left) : 0;
+    const secs = id === 'repair-crew' && left > 0 ? Math.ceil(left) : 0;
     const cost = secs
-      ? `Fire rate −${Math.round((1 - CARD.fieldRepairs.fireRate) * 100)}%, ${secs} s left`
+      ? `Fire rate −${Math.round((1 - CARD.repairCrew.fireRate) * 100)}%, ${secs} s left`
       : undefined;
     // Momentum's kills to the next reload, Adrenaline's running boost (ID-245).
     const rush = id === 'adrenaline-rush' ? rushLive(s) : null;

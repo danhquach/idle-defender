@@ -445,14 +445,14 @@ describe('blockChoices', () => {
     expect(fightCards(camp([CB], [tier4]))).toEqual(poolCards(camp([CB])));
   });
 
-  it('pins the real sizes: the whole pool (25 squad, 6 mode, 3 Tier 4) and the picker’s longest list, 34', () => {
+  it('pins the real sizes: the whole pool (24 squad, 6 mode, 3 Tier 4) and the picker’s longest list, 33', () => {
     expect({
       pool: BLOCK_POOL.length,
       squad: SQUAD_CARDS.length,
       repeatable: REPEATABLE.length,
     }).toEqual({
-      pool: 34,
-      squad: 25,
+      pool: 33,
+      squad: 24,
       repeatable: 4,
     });
     // Every mode and boss card open and all three Tier 4 nodes researched: every card is listed.
@@ -461,7 +461,7 @@ describe('blockChoices', () => {
       modes: { nightmare: 51, hell: 51 },
       mode: 'hell',
     };
-    expect(blockChoices(full)).toHaveLength(34);
+    expect(blockChoices(full)).toHaveLength(33);
     expect(blockChoices(full).map((r) => r.card)).toEqual([...BLOCK_POOL]);
   });
 });
