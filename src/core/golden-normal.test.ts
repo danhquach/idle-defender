@@ -67,7 +67,7 @@ const GOLDEN: Record<string, string> = {
   // tightens spread and Speed Loaders shorten the throw gap, so long fights that pick them play
   // out differently. With those two effects backed out, the values above reproduce exactly.
   // ID-351: every entry re-recorded locally (Node 25): Reinforce and Sandbags became Bulwark, one card offered
-  // from the start, so the offers (and the RNG) shift. NODE_22 is emptied: its values are to be taken from CI.
+  // from the start, so the offers (and the RNG) shift. NODE_22 holds CI's Node 22 values.
   'replay-won': 'a93aa0e6:13659',
 };
 
@@ -75,7 +75,11 @@ const GOLDEN: Record<string, string> = {
  * CI's runtime (Node 22 on x64): the digests that differ there. Taken from the branch on CI
  * (re-taken in ID-236), the same code path that matches main above byte for byte on Node 25.
  */
-const NODE_22: Record<string, string> = {};
+const NODE_22: Record<string, string> = {
+  // ID-351: taken from the branch on CI after the re-record above (the old entries went stale).
+  'h20-L18-lost': '83f763d:40306',
+  'h20-L40-won': '1319602:19794',
+};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);

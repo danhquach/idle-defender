@@ -50,7 +50,7 @@ const ARMS: Record<string, { n: number; level: number; tech?: TechId[] }> = {
  * (tighter spread, a shorter throw gap) change those fights; with the effects backed out, the
  * recorded values above reproduce exactly. The bare and empty arms are unchanged.
  * ID-351: every arm re-recorded (Node 25): Reinforce and Sandbags became Bulwark, one card offered from the
- * start, so every play's offers reshuffle. NODE_22 is emptied: its values are to be taken from CI.
+ * start, so every play's offers reshuffle. NODE_22 holds CI's Node 22 values.
  */
 const RECORDED: Record<string, [string, number]> = {
   'bare-h4': ['727a64ec:5370', 1257596436],
@@ -64,7 +64,12 @@ const RECORDED: Record<string, [string, number]> = {
  * CI's runtime (Node 22 on x64): the digests that differ there, as in golden-normal.test.ts. The
  * RNG positions are the same; only float text in the state differs. Taken from the branch on CI.
  */
-const NODE_22: Record<string, [string, number]> = {};
+const NODE_22: Record<string, [string, number]> = {
+  // ID-351: taken from the branch on CI after the re-record above (the old entries went stale).
+  'bare-h9': ['502ee095:6593', 1056953812],
+  'empty-h9': ['502ee095:6593', 1056953812],
+  'tier13-h9': ['17388bc9:7213', 2168771125],
+};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);
