@@ -294,10 +294,46 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
+      # ID-358: the browser's system packages (fonts, sound and graphics libraries, about 35 MB)
+      # come from an Ubuntu mirror that at times sends under 100 kB/s: the install took 13 to 15 of
+      # this job's 15 minutes and stopped it with every test still passing. apt keeps what it
+      # downloads in a folder cached per runner image; a hit downloads nothing. A new runner image
+      # starts from the last folder (restore-keys), so only the packages that changed are fetched.
+      - name: Runner image
+        id: image
+        run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Keep apt's downloaded packages
+        run: |
+          mkdir -p /tmp/apt-archives/partial
+          printf '%s\n' 'Dir::Cache::Archives "/tmp/apt-archives/";' 'APT::Keep-Downloaded-Packages "true";' |
+            sudo tee /etc/apt/apt.conf.d/99-ci-keep-packages >/dev/null
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: apt
+        with:
+          path: /tmp/apt-archives
+          key: apt-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.image }}-pw${{ steps.pw.outputs.version }}
+          restore-keys: apt-${{ runner.os }}-${{ runner.arch }}-
+      # A slow cold install stops at 10 minutes instead of using up the job, so the steps below
+      # still save what it fetched and the next run only downloads the rest.
       - if: steps.browser.outputs.cache-hit != 'true'
+        timeout-minutes: 10
         run: npx playwright install --with-deps --only-shell chromium
       - if: steps.browser.outputs.cache-hit == 'true'
+        timeout-minutes: 10
         run: npx playwright install-deps chromium
+      # Saved right after the install, even when it failed, so the packages are kept either way.
+      # autoclean drops versions the mirror no longer has; the lock file is root's and unreadable.
+      - if: always() && steps.apt.outcome == 'success' && steps.apt.outputs.cache-hit != 'true'
+        name: Tidy apt's packages for the cache
+        run: |
+          sudo apt-get autoclean -qq
+          sudo rm -f /tmp/apt-archives/lock
+          sudo chown -R "$(id -u):$(id -g)" /tmp/apt-archives
+      - if: always() && steps.apt.outcome == 'success' && steps.apt.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/apt-archives
+          key: ${{ steps.apt.outputs.cache-primary-key }}
       - run: npm run test:ui -- --shard=${{ matrix.shard }}/4
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
