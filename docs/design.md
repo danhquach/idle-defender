@@ -68,6 +68,7 @@ loot, and the further you push into danger, the more you can win — or lose.
   started with damaged barriers.
 - **Winning a horde:** the last wave is cleared (for a boss horde, the
   Mutated Horror is dead) *(designer's call)*.
+  *(ID-335, horde-only build: won when the clock runs out (60 s, a boss horde 90 s), the field is clear and every boss is dead; see §11 Timed hordes.)*
 - **After a horde** *(designer's call)*: the result screen tallies
   **defender XP** and **camp XP**. A defender who levels up gets a little
   better at everything (§6, ID-146). A camp that levels up offers a camp-level pick (§11 Camp
@@ -90,6 +91,7 @@ loot, and the further you push into danger, the more you can win — or lose.
   and capped at a quarter of a win's payout at that horde number, so the
   base can always be repaired even before patrols unlock, but losing on
   purpose never beats winning *(designer's call)*.
+  *(ID-335, horde-only build: a loss's XP share goes by the stages of the clock held, not waves; the full game keeps this rule; see §11 Timed hordes.)*
 
 - **As built (ID-066): the horde-only build.** One `HORDE_ONLY` flag in
   `data.ts` cuts the game to one loop: fight a horde → result screen → next
@@ -355,6 +357,7 @@ Defenders stand on **posts** the player builds and chooses between.
   the injured one's post, or a free post the player picks if that one is
   taken or unusable. The player can skip. With nobody available or no free
   post, no offer shows; after the last wave the horde is won.
+  *(ID-335, horde-only build: no wave ends in a timed horde; the full game keeps this rule and the squad keeps its automatic swaps; see §11 Timed hordes.)*
 - **Fight levels:** kills give fight XP. Each fight level pauses for a pick
   of 1 of 3 offers:
   - an **upgrade card** (§8), or
@@ -370,6 +373,7 @@ Defenders stand on **posts** the player builds and chooses between.
   horde; Hordes 1–4 send Shamblers and Runners only *(designer's
   call; as built ID-023, Horde 1 is Shamblers only)*; a boss horde ends in
   a Mutated Horror.
+  *(ID-335, horde-only build: waves are replaced by a 60 s clock (a boss horde 90 s) with enemies coming all the time, faster towards the end; see §11 Timed hordes.)*
 - **Horde cash:** kills drop cash, spent during the fight only, on:
   - **temporary buffs** (e.g. +damage or +fire rate for 30 s),
   - **repairs** (patch a wall segment or a turret's condition),
@@ -550,6 +554,7 @@ Defenders stand on **posts** the player builds and chooses between.
     (ID-167): the corner's tooltip names the horde (and the swaps left), never
     a wave or enemy count, since a tooltip keeps the text it opened with and
     went stale beside the live one.
+    *(ID-335, horde-only build: the wave line becomes a countdown and "N on the field", then "Clear the field · N left"; see §11 Timed hordes.)*
   - Enemy HP grows ×1.20 per horde up to Horde 6 (the squad grows by a
     survivor a win until then), then ×1.06 (×1.03 before ID-099),
     instead of ×1.17 (§9). Hordes
@@ -1681,6 +1686,7 @@ that word for the gun grade alone (§6 Gear).
       "Radio part 1/3", "1 patched up", "2 resting", "Auto: 2 in · 1 out",
       and, with nobody asking to join, "Camp 6 · nobody new" (or "· full").
       Those last chips are buttons that open the details, as "Details" does.
+      *(ID-335, horde-only build: the waves chip becomes "Held 1:00", or "Held 0:42 of 1:00" on a loss; see §11 Timed hordes.)*
     - **Details** (closed on every new screen, not saved) show: the win's
       sentences as a list (boss reward, patched up, resting, Auto squad);
       the drop's role sentence, affixes and farm note; the camp tile with
@@ -1913,6 +1919,7 @@ spacing real hordes have (see the ID-077 note below).
 - **Synergies:** some cards upgrade when paired (e.g. ricochet + piercing
   rounds).
 - **Rarity:** common / rare / epic; rarer offers more often in later waves.
+  *(ID-335, horde-only build: rarity goes by the stage of the clock, with the same odds as the wave of that number; see §11 Timed hordes.)*
 - **As built (ID-022, card set reworked by ID-077, levels ID-097):** stat
   cards stay squad-wide (per-profession stat cards come later). The squad's
   gun cards act on the squad's guns and bullets only (turrets never).
@@ -1958,6 +1965,8 @@ spacing real hordes have (see the ID-077 note below).
   | Wall Machine Gun (ID-264, research) | behaviour | epic | In the pool only once Wall Machine Gun is researched (Tier 4, §11); no eligibility gate. One gun stands mid-wall on the outermost built layer. Every **2 s** it fires a burst of **6** rounds, spread **0**, pierce 0, at the nearest enemy outside the camp (by distance; the player's focus does not steer it), anywhere on the field up to the spawn edge. It deals `CARD.wallGun.share` (**27%**) of the horde's demand a second, `hordeHp ÷ hordeSeconds` for that horde, mode, squad size and theme (the sum of `hordeKindHp` over `hordeSeconds`), fixed when the fight starts (`gunDps`, no RNG): about 0.37 Shambler HP a second at Horde 4, 1.76 at Horde 9, 2.1 at Horde 15 and 2.4 at Horde 20, so it is a share of the squad's kill rate at every horde (measured: 19% of the horde's HP at Horde 4 and 16% at Horde 9 for the expected squad, the rest lost to overkill and armour). Its bullets always ignore `TECH_FX.pierce` (20%) of armour (its Armour-piercing parent, whether or not an ammo card is held); they carry a `turret:` owner, so no card effect, crit or gun class applies. **Cost:** the Scrap research price (§8 above; no cost in the fight, a flat buff, and the pick spends the epic slot). Survivors don't fire it, so it takes no one's hands |
   | Shock Net (ID-264, research) | behaviour | epic | In the pool only once Shock Net is researched; no eligibility gate; works without Barbed Wire. Every **6 s** (`CARD.net.every`), each enemy outside the camp in the wire band **250–400 px** in front of the outermost layer that the Flashbang's `flashable` test allows and that is past its own `nettedUntil` is stunned **2 s** (`stunnedUntil`). It reads the Flashbang's immunity but never writes it, and never writes `dazedUntil`, so the Flashbang's aim is unchanged except while the enemy is already stunned; Electric Wire is unchanged. `nettedUntil` is a timestamp on the enemy, absent until netted. **Dead in comfortable wins:** the expected squad's enemies are almost never in the band (0% of Horde 4 enemy-time, 4.5% at Horde 9), so it acts only when the squad is under pressure, as Barbed Wire does. **Cost:** the Scrap research price |
   | Tar Moat (ID-264, research) | barrier | epic | In the pool only once Tar Moat is researched; no eligibility gate. One flat strip **60 px** deep along the outermost wall face; every enemy inside moves **40%** slower (multiplying with the rest). A full moat lights itself **2 s** after the first enemy steps in, or at once when a lit Oil Bomb slick or a Molotov fire overlaps it, or an Incendiary Rounds hit lands on an enemy inside. A lit moat overlapping a Toxin Canister cloud sets it off (ID-286). Lit, it burns every enemy inside for `CARD.moat.burn` (**10%**) of this wave's Shambler HP a second for **3 s** (`CARD.oil.burnFor`), then is gone and refills after `CARD.moat.refill` (**10 s**). **Dead in comfortable wins:** nothing reaches the wall's front when the squad wins easily (0.1% of Horde 9 enemy-time within 150 px), so it acts only under pressure. **Cost:** the Scrap research price |
+
+  *(ID-335, horde-only build: "this wave's Shambler HP" becomes this horde's Shambler HP for every card above; Field Repairs unused stays for the rest of the horde; Barbed Wire rows are sized by the enemies due in the next 15 s; see §11 Timed hordes.)*
 
   **Steady across hordes (ID-124).** Frag Grenades' burst and Incendiary
   Rounds' burn were flat (20 damage; 1, 2, 3 DPS), more than a whole
@@ -2495,6 +2504,7 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
   with the weaker cards, the bare base won Horde 2 on 19 of 20 seeds and Horde
   3 on 10; eased, Hordes 1–3 win 20 of 20, Horde 4 stays at 2 of 20, and every
   campaign without building still reaches Horde 4 and stalls before Horde 6.
+  *(ID-335, horde-only build: HP is flat inside a horde, and armour and walk speed now rise by horde, speed up to ×1.5 with a 180 px/s cap; see §11 Timed hordes.)*
 - **As built (ID-023, starting points):**
 
   | Enemy | HP | Speed px/s | Hit | Radius | XP / cash |
@@ -2566,6 +2576,7 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
   boss horde: its waves are as usual, and one **Mutated Horror** comes with the
   first spawn of the last wave (the random mix never rolls one). The horde is
   won once the last wave is cleared and the Horror is dead.
+  *(ID-335, horde-only build: a boss horde is a 90 s clock; its Horrors come 30 s in and must all be dead to win; see §11 Timed hordes.)*
 
   | Enemy | HP | Speed px/s | Hit | Radius | Armour | XP / cash |
   |---|---|---|---|---|---|---|
@@ -2639,6 +2650,7 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
     to the next wave (waves overlap). Themed hordes (ID-238, below) change a wave's mix and
     count, not its time or total HP. With Reduce motion (the game's setting or
     the system's) the banner and glow hold still.
+    *(ID-335, horde-only build: swarm waves become 6 s surges at twice the spawn rate, the last ending with the clock; see §11 Timed hordes.)*
   - **Bosses:** still every 10th horde, now Horde n brings n/10 Mutated Horrors
     (at most 3), each at 4× a Horror's HP with two skills; a horde's bosses never
     share a skill. Sets in turn by boss horde: Horde 10 Brood + Roar; 20 Slab
@@ -2646,6 +2658,7 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
     Throw and Charge + Regen; 40 Charge + Roar, Regen + Slab Throw, Brood +
     Plates; then again. They come with the first spawn of the last wave; the
     horde is won once all are dead.
+    *(ID-335, horde-only build: bosses come 30 s into a 90 s clock, their skill clocks shorten by horde, and later bosses add Toxic Bomb, Howl or Fling; see §11 Timed hordes.)*
   - **Mini-bosses:** every odd horde from Horde 5 brings one elite with the
     first spawn of its middle wave: a Brute or a Swollen in turn, 4× its HP,
     drawn and hit 1.4× as big, with one skill (Roar, Plates, Slab Throw,
@@ -2662,6 +2675,7 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
     one more with the first spawn of its last wave, its kind and skill the next
     in turn after the middle one's (an odd horde's two always differ in kind):
     Horde 11 brings two, Horde 12 one (an elite Brute with Regen).
+    *(ID-335, horde-only build: mini-bosses come at 40% and 75% of the clock, and no spawn waits for them; see §11 Timed hordes.)*
   - **Shorter fights (ID-128).** From Horde 6 (`SQUAD_PACE`, when the
     squad is full) enemies spawn 0.6 s apart (0.8 s in the full game and
     before Horde 6), and the next wave comes before the field is clear (since
@@ -2717,9 +2731,11 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
       "Waves cleared", a loss's XP share) counts only waves that have all come
       with none of their enemies left; the top bar's count reads "N left" (all
       standing and still to come), not "N left in this wave".
+      *(ID-335, horde-only build: "Waves cleared" goes; an enemy carries the stage it came in, and a loss's XP share counts stages held; see §11 Timed hordes.)*
     - The wire's full at a wave break (resized, wear kept, since ID-133; rebuilt
       before it) and at a level-up is sized for every enemy still to face when
       that is more than the wave (the last wave's still standing too).
+      *(ID-335, horde-only build: the wire's full is resized at each stage change and at a pick, for the enemies standing and due in the next 15 s; see §11 Timed hordes.)*
   - **Skills.** Each timed one winds up for 1.2 s first: the boss glows in the
     skill's colour, leans back and swells, a low growl rises, and its boss bar
     says "Roar!". A stun hides the wind-up and holds every clock.
@@ -2758,6 +2774,7 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
   - **Recommended Power** counts it all: swarm waves' HP (twice a calm wave's) weighted 2× again (they come
     twice as fast), bosses and mini-bosses at their HP, and a boss horde ×1.12
     (ID-102), refitted (§11 Farming).
+    *(ID-335, horde-only build: Recommended Power reads the timed horde's HP over its clock, surges weighted, times the horde's speed factor; see §11 Timed hordes.)*
 
 ## 10. World map and patrols (the idle part)
 
@@ -3798,6 +3815,7 @@ and comes back stronger.
   the highest beaten, half. A loss pays 25% of that horde's win XP (halved far
   down too) × waves cleared ÷ its waves (0 cleared → 0), rounded down. Still no
   drop on a loss.
+  *(ID-335, horde-only build: a loss pays 25% × stages of the clock held ÷ its stages; a loss in overtime pays the full 25%; see §11 Timed hordes.)*
 - **Squad Power:** per squad survivor, their gun's sustained DPS (rarity,
   level, affixes; the level's crit chance, reload and fire rate) × (1 + 0.5 ×
   the level's spread cut) × (1 + 0.5 × the level's extra HP share) × 10
@@ -3854,6 +3872,7 @@ and comes back stronger.
   Horde 1 asks 18, 3 asks 115, 5 asks 778, 9 asks 1,774, 10 asks 1,899, 15
   asks 4,038, 20 asks 6,653, 30 asks 13,673 (before ID-137: 1,685, 3,534,
   5,821 and 11,963; before ID-136: 3,365, 5,544 and 11,394 past Horde 10).
+  *(ID-335, horde-only build: the seconds are the horde's clock (60 or 90), the HP its timed budget, and the horde's speed factor multiplies it; refitted by the balance ticket; see §11 Timed hordes.)*
   - ID-265, research: Recommended Power stays the unresearched player's, to the digit (no figure above
     moves). It does not carry the research HP ramp (`SQUAD_RESEARCH_HP`): the ramp scales the fight's
     `hpScale` only, not `squadHpScale` or `hordeHp`. The reference player (65% of the Scrap earned
@@ -3996,6 +4015,7 @@ After Horde 50 the game does not end: it opens **Nightmare**, then **Hell**.
   and `MODES.recBoss` on a boss horde's Recommended Power (Normal and Nightmare 1,
   Hell 1.3: at 1.1 the four-boss Hell 30 beat a squad at 130% of it on 2 of 5 seeds, ID-222,
   so 1.2; with ID-225's `hpScale` 1.4 it did again at 1.2, so 1.3, which wins 5 of 5).
+  *(ID-335, horde-only build: the clock is the same in every mode; spawn rate, surges, speed and armour follow the effective horde; see §11 Timed hordes.)*
 - **Bosses.** A boss horde (every 10th of the mode's own) brings as many bosses
   as Normal's rule gives its own number (Horde 10: 1, 20: 2, 30 and on: 3),
   Hell one more (up to `BOSSES.max` + 1 = 4); each has the HP of its effective
@@ -4042,6 +4062,7 @@ After Horde 50 the game does not end: it opens **Nightmare**, then **Hell**.
     camp. It leaves a 70 px pool for 6 s that takes 4% of each survivor's max HP a
     second (once, in overlapping pools), straight off HP: 24% for a full pool. A
     line slot is 100 to 133 px apart, so one pool hits one survivor.
+    *(ID-335, horde-only build: Poison pool's clock shortens by horde with the others; Enrage and Shield are unchanged; each Hell boss adds a squad skill; see §11 Timed hordes.)*
 - **Mode reward cards (ID-222, as built; reworked in ID-245).** Each higher mode's boss
   horde 10, 20 and 30 unlocks one card on its first clear; it is offered in that
   mode and the ones above it (a Nightmare card in Nightmare and Hell, a Hell card in
@@ -4220,6 +4241,7 @@ and 50 are byte for byte what they were; only `h45-L40-lost` (Horde 45 is themed
 | Bloat Tide | Swollen | 40% | Carbine, Sniper rifle | Their blasts break the wall. Long-range guns kill them far out; take Sandbags. |
 
 Shamblers take the rest of each wave. Elites and bosses of the horde are as ever.
+*(ID-335, horde-only build: "a wave" below reads as the timed horde's spawns, and a swarm wave as a surge; total HP, XP and time still match the plain horde; see Timed hordes.)*
 
 - **Equal total HP, XP and time.** A themed wave has `count` times the plain wave's enemies and
   each `hp` times the HP, where `count` is the ratio of the plain mix's mean base HP to the
@@ -5195,6 +5217,367 @@ Unresearched games stay byte for byte what they were. Every number is a starting
     Salvage and "Auto" best squad; a second run moves nothing; the save reader's hostile payloads;
     the next free `SAVE_VERSION` when it merges.
 
+### Timed hordes *(design, ID-335; architect proposal, reviewed by the PM, QA and Dev reviewers in autonomous mode)*
+
+A horde stops being a fixed set of waves and becomes a **clock**: enemies come without a gap for
+**60 s** (a boss horde **90 s**), faster towards the end, and the horde is won when the clock is
+out and the field is clear. Late hordes also get faster enemies, scaled armour and bosses that aim
+at the squad. Every number is a **starting value for the balance pass**; each is derived from a
+number in the code today, named beside it.
+
+- **Scope.** The shipping build (`HORDE_ONLY`, `HordeSetup.harder`), every mode. The full game's
+  wave path (`harder` off, unreachable today) keeps its waves, as it kept the ID-024 rules when
+  ID-099 came; its wave-only rules are marked "full game" in the table below. **Decided by the PM:**
+  it stays unconverted; the path is unreachable, and converting it only grows T1 and T7.
+- **Why it answers the ticket.** Today a Horde 30 sends 644 enemies over 281 s of spawning
+  (`hordeSeconds`), 2.3 a second on average, in 10 waves with a 3 s break each; a strong squad
+  clears each wave as it arrives. A clock has no "cleared" state to rest in: the rate only rises.
+
+#### 1. The timer
+
+- **Length.** `TIMED.seconds`: **60**; a boss horde (every `HORROR.every`th, a higher mode's
+  too) **90**. Today's spawn time is 79 s at Horde 1 and 281 s from Horde 11.
+- **Fight time.** The clock is `HordeState.time`, the fight's own time: it stops during a card
+  pick, a hold (Space) and the menu, exactly as the boss skill clocks and Field Repairs' cost do.
+  At 3x and 5x it runs 3 and 5 times as fast, as everything else does.
+- **HUD (brief).** The top bar's wave line becomes a countdown: "Horde 23 · 0:42 · 31 on the
+  field". At 0:00 it reads **"Clear the field · N left"** in the warning colour. A thin bar under
+  it fills with the clock. "Swaps left N" stays where it is. No stage number is shown.
+
+#### 2. Endless spawns and the ramp
+
+- **Budget, from today's waves.** A timed horde sends `N = round(rate(n) × seconds × count)` enemies
+  (`count` is a theme's, 1 on a plain horde; a Stampede's 138 × 1.6 = 220.8 is 221), where
+  `rate(n)` is today's average: Horde n's enemies (swarm doubles counted) over `hordeSeconds(n)`.
+  So the enemies per second, and the HP per second Recommended Power is built on, start where
+  they are today.
+
+| Horde | Today: enemies / spawn s | `TIMED.rate` (a second) | Timed: enemies (normal 60 s / boss horde 90 s) |
+|---|---|---|---|
+| 1–4 | 80–144 / 79–133 | **1.0** | 60 |
+| 5 | 252 / 185 | **1.4** | 84 |
+| 6 | 278 / 157 | **1.8** | 108 |
+| 7–10 | 374–444 / 194–236 | **1.9** | 114 / 171 |
+| 11–19 | 568 / 281 | **2.0** | 120 |
+| 20–29 | 600 / 281 | **2.1** | 126 / 189 |
+| 30+ | 644 / 281 | **2.3** | 138 / 207 |
+
+- **Enemy HP inside a horde is flat.** Today HP grows ×1.10 a wave. A timed horde's enemies all
+  have the horde's HP × `TIMED.hpMid`, the count-weighted mean of today's wave factor: **1.28**
+  (Hordes 1–2), **1.36** (3–4), **1.52** (5–6), **1.6** (7–8), **1.71** (9–10), **1.8** (11+). The
+  horde's total HP per second is unchanged; the ramp moves from HP into the spawn rate.
+- **The ramp.** `shape(t) = (lo + (hi − lo) × t / seconds)`, `TIMED.ramp` **lo 0.5, hi 1.5**
+  (mean 1, the last second three times the first), doubled inside a surge (below). The spawn rate
+  is `N × shape(t) ÷ the shape's total over the horde`, so the horde sends exactly `N`.
+  Each step adds `rate × STEP` to a counter and spawns while it holds a whole enemy; the clock's
+  last step spawns whatever is left up to `N`, so float error never costs an enemy. Fixed by
+  fight time, no RNG beyond today's two draws per enemy (kind, row). No break, no "wave waits".
+- **Mix.** `ENEMY_MIX` as today (Runners from Horde 2 ... Screamers from 9); `kindFor` rolls it.
+- **Surges replace swarm waves.** A surge is **6 s** (`TIMED.surge.seconds`) at **2×** the rate
+  with Runners at 2× their share (`SWARM.size`, `SWARM.runners`, unchanged). From Horde
+  `SWARM.from` (5): **1** surge; from Horde 11: **2**; from Horde 30: **3**; a boss horde one more.
+  Surge i of c ends at `seconds × i / c`, so the last always ends with the clock (today the last
+  wave always swarms). The "Swarm incoming" 3-2-1 warning, banner, glow and siren (ID-121,
+  ID-175) run over the 3 s before each; the top bar reads "Swarm · 0:18" until its enemies are
+  down. Horde 30: 0.9 a second at the start, 2.4 before the last surge, about 5 inside it
+  (today's swarm wave: 3.3). Fewer than today's swarm waves on purpose (1 / 2 / 3 / 4 / 5 from
+  Hordes 5 / 7 / 11 / 20 / 30): five 6 s surges would leave half a 60 s clock in surge and no
+  calm to read them against.
+- **The crest lands in overtime, by design.** A Shambler spawned at 0:55 needs about 11 s to come
+  into a pistol's reach and 35 s to reach the wall, so the hardest spawns are felt after the clock
+  reads 0:00: overtime is the climax, and "Clear the field" is its banner. T6 checks where the wall
+  is hit hardest (section 7). The first lever if the peak comes too late is `TIMED.ramp.peakAt`
+  (the share of the clock where the ramp reaches `hi`, 1 to start; for example 0.85), before
+  `TIMED.rush`.
+- **Mini-bosses.** Same hordes, kinds, skills and HP (`ELITE`). The "middle wave" elite comes at
+  **40%** of the clock (0:24 in), the "last wave" one (Horde 11+, and Horde 4's preview) at
+  **75%** (0:45 in): late enough to meet the ramp, early enough to die near the clock's end.
+- **Bosses.** A boss horde's Horrors all come **30 s in** (`TIMED.bossAt`), a third of its 90 s,
+  so the boss fight has 60 s under a rising spawn. Today they come with the last wave.
+- **Boss and mini-boss HP: as today.** Only plain enemies take `hpMid`. A boss or elite keeps the
+  factor of the wave it comes with today (`enemyHp(kind, n, b.wave, scale)`): the last wave's
+  `1.1 ^ (waves − 1)` (2.36 at ten waves) for a boss and a last-wave elite, the middle wave's for
+  the other. `BossSpec.wave` splits in two: `at` (when it comes, a share of the clock) and `stage`
+  (the old wave number, for HP only). `hordeKindHp` and Recommended Power read `stage`.
+- **Fight XP and the pick rhythm (decided by the PM).** At most **one pick per 10 s of the clock**:
+  `TIMED.picks` **6** in a 60 s horde, **9** in a boss horde, or today's number where that is
+  lower (Horde 1: about 4). Today's count is not kept: a Horde 30 gives about 12 picks, which on a
+  60 s clock is one every 5–6 s, and at 5x one every second of real time. Each plain kill pays its
+  kind's XP × `xpScale(n)` = the XP those picks need (`xpToNext` summed: 163 for 6, 491 for 9) ÷
+  the timed horde's expected plain-kill XP: about ×1.33 at Horde 1, ×1.8 at Horde 5, ×0.7 at Horde
+  11, ×0.6 at Horde 30 and ×1.2 at boss Horde 30. The fraction is carried to the next kill
+  (`xpCarry`). `killXp` gets a timed branch of its own (today it returns early without a theme and
+  keys on `e.wave`); a themed timed horde carries **one** multiplier, `xpScale × ThemeScale.xp`.
+  Bosses, elites and broods pay as ever. Survivor XP and Scrap are per win, unchanged. T6 may retune
+  `TIMED.picks`, never above one pick per 10 s.
+- **Live cap.** At most **300** enemies stand at once (`TIMED.liveCap`); at the cap spawns wait,
+  and those still waiting when the clock ends are dropped. A guard only: the largest timed horde
+  (a Stampede at ×1.6) sends 221 in all, against about 1,000 today, and the step bench
+  (`npm run bench:step`) measures 100, 400 and 800.
+
+#### 3. Win, loss and overtime
+
+- **Win.** Clock out → spawning stops → **overtime**: the horde is won the step the field is clear
+  (no enemy standing, flung or still to land). A boss horde also needs **every boss dead**, which
+  the clear field already means: all bosses have come by 0:30.
+- **A boss alive at 0:00** fights on with every skill, Brood and Fling included (their Shamblers
+  and thrown enemies must die too). No more horde spawns. A boss that outlasts the clock is the
+  intended squeeze, not an edge case.
+- **Overtime has no clock and no hard stop**, as today's last wave has none. The empty-field
+  fast-forward (ID-164) is UI only (`ui/fastforward.ts` runs more steps a frame): it shortens the
+  wait on screen, never the fight, so overtime is measured in fight seconds. The balance ticket
+  measures it (median and worst) and has two levers if it drags: `TIMED.ramp.peakAt` first, then
+  `TIMED.rush`, a speed factor on enemies in overtime (off, ×1, to start).
+- **Loss: unchanged.** Enemies inside the camp at one gap and every defender injured, for
+  `FALL_WARNING` (10 s), during the clock or in overtime (`fall`).
+- **Order in a step.** The win is checked before the loss, as today (`advanceWave`, then `fall`,
+  which returns once the fight is decided). They cannot both fire: a win needs an empty field, a
+  loss an enemy in the camp. The step that wins offers no pick; its XP stays banked (`levelUp` is
+  skipped once the outcome is set).
+
+#### 4. Scaling by horde: HP, armour, speed
+
+- **HP: unchanged curve.** `squadHpScale` (×1.20 a horde to Horde 6, ×1.06 after, the eases, the
+  bigger squad's and research's ramps, a mode's `hpScale`), times `TIMED.hpMid`. The ×1.06
+  stays matched to the gun level's step (`GUN_LEVEL_DAMAGE`), so farming still closes the gap.
+- **Armour: scales with the gun step.** Today a Brute takes 3 off each bullet (min 1) and a Horror
+  2 (min 1) at every horde, so by Horde 50, with guns at ×17 damage, armour is noise. New: armour
+  **and** its minimum × `(1 + GUN_LEVEL_DAMAGE) ^ max(0, n − 8)` (`n` the effective horde; 8 is
+  where Brutes join). A level-matched bullet loses the share it loses at Horde 8, at every horde.
+  Armour-piercing's ignored share, Plates and Shield work on it as today.
+- **Speed: every kind.** Walk speed × `speedScale(n) = min(1.5, 1 + 0.0125 × max(0, n − 10))`
+  (`TIMED.speed`: from 10, step 0.0125, cap 1.5). Hordes 1–10 are as today; the cap lands on Normal
+  50, the wall that opens Nightmare, so Nightmare and Hell hold ×1.5 and stay hard through HP,
+  armour, traits and bosses. One factor for all: a Brute goes 20 → 30 px/s, a Swollen 18 → 27.
+- **The cap that keeps them readable.** After every buff (Screamer, Roar, Enrage, Molotov's
+  panic) no walk is faster than **180 px/s** (`TIMED.speedMax`): 6 px a step at `STEP` 1/30,
+  under the smallest body radius (a Crawler's 9), so no bullet, wire band or wall check is stepped
+  over, and a pistol's 750 px reach on the line (range 600 × `SQUAD_LINE.range`) is still at least 4 s of fire. A capped Runner is 112 px/s; with
+  a Screamer and a Roar it would be 205, so the cap bites only there. A boss's Charge is exempt
+  (a capped Horror charging is 68 px/s, far under it anyway).
+- **Recommended Power counts speed** (section 6): time under fire falls as speed rises.
+
+| Effective horde | Shambler HP (today, first–last wave) | Brute HP | Brute armour / min | Speed × | Shambler / Runner / Brute px/s |
+|---|---|---|---|---|---|
+| 1 | 20 (16–23) | - | 3 / 1 | 1.00 | 30 / 75 / 20 |
+| 10 | 81 (47–101) | 604 | 3.4 / 1.1 | 1.00 | 30 / 75 / 20 |
+| 25 | 312 (173–408) | 2,338 | 8.1 / 2.7 | 1.19 | 36 / 89 / 24 |
+| 50 | 1,338 (743–1,752) | 10,033 | 34.7 / 11.6 | 1.50 | 45 / 112 / 30 |
+| 100 (Nightmare 50) | 24,641 (13,689–32,279) | 184,807 | 639 / 213 | 1.50 | 45 / 112 / 30 |
+
+  HP is the Normal curve's, before a mode's `hpScale`, the bigger squad's and research's ramps.
+
+#### 5. Bosses
+
+- **Skill clocks shorten.** Every timed skill's `every` × `max(0.6, 1 − 0.05 × (b − 1))`, `b` the
+  boss horde's index on the effective horde (10 → 1, 20 → 2 ...): ×1 at Horde 10, ×0.9 at 30, ×0.8
+  at 50, the **×0.6 floor** from effective Horde 90 (Nightmare 40). Charge 10 → 6 s, Roar 14 → 8.4,
+  Slab Throw 16 → 9.6, Brood 35 → 21, Poison pool 15 → 9 (still longer than its 6 s pool). The
+  **wind-up stays 1.2 s** at every horde: the tell is never shortened. Regen, Plates, Enrage (by
+  HP) and Shield (4 s in, once) have no repeating clock and do not change. Mini-bosses keep ×1.
+- **More skills on later bosses.** The new skills fill one more slot, the **squad skill**:
+
+| Boss horde | Old skills (today) | Squad skill | Skills a boss |
+|---|---|---|---|
+| Normal 10 | its pair | none | 2 (as today: the first boss stays a lesson) |
+| Normal 20 (two bosses) | its pair | the first boss only | 3, 2 |
+| Normal 30 (three bosses) | its pair | the first boss only | 3, 2, 2 |
+| Normal 40 and on | its pair | every boss | 3 |
+| Nightmare | its trio (`bossTrios`) | every boss | 4 |
+| Hell | its trio + its Hell skill | every boss | 5 |
+
+  Taken in turn, `SQUAD_SKILLS = ['toxic', 'howl', 'fling']`: boss k (from 0) of boss horde `b`
+  takes `(b − 2 + k) % 3`, so Normal 20 meets Toxic Bomb, 30 Howl, 40 all three, and a horde's
+  bosses never share one on Normal and Nightmare (three bosses at most). Hell is the exception, and
+  one rule wins there: **a boss never has Poison pool and Toxic Bomb together**; it takes the next
+  squad skill in turn instead, even when another boss of the horde then has the same one (Hell's
+  fourth boss repeats the first's anyway). Mini-bosses never have one.
+- **The three squad skills.** Each is a timed skill (`TIMED_SKILLS`): the 1.2 s wind-up with its
+  glow, pose, growl and boss-bar word; a stun hides the wind-up and holds the clock; Suppressing
+  Fire stretches both; the clock scale above applies. The first use is one `every` after the spawn.
+
+| | Toxic Bomb (`toxic`) | Howl (`howl`) | Fling (`fling`) |
+|---|---|---|---|
+| Every | **18 s** | **20 s** | **14 s** |
+| What | A drum thrown at the firing line; lands **0.8 s** later and leaves a cloud | Stuns the survivors in range | Throws a nearby enemy at the wall |
+| Aim | The slot whose cloud would cover the most living survivors (ties: nearest the boss's row, then the upper) | Every survivor within **600 px** of the boss | The standing outermost segment nearest the boss's row (as Slab Throw) |
+| Numbers | Cloud **130 px**, **4 s**, **5%** of each survivor's max HP a second, straight off HP (20% for a full cloud; a line slot is 100–133 px apart, so a slot and both neighbours) | **2 s**: no shots, no throws; reloads keep running; turrets, wall guns and the player's skills are untouched. A survivor is immune for **4 s** after a stun ends | Picks the nearest living plain enemy within **120 px** (never a boss, elite, Swollen or one inside the camp). **0.8 s** flight, untargetable; **150** to the segment (`SWOLLEN.wall`; half a slab; 14–19% of a segment at every horde, since the squad's concrete wall is 800 HP, up to ×1.3 with research, and does not grow by horde). It lands at the wall's face with its HP and statuses and fights on, past the wire, tar and slicks |
+| Tell | Arm raised with a leaking drum; the target ring is drawn on the line from the wind-up's start (as Poison pool's) | Head thrown back; a ring pulses out to the 600 px range | Lifts the grabbed enemy overhead; that enemy is outlined |
+| Boss bar | "Toxic Bomb!" | "Howl!" | "Fling!" |
+| After | Survivors in the cloud show the poison tint; the cloud is drawn until it ends | Stunned survivors show a daze mark and a greyed reload pie | A dust burst on the segment |
+| Counter | **Break the throw:** dealing **3%** of the boss's max HP during the wind-up makes it drop the drum at its own feet (the cloud hurts nobody). Gas Masks cut the cloud 60% too | **Keep it out of range:** it walks about 470 px before a howl reaches the line (31 s at Horde 10, 21 s at the speed cap), and a howl with nobody in range is wasted. Stuns and Suppressing Fire delay it | **Kill what it holds:** the grabbed enemy dying in the wind-up cancels the throw and restarts the clock; with no plain enemy in reach there is no wind-up: the skill holds ready and winds up on the first step a plain enemy is within 120 px |
+
+  - With Poison pool, a survivor in a cloud and a pool loses the stronger rate only. Gas Masks'
+    offer rule becomes "Poison pool or Toxic Bomb". Adrenaline reads a cloud tick as a pool tick.
+  - The boss bar lists the squad skill last, "Mutated Horror (Brood, Roar, Howl)"; the ellipsis
+    rule (ID-222) never cuts it. The result screen names it with the others.
+  - Each tell's colour is picked by the UI ticket, apart from Roar's amber, Enrage's red and
+    Shield's blue; the poses above are what tell them apart with Reduce motion on.
+
+#### 6. Every wave rule and what replaces it
+
+One new idea carries most of them: a **stage**. The clock is cut into as many equal stages as the
+horde has waves today (`waveCount`: 5 at Horde 1, 10 from Horde 11), stage 1 first; overtime is
+the last stage. A stage is never shown; it only keeps today's per-wave numbers where they were.
+
+| Rule today (where) | Timed horde |
+|---|---|
+| A horde is 5–10 waves with a 3 s break (`waveCount`, `SQUAD_PACE`, `advanceWave`; §4, §9) | A clock and one spawn curve (sections 1–2). `SQUAD_PACE`, overlap and `npm run tune:pacing` retire with the cleanup ticket |
+| Wave size and its growth (`waveSize`, `WAVE_GROWTH`) | `TIMED.rate` rows |
+| Enemy HP ×1.10 a wave (`enemyHp`) | Flat in a horde: × `TIMED.hpMid` |
+| "This wave's Shambler HP" (`shamblerHp`): Incendiary, Toxin, Frag, Molotov, Oil Bomb, Toxin Canister, the ignite burst, the wire's and Piercing's bleed, Spiked Wall, the Airstrike | **This horde's Shambler HP**: one number a fight, on the same curve. Early picks hit a little harder than today, late ones a little softer |
+| Card-pick rarity by wave (`rarityOdds(wave)`; §8) | By **stage**: the same odds, `w` = the stage. A Horde 1 pick still tops out at today's wave 5 odds |
+| Swarm waves (`swarmWave`, `SWARM`) | Surges (section 2) |
+| Mini-boss and boss arrival "with the first spawn of wave w"; "a mini-boss's wave waits for it" | At 40% / 75% of the clock; bosses 30 s in. Nothing waits |
+| Win: the last wave cleared, bosses dead (§2) | Clock out, field clear, bosses dead (section 3) |
+| "Waves cleared" (`wavesCleared`), the top bar's "Wave n/m" and "N left" | The countdown and "N on the field"; `wavesCleared` goes; `Enemy.wave` becomes the stage it came in |
+| A loss's XP share: 25% × waves cleared ÷ waves (`FARM.lossXp`; 0 cleared → 0) | 25% × **stages held** ÷ stages (whole stages of the clock survived; a loss in overtime pays the full 25%; none held → 0) |
+| A loss's Scrap | Horde-only pays none on a loss, unchanged. Full game (`HORDE_PAYOUT.lossShare` × wave reached): kept with its waves |
+| Recommended Power: `hordeHp` ÷ `hordeSeconds` (`squadpower.ts`) | `POWER.rec` × `speedScale(n)` × (the horde's enemies × mean HP, a surge's weighted `rec.swarm`, plus bosses and elites) ÷ the clock. Same shape, refitted (section 7). `hordeSeconds(n)` returns the clock, so the Wall Machine Gun's demand follows |
+| `hordeKindHp`, the Fit pill, Best squad (ID-237) | Read the timed budget by kind; no rule change |
+| Field Repairs "unused it stays across waves" (ID-231) | Stays for the rest of the horde, overtime included; still one use a pick, refused on a full wall and once the horde is over |
+| Barbed Wire: a row's full × the wave's enemies ÷ 30, resized at a wave break, `row.hit` reset (ID-123, ID-133) | × the enemies standing plus those due in the next **15 s** (`CARD.wire.window`) ÷ 30, resized at each stage change and at a pick, wear kept; `row.hit` resets at each stage change, as it does at a wave break today |
+| Momentum's count "carries across waves" | Carries through the horde (no change in play) |
+| Themed hordes: "its share of a wave", `themeScale(theme, n, swarm)` | Its share of the horde's spawns. `count` multiplies the budget and `hp` each enemy, so total HP, XP and time match the plain horde as today; a surge keeps the theme's mix |
+| Hell skills (ID-222) | Poison pool's clock takes the clock scale; Enrage (HP) and Shield (4 s after it comes) unchanged; each Hell boss adds a squad skill |
+| Difficulty modes: "waves, pace, swarms follow the effective horde" | The clock is the same in every mode; rate, surges, speed and armour follow the effective horde |
+| Squad screen "10 waves. Hold the wall." | "Hold for 1:00." / "Hold for 1:30 and kill every boss." |
+| Result: "All 10 waves cleared", the waves chip, "No XP: no wave cleared"; defeat: "They got in during wave 7 of 10" (`Breach.wave`) | "Held 1:00" (+ "· cleared in 0:14 more" when overtime ran), a "Held 0:42 of 1:00" chip on a loss, "No XP: no stage held", "They got in at 0:42" (`Breach.time`) |
+| Chatter: "a wave cleared", "the last enemy of a wave" (§15) | A surge beaten; the clock out ("clear the field"); the last enemy in overtime |
+| The balance report's "Wave" column (`HordeRun.wave`, `waveCount`) | "Held" seconds, the clock and the overtime seconds |
+| Full game only: replacing the injured "when a wave is cleared" (§4), Second Look's reroll a wave, Power Surge "until the wave ends", §9's ×1.17 scaling | Kept with the full game's waves. If that build is ever moved to the clock: per stage |
+| The save (§12) | **No change, no version bump.** A fight in progress is never saved and no saved field holds a wave (`storage/` has none). A save keeps its horde numbers; the next fight of each is simply timed |
+
+#### 7. Balance and the reference player
+
+- **What is held, what moves.** Each balance file keeps its **target** (what it proves); only its
+  pinned numbers move. The golden digests are all re-recorded once, in the balance ticket; the
+  Node 22 entries (`NODE_22` in `golden-normal.test.ts`) are taken from the branch on CI, as that
+  file's notes require.
+- **How a run is measured on the clock.** The scripted player (`playSquadHorde`) plays to an
+  outcome as today. A run reports: won or lost; **held** seconds; **overtime** seconds; wall left;
+  injured. "Wins of 20 seeds at the first try" stays the unit; a loss is ranked by held seconds
+  where a test ranked by wave reached.
+- **The reference player** (`balance/refplayer.ts`) is an economy rule (Scrap earned → nodes at
+  65% / 40%), with no wave in it: its schedule is unchanged. A win pays the same Scrap, so the
+  earned-floor factors (ID-265) are re-measured once on timed campaigns and kept unless they move
+  by more than a node. It is measured as now: `withRef` squads at Normal 30, 40, 50 and the mode
+  hordes hold or fail by wins of 5 or 20 seeds, plus the overtime numbers.
+- **Order of the pass** (one run, then at most one probe a failure; tune by grid, 20 seeds):
+  1. Record today's numbers on main first: wins, injuries, fight minutes for every balance file.
+  2. Hordes 1–10: `SQUAD_EARLY_HP` and `POWER.rec.early` until the early targets hold (Hordes 1–2
+     sure wins; the scripted campaign's squad wins 75–95% at the first try at Hordes 5–10).
+  3. `POWER.rec.k`, `late`, `boss`, `swarm`: a squad at Recommended wins about half (ID-128).
+  4. Late Normal and the modes: `holdLevel` at Normal 50, Nightmare 1 against Normal 50, Hell 1
+     against Nightmare 50, the bigger squad (ID-224), the research ramp (ID-265).
+  5. Bosses: the clock scale, squad skills, `BOSSES.hp` (a boss's HP is now spread over 90 s, not
+     281 s, so boss hordes ask more a second than today before any retune: about 18% at Horde 30,
+     where three bosses at the last stage's HP are 9% of the horde's HP today and 29% on the clock).
+  6. Cards, wire, throwables, traits, themes, professions, squad of 8: re-pin, targets kept.
+- **Files.** Every `core/balance/*.test.ts` (26: bare, campaign, cards, cards-under-power,
+  epic-cards, farming, firing-line, gun-parity, guns, heavy-rounds, hell, horde-only, horror,
+  late-hordes, lead, modes, professions, professions-offgun, research, squad-power, squad8,
+  survivor-cards, themes, throwables, traits, wire), `refplayer.test.ts`, `golden-normal.test.ts`,
+  and the wave-shaped unit tests (`waves`, `pacing`, `harder`, `rules`, `cardlevels`, `boss`).
+  Fights are about a quarter as long, so the uncached balance jobs should get shorter; the CI
+  split (ID-302) is re-timed, not redesigned.
+- **Targets the pass adds** (20 seeds each, the scripted player, fight seconds):
+  - *Overtime.* A squad at Recommended at Normal 20, 40 and 50 and Nightmare 30: median at most
+    **20 s**, worst at most **45 s** (else `TIMED.ramp.peakAt`, then `TIMED.rush`).
+  - *Pressure (the ticket's aim).* A squad at 1.5× Recommended at Normal 40 and 50 loses wall HP
+    in the last 15 s of the clock or in overtime on **at least 15 of 20 seeds**, and the 15 s
+    window with the most wall damage starts in the last 15 s of the clock or later.
+  - *Steps.* No horde needs more than 2× the Recommended Power of the horde before it.
+  - *Toxic Bomb.* At Recommended, Normal 20, 40 and 50: the scripted player (focus on the boss in
+    its wind-up) breaks most throws, or Toxic Bomb alone injures no survivor before the boss dies.
+    If neither holds, the break becomes a share of the squad's dmg/s, not of the boss's HP.
+  - *Fling.* At Normal 40 and 50 it costs the wall more than no Fling does (it is not cosmetic).
+  - *Progress (decided by the PM).* Pay per horde is kept. T6 reports **hours to Normal 50** before
+    and after (scripted campaigns, fight seconds plus a fixed between-horde time); `SQUAD_SCRAP`
+    is cut only if progress is more than 2× faster.
+  - *Speed (decided by the PM).* Speed is accepted as new difficulty on Normal 11–50. T6 may give
+    a little `hpMid` back from Horde 11 on; Hordes 1–10 are never touched for it.
+
+#### 8. The split (to be filed after the PM approves; ids assigned at filing)
+
+In dependency order, one at a time. T1–T5 land **dark**: the shipping build keeps waves until T6.
+
+- **What keeps it dark.** A `HordeSetup.timed` option, off by default. The golden digest is a hash
+  of `JSON.stringify` of the whole fight state (`golden-normal.test.ts`), so with `timed` off:
+  every new key on `HordeState`, `Enemy`, `Breach` and `HordeRun` is **optional and absent** (as
+  `harder`, `globs` and `pools` are), **no new RNG draw** is made, and speed, armour and the boss
+  clock scale are all gated by it. `Breach.wave` stays as it is; `Breach.time` is added beside it,
+  timed only. Each of T1, T2 and T3 proves "with `timed` off every golden digest is unchanged".
+- **Where the code goes.** The clock is a new job: T1 adds `core/timedhorde.ts` (budget, ramp,
+  surges, arrival times, stages, the timed win and overtime, live cap, `xpScale`), in the layering
+  before `horde.ts`, which only calls it. T2's speed and armour go where they are read
+  (`horde.ts` `move`, `hordeshots.ts` `hitDamage`), their numbers in `data.ts`. T3's skills go in
+  `hordeboss.ts`. Each of T1–T3 updates the code map (`docs/architecture.md`: its module row and
+  the "To change X, open Y" rows); T7 only removes rows.
+- **How a timed fight is reached before T6.** Debug mode (its existing URL flag and save slot; no
+  new parameter) gets a **"Timed hordes" switch** in T1, held in memory only (not saved, off on
+  every load), plus a timed `winNow` (field emptied, clock at its end) and **"Jump to 0:00"**
+  (clock set to its end, the field left as it is). Today's `winNow` sets `wave = waveCount`, which
+  has no meaning on the clock. The e2e tests turn the switch on through the debug panel in their
+  setup. A timed fight's `wave` / `waveCount` hold the stage and the stage count, so the wave HUD
+  still shows sane text in debug mode until T4. From T6, debug-mode fights follow the shipping
+  default (`timed` on), so the switch is a no-op there; T7 removes it.
+
+| # | Ticket | Acceptance |
+|---|---|---|
+| T1 | **Core: the clock and the spawn curve** (`core/timedhorde.ts`). Timer, budget, ramp, surges, elite and boss arrival and their HP stage, win and overtime, live cap, XP scale and picks, flat HP, stages (rarity, loss XP, wire), `Breach.time`, the sim's run fields; debug: the "Timed hordes" switch, timed `winNow`, "Jump to 0:00" | With `timed` off every golden digest is unchanged (new keys absent, no new draw). On: a horde sends exactly `N = round(rate × seconds × count)`, the last step spawning the rest, not counting enemies dropped at the live cap (tested on a plain horde and a Stampede's 221); the rate at 0 s and at the end matches the curve; the same seed gives the same fight; the clock stops in a pick and a hold; win only after the clock with a clear field and dead bosses, checked before the loss; the winning step offers no pick; loss rule unchanged, in overtime too; **picks: never more than one per 10 s of the clock** (6, boss 9) and within one of the target over 12 seeds at Hordes 1, 5, 11, 30 and boss Horde 20, with `golden-normal`'s `squadAt` squad; a themed horde's one multiplier; boss and elite HP equal to today's; the loss share per stage; rarity odds per stage; `row.hit` reset per stage; the cap defers and drops; the debug switch is off after a reload, timed `winNow` wins on the next step, "Jump to 0:00" starts overtime; the code map updated |
+| T2 | **Core: speed and armour by horde.** `speedScale`, `speedMax`, scaled armour and minimum, all gated by `timed` | With `timed` off every golden digest is unchanged. On: the table of section 4 at Hordes 1, 10, 25, 50, 100; no walk above 180 px/s with every buff on; Hordes 1–10 speeds unchanged; a level-matched bullet loses the same share to a Brute at Hordes 8 and 50; a bullet weaker than the scaled armour still deals the scaled minimum (`BRUTE.min`, `HORROR.min`); Armour-piercing still ignores its share; the code map updated |
+| T3 | **Core: boss scaling and the three squad skills** (`hordeboss.ts`). Clock scale, the skill-count table, Toxic Bomb, Howl, Fling and their counters, Gas Masks' offer rule, all gated by `timed` | With `timed` off every golden digest is unchanged. On: clock lengths at Hordes 10, 30, 50, 90; wind-up always 1.2 s; who has which skill at Normal 10, 20 (3, 2), 30 (3, 2, 2), 40, 50, Nightmare and Hell, and no Hell boss with Poison pool and Toxic Bomb; each skill's numbers, aim and counter by test (a broken throw, a wasted howl, the immunity, a cancelled fling, a fling that holds ready and winds up the step a plain enemy comes within 120 px, a flung enemy landing past the wire with its HP); stun and Suppressing Fire on each; no skill on a mini-boss; a probe reported: at Recommended at Normal 20, a squad focused on the boss breaks a Toxic Bomb's throw; the code map updated |
+| T4 | **UI: the fight HUD, squad screen and result, both paths.** The HUD, squad screen, result and defeat texts render the wave path or the clock path by the fight's `timed`; the shipping build still shows waves. Countdown, overtime line, surge warning, the texts of section 6 | Layout test in `e2e/` at desktop 16:10, 16:9 and 21:9, iPad and phone, on a timed fight started through the debug switch in the test's setup (no URL parameter): nothing cut off or overlapping mid-clock, at 0:00 (by "Jump to 0:00"), in overtime, with a surge banner and three boss bars, and on the win and loss screens; the wave path's existing layout tests still pass unchanged; muted |
+| T5 | **UI and art: the squad skills' tells.** Poses, glow colours, the cloud, the daze mark, the flung enemy, sounds, boss-bar words, Help (each skill and its counter; for Howl: a Flashbang or any stun delays it) | Each tell readable at 1x and 5x and with Reduce motion; art reviewed before use; a layout test with five skills on a bar, on a timed fight through the debug switch |
+| T6 | **Balance: turn it on and re-baseline.** `timed` on in the shipping build, debug-mode fights included (the switch becomes a no-op); section 7's pass; Recommended Power; digests | Every balance file green with its target kept; every target of section 7 met and reported with its hordes and seeds; hours to Normal 50 before and after; Node 22 digests from CI; **no "wave" left in the horde-only build's player text** (a test pins it); the numbers that moved written into this section and `data.ts`; the measured table of wins before and after in the PR |
+| T7 | **Cleanup.** Remove the horde-only wave path, **only what the full game does not share**: `SQUAD_PACE`, `swarmWave`, `wavesCleared`, `tune:pacing`, the HUD's wave path where the full game does not use it, the `timed` option and the debug switch. `waves.ts`'s `waveCount`, `waveSize`, `enemyHp` and the full game's `FULL_PACE` stay. The code map; this section marked "as built" | No dead export (lint); **one deliberate re-record** of the golden digests (the option's key leaves the state), with each golden case's outcome, held seconds, overtime and kills unchanged; `docs/architecture.md` rows for `waves.ts`, `pacing.ts`, `horde.ts`, `hordeboss.ts`, `timedhorde.ts` updated |
+
+No ticket touches data the code does not control: no save, text input or URL change, and the debug
+switch is a button held in memory, never read from storage. So none needs the injection audit; if
+a ticket ever saves the switch, it does. T6 still runs `npm run test:balance`.
+
+#### 9. Edge cases
+
+- **Hold, speed, fast-forward.** A hold stops the clock; 3x and 5x and the empty-field
+  fast-forward (UI only) run more steps a frame, so it passes faster on screen. A 60 s horde at 5x is 12 s of real time before picks.
+- **Offline and idle.** Nothing runs while the game is closed, and a fight is never saved: a
+  reload mid-horde returns to the camp, as today.
+- **A pick open as the clock runs out.** The clock is stopped at the pick; spawning ends on the
+  first step after it. Level-ups in overtime still offer picks, at the last stage's odds, except on
+  the step that wins (no pick; the XP stays banked).
+- **Clock out on an empty field.** Won on that step (a boss horde: only if every boss is dead).
+- **Loss in overtime.** Same rule; the loss XP share is the full 25%.
+- **Camp falling when the field clears.** Cannot happen: the warning needs an enemy inside.
+- **In the air at 0:00.** A flung enemy, a slab, a drum or a glob still lands; a wound-up skill
+  still goes off. The flung enemy must die for the win.
+- **Brood and Fling in overtime** keep the field from clearing while the boss lives: intended.
+- **Howl.** A swap's newcomer running in is stunned if in range; Auto Airstrike and Field Repairs
+  still fire; two howls (Hell's four bosses) cannot chain, by the 4 s immunity.
+- **A cancelled Toxic Bomb** leaves its cloud on the field: harmless to enemies and survivors,
+  drawn so the counter is seen.
+- **Fling with the wall down at that row.** It needs a standing segment; with none it is not used.
+- **Replays, farming, debug jump, themed hordes.** Fixed by horde number and seed as today.
+- **Squad of 7 or 8, the research ramp.** Scale HP exactly as today.
+- **Live cap reached.** Deferred spawns come as room opens; the banner and clock do not change.
+
+#### Open questions and risks
+
+- **"About as hard" is a starting claim.** HP per second matches today, but a build has less time
+  to grow (and about half the picks late on) and walls less time to wear; T6 decides, with the
+  early-horde eases as the lever.
+- **Scaled armour** makes Brutes and Iron Wall hordes matter late: at Horde 50 a bullet loses the
+  share it loses at Horde 8, where today it loses almost none. Gun classes and Armour-piercing are
+  the answer; T6 measures the Iron Wall hordes first.
+- **Slow walkers.** A Swollen spawned at 0:59 needs up to 58 s to reach the wall at Horde 10 (38 s
+  at the speed cap) if nothing kills it; the overtime targets and `TIMED.rush` exist for this.
+- **Normal has no Gas Masks** (a Hell card): Toxic Bomb's answer there is breaking the throw, which
+  needs the squad's fire on the boss (guns take the focused enemy when it is in reach, else the
+  nearest). T3's probe and T6's Toxic Bomb target decide whether the 3% holds.
+- **Decided by the PM in review (no longer open):** pay per horde kept, with the hours-to-Normal-50
+  check (section 7); at most one pick per 10 s (section 2); speed accepted as new difficulty
+  (section 7); the full game's wave path stays unconverted (Scope).
+
 ### Balance pass *(ID-102)*
 
 One pass over farming, harder hordes, horde-only skills, gun roles, stat
@@ -5451,6 +5834,7 @@ offline progress works across sessions.
   fight in progress is not saved: a reload mid-horde comes back to the camp
   as it was before that horde. While a fight or its result screen is up,
   leaving the page asks first, so a stray refresh doesn't lose it.
+  *(ID-335, horde-only build: no save change and no version bump; no saved field holds a wave; see §11 Timed hordes.)*
 - **Real time:** a rest is stored as the time it ends, so a defender heals
   while the game is closed.
 - **Untrusted on the way in:** a save or a pasted code is size-checked, then
