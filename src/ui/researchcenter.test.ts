@@ -467,7 +467,7 @@ describe('the top-bar button and its dot', () => {
     st.game = game(1e6, [...TECH_IDS]);
     rc.refresh();
     expect(dotOn()).toBe(false);
-    // The Logistics first nodes (300, 500) light the dot too, so they are bought here.
+    // The Logistics first nodes (300, 500) and Auto Best Gun (300) light the dot too, so they are bought here.
     const tier1 = [
       'reinforced-wall',
       'razor-wire',
@@ -480,6 +480,7 @@ describe('the top-bar button and its dot', () => {
       'recruiter-1',
       'gun-runner-1',
       'draftsman-1',
+      'auto-best-gun',
     ] as const;
     st.game = game(199, [...tier1]);
     rc.refresh();
@@ -516,7 +517,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 0/14',
       'Ammo & throwables · 0/23',
       'Gun grades · 0/2',
-      'Logistics · 0/31',
+      'Logistics · 0/32',
     ]);
     st.game = game(0, ['razor-wire', 'incendiary-rounds', 'incendiary-rounds-mk2', 'molotov']);
     rc.refresh();
@@ -524,7 +525,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 1/14',
       'Ammo & throwables · 3/23',
       'Gun grades · 0/2',
-      'Logistics · 0/31',
+      'Logistics · 0/32',
     ]);
   });
 
@@ -731,8 +732,8 @@ describe('the Logistics tab (ID-312)', () => {
     return m;
   };
 
-  it('is the fourth tab, counting its own 31 nodes', () => {
-    expect(tabLabel('logistics', 2, 31)).toBe('Logistics · 2/31');
+  it('is the fourth tab, counting its own 32 nodes', () => {
+    expect(tabLabel('logistics', 2, 32)).toBe('Logistics · 2/32');
     expect(tabNodes('logistics')).toEqual([
       'extra-reroll-1',
       'extra-reroll-2',
@@ -765,14 +766,15 @@ describe('the Logistics tab (ID-312)', () => {
       'auto-combine',
       'bulk-upgrade',
       'auto-salvage',
+      'auto-best-gun',
     ]);
     const { rc, st } = mount(game(0));
     rc.open();
-    expect(logiTab().textContent).toBe('Logistics · 0/31');
+    expect(logiTab().textContent).toBe('Logistics · 0/32');
     expect(Object.keys(TECH_TABS)).toEqual(['upgrades', 'kit', 'grades', 'logistics']);
     st.game = game(0, ['extra-reroll-1', 'extra-reroll-2', 'extra-ban-1']);
     rc.refresh();
-    expect(logiTab().textContent).toBe('Logistics · 3/31');
+    expect(logiTab().textContent).toBe('Logistics · 3/32');
     // The other tabs count what they did.
     expect(document.querySelector('#camp-tab-upgrades')!.textContent).toBe('Upgrades · 0/14');
   });
@@ -850,6 +852,7 @@ describe('the Logistics tab (ID-312)', () => {
       ['auto-combine', '11', '5'],
       ['bulk-upgrade', '11', '4'],
       ['auto-salvage', '11', '6'],
+      ['auto-best-gun', '11', '3'],
     ]);
     expect(document.querySelector(`${pane} .research-chart`)!.getAttribute('aria-label')).toBe(
       'Logistics chart',
@@ -1017,13 +1020,38 @@ describe('the Logistics tab (ID-312)', () => {
     expect(detail.querySelector('.research-needs')!.textContent).toBe('Open from the start');
     expect(detail.querySelector('.research-effect')!.textContent).toBe(TECH_EFFECT['auto-salvage']);
     expect(TECH_EFFECT['auto-salvage']).toContain('“Auto Salvage” setting');
-    // The four tools sit side by side in one row, slots 2, 3 and 4 (and the first, Auto Best Gun, to come).
+    // The four tools sit side by side in one row, slots 1 (Auto Best Gun) to 4.
     expect(n.style.gridRow).toBe(node('auto-combine').style.gridRow);
+    expect(n.style.gridRow).toBe(node('auto-best-gun').style.gridRow);
     expect(n.style.gridColumnStart).toBe('6');
     // Slot 4 is a column, not a Tier 4 combo: no purple edge, no line.
     expect(n.dataset.combo).toBeUndefined();
     openLogi(game(799));
     expect(node('auto-salvage').dataset.state).toBe('short');
+  });
+
+  it('shows Auto Best Gun in its slot (1), with the rifle picture, open from the start and no line (ID-319)', () => {
+    openLogi(game(300));
+    const n = node('auto-best-gun');
+    expect(n.querySelector('.research-art')!.getAttribute('data-art')).toBe('weapon-rifle');
+    expect(n.querySelector('.research-node-name')!.textContent).toBe('Auto Best Gun');
+    expect(n.dataset.state).toBe('open');
+    n.click();
+    const detail = document.querySelector('#camp-panel-logistics .research-detail')!;
+    expect(detail.querySelector('.research-name')!.textContent).toBe('Auto Best Gun');
+    expect(detail.querySelector('.research-needs')!.textContent).toBe('Open from the start');
+    expect(detail.querySelector('.research-effect')!.textContent).toBe(
+      TECH_EFFECT['auto-best-gun'],
+    );
+    expect(TECH_EFFECT['auto-best-gun']).toContain('“Auto” switch beside “Best gun for everyone”');
+    // Slot 1 is the first tier column, left of Bulk Upgrade (slot 2), on the same row, no purple edge.
+    expect(Number(n.style.gridColumnStart)).toBe(
+      Number(node('bulk-upgrade').style.gridColumnStart) - 1,
+    );
+    expect(n.style.gridRow).toBe(node('bulk-upgrade').style.gridRow);
+    expect(n.dataset.combo).toBeUndefined();
+    openLogi(game(299));
+    expect(node('auto-best-gun').dataset.state).toBe('short');
   });
 
   it('says the new counts, from the table', () => {

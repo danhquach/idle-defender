@@ -239,6 +239,11 @@ export const REJECTED_KEY = 'idle-defender.save.rejected';
  * refuses the save, and so does a value whose node (`auto-salvage`) is not in the cleaned `tech`. A
  * v29 or older save has it off, and one marked so that carries the key is refused (it never wrote one).
  *
+ * 31 since Auto Best Gun (ID-319): the game may hold `autoBestGun`, written only while on: exactly
+ * `true` (an allow-list: a string, 1, an object, an array and anything else load with it off and never
+ * refuse the save), and only while its node (`auto-best-gun`) is in the cleaned `tech`. A v30 or
+ * older save has it off, and one marked so that carries the key is refused (it never wrote one).
+ *
  * 21 since "Auto" best squad (ID-154): the game may hold `autoSquad`, written only while
  * ticked. Exactly `true` turns it on; any other value loads with it off (nothing else in
  * the save depends on it). A v20 or older save has it off.
@@ -309,7 +314,7 @@ export const REJECTED_KEY = 'idle-defender.save.rejected';
  * out, none kept). A v3 save also has only the building materials in its stock (the rest
  * start at 0), and a v2 one less its perks too.
  */
-export const SAVE_VERSION = 30;
+export const SAVE_VERSION = 31;
 /** The most a save can have asking to join (ID-150): one, and a second with them (`SQUAD_JOIN`). */
 const MAX_JOINING = 2;
 /** Rows a save's base holds, and how far down today's field they sit. */
@@ -473,6 +478,7 @@ function readSave(v: unknown): Save {
   if (
     ![
       SAVE_VERSION,
+      30,
       29,
       28,
       27,
@@ -547,6 +553,7 @@ function readSave(v: unknown): Save {
     ver >= 28,
     ver >= 29,
     ver >= 30,
+    ver >= 31,
   );
   return {
     game,
@@ -594,6 +601,8 @@ function readGame(
   mayGrades: boolean,
   /** Whether the save may hold `autoSalvage` (v30). */
   mayAutoSalvage: boolean,
+  /** Whether the save may hold `autoBestGun` (v31). */
+  mayAutoBestGun: boolean,
 ): GameState {
   const lacks = (key: string): boolean =>
     typeof v === 'object' && v !== null && !Object.hasOwn(v, key);
@@ -646,6 +655,8 @@ function readGame(
     ...(mayKit && !lacks('kit') ? ['kit'] : []),
     // Written only while Auto Salvage is set (ID-318).
     ...(mayAutoSalvage && !lacks('autoSalvage') ? ['autoSalvage'] : []),
+    // Written only while Auto Best Gun is on (ID-319).
+    ...(mayAutoBestGun && !lacks('autoBestGun') ? ['autoBestGun'] : []),
   ]);
   const craft = Object.hasOwn(o, 'craft') ? readCraft(o.craft) : null;
   const slots = Object.hasOwn(o, 'slots') ? readSlots(o.slots) : null;
@@ -666,6 +677,9 @@ function readGame(
     Object.hasOwn(o, 'autoSalvage') && tech.includes('auto-salvage')
       ? asAutoSalvage(o.autoSalvage)
       : null;
+  // Exactly `true`, and only while its node is researched; anything else reads as off (ID-319).
+  const autoBestGun =
+    Object.hasOwn(o, 'autoBestGun') && o.autoBestGun === true && tech.includes('auto-best-gun');
   // A mode is open once the one before has beaten Horde 50; read off the hordes (ID-218).
   for (const m of HIGHER_MODES) {
     const before = modeBefore(m)!;
@@ -860,6 +874,7 @@ function readGame(
     ...(tech.length > 0 ? { tech } : {}),
     ...(kit ? { kit } : {}),
     ...(autoSalvage ? { autoSalvage } : {}),
+    ...(autoBestGun ? { autoBestGun: true as const } : {}),
   };
   if (!HORDE_ONLY) return loaded;
   // A stash past the loaded slots' cap (an older save's) is kept as it is and never grows.

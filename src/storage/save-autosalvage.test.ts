@@ -41,8 +41,8 @@ function reread(game: GameState, change: (g: Loose) => void = () => {}, v = SAVE
 }
 
 describe('save: Auto Salvage (ID-318)', () => {
-  it('is version 30', () => {
-    expect(SAVE_VERSION).toBe(30);
+  it('came in at version 30 (Auto Best Gun, ID-319, is 31)', () => {
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(30);
   });
 
   it.each(AUTO_SALVAGE)('%s round-trips and survives a reload', (value) => {
