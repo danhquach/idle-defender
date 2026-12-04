@@ -43,17 +43,17 @@ const CASES: [number, number][] = [
  * the balance cache is keyed on Node's version too), so CI's Node 22 has its own entries below.
  */
 const GOLDEN: Record<string, string> = {
-  'h1-L1-won': '858e8c11:11951',
-  'h10-L9-won': 'd193efbc:20014',
-  'h20-L18-lost': '4b0f6a1f:40822',
-  'h20-L40-won': '7182a4a2:20164',
-  'h30-L27-lost': 'a8f0eedb:47205',
-  'h30-L70-won': '79e658fa:20047',
-  'h4-L4-won': 'baf34c4b:16990',
-  'h45-L40-lost': 'e3178b8:66434',
-  'h5-L5-won': '52515aca:18533',
-  'h50-L150-won': '6368fbf6:20127',
-  'h50-L45-lost': 'cae409e9:45227',
+  'h1-L1-won': '53e4512d:11925',
+  'h10-L9-won': '97e61734:19988',
+  'h20-L18-lost': 'b014621:40796',
+  'h20-L40-won': '7778d5c:20138',
+  'h30-L27-lost': '173bd891:47179',
+  'h30-L70-won': 'e28e35e2:19936',
+  'h4-L4-won': 'b3eeadfd:16964',
+  'h45-L40-lost': 'ff99cd49:67750',
+  'h5-L5-won': 'c46a4fe:18507',
+  'h50-L150-won': '4e52a1b9:20045',
+  'h50-L45-lost': 'bc89d835:45201',
   // ID-286: every entry re-recorded locally (Node 25): Toxin Canister joins every fight's offer pool (the
   // pool is in the state's text; a played fight also reshuffles). With it left out of `SQUAD_CARDS` the
   // ID-285 values below reproduce exactly (4ee18ea1:11963 for h1, 4ce48d19:13596 for the replay), so the
@@ -70,7 +70,9 @@ const GOLDEN: Record<string, string> = {
   // from the start, so the offers (and the RNG) shift. NODE_22 holds CI's Node 22 values.
   // ID-354: every entry re-recorded locally (Node 25): Kevlar Vests and First Aid Kits became Vests & Medkits,
   // one card offered from the start (no hurt-survivor gate), so the offers (and the RNG) shift.
-  'replay-won': '70ae6090:13584',
+  // ID-352: every entry re-recorded locally (Node 25): Patch Up and Field Repairs became Repair Crew (rare,
+  // offered for a hurt survivor too, and it heals), so the offers (and the RNG) shift.
+  'replay-won': '498c517:13699',
 };
 
 /**
@@ -78,9 +80,8 @@ const GOLDEN: Record<string, string> = {
  * (re-taken in ID-236), the same code path that matches main above byte for byte on Node 25.
  */
 const NODE_22: Record<string, string> = {
-  // ID-354: taken from the branch on CI after the re-record above (the old entries went stale).
-  'h20-L18-lost': '5c55c179:40829',
-  'h20-L40-won': 'b671ed28:20168',
+  // ID-352: the old entries (h20-L18-lost, h20-L40-won) went stale with the re-record above; CI's Node 22
+  // values are to be taken from its first run.
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

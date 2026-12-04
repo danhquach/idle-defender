@@ -24,7 +24,7 @@ export type UpgradeId =
   | 'sharpshooter'
   | 'rapid-fire'
   | 'long-sight'
-  | 'patch-up'
+  | 'repair-crew'
   | 'bulwark'
   | 'piercing-rounds'
   | 'ricochet'
@@ -47,7 +47,6 @@ export type UpgradeId =
   | 'recharge'
   | 'power-surge'
   | 'hollow-points'
-  | 'field-repairs'
   | 'wall-machine-gun'
   | 'shock-net'
   | 'tar-moat'
@@ -889,9 +888,14 @@ export interface HordeState {
   moat?: Moat;
   /**
    * Field Repairs' cost (ID-137): the squad fires slower until this fight time; absent before.
-   * Set when the skill is used (ID-231), so it also marks the use: set = spent.
+   * Set when the skill is used (ID-231), so it also marks the use: set and no charge = spent.
    */
   repairsUntil?: number;
+  /**
+   * An unused Field Repairs charge (ID-352): a Repair Crew pick after Horde 20's boss is beaten
+   * sets it, `useRepairs` clears it. One charge at a time; absent before the first.
+   */
+  repairsReady?: boolean;
   /**
    * Momentum (ID-245): kills counted toward the next reload (`CARD.momentum.kills`); absent
    * until the first counted kill.

@@ -387,20 +387,23 @@ describe('new nodes in play (AC3)', () => {
   it('research cards join the offer pool only once researched, and work', () => {
     const plain = newHorde(1, setup());
     expect(eligible(plain, 'hollow-points')).toBe(false);
-    expect(eligible(plain, 'field-repairs')).toBe(false);
+    expect(plain.research).not.toContain('field-repairs');
     const s = newHorde(1, { ...setup(), research: ['hollow-points', 'field-repairs'] });
     expect(eligible(s, 'hollow-points')).toBe(true);
     s.offer = [
       { kind: 'upgrade', id: 'hollow-points' },
-      { kind: 'upgrade', id: 'field-repairs' },
+      { kind: 'upgrade', id: 'repair-crew' },
       { kind: 'upgrade', id: 'sharpshooter' },
     ];
     expect(chooseCard(s, 0).mods.damage).toBeCloseTo(1.38, 9);
     const hurt = structuredClone(s);
     for (const seg of hurt.layers.flatMap((l) => l.segments)) seg.hp = seg.maxHp / 4;
-    // Field Repairs is a skill (ID-231): the pick gives it, and using it mends the wall.
+    // Field Repairs is a skill (ID-231) that Repair Crew gives once researched (ID-352): the pick
+    // mends 40% of each segment, and using the skill mends the rest.
     const picked = chooseCard(hurt, 1);
-    for (const seg of picked.layers.flatMap((l) => l.segments)) expect(seg.hp).toBe(seg.maxHp / 4);
+    for (const seg of picked.layers.flatMap((l) => l.segments)) {
+      expect(seg.hp).toBeCloseTo(seg.maxHp * (0.25 + 0.4), 9);
+    }
     const fixed = useRepairs(picked);
     if (!fixed.ok) throw new Error(fixed.code);
     for (const seg of fixed.state.layers.flatMap((l) => l.segments)) expect(seg.hp).toBe(seg.maxHp);

@@ -495,7 +495,7 @@ export const CARD_ICON: Readonly<Record<UpgradeId, ArtId>> = {
   ricochet: 'card-ricochet',
   'rapid-fire': 'card-rapid-fire',
   'long-sight': 'card-long-sight',
-  'patch-up': 'card-patch-up',
+  'repair-crew': 'card-patch-up',
   'speed-loaders': 'card-speed-loaders',
   'extended-mags': 'card-extended-mags',
   'concussion-rounds': 'card-concussion-rounds',
@@ -513,7 +513,6 @@ export const CARD_ICON: Readonly<Record<UpgradeId, ArtId>> = {
   recharge: 'card-recharge',
   'power-surge': 'card-power-surge',
   'hollow-points': 'card-hollow-points',
-  'field-repairs': 'card-field-repairs',
   'suppressing-fire': 'card-suppressing-fire',
   cauterise: 'card-cauterise',
   momentum: 'card-momentum',
@@ -525,6 +524,8 @@ export const CARD_ICON: Readonly<Record<UpgradeId, ArtId>> = {
   'shock-net': 'shock-net',
   'tar-moat': 'tar-moat',
 };
+/** Field Repairs' button icon (ID-231): the toolbox art made for its card, which Repair Crew replaced (ID-352). */
+export const REPAIRS_ICON: ArtId = 'card-field-repairs';
 /** Each skill's icon on its button (design §15, ID-041). */
 export const SKILL_ICON: Readonly<Record<SkillId, ArtId>> = {
   airstrike: 'icon-airstrike',

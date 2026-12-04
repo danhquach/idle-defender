@@ -835,7 +835,7 @@ describe('skills in the horde-only build, through the app (ID-100)', () => {
       const next = real(s, dt);
       const seg = next.layers.flatMap((l) => l.segments).find((g) => g.kind !== null)!;
       seg.hp = seg.maxHp / 2;
-      return { ...next, taken: [...next.taken, 'field-repairs'] };
+      return { ...next, repairsReady: true };
     });
     step(32);
     expect(repairs.hidden).toBe(false);

@@ -143,14 +143,15 @@ export function autoLookDue(time: number, lookedAt: number): boolean {
 }
 
 /**
- * Field Repairs' button (ID-231): `none` when the card is not held, `ready` while it can be
- * used, `spent` once it has been (`repairsUntil` marks the use). A new horde starts `none`.
+ * Field Repairs' button (ID-231, ID-352): `ready` while a Repair Crew pick has left a charge
+ * (`repairsReady`), `spent` once it is used (`repairsUntil` marks the use), `none` before the
+ * first. A new horde starts `none`.
  */
 export function repairsState(
-  s: Pick<HordeState, 'taken' | 'repairsUntil'>,
+  s: Pick<HordeState, 'repairsReady' | 'repairsUntil'>,
 ): 'none' | 'ready' | 'spent' {
-  if (!s.taken.includes('field-repairs')) return 'none';
-  return s.repairsUntil === undefined ? 'ready' : 'spent';
+  if (s.repairsReady) return 'ready';
+  return s.repairsUntil === undefined ? 'none' : 'spent';
 }
 
 /** Why Field Repairs can't be used now, or null when it can (also while a pick is open). */
@@ -177,6 +178,7 @@ export function useRepairs(state: HordeState): MoveResult {
     if (seg.hp < seg.maxHp - EPS) seg.repairAt = s.time;
     seg.hp = seg.maxHp;
   }
-  s.repairsUntil = s.time + CARD.fieldRepairs.seconds;
+  s.repairsUntil = s.time + CARD.repairCrew.seconds;
+  delete s.repairsReady;
   return { ok: true, state: s };
 }

@@ -1959,13 +1959,12 @@ spacing real hordes have (see the ID-077 note below).
   |---|---|---|---|
   | Concussion Rounds | behaviour | epic | A squad bullet hit that leaves its enemy standing knocks it back **0.5 px per point of damage** dealt (after armour; about 3 px a pistol hit); half that for a Brute, Swollen or Horror. Never a Crawler on the wall, an enemy inside the camp, or past the spawn edge. After a push the enemy can't be pushed again for **0.5 s** (hits in that window still deal their damage), so steady fire pushes it at most twice a second, and each enemy is pushed at most **100 px** in all (ID-124), so steady fire can't hold it in place. Each hit that could push it (outside the 0.5 s gap, even once its push is used up) also **dazes** it for **1 s**: the squad's bullets deal it **+30%** (ID-137). The bullet that dazes deals its plain damage and any landing after it gains, the rest of a shotgun's pellets in the same volley too (with the daze starting a step later, the farming balance test fell off its knife edge); each such hit renews it, so steady fire keeps an enemy dazed. Turret bullets neither daze nor gain, and burns and blasts don't gain. **Cost (ID-137):** the squad's fire rate **−10%** while held (a blade or tool swings slower too) |
   | Frag Grenades | behaviour | epic | Each survivor on the line carries **3** and gets one back every **8 s**, up to 3 (ID-178); the squad throws at most one every **1.5 s** (ID-178; one every 8 s ÷ the survivors on the line before), as soon as an enemy outside the camp is within **600 px** of a survivor on the line. The target is the enemy with the most others within **70 px** (ties → nearest the wall, then lowest id), thrown by the survivor nearest it and aimed where it will be when the grenade lands **0.6 s** later. It bursts for **25%** of this wave's Shambler HP (ID-137; 35% before, ID-124; a flat 20 before that; armour doesn't reduce it) on every enemy within 70 px. The first throw comes as soon as the card is picked and an enemy is in reach. **Cost (ID-137):** a throw takes its thrower's hands for **1.5 s**: no shot before then, and the shot that was due waits that long too |
-  | Field Repairs (research) | barrier | epic | **A skill (ID-231):** the pick adds a Field Repairs button to the skill bar, after the Airstrike and its Auto pill, and does nothing else (no repair, no cost, no wall glow). Using it (tap, click or key **F**, any time in a fight, with an offer or replacement open too; the fight held or not) sets every built wall segment to full HP, broken ones too, and glows the ones it healed. **One use per pick**; unused it stays across waves and never carries to the next horde. It is refused on a full wall (unbuilt slots don't count) and once the horde is over. **Cost (ID-137):** the squad's fire rate **−25%** for **5 s** of fight time after the use (the clock stops while an offer is open); it multiplies with Concussion Rounds'. The held cards strip counts it down on the card's chip, in the warning colour, and the chip goes back to plain when it ends |
   | Oil Bomb (ID-132) | behaviour | epic | Two mortars stand just behind the outermost built layer, one at each end of the wall (**36 px** back, **22 px** in from each end). Every **20 s** the one nearer the target fires a tar bomb at the enemy outside the camp with the most others within **90 px** (as Frag Grenades picks, within **600 px** of a mortar), aimed where it will be when the bomb lands **1.5 s** later. It leaves a tar slick of radius **90 px** for **10 s**: every enemy inside moves **60%** slower (multiplying with Barbed Wire, traps and the rest). **Synergy:** an Incendiary Rounds hit on an enemy in an unlit slick lights it, and so does a Molotov's fire overlapping it, whichever landed first (ID-181): it burns everyone inside for **20%** of this wave's Shambler HP a second, and burns out **3 s** later (gone, no slow). The first bomb comes as soon as the card is picked and an enemy is in reach. **Cost:** the slow shell and the long wait between bombs, and a lit slick burns out (PM, ID-132). Survivors don't fire it, so it is not a throwable and takes no one's hands |
   | Wall Machine Gun (ID-264, research) | behaviour | epic | In the pool only once Wall Machine Gun is researched (Tier 4, §11); no eligibility gate. One gun stands mid-wall on the outermost built layer. Every **2 s** it fires a burst of **6** rounds, spread **0**, pierce 0, at the nearest enemy outside the camp (by distance; the player's focus does not steer it), anywhere on the field up to the spawn edge. It deals `CARD.wallGun.share` (**27%**) of the horde's demand a second, `hordeHp ÷ hordeSeconds` for that horde, mode, squad size and theme (the sum of `hordeKindHp` over `hordeSeconds`), fixed when the fight starts (`gunDps`, no RNG): about 0.37 Shambler HP a second at Horde 4, 1.76 at Horde 9, 2.1 at Horde 15 and 2.4 at Horde 20, so it is a share of the squad's kill rate at every horde (measured: 19% of the horde's HP at Horde 4 and 16% at Horde 9 for the expected squad, the rest lost to overkill and armour). Its bullets always ignore `TECH_FX.pierce` (20%) of armour (its Armour-piercing parent, whether or not an ammo card is held); they carry a `turret:` owner, so no card effect, crit or gun class applies. **Cost:** the Scrap research price (§8 above; no cost in the fight, a flat buff, and the pick spends the epic slot). Survivors don't fire it, so it takes no one's hands |
   | Shock Net (ID-264, research) | behaviour | epic | In the pool only once Shock Net is researched; no eligibility gate; works without Barbed Wire. Every **6 s** (`CARD.net.every`), each enemy outside the camp in the wire band **250–400 px** in front of the outermost layer that the Flashbang's `flashable` test allows and that is past its own `nettedUntil` is stunned **2 s** (`stunnedUntil`). It reads the Flashbang's immunity but never writes it, and never writes `dazedUntil`, so the Flashbang's aim is unchanged except while the enemy is already stunned; Electric Wire is unchanged. `nettedUntil` is a timestamp on the enemy, absent until netted. **Dead in comfortable wins:** the expected squad's enemies are almost never in the band (0% of Horde 4 enemy-time, 4.5% at Horde 9), so it acts only when the squad is under pressure, as Barbed Wire does. **Cost:** the Scrap research price |
   | Tar Moat (ID-264, research) | barrier | epic | In the pool only once Tar Moat is researched; no eligibility gate. One flat strip **60 px** deep along the outermost wall face; every enemy inside moves **40%** slower (multiplying with the rest). A full moat lights itself **2 s** after the first enemy steps in, or at once when a lit Oil Bomb slick or a Molotov fire overlaps it, or an Incendiary Rounds hit lands on an enemy inside. A lit moat overlapping a Toxin Canister cloud sets it off (ID-286). Lit, it burns every enemy inside for `CARD.moat.burn` (**10%**) of this wave's Shambler HP a second for **3 s** (`CARD.oil.burnFor`), then is gone and refills after `CARD.moat.refill` (**10 s**). **Dead in comfortable wins:** nothing reaches the wall's front when the squad wins easily (0.1% of Horde 9 enemy-time within 150 px), so it acts only under pressure. **Cost:** the Scrap research price |
 
-  *(ID-335, horde-only build: "this wave's Shambler HP" becomes this horde's Shambler HP for every card above; Field Repairs unused stays for the rest of the horde; Barbed Wire rows are sized by the enemies due in the next 15 s; see §11 Timed hordes.)*
+  *(ID-335, horde-only build: "this wave's Shambler HP" becomes this horde's Shambler HP for every card above; Repair Crew's Field Repairs charge unused stays for the rest of the horde; Barbed Wire rows are sized by the enemies due in the next 15 s; see §11 Timed hordes.)*
 
   **Steady across hordes (ID-124).** Frag Grenades' burst and Incendiary
   Rounds' burn were flat (20 damage; 1, 2, 3 DPS), more than a whole
@@ -2071,14 +2070,14 @@ spacing real hordes have (see the ID-077 note below).
   farming test compares Squad Power a minute over its three seeds together,
   as one lucky gun drop decides a seed.
 
-  Field Repairs (a campaign research card) stays epic and unique (it is a
-  skill the player uses when they choose, ID-231), and
+  Field Repairs is no longer a card (ID-352): it is a skill the player uses when they choose (ID-231), given by
+  Repair Crew once Horde 20's boss is beaten (below), and
   Heavy Rounds (research) stays once per horde with no levels.
 
   **Every epic card has a cost (ID-137)**, except the research-gated Tier 4 epics (ID-264: Wall Machine Gun, Shock Net, Tar Moat), whose cost is the Scrap research price. Each epic card names its gain
   and its cost on the card, and no two share a cost: Heavy Rounds' reload
   time (ID-136), Concussion Rounds' fire rate while held, Frag Grenades'
-  thrower pause, and Field Repairs' 5 s fire-rate dip (the table above).
+  thrower pause, and Field Repairs' 5 s fire-rate dip (Repair Crew's skill, below).
   Before ID-137 Concussion Rounds, Frag Grenades and Field Repairs had no
   cost, Concussion Rounds had no daze, and Frag Grenades burst for 35%.
   Measured (wins of 20, one card picked and no other; `balance/epic-cards.test.ts`):
@@ -2115,7 +2114,7 @@ spacing real hordes have (see the ID-077 note below).
   Loaders and the survivor's own reload; the Pistol, 1.875 s, still
   reloads faster than any other gun, with or without it). The card reads
   "+38% damage, +25% reload time". It is **epic** and unique, like the
-  other one-pick cards (Concussion Rounds, Frag Grenades, Field Repairs).
+  other one-pick cards (Concussion Rounds, Frag Grenades).
   Before ID-136 it was rare, ×1.4 with no cost: four Sharpshooter picks,
   multiplying on top of any held, so it beat every other damage pick.
   Measured (a lone survivor, one Common gun, 90 s of fire at held
@@ -2350,12 +2349,21 @@ spacing real hordes have (see the ID-077 note below).
   below; and level 1 under 50% of the last wave there. The Horde 4 card
   test passes unchanged.
 
-  **Patch Up** (common, repeatable, uncapped)
-  repairs every built segment by 30% of its max HP, a broken one included. It's
-  offered only while some built segment is below its max HP (broken
-  counts): with the whole wall at full HP that slot rolls another card, and
-  the four other repeatable commons still keep a slot from coming up empty.
-  Its card shows what it would restore ("Repairs 140 HP across 3 segments").
+  **Repair Crew** (ID-352; replaces Patch Up and Field Repairs, id `repair-crew`; **rare**, repeatable, uncapped,
+  no levels) is one card with two jobs, starting values tuned in ID-357. Each pick repairs every built segment by
+  **40%** of its max HP (a broken one included; Patch Up was 30%) **and** heals every survivor on the line by
+  **25%** of their max HP (up to max; a downed survivor is not healed). It's offered only while some built segment is
+  below its max HP (broken counts) **or** a survivor on the line is below their max HP (`repairGain` in
+  `core/cards.ts`): with the wall whole and everyone fit that slot rolls another card, and the three
+  other repeatable commons (Sharpshooter, Rapid Fire, Long Sight) still keep a slot from coming up empty.
+  Its card shows what it would restore ("Repairs 140 HP across 3 segments; heals 2 survivors").
+  **The skill (ID-231, ID-352):** once Horde 20's boss is first cleared (`BOSS_UNLOCKS`; a save that lists the
+  `field-repairs` unlock loads unchanged and now means this), each Repair Crew pick also gives one use of the
+  Field Repairs skill: its button (`repairsState` / `useRepairs`, key **F**) sets every built wall segment to full
+  HP, broken ones too, and the squad's fire rate is **−25%** for **5 s** of fight time after the use (it multiplies
+  with Concussion Rounds'; the held cards strip counts it down on the Repair Crew chip). One charge at a time: a pick while
+  a charge is unused adds nothing; a pick after the use gives a new one. Unused it stays across waves and never
+  carries to the next horde; refused on a full wall and once the horde is over. Before the unlock the card only repairs and heals.
   Spiked Walls (3 damage to an enemy per blow on the wall) is gone (ID-097):
   enemies rarely reached the wall, so it almost never did anything; Shock
   Rounds takes its place. (ID-263's Research Center brings a different Spiked Wall back, a
@@ -2438,14 +2446,14 @@ spacing real hordes have (see the ID-077 note below).
 - **As built (ID-066): horde-only cards.** Stat, behaviour and barrier
   cards only: no power cards (there are no turrets) and no recruit cards.
   Research cards never come (nothing is researched). Four repeatable cards
-  (Sharpshooter, Rapid Fire, Long Sight, Patch Up; ID-351 made Reinforce part of the levelled
-  Bulwark) always stay in the pool (Patch Up only while the wall is damaged), so an
+  (Sharpshooter, Rapid Fire, Long Sight, Repair Crew; ID-351 made Reinforce part of the levelled
+  Bulwark; ID-352 merged Patch Up and Field Repairs into Repair Crew) always stay in the pool (Repair Crew only while the wall is damaged or a survivor is hurt), so an
   offer never runs dry, unless the player blocks them (Card Block, ID-334).
 
 - **Card index (ID-346).** Menu → **Cards ›** (the last pill of the tab strip) lists every upgrade card the shipping
-  game can offer, once (34: the 25 squad cards, the 6 mode cards, the 3 Tier 4 cards; recruit and power cards are
+  game can offer, once (33: the 24 squad cards, the 6 mode cards, the 3 Tier 4 cards; recruit and power cards are
   not upgrade cards and are not listed), grouped Stat, Behaviour, Barrier in a fixed order with the unlocked cards
-  first in each group. One row at the top holds Back, the heading with the count ("Cards · 24/34 unlocked") and the
+  first in each group. One row at the top holds Back, the heading with the count ("Cards · 23/33 unlocked") and the
   filter All / Unlocked / Locked (the shown one filled in the accent colour with dark text); it wraps when narrow.
   List and details (ID-348): the left side lists every card as a tile of one size: since ID-349 its border in its rarity's colour (common grey, rare blue, epic purple), the card's icon
   (so a card is known at a glance) and its name centred under it, 96 px tall (88 px on a phone, 4 or 3 tiles a
@@ -3270,8 +3278,8 @@ patrols above (no plazas, car, orders or deaths). Numbers are starting points, t
   - Cards (join the offer pool once researched): **Heavy Rounds** 25,
     45 min (epic, once: +38% damage, +25% reload time, §8; before ID-136
     it was rare, +40% damage with no cost); **Field Repairs** 80, 1 h 30 min
-    (Lab 2; epic, once: every wall segment to full HP, −25% fire rate for
-    5 s, §8; before ID-137 with no cost). In the horde-only
+    (Lab 2; since ID-352 not a card: it makes Repair Crew give the Field Repairs skill, every wall segment to full HP, −25% fire rate for
+    5 s, §8). In the horde-only
     build they come from the boss hordes instead (ID-127, Start and pacing).
   - Camp: **More cars** 150, 2 h (Lab 2): a second car.
   - Perk levels share the queue (§5). The whole tree, levels included,
@@ -3631,15 +3639,15 @@ As built (ID-066), the horde-only build:
   - One line names the next goal *(ID-217, `nextGoalLine`)* on the start
     screen and a win's result, worked out from the horde number (a replay
     names the goal ahead, not the horde replayed): "Next: Horde 20 boss ·
-    radio part 2/3 · new card Field Repairs" (the card only when the boss
-    unlocks one), or "Next: Horde 30 · call the evacuation" for the finale.
+    radio part 2/3 · new card Heavy Rounds" for Horde 10 (the card only when the boss
+    unlocks one; Horde 20's unlock, Field Repairs, is a skill on Repair Crew and is worded "Repair Crew gains Field Repairs"), or "Next: Horde 30 · call the evacuation" for the finale.
     None on a loss, on the ending screen or in Endless.
   - A boss horde's first clear adds a "New card: …" chip to its result
     screen when it unlocks one (below), and the line "Boss horde beaten."
     to the result's details; this replaces Horde 10's old soft ending.
   - Each boss's first clear also unlocks a card for good: **Heavy Rounds**
     joins the card pool from Horde 10's, **Field Repairs** from Horde 20's
-    (in every fight after, replays included). These are the full game's
+    (in every fight after, replays included; since ID-352 it is no card but the skill Repair Crew then gives). These are the full game's
     research cards; the horde-only build has no research, so the bosses
     unlock them instead.
   - Horde 30's first clear is the ending screen (title "The evacuation is
@@ -5041,13 +5049,13 @@ Unresearched games stay byte for byte what they were. Every number is a starting
     appended last to `TECH_IDS`, after III, so `cleanTech` reads prerequisites to a fixed point instead of
     in list order. Picture: the existing struck-out ring (`icon-ban`) for all three, as Bulk Upgrade reuses
     `icon-xp`. The cap is `capOf(tech)`: the highest tier owned.
-  - **Which cards.** Any upgrade card a horde-only fight's pool can hold: `SQUAD_CARDS` (25 since ID-354), the mode cards
-    (6) and the three Tier 4 cards, 34 in all (`BLOCK_POOL`). The repeatable cards (the 4 with no levels) are
+  - **Which cards.** Any upgrade card a horde-only fight's pool can hold: `SQUAD_CARDS` (24 since ID-352), the mode cards
+    (6) and the three Tier 4 cards, 33 in all (`BLOCK_POOL`). The repeatable cards (the 4 with no levels) are
     included, as Ban does. Recruit cards and power cards can't be blocked because they are not in that pool
     at all.
   - **What the picker lists.** The cards the next fight's pool holds (`poolCards(game)`: `SQUAD_CARDS` +
     `modeCards(game)` + `techCards(game)`, the one builder `startSquadHorde` also reads) less a boss card not
-    yet unlocked, in pool order (up to 36). A card already blocked that is not in that pool now (a Hell card
+    yet unlocked, in pool order (up to 33). A card already blocked that is not in that pool now (a Hell card
     while playing Normal) is still listed, marked "not in the next fight", so it can be unblocked; it still takes
     one of the 6.
   - **Where.** Research, Logistics, Card Block I to III. The highest tier owned shows "n/cap blocked" on its
@@ -5584,7 +5592,7 @@ the last stage. A stage is never shown; it only keeps today's per-wave numbers w
 | A loss's Scrap | Horde-only pays none on a loss, unchanged. Full game (`HORDE_PAYOUT.lossShare` × wave reached): kept with its waves |
 | Recommended Power: `hordeHp` ÷ `hordeSeconds` (`squadpower.ts`) | `POWER.rec` × `speedScale(n)` × (the horde's enemies × mean HP, a surge's weighted `rec.swarm`, plus bosses and elites) ÷ the clock. Same shape, refitted (section 7). `hordeSeconds(n)` returns the clock, so the Wall Machine Gun's demand follows |
 | `hordeKindHp`, the Fit pill, Best squad (ID-237) | Read the timed budget by kind; no rule change |
-| Field Repairs "unused it stays across waves" (ID-231) | Stays for the rest of the horde, overtime included; still one use a pick, refused on a full wall and once the horde is over |
+| Repair Crew's Field Repairs charge "unused it stays across waves" (ID-231, ID-352) | Stays for the rest of the horde, overtime included; still one use a pick (one charge at a time), refused on a full wall and once the horde is over |
 | Barbed Wire: a row's full × the wave's enemies ÷ 30, resized at a wave break, `row.hit` reset (ID-123, ID-133) | × the enemies standing plus those due in the next **15 s** (`CARD.wire.window`) ÷ 30, resized at each stage change and at a pick, wear kept; `row.hit` resets at each stage change, as it does at a wave break today |
 | Momentum's count "carries across waves" | Carries through the horde (no change in play) |
 | Themed hordes: "its share of a wave", `themeScale(theme, n, swarm)` | Its share of the horde's spawns. `count` multiplies the budget and `hp` each enemy, so total HP, XP and time match the plain horde as today; a surge keeps the theme's mix |
@@ -6605,7 +6613,7 @@ original outline.
   went with the card, ID-097.) **Bulwark** (ID-351; Reinforce's look, plus Sandbags' bags in front of the outer layer) lays a steel X brace over
   each segment's top and front at 40%, under the ID-072 damage, so every
   damage stage still reads; it looks the same however often it's taken.
-  **Patch Up** (when picked) and **Field Repairs** (when used, ID-231) glow each segment they actually heal
+  **Repair Crew** (when picked, ID-352; Patch Up before) and **Field Repairs** (when used, ID-231) glow each segment they actually heal
   green (45%, fading over 0.9 s) under three small green crosses that float
   6 units up (they stay put with Reduce motion on); a segment already whole
   shows nothing. **Barbed Wire** (ID-077, replacing the Slow Field's tar

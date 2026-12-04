@@ -278,7 +278,7 @@ export const RESEARCH_NAME: Readonly<Record<ResearchId, string>> = {
   'corrosive-traps': 'Corrosive traps',
   'paralyzing-traps': 'Paralyzing traps',
   'hollow-points': 'Heavy Rounds card',
-  'field-repairs': 'Field Repairs card',
+  'field-repairs': 'Field Repairs skill',
   'more-cars': 'More cars',
 };
 

@@ -262,8 +262,7 @@ const SQUAD_PICKS: readonly UpgradeId[] = [
   'oil-bomb',
   'tar-moat',
   'bulwark',
-  'field-repairs',
-  'patch-up',
+  'repair-crew',
 ];
 
 /**

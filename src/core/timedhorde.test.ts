@@ -633,7 +633,8 @@ describe('stages, rarity, loss share', () => {
 describe('field repairs, breach, clock', () => {
   it('keeps Field Repairs unused across stage changes and into overtime', () => {
     const s = timedFight(11);
-    s.offer = [{ kind: 'upgrade', id: 'field-repairs' }];
+    s.research = [...s.research, 'field-repairs'];
+    s.offer = [{ kind: 'upgrade', id: 'repair-crew' }];
     const held = chooseCard(s, 0);
     expect(repairsState(held)).toBe('ready');
     held.defenders[0]!.nextShotAt = 1e9;

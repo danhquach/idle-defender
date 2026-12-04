@@ -1,7 +1,7 @@
 // The upgrade cards in words (ID-269): names, plain texts, each card's effect with its number
 // at a level, and what a pick would give (`cardPitch`). Core holds the cards' numbers (CARD,
 // UPGRADES' levels) and which synergy is on (`synergyOf`); the words live here.
-import { patchUpGain, replaces, synergyOf, UPGRADES, type Synergy } from '../../core/cards.ts';
+import { repairGain, replaces, synergyOf, UPGRADES, type Synergy } from '../../core/cards.ts';
 import { CARD, CARD_MAX_LEVEL, TECH_FX, type TechId } from '../../core/data.ts';
 import { cardLevel, type MkCard, took } from '../../core/hordelookup.ts';
 import type { HordeState, UpgradeId } from '../../core/hordetypes.ts';
@@ -46,7 +46,7 @@ export const CARD_NAME: Readonly<Record<UpgradeId, string>> = {
   sharpshooter: 'Sharpshooter',
   'rapid-fire': 'Rapid Fire',
   'long-sight': 'Long Sight',
-  'patch-up': 'Patch Up',
+  'repair-crew': 'Repair Crew',
   bulwark: 'Bulwark',
   'piercing-rounds': 'Piercing Rounds',
   ricochet: 'Ricochet',
@@ -69,7 +69,6 @@ export const CARD_NAME: Readonly<Record<UpgradeId, string>> = {
   recharge: 'Recharge',
   'power-surge': 'Power Surge',
   'hollow-points': 'Heavy Rounds',
-  'field-repairs': 'Field Repairs',
   'suppressing-fire': 'Suppressing Fire',
   cauterise: 'Cauterise',
   momentum: 'Momentum',
@@ -86,7 +85,7 @@ export const CARD_TEXT: Readonly<Record<UpgradeId, string>> = {
   sharpshooter: 'More damage',
   'rapid-fire': 'Faster fire',
   'long-sight': 'More range and accuracy',
-  'patch-up': 'Repair every wall segment by 30% of its max HP',
+  'repair-crew': `Wall +${Math.round(CARD.repairCrew.wall * 100)}%, survivors +${Math.round(CARD.repairCrew.heal * 100)}% HP`,
   bulwark: 'More wall HP, a harder outer wall, cover for survivors',
   'piercing-rounds': 'Squad bullets go through 1 more enemy',
   ricochet: 'A bullet’s first hit bounces to the nearest other enemy',
@@ -117,7 +116,6 @@ export const CARD_TEXT: Readonly<Record<UpgradeId, string>> = {
   'power-surge': 'Turrets draw no charge until this wave ends',
   // The gain and its cost (ID-136): "+38% damage, +25% reload time".
   'hollow-points': `+${Math.round((CARD.heavyRounds.damage - 1) * 100)}% damage, +${Math.round((CARD.heavyRounds.reload - 1) * 100)}% reload time`,
-  'field-repairs': `Skill: fully repair the wall; −${Math.round((1 - CARD.fieldRepairs.fireRate) * 100)}% fire rate for ${CARD.fieldRepairs.seconds} s`,
   'suppressing-fire': `Hit enemies ${Math.round(CARD.suppress.slow * 100)}% slower; hit bosses use skills ${Math.round(CARD.suppress.recharge * 100)}% slower`,
   cauterise: `Scorch: +${Math.round(CARD.cauterise.taken * 100)}% damage taken for ${CARD.cauterise.seconds} s; scorched bosses can’t heal`,
   momentum: `Every ${CARD.momentum.kills} kills: guns reload. Boss kills: +1 throw each`,
@@ -325,12 +323,22 @@ export function cardPitch(state: HordeState, id: UpgradeId): CardPitch {
     ? { pre: at.pre, from: was ? was.value : null, to: at.value, post: at.post }
     : null;
   let text = CARD_TEXT[id];
-  if (id === 'patch-up') {
-    // What it would restore, the HP in bold like any card's number.
-    const { hp, segments } = patchUpGain(state);
-    const across = ` across ${segments} segment${segments === 1 ? '' : 's'}`;
-    effect = { pre: 'Repairs ', from: null, to: `${Math.round(hp)} HP`, post: across };
-    text = `Repairs ${Math.round(hp)} HP${across}`;
+  if (id === 'repair-crew') {
+    // What it would restore, the HP in bold like any card's number: the wall's, then the survivors'.
+    const { hp, segments, heal, survivors } = repairGain(state);
+    // Once Horde 20's boss is beaten the pick also gives a Field Repairs use (ID-352).
+    const skill = state.research.includes('field-repairs') ? ' + Field Repairs' : '';
+    // Short, so the longest case fits the one-size card on Linux fonts too (ID-310).
+    if (segments > 0) {
+      const post = `${survivors > 0 ? `, survivors +${Math.round(heal)} HP` : ''}${skill}`;
+      effect = { pre: 'Wall +', from: null, to: `${Math.round(hp)} HP`, post };
+      text = `Wall +${Math.round(hp)} HP${post}`;
+    } else if (survivors > 0) {
+      effect = { pre: 'Survivors +', from: null, to: `${Math.round(heal)} HP`, post: skill };
+      text = `Survivors +${Math.round(heal)} HP${skill}`;
+    } else if (skill) {
+      text = `${text}${skill}`;
+    }
   }
   // Research Center (ID-263, ID-284): the constant texts are the unresearched numbers.
   if (id === 'frag-grenades') text = fragText(tech);

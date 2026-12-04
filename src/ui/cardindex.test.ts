@@ -13,8 +13,8 @@ import { createMenu } from './menu.ts';
 import { ART_URLS, CARD_ICON } from './sprites.ts';
 import { CARD_NAME, cardIndexHeading, unlockedLine, unlockLine } from './text/index.ts';
 
-/** Cards a fresh save has locked: 2 boss, 6 mode, 3 Tier 4. */
-const LOCKED_FRESH = 11;
+/** Cards a fresh save has locked: 1 boss, 6 mode, 3 Tier 4. */
+const LOCKED_FRESH = 10;
 const FRESH: GameState = newGame('horde');
 const LATE: GameState = {
   ...newGame('horde'),
@@ -46,9 +46,9 @@ describe('card index: the list', () => {
     expect(q('.card-index-head').textContent).toBe(
       cardIndexHeading(rows.filter((r) => r.unlocked).length, rows.length),
     );
-    expect(q('.card-index-head').textContent).toBe('Cards · 23/34 unlocked');
-    expect(all('.card-index-card').length).toBe(34);
-    expect(new Set(all('.card-index-card').map((c) => c.dataset.card)).size).toBe(34);
+    expect(q('.card-index-head').textContent).toBe('Cards · 23/33 unlocked');
+    expect(all('.card-index-card').length).toBe(33);
+    expect(new Set(all('.card-index-card').map((c) => c.dataset.card)).size).toBe(33);
     const locked = all('.card-index-card[data-state="locked"]');
     expect(locked.length).toBe(LOCKED_FRESH);
     for (const t of locked)
@@ -195,12 +195,12 @@ describe('card index: the list', () => {
     expect(all('.card-index-card[data-state="unlocked"]').length).toBe(0);
     expect(filter('locked').getAttribute('aria-pressed')).toBe('true');
     expect(filter('all').getAttribute('aria-pressed')).toBe('false');
-    expect(q('.card-index-head').textContent).toBe('Cards · 23/34 unlocked');
+    expect(q('.card-index-head').textContent).toBe('Cards · 23/33 unlocked');
     filter('unlocked').click();
-    expect(all('.card-index-card').length).toBe(34 - LOCKED_FRESH);
+    expect(all('.card-index-card').length).toBe(33 - LOCKED_FRESH);
     expect(all('.card-index-card[data-state="locked"]').length).toBe(0);
     filter('all').click();
-    expect(all('.card-index-card').length).toBe(34);
+    expect(all('.card-index-card').length).toBe(33);
     const late = index(LATE);
     late.filter('locked').click();
     expect(late.all('.card-index-card').length).toBe(0);
@@ -246,7 +246,7 @@ describe('card index: the list', () => {
       'Locked',
     ]);
     expect(buttons.slice(4).every((b) => b.classList.contains('card-index-card'))).toBe(true);
-    expect(buttons.length).toBe(4 + 34);
+    expect(buttons.length).toBe(4 + 33);
     expect(all('input, select, textarea, a').length).toBe(0);
   });
 

@@ -192,14 +192,14 @@ export const rushFactor = (s: Pick<HordeState, 'time' | 'rush'>): number =>
 
 /**
  * The squad's fire-rate factor from the epic cards' costs (ID-137): Concussion Rounds while
- * held, and Field Repairs for a few seconds after its pick; Adrenaline's boost (ID-245)
+ * held, and Field Repairs for a few seconds after its use; Adrenaline's boost (ID-245)
  * while it runs. They multiply.
  */
 export const cardFireRate = (
   s: Pick<HordeState, 'taken' | 'time' | 'repairsUntil' | 'rush'>,
 ): number =>
   (took(s, 'concussion-rounds') ? CARD.concussion.fireRate : 1) *
-  (repairsLeft(s) > 0 ? CARD.fieldRepairs.fireRate : 1) *
+  (repairsLeft(s) > 0 ? CARD.repairCrew.fireRate : 1) *
   rushFactor(s);
 
 /** Aim for the Head (ID-130): squad crit chance it adds in this fight, 0 when not held. */

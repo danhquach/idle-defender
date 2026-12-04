@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { HordeState } from './hordetypes.ts';
 
 const hurt = (s: HordeState): HordeState => {
-  s.taken = [...s.taken, 'field-repairs'];
+  s.repairsReady = true;
   const seg = s.layers.flatMap((l) => l.segments).find((g) => g.kind !== null)!;
   seg.hp = seg.maxHp * 0.2;
   return s;
