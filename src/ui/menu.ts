@@ -3,7 +3,8 @@
 // fight the game loop holds the fight while it is open. The field behind is inert and
 // focus stays inside until it closes, then goes back to the Menu button.
 import { CHATTER_LEVELS, type ChatterLevel } from '../storage/settings.ts';
-import { BOSS_SKILL, HORDE_ONLY, STASH_CAP, TOP_CRIT } from '../core/data.ts';
+import { BOSS_SKILL, CARD, HORDE_ONLY, STASH_CAP, TOP_CRIT } from '../core/data.ts';
+import { timedHordes } from '../core/timedhorde.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { exportCode, importCode, type ImportResult } from '../storage/code.ts';
 import { encodeSave } from '../storage/save.ts';
@@ -173,6 +174,33 @@ export const MARKS: readonly { look: 'bars' | 'roar'; name: string; text: string
     look: 'roar',
     name: 'Orange ring under an enemy.',
     text: `A boss or mini-boss nearby roared: that enemy moves faster for ${BOSS_SKILL.roar.time} s.`,
+  },
+];
+
+/**
+ * The Help tab's boss squad skills (ID-340): what a later boss's Toxic Bomb, Howl and Fling do on a
+ * timed horde and how to answer each, in the colour of its wind-up glow (a CSS swatch,
+ * `menu-mark-<look>`). Shown only while timed hordes are on.
+ */
+export const SQUAD_SKILL_HELP: readonly {
+  look: 'toxic' | 'howl' | 'fling';
+  name: string;
+  text: string;
+}[] = [
+  {
+    look: 'toxic',
+    name: 'Toxic Bomb (teal).',
+    text: `The boss throws a drum at your line; a ring shows where it will land. It lands ${BOSS_SKILL.toxic.flight} s later and leaves a poison cloud for ${BOSS_SKILL.toxic.seconds} s that takes ${Math.round(BOSS_SKILL.toxic.rate * 100)}% of a survivor’s HP a second. Break the throw: hit the boss for ${Math.round(BOSS_SKILL.toxic.break * 100)}% of its max HP during the wind-up and it drops the drum at its own feet, a grey cloud that hurts nobody. Gas Masks cut the cloud by ${Math.round(CARD.gasMasks.cut * 100)}%.`,
+  },
+  {
+    look: 'howl',
+    name: 'Howl (violet).',
+    text: `Rings pulse out from the boss to ${BOSS_SKILL.howl.radius} px; every survivor inside is stunned for ${BOSS_SKILL.howl.stun} s (a daze mark and a greyed reload pie): no shots or throws, but reloads go on. A survivor can’t be stunned again for ${BOSS_SKILL.howl.immune} s. Keep the boss out of range, or delay it: a Flashbang or any stun delays the howl, and Suppressing Fire slows it.`,
+  },
+  {
+    look: 'fling',
+    name: 'Fling (pink).',
+    text: `The boss lifts the nearest plain enemy within ${BOSS_SKILL.fling.reach} px overhead (outlined in pink) and throws it at the wall: it lands ${BOSS_SKILL.fling.flight} s later for ${BOSS_SKILL.fling.damage} damage to the segment and fights on from the wall. Kill the held enemy during the wind-up and the throw is cancelled. With none in reach the boss waits for the next one.`,
   },
 ];
 
@@ -713,6 +741,19 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
     li.append(swatch, words);
     marks.append(li);
   }
+  const skills = el('ul', 'menu-skills');
+  for (const { look, name, text } of SQUAD_SKILL_HELP) {
+    const li = el('li', '');
+    const swatch = el('span', `menu-mark menu-mark-${look}`);
+    swatch.setAttribute('aria-hidden', 'true');
+    const words = el('span', '');
+    words.append(el('b', '', name), ` ${text}`);
+    li.append(swatch, words);
+    skills.append(li);
+  }
+  const skillsSection = section(el('h3', 'menu-heading', 'Boss squad skills'), skills);
+  skillsSection.classList.add('menu-skills-section');
+  skillsSection.hidden = !timedHordes();
   const pops = el('ul', 'menu-pops');
   for (const { look, sample, name, text } of DAMAGE_NUMBERS) {
     const li = el('li', '');
@@ -761,6 +802,7 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
       section(el('h3', 'menu-heading', 'Controls'), keys),
       howSection,
       section(el('h3', 'menu-heading', 'Marks in a fight'), marks),
+      skillsSection,
       section(el('h3', 'menu-heading', 'Damage numbers'), pops),
       section(
         el('h3', 'menu-heading', 'Enemy traits (Nightmare and Hell)'),
@@ -862,6 +904,7 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
       tabrow.hidden = false;
       load.message.textContent = '';
       fresh.message.textContent = '';
+      skillsSection.hidden = !timedHordes();
       scrim.hidden = false;
       holdField(root, scrim);
       unwatch = watchShortTouch(window, applySheet);

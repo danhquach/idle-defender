@@ -53,7 +53,7 @@ export const STARS = {
 /** Draws the ring of stars over dazed enemy `e`, whose HP bar sits at `bar`. */
 export function drawStars(
   ctx: CanvasRenderingContext2D,
-  e: Enemy,
+  e: Pick<Enemy, 'id' | 'elite'>,
   bar: { x: number; y: number; z: number },
   clock: number,
   cam: Camera,
@@ -358,11 +358,13 @@ export function cloudLook(
   time: number,
   clock: number,
   cam: Camera,
+  /** The cloud's radius: a Canister's, or a boss's Toxic Bomb's (ID-340). */
+  radius: number = CARD.canister.radius,
 ): CloudLook | null {
   const fade = cloudFade(time, c);
   if (fade <= 0) return null;
   const o = project({ x: c.x, y: c.y }, cam);
-  const R = CARD.canister.radius * cam.zoom;
+  const R = radius * cam.zoom;
   const seed = Math.round(c.x * 7 + c.y * 13 + c.at * 1000);
   const P = CLOUD.puffs;
   const puffs: CloudLook['puffs'] = [];
@@ -401,22 +403,31 @@ export function cloudLook(
 }
 
 /** The one soft-puff fade (unit radius) each context builds, once, for every puff of every cloud. */
-const PUFF_FADES = new WeakMap<CanvasRenderingContext2D, CanvasGradient>();
-function puffFade(ctx: CanvasRenderingContext2D): CanvasGradient {
-  let fade = PUFF_FADES.get(ctx);
+const PUFF_FADES = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasGradient>>();
+function puffFade(ctx: CanvasRenderingContext2D, colour: string): CanvasGradient {
+  let fades = PUFF_FADES.get(ctx);
+  if (!fades) PUFF_FADES.set(ctx, (fades = new Map()));
+  let fade = fades.get(colour);
   if (!fade) {
     fade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    fade.addColorStop(0, CLOUD.puffs.colour);
-    fade.addColorStop(0.45, CLOUD.puffs.colour);
-    fade.addColorStop(1, `${CLOUD.puffs.colour}00`);
-    PUFF_FADES.set(ctx, fade);
+    fade.addColorStop(0, colour);
+    fade.addColorStop(0.45, colour);
+    fade.addColorStop(1, `${colour}00`);
+    fades.set(colour, fade);
   }
   return fade;
 }
 
-/** Paints a cloud's look on the ground, under every sprite: its soft puffs only. */
-export function paintCloud(ctx: CanvasRenderingContext2D, k: CloudLook): void {
-  const soft = puffFade(ctx);
+/**
+ * Paints a cloud's look on the ground, under every sprite: its soft puffs only, in `colour`
+ * (`#rrggbb`; a Canister's violet unless a Toxic Bomb's cloud, ID-340, says otherwise).
+ */
+export function paintCloud(
+  ctx: CanvasRenderingContext2D,
+  k: CloudLook,
+  colour: string = CLOUD.puffs.colour,
+): void {
+  const soft = puffFade(ctx, colour);
   ctx.fillStyle = soft;
   for (const p of k.puffs) {
     // A soft puff: solid at its heart, clear at its rim, squashed flat by the ground's tilt. The

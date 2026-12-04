@@ -301,6 +301,36 @@ const OWN: Record<Exclude<Cue, Reused>, Recipe> = {
     length: 1.1,
     play: (v) => (tone(v, 'sawtooth', 55, 110, 0, 1, 0.3), hiss(v, 'lowpass', 300, 0, 0.9, 0.3)),
   },
+  // The squad skills' wind-ups (ID-340), the growl made their own: Toxic Bomb's with bubbling pops,
+  // Howl's a long rising howl that breaks as it falls, Fling's a growl with two heaving grunts.
+  'boss-windup-toxic': {
+    length: 1.1,
+    play: (v) => (
+      tone(v, 'sawtooth', 55, 110, 0, 1, 0.26),
+      hiss(v, 'lowpass', 300, 0, 0.9, 0.25),
+      [0.15, 0.4, 0.62, 0.85].forEach((t, i) =>
+        tone(v, 'sine', 220 + 70 * i, 520 + 90 * i, t, 0.1, 0.22),
+      )
+    ),
+  },
+  'boss-windup-howl': {
+    length: 1.3,
+    play: (v) => (
+      tone(v, 'sawtooth', 150, 440, 0, 0.8, 0.22),
+      tone(v, 'triangle', 156, 460, 0, 0.8, 0.22),
+      tone(v, 'sawtooth', 440, 260, 0.8, 0.45, 0.2),
+      hiss(v, 'bandpass', 900, 0.1, 1, 0.1)
+    ),
+  },
+  'boss-windup-fling': {
+    length: 1.1,
+    play: (v) => (
+      tone(v, 'sawtooth', 55, 110, 0, 1, 0.28),
+      hiss(v, 'lowpass', 300, 0, 0.9, 0.28),
+      tone(v, 'square', 95, 55, 0.15, 0.18, 0.2),
+      tone(v, 'square', 95, 55, 0.6, 0.18, 0.2)
+    ),
+  },
   // Hell's skills going off (ID-222), synthesized like the rest: Enrage the growl an octave up
   // and short, Shield a rising sine over a high hiss, Poison a low hiss and a falling tone.
   'boss-enrage': {

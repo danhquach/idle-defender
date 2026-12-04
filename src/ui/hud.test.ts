@@ -253,6 +253,8 @@ describe('hud', () => {
     expect(bossBars(s)).toEqual([
       {
         name: 'Mutated Horror (Brood)',
+        nameHead: 'Mutated Horror (Brood)',
+        nameTail: '',
         cue: null,
         winding: false,
         fire: false,

@@ -597,6 +597,48 @@
       "mutant": true
     },
     {
+      "id": "horror-toxic",
+      "kind": "sprite",
+      "model": "black-forest-labs/flux.2-klein-4b",
+      "seed": 14408,
+      "size": "512x512",
+      "style": "verbatim",
+      "pose": "horror-tx",
+      "frames": "horror-wind",
+      "like": "horror",
+      "prompt": "repaint this simple puppet figure as a detailed colossal hulking mutated horror boss, keeping its exact pose, limb angles, stride, position and size: lumbering forward on two thick stumpy legs, an enormous hunched back covered in swollen fleshy growths and tumours, very long heavy arms with huge clawed hands, a small sunken eyeless head with a wide toothy maw facing left, raw flesh red skin with exposed muscle and bone, wearing only shreds of torn olive-green camouflage military fatigue trousers ripped open around its huge legs and a torn green web belt, no insignia, no patches, no logos and no text. Seen from the side, facing left, winding up to throw: one huge clawed arm cocked up and back behind its head with the elbow bent and the open clawed hand raised empty, fingers curled ready to grip, the head thrust forward in front of the body clear of the raised arm, the other arm pointing forward at the target, maw open. 2D game sprite, hand-painted style, soft shading, thick bold dark outline, plain flat solid magenta background #FF00FF, no cast shadow, no ground, no text",
+      "key": [40, 85],
+      "mutant": true
+    },
+    {
+      "id": "horror-howl",
+      "kind": "sprite",
+      "model": "black-forest-labs/flux.2-klein-4b",
+      "seed": 14408,
+      "size": "512x512",
+      "style": "verbatim",
+      "pose": "horror-hw",
+      "frames": "horror-wind",
+      "like": "horror",
+      "prompt": "repaint this simple puppet figure as a detailed colossal hulking mutated horror boss, keeping its exact pose, limb angles, stride, position and size: standing braced on two thick stumpy legs, an enormous hunched back covered in swollen fleshy growths and tumours, very long heavy arms with huge clawed hands, a small sunken eyeless head with a wide toothy maw, raw flesh red skin with exposed muscle and bone, wearing only shreds of torn olive-green camouflage military fatigue trousers ripped open around its huge legs and a torn green web belt, no insignia, no patches, no logos and no text. Seen from the side, facing left, about to howl: the chest pushed out, the head thrown far back with the huge maw open wide to the sky, both heavy arms hanging low and spread back behind the body, claws open pointing down, no arm raised. 2D game sprite, hand-painted style, soft shading, thick bold dark outline, plain flat solid magenta background #FF00FF, no cast shadow, no ground, no text",
+      "key": [40, 85],
+      "mutant": true
+    },
+    {
+      "id": "horror-fling",
+      "kind": "sprite",
+      "model": "black-forest-labs/flux.2-klein-4b",
+      "seed": 14408,
+      "size": "512x512",
+      "style": "verbatim",
+      "pose": "horror-fl",
+      "frames": "horror-wind",
+      "like": "horror",
+      "prompt": "repaint this simple puppet figure as a detailed colossal hulking mutated horror boss, keeping its exact pose, limb angles, stride, position and size: standing braced wide on two thick stumpy legs, an enormous hunched back covered in swollen fleshy growths and tumours, very long heavy arms with huge clawed hands, a small sunken eyeless head with a wide toothy maw, raw flesh red skin with exposed muscle and bone, wearing only shreds of torn olive-green camouflage military fatigue trousers ripped open around its huge legs and a torn green web belt, no insignia, no patches, no logos and no text. Seen from the side, facing left, heaving something heavy overhead: both long arms raised straight up above the body with the huge open clawed hands cupped together at the top, palms up, holding nothing, the empty space between the hands left clear, the head thrust forward and low in front of the body, clearly visible and clear of both arms, maw open in a roar. 2D game sprite, hand-painted style, soft shading, thick bold dark outline, plain flat solid magenta background #FF00FF, no cast shadow, no ground, no text",
+      "key": [40, 85],
+      "mutant": true
+    },
+    {
       "id": "horror-plated-walk-a",
       "kind": "sprite",
       "model": "black-forest-labs/flux.2-klein-4b",

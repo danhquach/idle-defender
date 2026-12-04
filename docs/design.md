@@ -5559,7 +5559,11 @@ number in the code today, named beside it.
   - The boss bar lists the squad skill last, "Mutated Horror (Brood, Roar, Howl)"; the ellipsis
     rule (ID-222) never cuts it. The result screen names it with the others.
   - Each tell's colour is picked by the UI ticket, apart from Roar's amber, Enrage's red and
-    Shield's blue; the poses above are what tell them apart with Reduce motion on.
+    Shield's blue. As built, a plain Horror shows the three wind-up poses (the raised arm with
+    the drum, the head thrown back, both arms up holding the enemy), which tell them apart with
+    Reduce motion on. Plated and broken Horrors have no wind-up frames: their tell is the glow
+    (stronger than a plain boss's), Howl's rings (a brighter range ring and a solid ring at the
+    boss's feet), the bar's word, and the held drum (over the head) or the held enemy.
 
 #### 6. Every wave rule and what replaces it
 

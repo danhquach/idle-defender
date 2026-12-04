@@ -107,6 +107,10 @@
   --color-mark-edge: #1b1a18;
   --color-mark-ammo-empty: #4a443a;
   --color-mark-roar: rgb(255 176 32 / 55%);
+  /* The squad skills in Help (ID-340), as renderbase.ts draws their wind-up glows (WIND_COLOUR). */
+  --color-mark-toxic: #2fd6b8;
+  --color-mark-howl: #b48cff;
+  --color-mark-fling: #ff7ac8;
   /* Damage numbers in Help (ID-262), as renderbase.ts draws them (COLOR.pop*). */
   --color-pop-hit: #f4f1ea;
   --color-pop-crit: #ffd23f;
@@ -2856,10 +2860,21 @@ button[data-card='tar-moat'] .hud-held-icon,
 }
 
 .hud-boss-name {
+  display: flex;
   flex: 1;
+  min-width: 0;
+}
+
+/* The ellipsis cuts the head only; the squad skill listed last (ID-340) always shows whole. */
+.hud-boss-name-head {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.hud-boss-name-tail {
+  flex: none;
+  white-space: pre;
 }
 
 /* The skill it is using (ID-099): a pill that never pushes the HP out. */
@@ -4796,6 +4811,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
 /* The fight marks in Help (ID-168): a swatch drawn like the mark, in the field's colour. */
 .menu-marks,
+.menu-skills,
 .menu-pops {
   display: flex;
   flex-direction: column;
@@ -4808,6 +4824,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 }
 
 .menu-marks li,
+.menu-skills li,
 .menu-pops li {
   display: flex;
   align-items: baseline;
@@ -4815,6 +4832,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 }
 
 .menu-marks b,
+.menu-skills b,
 .menu-pops b {
   color: var(--color-text);
 }
@@ -4843,6 +4861,29 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   height: 10px;
   border: 2px solid var(--color-mark-roar);
   border-radius: 50%;
+}
+
+/* The squad skills' rings (ID-340): a ring in each skill's wind-up colour. */
+.menu-mark-toxic,
+.menu-mark-howl,
+.menu-mark-fling {
+  height: 10px;
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+.menu-mark-toxic {
+  border-color: var(--color-mark-toxic);
+  border-style: dashed;
+}
+
+.menu-mark-howl {
+  border-color: var(--color-mark-howl);
+}
+
+.menu-mark-fling {
+  border-color: var(--color-mark-fling);
+  background: var(--color-mark-fling);
 }
 
 /* A sample damage number (ID-262): its fight colour on the fight's dark edge; size says weak or resist too. */

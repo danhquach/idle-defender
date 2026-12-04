@@ -2,7 +2,7 @@
 // the audio engine (audio.ts) to play. Cosmetic only: it reads the fight and never
 // changes it, and holds no clock of its own.
 import { baseOf } from '../core/armoury.ts';
-import { WEAPONS, type WeaponId } from '../core/data.ts';
+import { WEAPONS, type BossSkill, type WeaponId } from '../core/data.ts';
 import { windingUp } from '../core/hordeboss.ts';
 import type { Defender, HordeState, Slot } from '../core/hordetypes.ts';
 
@@ -19,6 +19,9 @@ export type Cue =
   | 'card-pick'
   | 'level-up'
   | 'boss-windup'
+  | 'boss-windup-toxic'
+  | 'boss-windup-howl'
+  | 'boss-windup-fling'
   | 'boss-enrage'
   | 'boss-shield'
   | 'boss-poison'
@@ -28,6 +31,13 @@ export type Cue =
   | 'won'
   | 'lost'
   | 'click';
+
+/** The wind-up growl of a squad skill (ID-340); every other skill has the one growl. */
+const WIND_CUE: Readonly<Partial<Record<BossSkill, Cue>>> = {
+  toxic: 'boss-windup-toxic',
+  howl: 'boss-windup-howl',
+  fling: 'boss-windup-fling',
+};
 
 const SLOTS: readonly Slot[] = ['primary', 'secondary'];
 
@@ -106,7 +116,10 @@ export function cuesBetween(prev: HordeState | null, next: HordeState): Cue[] {
   if (next.strikes.some((k) => !strikes.has(`${k.owner}@${k.at}`))) cues.add('enemy-hit');
 
   // An enemy gone: killed (a Swollen bursting goes the same way).
-  const alive = new Set(next.enemies.map((e) => e.id));
+  // An enemy a boss's Fling has in the air (ID-340) is out of `enemies` but not dead.
+  const alive = new Set(
+    [...next.enemies, ...(next.flung?.map((f) => f.enemy) ?? [])].map((e) => e.id),
+  );
   if (prev.enemies.some((e) => !alive.has(e.id))) cues.add('enemy-die');
 
   // The wall: a blow's hit mark (at most one per segment per `HIT_MARK_GAP`), or a break.
@@ -129,13 +142,12 @@ export function cuesBetween(prev: HordeState | null, next: HordeState): Cue[] {
   if (prev.offer !== null && next.offer === null) cues.add('card-pick');
 
   // A boss skill winding up (ID-099): a skill starts its wind-up, or another takes over.
+  // The squad skills (ID-340) each growl their own way.
   const winding = new Map(prev.enemies.map((e) => [e.id, windingUp(prev, e)]));
-  if (
-    next.enemies.some(
-      (e) => e.horror && windingUp(next, e) !== null && winding.get(e.id) !== windingUp(next, e),
-    )
-  ) {
-    cues.add('boss-windup');
+  for (const e of next.enemies) {
+    const now = e.horror ? windingUp(next, e) : null;
+    if (now === null || winding.get(e.id) === now) continue;
+    cues.add(WIND_CUE[now] ?? 'boss-windup');
   }
   // Hell's skills going off (ID-222), after their wind-up's growl: Enrage and Shield when they
   // take hold, Poison when the glob lands as a pool.
@@ -148,6 +160,14 @@ export function cuesBetween(prev: HordeState | null, next: HordeState): Cue[] {
   }
   if (
     next.pools?.some((p) => !prev.pools?.some((q) => q.at === p.at && q.x === p.x && q.y === p.y))
+  ) {
+    cues.add('boss-poison');
+  }
+  // A Toxic Bomb's drum landing as a cloud (ID-340) hisses like a pool; a broken throw's is silent.
+  if (
+    next.fumes?.some(
+      (f) => !f.harmless && !prev.fumes?.some((q) => q.at === f.at && q.x === f.x && q.y === f.y),
+    )
   ) {
     cues.add('boss-poison');
   }

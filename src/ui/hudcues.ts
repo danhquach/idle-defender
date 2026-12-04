@@ -6,7 +6,7 @@ import type { Enemy, HordeState } from '../core/hordetypes.ts';
 import { clockOf, surgeSpans } from '../core/timedhorde.ts';
 import { swarmWave } from '../core/waves.ts';
 import { wholeLeft } from './hudstatus.ts';
-import { bossName, SKILL_NAME } from './hudbase.ts';
+import { bossNameParts, SKILL_NAME } from './hudbase.ts';
 
 /**
  * One boss bar per boss or mini-boss on the field, in the horde's order (ID-099): its name
@@ -18,7 +18,8 @@ export function bossBars(s: HordeState): BossBar[] {
     .sort((a, b) => a.horror!.boss - b.horror!.boss)
     .map((e) => {
       const hp = wholeLeft(e.hp);
-      const name = bossName(s.bosses[e.horror!.boss]!);
+      const { head, tail } = bossNameParts(s.bosses[e.horror!.boss]!);
+      const name = head + tail;
       const skill = bossCue(s, e);
       const cue = skill ? `${SKILL_NAME[skill]}!` : null;
       const fire = underFire(s, e);
@@ -26,6 +27,8 @@ export function bossBars(s: HordeState): BossBar[] {
       const hpText = `${hp.toLocaleString('en-US')}/${e.maxHp.toLocaleString('en-US')}`;
       return {
         name,
+        nameHead: head,
+        nameTail: tail,
         cue,
         winding: skill !== null && windingUp(s, e) === skill,
         fire,
@@ -52,6 +55,9 @@ export const SCORCH_TAG = 'Scorched';
 /** One boss bar: its name and skills, the skill it is using (a tag), its HP; `label` says it all. */
 export interface BossBar {
   name: string;
+  /** `name` in two (ID-340): the ellipsis cuts `nameHead` only; `nameTail` (the squad skill) shows whole. */
+  nameHead: string;
+  nameTail: string;
   cue: string | null;
   /** The cue is a wind-up (about to happen), not an effect under way. */
   winding: boolean;
@@ -79,6 +85,10 @@ const CUE_HOLD: Readonly<Partial<Record<BossSkill, number>>> = {
   enrage: 2,
   shield: 2,
   poison: BOSS_SKILL.poison.flight + BOSS_SKILL.poison.seconds,
+  // The squad skills (ID-340): a cloud while it lies, the stun while it holds, the flight and landing.
+  toxic: BOSS_SKILL.toxic.flight + BOSS_SKILL.toxic.seconds,
+  howl: BOSS_SKILL.howl.stun,
+  fling: BOSS_SKILL.fling.flight + 1,
 };
 
 /** The skill a boss bar names now: the one winding up, else the latest still in effect. */
