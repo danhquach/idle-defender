@@ -12,6 +12,7 @@ import { FIELD_GREW, LEVELS_REWORKED } from './build.ts';
 import { versionText } from './version.ts';
 import { canToggleFullscreen, isFullscreen, setFullscreen } from './landscape.ts';
 import { AUTO_KEY, ENEMY_NAME, el, SPEED_KEYS } from './hudbase.ts';
+import { createCardIndex } from './cardindex.ts';
 import { skillHelp } from './hudpickers.ts';
 import { SQUAD_LOSS_RULE } from './hudsquad.ts';
 import { classBadge } from './classicon.ts';
@@ -341,8 +342,12 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
   const head = el('div', 'menu-head');
   head.append(title, chip, closeX);
 
-  const tablist = el('div', 'menu-tabs');
+  // The tab strip: the tabs (the tablist) and, after them, the Cards entry (ID-346), a button that
+  // opens the card index in place of the tabs and panels.
+  const tabrow = el('div', 'menu-tabs');
+  const tablist = el('div', 'menu-tablist');
   tablist.setAttribute('role', 'tablist');
+  tabrow.append(tablist);
   const tabs = new Map<Tab, HTMLButtonElement>();
   const panels = new Map<Tab, HTMLElement>();
   for (const [id, label] of TABS) {
@@ -369,7 +374,29 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
   done.addEventListener('click', () => api.close());
   const foot = el('div', 'menu-foot');
   foot.append(hint, done);
-  dialog.append(head, tablist, ...panels.values(), foot);
+  // The card index (ID-346): read-only, a screen of the Menu. Back, and Esc, return to the tabs.
+  const cards = createCardIndex(doc, { game: () => opts.state().game, onBack: () => closeCards() });
+  const cardsEntry = el('button', 'menu-tab menu-cards-open', 'Cards ›');
+  cardsEntry.type = 'button';
+  cardsEntry.setAttribute('aria-label', 'Cards: every upgrade card and how to unlock it');
+  cardsEntry.addEventListener('click', () => openCards());
+  tabrow.append(cardsEntry);
+  dialog.append(head, tabrow, cards.el, ...panels.values(), foot);
+
+  function openCards(): void {
+    tabrow.hidden = true;
+    panels.get(tab)!.hidden = true;
+    for (const c of confirms) c.cancel();
+    cards.open();
+    api.refresh();
+  }
+  function closeCards(): void {
+    cards.close();
+    tabrow.hidden = false;
+    select(tab, false);
+    api.refresh();
+    cardsEntry.focus();
+  }
 
   /**
    * The phone shell's sheet (ID-276): no ×, Esc hint, Close or foot (the lit rail button closes
@@ -777,6 +804,10 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
       e.preventDefault();
       // The Esc held down that opened the menu mustn't close it again.
       if (e.repeat) return;
+      if (cards.isOpen()) {
+        closeCards();
+        return;
+      }
       const open = confirms.find((c) => c.open());
       if (open) {
         open.cancel();
@@ -827,6 +858,8 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
       if (opened) return;
       opened = true;
       for (const c of confirms) c.cancel();
+      cards.close();
+      tabrow.hidden = false;
       load.message.textContent = '';
       fresh.message.textContent = '';
       scrim.hidden = false;
@@ -843,6 +876,8 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
       if (!opened) return;
       opened = false;
       for (const c of confirms) c.cancel();
+      cards.close();
+      tabrow.hidden = false;
       scrim.hidden = true;
       unwatch?.();
       unwatch = null;
@@ -859,7 +894,12 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
       fightNote.hidden = !fighting;
       // Closing over a Space pause leaves the fight held.
       const resumes = fighting && !held;
-      hintText.textContent = resumes ? ' closes and resumes' : ' closes';
+      hintText.textContent = cards.isOpen()
+        ? ' goes back'
+        : resumes
+          ? ' closes and resumes'
+          : ' closes';
+      cards.refresh();
       done.textContent = resumes ? 'Resume' : 'Close';
       for (const c of confirms) {
         c.trigger.disabled = fighting;

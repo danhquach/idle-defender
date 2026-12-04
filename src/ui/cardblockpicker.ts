@@ -53,6 +53,7 @@ function chip(
   b.setAttribute('aria-pressed', String(row.blocked));
   if (locked) b.setAttribute('aria-disabled', 'true');
   const art = el('span', 'research-block-art');
+  art.dataset.art = CARD_ICON[row.card];
   art.setAttribute('aria-hidden', 'true');
   const img = doc.createElement('img');
   img.className = 'research-art-img';

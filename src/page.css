@@ -4038,6 +4038,20 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   border-bottom: 1px solid var(--color-divider);
 }
 
+/* The tab strip's two halves: the tabs (the tablist) and the Cards entry (ID-346) at the far end. */
+.menu-tabs[hidden] {
+  display: none;
+}
+
+.menu-tablist {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.menu-cards-open {
+  margin-left: auto;
+}
+
 .menu-tab {
   margin-bottom: -1px;
   padding: 7px var(--space-16);
@@ -4075,6 +4089,232 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
 .menu-body[hidden] {
   display: none;
+}
+
+/* The card index (ID-346), a screen of the Menu: Back and the heading, the filter, then the list, the
+   only part that scrolls (so Back, the heading and the filter stay in view). The cards fill the width at
+   220 px or more each; a locked card's picture is grey with a drawn padlock, its unlock line muted. */
+.card-index {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-height: 0;
+  padding: var(--space-12) var(--space-16) var(--space-16);
+}
+
+.card-index[hidden] {
+  display: none;
+}
+
+/* Back, the heading and the filter share one row, wrapping at narrow widths (the filter then takes the next). */
+.card-index-top,
+.card-index-filter {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.card-index-top {
+  flex-wrap: wrap;
+}
+
+.card-index-filter {
+  margin-left: auto;
+}
+
+.card-index-head {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-heading);
+}
+
+.card-index-back,
+.card-index-filter-button {
+  flex: none;
+  min-height: 32px;
+  padding: var(--space-4) var(--space-12);
+}
+
+/* The shown filter reads at a glance: the accent filled, dark text (the primary button's look). */
+.card-index-filter-button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  font-weight: 600;
+}
+
+.card-index-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+}
+
+.card-index-group + .card-index-group {
+  margin-top: var(--space-12);
+}
+
+.card-index-cat {
+  margin: 0 0 var(--space-6);
+  font-size: var(--text-body);
+  color: var(--color-text-muted);
+}
+
+.card-index-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-8);
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-index-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--space-8);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--text-body-sm);
+}
+
+.card-index-art {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--color-art-plate);
+}
+
+/* Shock Net's pale glow vanishes on the light plate: a dark plate and the Research picture's lift and rim,
+   here and on the Card Block chip (ID-346). */
+.card-index-art[data-art='shock-net'],
+.research-block-art[data-art='shock-net'] {
+  background: var(--color-surface-sunken);
+}
+
+.card-index-art[data-art='shock-net'] img,
+.research-block-art[data-art='shock-net'] img {
+  object-fit: cover;
+  filter: contrast(1.4) brightness(1.3) drop-shadow(0 0 1px var(--color-net-rim));
+}
+
+.card-index-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.card-index-card[data-state='locked'] .card-index-img {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+/* A locked Shock Net keeps its lift, so it is as bright as its locked neighbours. */
+.card-index-card[data-state='locked'] .card-index-art[data-art='shock-net'] .card-index-img {
+  filter: grayscale(1) contrast(1.4) brightness(1.3);
+}
+
+/* The padlock on a locked card's picture: a drawn box and shackle, not colour alone. */
+.card-index-lock {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  box-sizing: border-box;
+  width: 16px;
+  height: 12px;
+  border: 1px solid var(--color-surface);
+  border-radius: 2px;
+  background: var(--color-text);
+}
+
+.card-index-lock::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: 2px;
+  left: 2px;
+  box-sizing: border-box;
+  height: 7px;
+  border: 2px solid var(--color-text);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+
+.card-index-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.card-index-name {
+  font-weight: 600;
+}
+
+.card-index-kind,
+.card-index-start {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+/* A locked card: a dashed edge and a muted name; what unlocks it is the point, so it reads in the full
+   text colour at body size. */
+.card-index-card[data-state='locked'] {
+  border-style: dashed;
+}
+
+.card-index-card[data-state='locked'] .card-index-name {
+  color: var(--color-text-muted);
+}
+
+.card-index-unlock {
+  color: var(--color-text);
+  font-size: var(--text-body-sm);
+}
+
+/* A levelled card's "Lv n:" leads its line, muted and semibold. */
+.card-index-lv {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.card-index-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-body);
+}
+
+/* The Menu grows while the index shows (not in the phone shell, which resets it below): three columns. */
+.menu:has(> .card-index:not([hidden])) {
+  width: min(880px, 100%);
+  height: min(820px, 100%);
+}
+
+/* A touch screen (an iPad too, not only the phone shell): the Menu's tabs, Cards, Back and the filter are
+   44 px targets, 8 px apart. Scoped to the Menu: no other tab strip changes. */
+@media (pointer: coarse) {
+  .menu-scrim > .menu > .menu-tabs,
+  .menu-scrim .menu-tablist {
+    gap: var(--space-8);
+  }
+
+  .menu-scrim .menu-tab,
+  .card-index-back,
+  .card-index-filter-button {
+    min-height: 44px;
+  }
 }
 
 .menu-section {
@@ -9372,8 +9612,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 
   /* The Menu: its tabs are the header row, the Paused chip at the right (dropped before any
-     tab shrinks: three 76 px tabs and the chip need about 340 px); its title is only the
-     dialog's name. */
+     tab shrinks: four 76 px pills (Settings, Save, Help, Cards) 8 px apart and 8 px padding each side
+     need 344 px, the chip about 100 more: 444 px); its title is only the dialog's name. */
   .menu-scrim .menu-head {
     position: absolute;
     top: 0;
@@ -9393,7 +9633,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     margin: 0;
   }
 
-  @container (max-width: 359px) {
+  @container (max-width: 443px) {
     .menu-scrim .menu-chip {
       display: none;
     }
@@ -9401,6 +9641,25 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
   .menu-scrim .menu-body {
     padding: 0 var(--space-12) var(--space-12);
+  }
+
+  .menu-scrim .menu-tablist {
+    gap: var(--space-8);
+  }
+
+  /* The card index (ID-346) takes the tab strip's place: Back at the top left, clear of the Paused chip
+     at the right. */
+  .menu-scrim .menu:has(> .card-index:not([hidden])) {
+    width: 100%;
+    height: auto;
+  }
+
+  .menu-scrim .card-index {
+    padding: var(--space-4) var(--space-12) var(--space-12);
+  }
+
+  .menu-scrim .card-index-top {
+    padding-right: 96px;
   }
 
   /* Craft: the body starts at the 24 px band's foot (28 + 24 = 52 px), the heading is the pill's

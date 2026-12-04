@@ -1643,8 +1643,9 @@ describe('the phone sheets (ID-276)', () => {
     // Weapons and Craft: two pills 8 px apart, 8 px padding each side; Best gun beside them.
     const pills = 2 * width + 8;
     expect(pills + 16).toBeLessThan(552 / 2);
-    // The Menu: three tabs and the Paused chip; the chip goes before any tab shrinks.
-    const menu = 3 * width + 2 * 8 + 16;
+    // The Menu: four pills (Settings, Save, Help, Cards) and the Paused chip; the chip goes before any
+    // pill shrinks.
+    const menu = 4 * width + 3 * 8 + 16;
     expect(menu + 100).toBeLessThanOrEqual(552);
     const dropped =
       /@container \(max-width: (\d+)px\) \{\s*\.menu-scrim \.menu-chip \{\s*display: none;/.exec(
