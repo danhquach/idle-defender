@@ -481,9 +481,11 @@ export function hitDamage(
   ignore = 0,
   armour = 1,
 ): number {
+  // Breaching Rounds (`breach`, ID-356): a boss or mini-boss (the enemies with a boss clock) takes more.
+  if (breach && e.horror !== undefined) damage *= 1 + CARD.breach.boss;
   if (ap) return damage;
   // A Hell boss's Shield (ID-222) cuts a bullet like plates do; Breaching Rounds (`breach`)
-  // takes half of either cut back, and Armour-piercing (`ignore`) takes its share back too.
+  // takes its `share` of either cut back, and Armour-piercing (`ignore`) takes its share back too.
   const cut = (factor: number): number =>
     breach || ignore > 0
       ? 1 - (1 - factor) * (breach ? 1 - CARD.breach.share : 1) * (1 - ignore)

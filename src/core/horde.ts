@@ -110,6 +110,7 @@ import {
   hasTech,
   magazineOf,
   perkFactor,
+  rushEnd,
   took,
   wallTechShare,
 } from './hordelookup.ts';
@@ -777,7 +778,6 @@ function poison(s: HordeState): void {
       (f) => Math.hypot(d.x - f.x, d.y - f.y) <= BOSS_SKILL.toxic.radius + EPS,
     );
     if (!inside && !gassed) continue;
-    d.hitBy = 'horror';
     const before = d.hp;
     // In a cloud and a pool at once, the stronger rate only (ID-338).
     const rate = gassed
@@ -786,8 +786,13 @@ function poison(s: HordeState): void {
     d.hp = Math.max(0, d.hp - rate * d.maxHp * STEP * factor);
     // Adrenaline (ID-245): a Poison tick is always the light boost.
     if (d.hp < before) {
+      d.hitBy = 'horror';
       startRush(s, d, false);
       medkit(s, d);
+    }
+    // Gas Masks (ID-356): a survivor standing in a Poison pool (not a cloud alone) heals.
+    if (inside && took(s, 'gas-masks')) {
+      d.hp = Math.min(d.maxHp, d.hp + CARD.gasMasks.heal * d.maxHp * STEP);
     }
   }
 }
@@ -973,7 +978,7 @@ export function fortify(s: Pick<HordeState, 'defenders' | 'layers'>): void {
 
 /**
  * Momentum (ID-245): a counted kill (every enemy `removeDead` pays for). A boss or mini-boss
- * gives each survivor a throw back; every `CARD.momentum.kills` kills reload every gun.
+ * refills every survivor's throws (ID-356); every `CARD.momentum.kills` kills reload every gun.
  */
 function streakKill(s: HordeState, e: Enemy): void {
   if (e.horror) throwBack(s);
@@ -1477,6 +1482,7 @@ function hitSegment(s: HordeState, layer: Layer, segment: Segment, hit: number):
   addPop(s, layer.x, y, lost, false, 'wall', `w${layer.column}:${segment.index}`);
   wearMounted(s, layer.column, segment.index, Math.min(damage, segment.hp));
   segment.hp = Math.max(0, segment.hp - damage);
+  if (damage > 0) startWallRush(s);
   // A crowd hitting one segment starts a new flash at most every HIT_MARK_GAP s, so it
   // never stays washed out over the damage it shows (ID-072).
   if (damage > 0 && !(s.time - (segment.hitAt ?? -Infinity) < HIT_MARK_GAP)) segment.hitAt = s.time;
@@ -1572,11 +1578,24 @@ function hurt(s: HordeState, d: Defender, damage: number, rng: Rng): void {
  * Adrenaline (ID-245): a survivor lost HP, so the squad fires faster for `CARD.rush.seconds`.
  * A running boost is only refreshed (its start, speaker and size stay; a heavy hit renews the
  * heavy window, a light one never extends it); otherwise a new one starts at `at`.
+ * A hit on the wall (`wall`, ID-356) has a window of its own, `wallUntil`: it never touches
+ * the survivor windows, and a wall-only boost starts with `until` already over (`wall` set).
  */
-function startRush(s: HordeState, d: Defender, heavy: boolean): void {
+function startRush(s: HordeState, d: Defender, heavy: boolean, wall = false): void {
   if (!took(s, 'adrenaline-rush')) return;
   const until = s.time + CARD.rush.seconds;
   const r = s.rush;
+  if (wall) {
+    if (r !== undefined && !due(s.time, rushEnd(r))) {
+      r.wallUntil = until;
+      return;
+    }
+    // A wall-only start: `wall` tells the view it is no survivor's hit (no chatter line).
+    s.rush = { at: s.time, by: d.id, wall: true, until: s.time, wallUntil: until };
+    return;
+  }
+  // A survivor hit tests the survivor window only: a wall-only boost running doesn't swallow
+  // its start (cues, speaker, size), and the wall window is carried over.
   if (r !== undefined && !due(s.time, r.until)) {
     r.until = until;
     if (heavy) r.heavyUntil = until;
@@ -1587,7 +1606,15 @@ function startRush(s: HordeState, d: Defender, heavy: boolean): void {
     by: d.id,
     ...(heavy ? { heavy: true as const, heavyUntil: until } : {}),
     until,
+    ...(r?.wallUntil !== undefined && !due(s.time, r.wallUntil) ? { wallUntil: r.wallUntil } : {}),
   };
+}
+
+/** Adrenaline (ID-356): the wall took damage; the first survivor standing is the one who calls it. */
+function startWallRush(s: HordeState): void {
+  if (!took(s, 'adrenaline-rush')) return;
+  const d = s.defenders.find((x) => x.hp > 0);
+  if (d) startRush(s, d, false, true);
 }
 
 /**

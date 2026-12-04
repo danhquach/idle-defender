@@ -66,16 +66,11 @@ export function crowdAround(
   return count;
 }
 
-/** Momentum (ID-245): a boss or mini-boss death gives each survivor one throw back. */
+/** Momentum (ID-356): a boss or mini-boss death refills every survivor's throws to full (absent = full). */
 export function throwBack(s: HordeState): void {
   for (const d of s.defenders) {
-    if (carried(d) < CARD.throws.carry) {
-      d.throws = carried(d) + 1;
-      if (d.throws >= CARD.throws.carry) {
-        delete d.throws;
-        delete d.throwBackAt;
-      }
-    }
+    delete d.throws;
+    delete d.throwBackAt;
   }
 }
 

@@ -1,7 +1,7 @@
 // The words and the strip of the cards: a card pick's text, an effect line, and the held cards' chips.
 import { UPGRADES } from '../core/cards.ts';
 import { CARD } from '../core/data.ts';
-import { cardLevel, repairsLeft } from '../core/hordelookup.ts';
+import { cardLevel, repairsLeft, rushWindow } from '../core/hordelookup.ts';
 import type { Card, HordeState, UpgradeId } from '../core/hordetypes.ts';
 import {
   effectAt,
@@ -108,15 +108,17 @@ export interface HeldCard {
 export const momentumLeft = (s: Pick<HordeState, 'streak'>): number =>
   CARD.momentum.kills - (s.streak ?? 0);
 
-/** Adrenaline's boost now (ID-245): its size and the whole seconds left, or null with none running. */
+/**
+ * Adrenaline's boost now (ID-245, ID-356): its size (`rate`, the one in force), whether it is the
+ * heavy one, and the whole seconds left of the window that gives it; null with none running.
+ */
 export function rushLive(
   s: Partial<Pick<HordeState, 'time' | 'rush'>>,
-): { heavy: boolean; secs: number } | null {
+): { heavy: boolean; rate: number; secs: number } | null {
   const r = s.rush;
   if (!r || s.time === undefined) return null;
-  const heavy = r.heavyUntil !== undefined && s.time < r.heavyUntil;
-  const left = (heavy ? r.heavyUntil! : r.until) - s.time;
-  return left > 0 ? { heavy, secs: Math.ceil(left) } : null;
+  const w = rushWindow({ time: s.time, rush: r });
+  return w ? { heavy: w.heavy, rate: w.rate, secs: Math.ceil(w.end - s.time) } : null;
 }
 
 /** Screen px kept clear under the held cards' strip (ID-113), past its chips' level badges. */
@@ -157,7 +159,7 @@ export function heldCards(
         ? { text: `Next reload in ${momentumLeft(s)} kills` }
         : rush
           ? {
-              text: `Fire rate +${Math.round((rush.heavy ? CARD.rush.heavyRate : CARD.rush.rate) * 100)}%, ${rush.secs} s left`,
+              text: `Fire rate +${Math.round(rush.rate * 100)}%, ${rush.secs} s left`,
               ...(rush.heavy ? { heavy: true as const } : {}),
             }
           : undefined;

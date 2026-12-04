@@ -336,7 +336,7 @@ describe('Toxic Bomb', () => {
     expect(lost(2)).toBe(0);
   });
 
-  it('a pool and a cloud together take the stronger rate only; Gas Masks cut either by 60%', () => {
+  it('a pool and a cloud together take the stronger rate only; Gas Masks make either harmless', () => {
     const loss = (pool: boolean, cloud: boolean, masks: boolean): number => {
       const { s } = lined('toxic');
       s.defenders[0]!.y = 440;

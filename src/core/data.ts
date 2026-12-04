@@ -1737,18 +1737,20 @@ export const CARD = {
    * squad bullet's hit scorches an enemy for `seconds` (a Regen boss `bossSeconds`): it takes
    * `taken` more damage from every source, and a scorched Regen boss can't heal. A scorch
    * doesn't stack. Momentum (ID-245): every `kills` kills reload every gun, and a boss's or
-   * mini-boss's death returns one throw each. Gas Masks: Poison pools hurt survivors `cut`
-   * less. Breaching Rounds: squad bullets take back `share` of Armour plates' and Shield's
-   * cut. Adrenaline (`rush`, ID-245): when a survivor loses HP the squad fires `rate` faster
-   * for `seconds`; a hit of `heavy` of that survivor's max HP gives `heavyRate`; the view
+   * mini-boss's death refills every survivor's throws (ID-356). Gas Masks: Poison pools hurt survivors `cut`
+   * less (1 = not at all) and a survivor in one heals `heal` of max HP a second. Breaching Rounds:
+   * squad bullets take back `share` of Armour plates' and Shield's cut (1 = all) and deal `boss` more
+   * to a boss or mini-boss (ID-356). Adrenaline (`rush`, ID-245): when a survivor loses HP the squad fires `rate` faster
+   * for `seconds`; a hit of `heavy` of that survivor's max HP gives `heavyRate`; a hit on the
+   * wall gives `wallRate` for `seconds` (ID-356; the larger rate applies, never the sum); the view
    * fades the glow over the last `fade` s.
    */
   suppress: { seconds: 1, cooldown: 2, slow: 0.15, bossSlow: 0.05, recharge: 0.3, windUp: 0.5 },
   cauterise: { seconds: 3, bossSeconds: 5, taken: 0.1 },
-  momentum: { kills: 25 },
-  rush: { seconds: 3, rate: 0.2, heavyRate: 0.35, heavy: 0.1, fade: 0.5 },
-  gasMasks: { cut: 0.6 },
-  breach: { share: 0.5 },
+  momentum: { kills: 15 },
+  rush: { seconds: 3, rate: 0.2, heavyRate: 0.35, wallRate: 0.1, heavy: 0.1, fade: 0.5 },
+  gasMasks: { cut: 1, heal: 0.01 },
+  breach: { share: 1, boss: 0.1 },
   /** Enemies on the field before Flashbang and Molotov are offered (ID-139: a group to throw at). */
   crowd: 12,
   /**

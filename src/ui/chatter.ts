@@ -308,8 +308,9 @@ function events(c: ChatState, prev: HordeState, next: HordeState): [Defender, Ch
   }
 
   // Adrenaline (ID-245): a boost started (its `at` is new, however long the frame): the
-  // survivor who was hit says so, if still standing. A refresh keeps `at`, so it is silent.
-  if (next.rush && next.rush.at !== prev.rush?.at) {
+  // survivor who was hit says so, if still standing. A refresh keeps `at`, so it is silent,
+  // and a wall-hit start (ID-356) hurt no survivor, so it is silent too.
+  if (next.rush && !next.rush.wall && next.rush.at !== prev.rush?.at) {
     note(
       standing.find((d) => d.id === next.rush!.by),
       'adrenaline',
