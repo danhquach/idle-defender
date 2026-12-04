@@ -46,14 +46,14 @@ const GOLDEN: Record<string, string> = {
   'h1-L1-won': '53e4512d:11925',
   'h10-L9-won': '97e61734:19988',
   'h20-L18-lost': 'b014621:40796',
-  'h20-L40-won': '7778d5c:20138',
-  'h30-L27-lost': '173bd891:47179',
+  'h20-L40-won': 'b1487f6:19854',
+  'h30-L27-lost': '9fd4f989:48696',
   'h30-L70-won': 'e28e35e2:19936',
   'h4-L4-won': 'b3eeadfd:16964',
   'h45-L40-lost': 'ff99cd49:67750',
-  'h5-L5-won': 'c46a4fe:18507',
+  'h5-L5-won': 'bc342cdc:18507',
   'h50-L150-won': '4e52a1b9:20045',
-  'h50-L45-lost': 'bc89d835:45201',
+  'h50-L45-lost': 'fb875175:48920',
   // ID-286: every entry re-recorded locally (Node 25): Toxin Canister joins every fight's offer pool (the
   // pool is in the state's text; a played fight also reshuffles). With it left out of `SQUAD_CARDS` the
   // ID-285 values below reproduce exactly (4ee18ea1:11963 for h1, 4ce48d19:13596 for the replay), so the
@@ -72,6 +72,9 @@ const GOLDEN: Record<string, string> = {
   // one card offered from the start (no hurt-survivor gate), so the offers (and the RNG) shift.
   // ID-352: every entry re-recorded locally (Node 25): Patch Up and Field Repairs became Repair Crew (rare,
   // offered for a hurt survivor too, and it heals), so the offers (and the RNG) shift.
+  // ID-355: h20-L40, h30-L27, h5-L5 and h50-L45 re-recorded locally (Node 25): their plays pick Long Sight or
+  // Speed Loaders, whose far crit and first-shot bonus change those fights. With both bonuses set to 0 every
+  // entry above reproduces exactly. NODE_22's h20-L40 entry is dropped until CI's Node 22 value is filled in.
   'replay-won': '498c517:13699',
 };
 
@@ -82,7 +85,6 @@ const GOLDEN: Record<string, string> = {
 const NODE_22: Record<string, string> = {
   // ID-352: taken from the branch on CI after the re-record above (the old entries went stale).
   'h20-L18-lost': 'b39c88b5:40803',
-  'h20-L40-won': '1cb375ac:20142',
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */
