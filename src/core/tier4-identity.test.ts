@@ -72,7 +72,9 @@ const RECORDED: Record<string, [string, number]> = {
  */
 const NODE_22: Record<string, [string, number]> = {
   // ID-352: taken from the branch on CI after the re-record above (the old entries went stale).
-  // ID-353: the bare-h9 and empty-h9 entries are dropped (their Node 25 values changed).
+  // ID-353: bare-h9 and empty-h9 re-taken from CI after their Node 25 values changed.
+  'bare-h9': ['eb07b0bb:7025', 1620602782],
+  'empty-h9': ['eb07b0bb:7025', 1620602782],
   'tier13-h9': ['17af3b77:6638', 562664900],
 };
 
