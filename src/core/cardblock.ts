@@ -11,6 +11,17 @@ import type { Refusal } from './refusal.ts';
 import { techOf } from './techtree.ts';
 import type { TechId } from './data.ts';
 
+/**
+ * Cards merged into another (ID-351, ID-354): an old save's block on one is a block on the card that
+ * took its place. A Map, so a payload id like `__proto__` finds nothing.
+ */
+const LEGACY_CARD: ReadonlyMap<string, string> = new Map([
+  ['reinforce', 'bulwark'],
+  ['sandbags', 'bulwark'],
+  ['kevlar-vests', 'vests-medkits'],
+  ['first-aid-kits', 'vests-medkits'],
+]);
+
 /** How many cards `tech` lets the player block: the highest Card Block tier owned (2 / 4 / 6), 0 with none. */
 export const capOf = (tech: readonly TechId[]): number =>
   CARD_BLOCK.tiers.find((t) => tech.includes(t.id))?.cap ?? 0;
@@ -71,7 +82,7 @@ export function toggleBlock(
  * `capOf(tech)` (a list longer than the owned tier's cap is cut to it). It reads as none, never refusing the
  * save, when `v` is not a real array, is longer than twice the pool (checked before any entry is read), or no
  * Card Block tier is in the cleaned `tech`. Otherwise it walks `pool` and keeps the ids the payload holds as
- * exact strings (never an index by payload text; a legacy `reinforce` or `sandbags` reads as `bulwark`, once), so an unknown id, a survivor id, a power card, a duplicate
+ * exact strings (never an index by payload text; a legacy `reinforce` or `sandbags` reads as `bulwark`, and `kevlar-vests` or `first-aid-kits` as `vests-medkits`, once), so an unknown id, a survivor id, a power card, a duplicate
  * and a non-string drop.
  */
 export function cleanBlocks(
@@ -84,8 +95,7 @@ export function cleanBlocks(
   const held = new Set<string>();
   for (let i = 0; i < v.length; i++) {
     const x: unknown = v[i];
-    // Reinforce and Sandbags became Bulwark (ID-351): an old save's block on either is a block on it.
-    if (typeof x === 'string') held.add(x === 'reinforce' || x === 'sandbags' ? 'bulwark' : x);
+    if (typeof x === 'string') held.add(LEGACY_CARD.get(x) ?? x);
   }
   return pool.filter((c) => held.has(c)).slice(0, cap);
 }

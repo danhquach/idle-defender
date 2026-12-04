@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import type { Held, OwnedWeapon } from './armoury.ts';
 import { recruit } from './camp.ts';
 import {
-  CARD,
   CRIT_DAMAGE,
   DEFENDER_HP,
   WEAPON_IDS,
@@ -117,8 +116,8 @@ describe('the professions (ID-149)', () => {
     expect(caps('student')).toBeCloseTo(0.6);
   });
 
-  it('a Paramedic’s heal stays under First Aid Kits’ first level at any level', () => {
-    expect(jobBonus(10_000, 'paramedic', 'squadHeal')).toBeLessThan(CARD.firstAid[0]!);
+  it('a Paramedic’s heal stays under 0.5% of max HP a second at any level', () => {
+    expect(jobBonus(10_000, 'paramedic', 'squadHeal')).toBeLessThan(0.005);
   });
 
   it('gives nothing at level 1, and less each level than the one before', () => {

@@ -1632,12 +1632,12 @@ export const CARD = {
    */
   critDamage: [0.25, 0.5, 0.75],
   /**
-   * Kevlar Vests (ID-131): flat damage off each hit a survivor on the line takes, per level,
-   * added to the level's armour; a hit still keeps `ARMOUR_FLOOR` of its damage.
+   * Vests & Medkits (ID-354, Kevlar Vests and First Aid Kits in one), per level: `armour` flat damage
+   * off each hit a survivor on the line takes, added to the level's armour (a hit still keeps
+   * `ARMOUR_FLOOR` of its damage); `heal` the share of max HP the auto medkit gives at once, the first
+   * time a hit or a Poison tick leaves a survivor standing under `below` of their max HP (once per survivor per fight).
    */
-  armour: [1, 2, 3],
-  /** First Aid Kits (ID-131): share of max HP a survivor on the line recovers a second, per level. */
-  firstAid: [0.005, 0.01, 0.015],
+  vests: { armour: [2, 4, 6], below: 0.4, heal: [0.3, 0.4, 0.5] },
   /**
    * Bulwark (ID-351, Reinforce and Sandbags in one), per level: `hp` the total share of each segment's
    * starting max HP added; `shield` the share of each hit the outermost built layer doesn't take
@@ -1952,7 +1952,7 @@ export const JOBS = {
     kind: 'self',
     bonus: { hp: 70, armour: 2.5, wallHp: 0.1 },
   },
-  // The heal stays under First Aid Kits' first level (`CARD.firstAid`) at any level.
+  // The heal stays under 0.5% a second (the old First Aid Kits' first level, ID-131) at any level.
   // `patchUp` is the level's part of their points toward the downed skipping rest
   // (`PATCH_UP`, ID-155): `PATCH_UP.base` more on top, from level 1.
   paramedic: {

@@ -41,8 +41,7 @@ export type UpgradeId =
   | 'barbed-wire'
   | 'aim-for-the-head'
   | 'hollow-point-rounds'
-  | 'kevlar-vests'
-  | 'first-aid-kits'
+  | 'vests-medkits'
   | 'scavenged-ammo'
   | 'oil-bomb'
   | 'recharge'
@@ -799,6 +798,11 @@ export interface HordeState {
    * ammo card replaces it.
    */
   cardLevels: Partial<Record<UpgradeId, number>>;
+  /**
+   * Survivors whose auto medkit (Vests & Medkits, ID-354) has fired this fight, by defender id:
+   * once each, and a survivor swapped in has not used theirs. Absent = none.
+   */
+  medkitUsed?: string[];
   /** When the latest barrier card was picked (ID-075), so the wall can pulse; absent = none this horde. */
   barrierAt?: number;
   /** The only upgrade cards offered (ID-066); every card when absent. */

@@ -1312,7 +1312,7 @@ describe('Card Block (ID-334)', () => {
     expect(m.q('#camp-panel-logistics').dataset.picker).toBe('true');
     const chips = [...document.querySelectorAll<HTMLElement>('.research-block-chip')];
     // The next fight's pool on Normal at Horde 1: the squad cards less the boss cards not yet unlocked.
-    expect(chips.length).toBe(24);
+    expect(chips.length).toBe(23);
     expect(new Set(chips.map((c) => c.dataset.card)).size).toBe(chips.length);
     for (const c of chips) expect(BLOCK_POOL).toContain(c.dataset.card);
     expect(m.chip('ricochet').getAttribute('aria-pressed')).toBe('true');

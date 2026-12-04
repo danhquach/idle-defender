@@ -103,7 +103,7 @@ import { breach, place, radiusOf, segmentAt, wallFront } from './hordefield.ts';
 import {
   atLevel,
   cardArmour,
-  cardFirstAid,
+  cardMedkit,
   cardLevel,
   due,
   EPS,
@@ -571,7 +571,6 @@ function step(s: HordeState, rng: Rng): void {
   feed(s);
   fortify(s);
   heal(s);
-  treat(s);
   repairTurrets(s);
   springTraps(s);
   toxicBursts(s);
@@ -786,7 +785,10 @@ function poison(s: HordeState): void {
       : BOSS_SKILL.poison.rate;
     d.hp = Math.max(0, d.hp - rate * d.maxHp * STEP * factor);
     // Adrenaline (ID-245): a Poison tick is always the light boost.
-    if (d.hp < before) startRush(s, d, false);
+    if (d.hp < before) {
+      startRush(s, d, false);
+      medkit(s, d);
+    }
   }
 }
 
@@ -1547,7 +1549,7 @@ function spit(s: HordeState, e: Enemy, rng: Rng): boolean {
 
 /**
  * A hit of `damage` on defender `d` (design §6): a shield's share and the level's,
- * the profession's and Kevlar Vests' armour (ID-131) off. A hit that would drop a Paramedic
+ * the profession's and Vests & Medkits' armour (ID-131, ID-354) off, then the auto medkit. A hit that would drop a Paramedic
  * above 1 HP to 0 may leave them at 1 HP instead (`dodgeChance`, ID-149); rolled only then.
  */
 function hurt(s: HordeState, d: Defender, damage: number, rng: Rng): void {
@@ -1563,6 +1565,7 @@ function hurt(s: HordeState, d: Defender, damage: number, rng: Rng): void {
   // Adrenaline (ID-245): heavy is judged on the hit (after armour, before the clamp and a
   // Paramedic's dodge), and the survivor must really have lost HP.
   if (d.hp < before) startRush(s, d, hit >= CARD.rush.heavy * d.maxHp);
+  medkit(s, d);
 }
 
 /**
@@ -1587,11 +1590,19 @@ function startRush(s: HordeState, d: Defender, heavy: boolean): void {
   };
 }
 
-/** First Aid Kits (ID-131): each survivor on the line recovers its share of max HP a second, up to max. */
-function treat(s: HordeState): void {
-  const rate = cardFirstAid(s);
-  if (rate === 0) return;
-  for (const d of s.defenders) d.hp = Math.min(d.maxHp, d.hp + rate * d.maxHp * STEP);
+/**
+ * The auto medkit of Vests & Medkits (ID-354): a hit left `d` standing under `CARD.vests.below` of
+ * their max HP, and they have not used theirs this fight (tracked by id, so a survivor swapped in
+ * has their own): they heal the level's share of max HP at once, up to max. A survivor already
+ * under the line when the card is picked uses it on their next hit that leaves them under it.
+ */
+function medkit(s: HordeState, d: Defender): void {
+  const share = cardMedkit(s);
+  if (share === 0 || d.hp <= 0 || d.hp >= d.maxHp * CARD.vests.below) return;
+  const used = (s.medkitUsed ??= []);
+  if (used.includes(d.id)) return;
+  used.push(d.id);
+  d.hp = Math.min(d.maxHp, d.hp + share * d.maxHp);
 }
 
 /** Design §7: a hit on a segment wears the turret on its wall mount by `hitWear` per point. */

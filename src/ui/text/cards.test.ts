@@ -106,8 +106,7 @@ describe('Research Center in the card words (ID-263)', () => {
 
 describe('card names and texts (ID-269)', () => {
   it('names the cards as before', () => {
-    expect(CARD_NAME['kevlar-vests']).toBe('Kevlar Vests');
-    expect(CARD_NAME['first-aid-kits']).toBe('First Aid Kits');
+    expect(CARD_NAME['vests-medkits']).toBe('Vests & Medkits');
     expect(CARD_NAME['aim-for-the-head']).toBe('Aim for the Head');
     expect(CARD_NAME['hollow-point-rounds']).toBe('Hollow Points');
     expect(CARD_NAME['hollow-points']).toBe('Heavy Rounds');
@@ -211,30 +210,25 @@ describe('card names and texts (ID-269)', () => {
   });
 
   it('card texts show the exact number at each level', () => {
-    expect([1, 2, 3].map((n) => effectAt('kevlar-vests', n)!.value)).toEqual([
-      '−1 HP',
+    expect([1, 2, 3].map((n) => effectAt('vests-medkits', n)!.value)).toEqual([
       '−2 HP',
-      '−3 HP',
+      '−4 HP',
+      '−6 HP',
     ]);
-    expect(effectAt('kevlar-vests', 1)).toEqual({
-      pre: 'Each hit on a survivor ',
-      value: '−1 HP',
-      post: '',
-    });
-    expect([1, 2, 3].map((n) => effectAt('first-aid-kits', n)!.value)).toEqual([
-      '0.5%',
-      '1%',
-      '1.5%',
+    expect([1, 2, 3].map((n) => effectAt('vests-medkits', n)!.post)).toEqual([
+      '; once under 40% HP, heal 30% max HP',
+      '; once under 40% HP, heal 40% max HP',
+      '; once under 40% HP, heal 50% max HP',
     ]);
-    expect(effectAt('first-aid-kits', 1)).toEqual({
-      pre: 'Survivors recover ',
-      value: '0.5%',
-      post: ' of max HP a second',
+    expect(effectAt('vests-medkits', 1)).toEqual({
+      pre: 'Hits on survivors ',
+      value: '−2 HP',
+      post: '; once under 40% HP, heal 30% max HP',
     });
-    const s = picked(newHorde(1, setup()), 'kevlar-vests', 1);
-    expect(cardPitch(s, 'kevlar-vests')).toMatchObject({
+    const s = picked(newHorde(1, setup()), 'vests-medkits', 1);
+    expect(cardPitch(s, 'vests-medkits')).toMatchObject({
       tag: 'Lv 1 → 2',
-      effect: { from: '−1 HP', to: '−2 HP' },
+      effect: { from: '−2 HP', to: '−4 HP' },
     });
   });
 
