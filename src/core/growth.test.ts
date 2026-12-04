@@ -79,8 +79,8 @@ describe('the nodes (ID-315)', () => {
       id: 'growth',
       branches: ['field-training', 'swift-patrols', 'bargain-crafting'],
     });
-    // ID-316 appends one more after them.
-    expect(TECH_IDS.slice(-9, -1)).toEqual([...FT, ...SP, ...BC]);
+    // ID-316 and ID-317 append one more each after them.
+    expect(TECH_IDS.slice(-10, -2)).toEqual([...FT, ...SP, ...BC]);
   });
 
   it('cost 600 / 1,500 / 3,500, 500 / 1,200 / 2,500 and 800 / 2,000 (12,600 in all), each tier needing the one below', () => {

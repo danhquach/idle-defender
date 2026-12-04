@@ -205,10 +205,86 @@ test('Combine all is not drawn until Auto Combine is researched', async ({ page 
   await expect(page.locator('.camp-scrim .inv-buy')).toBeVisible();
 });
 
-test('Combine all is greyed with the reason when nothing can combine', async ({ page }) => {
-  await openWeapons(page, camp(false), 1440, 900);
+/** The greyed reason line (.inv-bulk-why): whole, inside its zone, under the heading row, clear of every neighbour. */
+async function checkWhy(page: Page): Promise<void> {
+  const why = '.camp-scrim .inv-stash-zone .inv-bulk-why';
+  await expect(page.locator(why)).toBeVisible();
+  const w = await box(page, why);
+  const zone = await box(page, '.camp-scrim .inv-stash-zone');
+  expect(inside(w, zone), `the reason ${fmt(w)} in its zone ${fmt(zone)}`).toBe(true);
+  expect(w.w, 'the reason has width').toBeGreaterThan(20);
+  // Nothing cut off sideways or at the bottom: the box holds its text.
+  const clip = await page.evaluate((s) => {
+    const e = document.querySelector<HTMLElement>(s)!;
+    return [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight];
+  }, why);
+  expect(clip[0], 'the reason is not cut off sideways').toBeLessThanOrEqual(1);
+  expect(clip[1], 'the reason is not cut off below').toBeLessThanOrEqual(1);
+  // Under the heading row.
+  for (const s of ['.camp-scrim .inv-stash-head', '.camp-scrim .inv-tabs .inv-tab']) {
+    for (const loc of await page.locator(s).all()) {
+      if (!(await loc.isVisible())) continue;
+      const b = (await loc.boundingBox())!;
+      expect(w.y, `the reason sits under ${s}`).toBeGreaterThanOrEqual(b.y + b.height - 0.5);
+    }
+  }
+  // No overlap with the button, the neighbours and the first grid row.
+  for (const s of [
+    '.camp-scrim .inv-stash-head .inv-combine-all',
+    '.camp-scrim .inv-stash-head .inv-buy',
+    '.camp-scrim .inv-stash-head .inv-stash-heading',
+    '.camp-scrim .inv-tabs .inv-tab',
+    '.camp-scrim .inv-stash-zone .inv-stash-tools',
+    '.camp-scrim .inv-stash-zone .inv-stash .inv-cell',
+  ]) {
+    for (const loc of await page.locator(s).all()) {
+      if (!(await loc.isVisible())) continue;
+      const b = (await loc.boundingBox())!;
+      const i = intersect(w, { x: b.x, y: b.y, w: b.width, h: b.height });
+      expect(i.w * i.h, `the reason does not overlap ${s}`).toBe(0);
+    }
+  }
+}
+
+async function checkGreyed(
+  page: Page,
+  width: number,
+  height: number,
+  phone: boolean,
+): Promise<void> {
+  await openWeapons(page, camp(false), width, height);
   const all = page.locator('.camp-scrim .inv-combine-all');
   await expect(all).toBeDisabled();
   await expect(all).toHaveAttribute('title', 'Nothing to combine (sets of 3 at +0)');
-  await checkHead(page, false);
+  await expect(page.locator('.camp-scrim .inv-stash-zone .inv-bulk-why')).toHaveText(
+    'Nothing to combine (sets of 3 at +0)',
+  );
+  await checkHead(page, phone);
+  await checkWhy(page);
+}
+
+for (const [name, width, height] of SHAPES) {
+  test(`Combine all greyed shows its reason, ${name} ${width}x${height}`, async ({ page }) => {
+    await checkGreyed(page, width, height, false);
+  });
+}
+
+test.describe('greyed on a touch iPad (coarse pointer)', () => {
+  test.use({ hasTouch: true });
+  for (const [name, width, height] of SHAPES.filter(([n]) => n.startsWith('iPad'))) {
+    test(`Combine all greyed shows its reason, touch ${name} ${width}x${height}`, async ({
+      page,
+    }) => {
+      await checkGreyed(page, width, height, true);
+    });
+  }
+});
+
+test.describe('greyed on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const [name, width, height] of PHONES) {
+    test(`Combine all greyed shows its reason, ${name} ${width}x${height}`, async ({ page }) => {
+      await checkGreyed(page, width, height, true);
+    });
+  }
 });

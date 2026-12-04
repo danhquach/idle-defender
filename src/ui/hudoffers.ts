@@ -10,6 +10,7 @@ import {
   type WeaponId,
 } from '../core/data.ts';
 import type { CombinePlan } from '../core/combineall.ts';
+import type { UpgradePlan } from '../core/bulkupgrade.ts';
 import { type GameState } from '../core/game.ts';
 import {
   salvageGun,
@@ -223,6 +224,35 @@ export function combineAllQuestion(plan: Pick<CombinePlan, 'combines' | 'used' |
 /** What Combine all says once done (ID-316). */
 export const combineAllText = (plan: Pick<CombinePlan, 'used' | 'made'>): string =>
   `Combined ${guns(plan.used.length)} into ${plan.made.length}.`;
+
+/**
+ * The confirm before Upgrade squad (ID-317): how many guns go up one step, for how much, against
+ * what the player has. Short of Scrap it says how many of the possible guns it does, that the
+ * cheapest go first and how many don't fit; guns at the top step are counted last.
+ */
+export function upgradeSquadQuestion(
+  plan: Pick<UpgradePlan, 'steps' | 'total' | 'eligible' | 'top'>,
+  scrap: number,
+): string {
+  const n = plan.steps.length;
+  const left = plan.eligible - n;
+  const gunsOf = (k: number): string => `${k} squad ${k === 1 ? 'gun' : 'guns'}`;
+  const price = `${thousands(plan.total)} Scrap? You have ${thousands(scrap)}.`;
+  const head =
+    left === 0
+      ? `Upgrade ${gunsOf(n)} by +1 for ${price}`
+      : `Upgrade ${n} of ${gunsOf(plan.eligible)} by +1 for ${price} The cheapest go first; ${left} ${left === 1 ? 'doesn’t' : 'don’t'} fit.`;
+  return plan.top === 0
+    ? head
+    : `${head} ${plan.top} ${plan.top === 1 ? 'is' : 'are'} already at +${GUN_UPGRADE.max}.`;
+}
+
+/** What Upgrade squad says once done (ID-317): `left` is the Scrap that remains. */
+export const upgradeSquadText = (
+  plan: Pick<UpgradePlan, 'steps' | 'total'>,
+  left: number,
+): string =>
+  `Upgraded ${plan.steps.length} squad ${plan.steps.length === 1 ? 'gun' : 'guns'} · ${thousands(plan.total)} Scrap spent, ${thousands(left)} left.`;
 
 /** What a bulk salvage did (ID-215). */
 export const bulkSalvageText = (n: number, scrap: number, now: number): string =>

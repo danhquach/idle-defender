@@ -814,6 +814,8 @@ export const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
   'bargain-crafting-2': 'icon-price-tag',
   // Logistics (ID-316): the existing shotgun picture for Auto Combine (guns turned into a better gun).
   'auto-combine': 'weapon-shotgun',
+  // Logistics (ID-317): the existing rank chevrons for Bulk Upgrade (every gun up a step).
+  'bulk-upgrade': 'icon-xp',
 };
 
 /**

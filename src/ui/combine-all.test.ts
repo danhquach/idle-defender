@@ -77,6 +77,7 @@ describe('the view', () => {
     expect(inventoryView(camp(sameKind(9)), null, true, undefined, true).combineAll).toEqual({
       disabled: false,
       title: '',
+      note: '',
     });
   });
 
@@ -84,10 +85,12 @@ describe('the view', () => {
     expect(inventoryView(camp(sameKind(9)), null, true, undefined, false).combineAll).toEqual({
       disabled: true,
       title: COMBINE_WAIT,
+      note: '',
     });
     expect(inventoryView(camp(sameKind(2)), null, true, undefined, true).combineAll).toEqual({
       disabled: true,
       title: 'Nothing to combine (sets of 3 at +0)',
+      note: 'Nothing to combine (sets of 3 at +0)',
     });
     // +1 guns do not make a set.
     const up = sameKind(3).map((w) => ({ ...w, step: 1 }));
@@ -167,6 +170,16 @@ describe('the button', () => {
     m.all()!.click();
     await flush();
     expect(m.onCombineAll).not.toHaveBeenCalled();
+  });
+
+  it('with nothing to combine the reason is also a line in sight, not only a tooltip', () => {
+    const m = mount(camp(sameKind(2)));
+    expect(m.scrim.querySelector('.inv-bulk-why')!.textContent).toBe(
+      'Nothing to combine (sets of 3 at +0)',
+    );
+    // Not in a fight (its wait note is the tooltip), and not when it can combine.
+    expect(mount(camp(sameKind(2)), false).scrim.querySelector('.inv-bulk-why')).toBeNull();
+    expect(mount(camp(sameKind(9))).scrim.querySelector('.inv-bulk-why')).toBeNull();
   });
 
   it('with nothing to combine it is greyed with the none words', () => {

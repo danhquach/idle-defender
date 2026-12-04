@@ -31,6 +31,7 @@ import {
   type CombineSet,
   type GunChoice,
 } from '../core/hordeonly.ts';
+import { upgradeSquadRefusal } from '../core/bulkupgrade.ts';
 import { nextCombineSet } from '../core/combineall.ts';
 import { isGun } from '../core/loadout.ts';
 import { effHorde, modeOf } from '../core/modes.ts';
@@ -117,6 +118,16 @@ export interface Seat {
 export interface CombineAllOffer {
   disabled: boolean;
   title: string;
+  /** The reason when it is greyed for want of work (not for a fight), also shown as a line under the heading so a touch screen reads it; else ''. */
+  note: string;
+}
+
+/** The Upgrade squad button (ID-317): drawn once Bulk Upgrade is researched; greyed, with `title` saying why. */
+export interface UpgradeSquadOffer {
+  disabled: boolean;
+  title: string;
+  /** As `CombineAllOffer.note`. */
+  note: string;
 }
 
 export interface InventoryView {
@@ -126,6 +137,8 @@ export interface InventoryView {
   buy: SlotOffer | null;
   /** Combine all, beside the buy button; null until Auto Combine is researched (ID-316). */
   combineAll: CombineAllOffer | null;
+  /** Upgrade squad, in the squad heading; null until Bulk Upgrade is researched (ID-317). */
+  upgradeSquad: UpgradeSquadOffer | null;
   /** The stash, strongest first; anything that is no gun after the guns. Every gun, whatever the pick. */
   stash: InventoryItem[];
   /** The stash as the grid shows it (ID-192): `stash` under `pick`'s filters, in `pick`'s sort. */
@@ -251,9 +264,25 @@ function combineAllOffer(
   canCombine: boolean,
 ): CombineAllOffer {
   const none = nextCombineSet(game) === undefined;
+  const why = none ? refusalText({ code: 'combine-all-none' }) : '';
   return {
     disabled: !canCombine || none,
-    title: !canCombine ? COMBINE_WAIT : none ? refusalText({ code: 'combine-all-none' }) : '',
+    title: !canCombine ? COMBINE_WAIT : why,
+    note: canCombine ? why : '',
+  };
+}
+
+/** The Upgrade squad button for `game`: greyed with `UPGRADE_WAIT` in a fight, with the planner's reason when nothing can go up (ID-317). */
+function upgradeSquadOffer(
+  game: Pick<GameState, 'roster' | 'slots' | 'tech' | 'stock'>,
+  canUpgrade: boolean,
+): UpgradeSquadOffer {
+  const refusal = upgradeSquadRefusal(game);
+  const why = refusal ? refusalText(refusal) : '';
+  return {
+    disabled: !canUpgrade || refusal !== null,
+    title: !canUpgrade ? UPGRADE_WAIT : why,
+    note: canUpgrade ? why : '',
   };
 }
 
@@ -271,6 +300,8 @@ export const COMBINE_NOTE = `${COMBINE_COUNT} stash guns of one kind and rarity 
 export const COMBINE_HELD = 'Only stash guns combine: put it back in the stash first.';
 /** A survivor on the free pistol (ID-212): it never goes to the stash, so it never combines. */
 export const COMBINE_PISTOL = 'The free pistol doesn’t combine.';
+/** Upgrade squad's wait note (ID-317): the single Upgrade still works in a fight. */
+export const UPGRADE_WAIT = 'Upgrade the squad between hordes, on the start or result screen.';
 export const COMBINE_WAIT = 'Combine between hordes, on the start or result screen.';
 export const NO_AFFIXES = 'No affixes';
 export const COMBINE_NOT_GUN = 'Only guns combine.';
@@ -402,6 +433,10 @@ export function inventoryView(
     }`,
     buy: game.stock ? slotOffer({ slots: game.slots, stock: game.stock }, 'stash', canBuy) : null,
     combineAll: techOf(game).includes('auto-combine') ? combineAllOffer(game, canCombine) : null,
+    upgradeSquad:
+      game.stock && techOf(game).includes('bulk-upgrade')
+        ? upgradeSquadOffer({ ...game, stock: game.stock }, canCombine)
+        : null,
     // A stable sort: equal guns keep the stash's order.
     stash: [...rows].sort(byDps).map(toItem),
     shown,

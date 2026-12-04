@@ -118,6 +118,11 @@ export interface InventoryOptions {
    * when the player said no. Without it the stash has no Combine all.
    */
   onCombineAll?: () => Answer | Promise<Answer>;
+  /**
+   * Upgrade squad (ID-317, Bulk Upgrade), after the app's confirm: what it said, or why not; null
+   * when the player said no. Without it the squad has no Upgrade squad.
+   */
+  onUpgradeSquad?: () => Answer | Promise<Answer>;
   /** Combines the stash guns `uids` (ID-091); without it the details have no Combine. */
   onCombine?: (uids: string[]) => { ok: true; weapon: OwnedWeapon } | Refused;
   /**
@@ -400,6 +405,23 @@ export function createInventory(
       say(r.ok ? r.text : refusedText(r), !r.ok);
       (
         body.querySelector<HTMLElement>('.inv-combine-all:not(:disabled)') ?? slotOf(selected)
+      )?.focus({
+        preventScroll: true,
+      });
+      return;
+    }
+    const bulk =
+      e.target instanceof Element
+        ? e.target.closest<HTMLButtonElement>('.inv-upgrade-squad[data-upgrade-squad]')
+        : null;
+    if (bulk) {
+      if (bulk.disabled) return;
+      const r = await opts.onUpgradeSquad?.();
+      if (!r) return;
+      redraw();
+      say(r.ok ? r.text : refusedText(r), !r.ok);
+      (
+        body.querySelector<HTMLElement>('.inv-upgrade-squad:not(:disabled)') ?? slotOf(selected)
       )?.focus({
         preventScroll: true,
       });

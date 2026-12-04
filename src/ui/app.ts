@@ -8,6 +8,7 @@ import type { OwnedWeapon } from '../core/armoury.ts';
 import { finishHorde, newGame, recover, startHorde, type GameState } from '../core/game.ts';
 import { localHorde, localOf, modeOf, modeUnlocked, setMode } from '../core/modes.ts';
 import { planCombineAll } from '../core/combineall.ts';
+import { planUpgradeSquad } from '../core/bulkupgrade.ts';
 import { layoutOf, moveDefender, setFocus, standing, tick } from '../core/horde.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import {
@@ -157,6 +158,8 @@ import {
   bulkSalvageQuestion,
   combineAllQuestion,
   combineAllText,
+  upgradeSquadQuestion,
+  upgradeSquadText,
   bulkSalvageText,
   salvageAsks,
   salvageGuns,
@@ -191,7 +194,7 @@ import {
   takeReport,
   withMap,
 } from '../core/scout.ts';
-import { COMBINE_WAIT, GUNS_WAIT } from './invview.ts';
+import { COMBINE_WAIT, GUNS_WAIT, UPGRADE_WAIT } from './invview.ts';
 import { createInventory } from './inventory.ts';
 import { createMenu, SAVE_STATUS } from './menu.ts';
 import { recruitNotice } from './roster.ts';
@@ -701,6 +704,34 @@ export function start(root: HTMLElement, art: Art): void {
     return { ok: true, text: combineAllText(now) };
   }
   /**
+   * Raises each squad survivor's primary gun one step (Upgrade squad, ID-317), between hordes (the
+   * result screen counts): asks first, in the game's own panel, with the count, the price and the
+   * Scrap held, and plans again after the answer: a plan that differs (Scrap or squad changed, or a
+   * horde that has started) commits nothing. Saved at once. Null when the player said no.
+   */
+  async function upgradeSquadNow(): Promise<Answer> {
+    if (horde && !resultUp()) return { ok: false, reason: UPGRADE_WAIT };
+    const first = planUpgradeSquad(game);
+    if (!first.ok) return first;
+    const ask = upgradeSquadQuestion(first, game.stock.scrap);
+    if (!(await askConfirm(ask, { confirm: 'Upgrade', cancel: 'Keep' }))) return null;
+    if (horde && !resultUp()) return { ok: false, reason: UPGRADE_WAIT };
+    const now = planUpgradeSquad(game);
+    if (!now.ok) return now;
+    // The words carry the counts and the Scrap; the guns and their prices say which guns (equal prices could swap).
+    const picked = (p: typeof first): string =>
+      p.steps.map((s) => `${s.weapon.uid}:${s.cost}`).join();
+    if (upgradeSquadQuestion(now, game.stock.scrap) !== ask || picked(now) !== picked(first)) {
+      return { ok: false, reason: ASK_CHANGED };
+    }
+    commit(now.game);
+    // The start screen's squad on the wall holds the new numbers too.
+    if (!horde) preview = startSquadHorde(game, 0, Date.now());
+    refreshPanel();
+    refreshResultScrap();
+    return { ok: true, text: upgradeSquadText(now, game.stock.scrap) };
+  }
+  /**
    * The Scrap balance a won horde's result screen reports, as it stands (ID-208): only its "now"
    * figure is set, in place (a screen waiting for the last kills is patched before it shows),
    * so a skill picked, details opened or a scroll on the screen stay as they are. Does nothing
@@ -1012,6 +1043,7 @@ export function start(root: HTMLElement, art: Art): void {
       onSalvage: HORDE_ONLY ? salvageGunNow : undefined,
       onSalvageMany: HORDE_ONLY ? salvageGunsNow : undefined,
       onCombineAll: HORDE_ONLY ? combineAllNow : undefined,
+      onUpgradeSquad: HORDE_ONLY ? upgradeSquadNow : undefined,
       onBuyStash: HORDE_ONLY ? () => buySlots('stash') : undefined,
       onBestGuns: HORDE_ONLY ? handOutBestGuns : undefined,
     },

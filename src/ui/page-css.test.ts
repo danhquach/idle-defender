@@ -1797,6 +1797,26 @@ describe('the phone sheets (ID-276)', () => {
     );
   });
 
+  it('Upgrade squad (ID-317): a 44 px button on touch; on the phone shell the squad head wraps and the button takes a full row of its own, 8 px below the heading and the ⓘ', () => {
+    expect(rules).toMatch(
+      /@media \(pointer: coarse\) \{\s*\.inv-squad-head \.inv-upgrade-squad \{\s*min-height: 44px;/,
+    );
+    expect(shell).toMatch(
+      /\.camp-scrim \.inv-squad-head \{\s*flex-wrap: wrap;\s*row-gap: var\(--space-8\);\s*\}/,
+    );
+    expect(shell).toMatch(
+      /\.camp-scrim \.inv-squad-head \.inv-upgrade-squad \{\s*display: inline-flex;\s*align-items: center;\s*justify-content: center;\s*order: 3;\s*flex: 1 0 100%;\s*min-height: 44px;/,
+    );
+    // The reason line under a greyed Combine all / Upgrade squad (ID-317), and the heading row's alignment.
+    expect(rules).toMatch(/\.inv-squad-head \.inv-upgrade-squad \{\s*min-height: 36px;/);
+    expect(rules).toMatch(/\.inv-squad-head \.inv-key-toggle \{\s*align-self: center;\s*\}/);
+    expect(rules).toMatch(/\n\.inv-bulk-why \{\s*margin: 0;\s*\}/);
+    // The squad column is 160 px wide on a phone: the line is small there (the stash's is a full row, at the base size).
+    expect(shell).toMatch(
+      /\.camp-scrim \.inv-squad-zone \.inv-bulk-why \{\s*margin: 0;\s*font-size: 10px;\s*line-height: 1\.3;\s*\}/,
+    );
+  });
+
   it('Logistics (ID-312): its chart has implicit rows (54 px since ID-316, 60 before it, 42 px on the phone) and no tier row; a fourth 112 px pill', () => {
     // The base chart's explicit rows (a tier row and four) must not reach it: none.
     expect(rules).toMatch(

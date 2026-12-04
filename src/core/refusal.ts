@@ -88,6 +88,10 @@ export type RefusalWhy =
   | { code: 'combine-top' }
   /** Combine all (ID-316) has no set of 3 at +0 to combine. */
   | { code: 'combine-all-none' }
+  /** Upgrade squad (ID-317): no squad gun to raise, every one at the top step `max`, or Scrap short of the cheapest step `need`. */
+  | { code: 'upgrade-squad-none' }
+  | { code: 'upgrade-squad-top'; max: number }
+  | { code: 'upgrade-squad-scrap'; need: number }
   | { code: 'pistol-salvage' }
   | { code: 'salvage-gun-only' }
   | { code: 'area-missing' }

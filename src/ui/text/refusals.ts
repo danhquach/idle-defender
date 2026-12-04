@@ -88,6 +88,10 @@ const TEXT: Texts = {
       : 'Research Mythic guns to combine Legendaries',
   'combine-top': () => 'A Mythic gun is the best there is: it can’t be combined',
   'combine-all-none': () => 'Nothing to combine (sets of 3 at +0)',
+  'upgrade-squad-none': () => 'No squad gun to upgrade',
+  'upgrade-squad-top': (r) => `Every squad gun is at +${r.max}`,
+  'upgrade-squad-scrap': (r) =>
+    `Scrap short: the cheapest step is ${r.need.toLocaleString('en-US')}`,
   'pistol-salvage': () => 'The free pistol can’t be salvaged',
   'salvage-gun-only': () => 'Only guns can be salvaged',
   'area-missing': () => 'That area is not on the map',
