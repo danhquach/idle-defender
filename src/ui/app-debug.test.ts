@@ -46,11 +46,11 @@ function step(): void {
   for (const f of now) f(at);
 }
 
-function boot(search: string, open = true) {
+function boot(search: string, open = true, run: typeof start = start) {
   window.history.replaceState(null, '', `/${search}`);
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  start(root, art);
+  run(root, art);
   skipIntro();
   step();
   const panel = () => document.querySelector<HTMLElement>('#debug-panel');
@@ -285,6 +285,53 @@ describe('debug mode on (ID-197)', () => {
     expect(panel()!.querySelectorAll('select[aria-label="Survivor to down"] option')).toHaveLength(
       2,
     );
+  });
+
+  it('Timed hordes: on for the next fight, jump to 0:00 and win through the panel, off after a reload (ID-336)', async () => {
+    const { type, press, panel, resultUp, resultTitle } = boot('?debug=1');
+    const lastFight = (t = tick) => vi.mocked(t).mock.lastCall![0];
+    type('Squad size', '3');
+    press('Squad', 'Set');
+    const timedButton = () =>
+      [...panel()!.querySelectorAll('button')].find((b) =>
+        b.textContent!.startsWith('Timed hordes'),
+      )!;
+    expect(timedButton().textContent).toBe('Timed hordes: off');
+    press('Clock', 'Timed hordes: off');
+    expect(timedButton().textContent).toBe('Timed hordes: on');
+    type('Horde', '5');
+    press('Horde', 'Start');
+    step();
+    expect(lastFight().timed?.total).toBe(84);
+    // Pause holds the clock: no tick runs.
+    press('Speed', 'Pause');
+    vi.mocked(tick).mockClear();
+    step();
+    expect(vi.mocked(tick)).not.toHaveBeenCalled();
+    press('Speed', 'Resume');
+    expect(press('End', 'Jump to 0:00')).toBe('Clock at 0:00');
+    step();
+    expect(lastFight().timed!.skip).toBeGreaterThan(0);
+    expect(press('End', 'Win')).toBe('Win forced');
+    for (let i = 0; i < 1000 && !resultUp(); i++) step();
+    expect(resultTitle()).toMatch(/^Normal 5 - /);
+    // The switch is in memory only: neither save slot holds it.
+    for (const key of [SAVE_KEY, DEBUG_SAVE_KEY]) {
+      expect(localStorage.getItem(key) ?? '').not.toMatch(/timed/i);
+    }
+    // A reload: modules load again, the switch reads off and the next fight is a wave fight.
+    vi.resetModules();
+    const fresh = await import('./app.ts');
+    const freshHorde = await import('../core/horde.ts');
+    const again = boot('?debug=1', true, fresh.start);
+    const btn = [...again.panel()!.querySelectorAll('button')].find((b) =>
+      b.textContent!.startsWith('Timed hordes'),
+    )!;
+    expect(btn.textContent).toBe('Timed hordes: off');
+    again.type('Horde', '5');
+    again.press('Horde', 'Start');
+    step();
+    expect(vi.mocked(freshHorde.tick).mock.lastCall![0].timed).toBeUndefined();
   });
 
   it('shows what each camp field holds now while it is empty', () => {

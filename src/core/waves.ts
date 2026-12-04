@@ -46,6 +46,10 @@ export const HP_GROWTH = 1.17;
  */
 export const EARLY_HP: readonly number[] = [1, 0.9, 0.85];
 
+/** The full game's HP factor for a horde: `HP_GROWTH` per horde, eased by `EARLY_HP` in Hordes 1–3. */
+export const baseScale = (hordeNumber: number): number =>
+  (EARLY_HP[hordeNumber - 1] ?? 1) * HP_GROWTH ** (hordeNumber - 1);
+
 /**
  * Enemy HP: ×1.10 per wave, and ×`scale` for the horde: `HP_GROWTH` per horde by default,
  * eased by `EARLY_HP` in Hordes 1–3 (the horde-only build has its own curve, ID-066).
@@ -54,7 +58,7 @@ export function enemyHp(
   kind: EnemyKind,
   hordeNumber: number,
   wave: number,
-  scale: number = (EARLY_HP[hordeNumber - 1] ?? 1) * HP_GROWTH ** (hordeNumber - 1),
+  scale: number = baseScale(hordeNumber),
 ): number {
   whole('enemyHp', hordeNumber);
   whole('enemyHp', wave);

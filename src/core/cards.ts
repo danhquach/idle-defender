@@ -20,7 +20,7 @@ import {
   type TechId,
 } from './data.ts';
 import { cardLevel, perkFactor, perkScale, squadCanCrit, took } from './hordelookup.ts';
-import { rebuildWire, standing } from './horde.ts';
+import { rebuildWire, resizeWire, standing } from './horde.ts';
 import { wallFront } from './hordefield.ts';
 import type { Card, HordeState, Layer, Post, UpgradeId } from './hordetypes.ts';
 import type { Refusal } from './refusal.ts';
@@ -589,6 +589,8 @@ export function rollOffer(rng: Rng, state: HordeState): Card[] {
 /** Opens an offer when enough XP is banked and no offer or replacement is open. Mutates `s`. */
 export function levelUp(s: HordeState, rng: Rng): void {
   if (s.offer !== null || s.replace !== null || s.xp < xpToNext(s.level)) return;
+  // A timed horde offers at most `timed.picks` picks in all (ID-336); the XP stays banked.
+  if (s.timed && s.level - 1 >= s.timed.picks) return;
   s.xp -= xpToNext(s.level);
   s.level += 1;
   s.offer = rollOffer(rng, s);
@@ -699,6 +701,8 @@ export function chooseCard(state: HordeState, index: number): HordeState {
     post.defenderId = spec!.id;
   } else {
     applyUpgrade(s, card.id);
+    // A timed horde's wire follows the crowd at a pick too, wear kept (ID-336); Barbed Wire rebuilds.
+    if (s.timed && card.id !== 'barbed-wire') resizeWire(s);
   }
   s.offer = null;
   levelUp(s, rngFrom(s.rng));

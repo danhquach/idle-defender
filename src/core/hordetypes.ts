@@ -118,6 +118,11 @@ export interface HordeSetup {
    */
   harder?: boolean;
   /**
+   * A timed horde (ID-336, design "Timed hordes"): a clock and one spawn curve in place of
+   * waves. Read from `TIMED_HORDES` by `startSquadHorde`; the wave path when absent.
+   */
+  timed?: boolean;
+  /**
    * The horde-only build's skills (ID-100): no cash, so they run on cooldown only, and
    * each use works `power` times as hard (`SQUAD_SKILLS.solo` for one picked alone). The
    * full game's paid skills, at 1×, when absent.
@@ -398,12 +403,38 @@ export interface Injury {
   /** The kind of enemy that landed the last hit; null if none did. */
   by: EnemyKind | null;
 }
+/**
+ * A timed horde's clock and spawn ledger (ID-336, design "Timed hordes"). The clock itself is
+ * `HordeState.time` plus `skip`.
+ */
+export interface TimedClock {
+  /** The clock's length in seconds: a boss horde's longer. */
+  seconds: number;
+  /** The plain enemies the horde sends in all (`N`, themed `count` included). */
+  total: number;
+  /** Plain enemies spawned so far. */
+  sent: number;
+  /** The spawn curve's fraction owed so far; whole enemies come out of it. */
+  owed: number;
+  /** Surges in the horde (their spans come from `seconds`). */
+  surges: number;
+  /** The one kill-XP multiplier (`xpScale`, times a theme's). */
+  xp: number;
+  /** The most picks the fight offers. */
+  picks: number;
+  /** Seconds a debug jump added to the clock. */
+  skip?: number;
+  /** Enemies still unsent when the clock ended (held back by the live cap). */
+  dropped?: number;
+}
 /** The first crossing of a layer by an enemy from outside, for the defeat screen (design §2). */
 export interface Breach {
   column: number;
   row: number;
-  /** The wave under way at the crossing. */
+  /** The wave under way at the crossing (a timed fight: the stage). */
   wave: number;
+  /** Seconds on a timed horde's clock at the crossing (ID-336); absent on the wave path. */
+  time?: number;
   /**
    * What the enemy went through: a broken wall or gate, a slot never built, or over a
    * standing segment (a Crawler, `climbed`).
@@ -840,9 +871,15 @@ export interface HordeState {
    * This horde's bosses and mini-boss (design §9, ID-099), fixed by its number; `id` is the
    * enemy's once it has come (with the first spawn of its wave), null before.
    */
-  bosses: (BossSpec & { id: number | null })[];
+  bosses: (BossSpec & {
+    id: number | null;
+    /** Seconds into a timed horde's clock it comes at (ID-336; `wave` stays its HP stage). */
+    at?: number;
+  })[];
   /** The harder hordes' rules (ID-099, `HordeSetup.harder`). */
   harder?: true;
+  /** A timed horde's clock (ID-336, `core/timedhorde.ts`); absent on the wave path. */
+  timed?: TimedClock;
   /** Skills on cooldown only, at `power`× (ID-100, `HordeSetup.freeSkills`). */
   freeSkills?: { power: number };
   /** The wave under way is a swarm wave (ID-099). */

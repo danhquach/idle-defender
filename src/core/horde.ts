@@ -39,9 +39,23 @@ import {
 import { isGun, professionOf, toolOf } from './loadout.ts';
 import { nextWaveDue, wavePace } from './pacing.ts';
 import { openReplace } from './replace.ts';
+import {
+  arrivalAt,
+  capRoom,
+  clockOf,
+  clockOut,
+  dueWithin,
+  inSurge,
+  newClock,
+  spawnRate,
+  stageAt,
+  timedWon,
+  wireCrowd,
+} from './timedhorde.ts';
 import { chance, int, type Rng, rngFrom } from './rng.ts';
 import { damageTaken, dodgeChance, fieldBonus, fieldMaxHp, maxHpOf } from './stats.ts';
 import {
+  enemyHp,
   hordeBosses,
   kindFor,
   swarmWave,
@@ -151,6 +165,7 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     line = [],
     spawnX,
     harder = false,
+    timed = false,
     freeSkills,
     tech = [],
     bosses = hordeBosses(hordeNumber, harder),
@@ -205,13 +220,23 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     throw new RangeError(`newHorde: start post ${startPostId} is not usable`);
   }
   startPost.defenderId = start.id;
-  const toSpawn = waveEnemies({
-    hordeNumber,
-    wave: 1,
-    harder,
-    swarm: harder && swarmWave(hordeNumber, 1),
-    ...(theme ? { theme } : {}),
-  });
+  // A timed horde (ID-336) sends its whole budget on one clock; the wave path sends wave 1's.
+  const clock = timed
+    ? newClock(
+        hordeNumber,
+        bosses.some((b) => !b.elite),
+        theme,
+      )
+    : undefined;
+  const toSpawn = clock
+    ? clock.total
+    : waveEnemies({
+        hordeNumber,
+        wave: 1,
+        harder,
+        swarm: harder && swarmWave(hordeNumber, 1),
+        ...(theme ? { theme } : {}),
+      });
   return {
     time: 0,
     acc: 0,
@@ -232,7 +257,11 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     traps,
     // At level 1's full durability for the first wave: the card's first pick (ID-104, ID-123).
     wire: Array.from({ length: SEGMENTS }, () => {
-      const max = wireMax(1, toSpawn, tech.includes('thick-coils') ? TECH_FX.wireHp : 1);
+      const max = wireMax(
+        1,
+        clock ? dueWithin(clock, 0, CARD.wire.window) : toSpawn,
+        tech.includes('thick-coils') ? TECH_FX.wireHp : 1,
+      );
       return { durability: max, max, broken: false, hit: [] };
     }),
     energy: bank,
@@ -286,10 +315,15 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     grenades: [],
     tarBombs: [],
     slicks: [],
-    bosses: bosses.map((b) => ({ ...b, id: null })),
+    bosses: bosses.map((b) => ({
+      ...b,
+      id: null,
+      ...(clock ? { at: arrivalAt(b, waveCount(hordeNumber), clock.seconds) } : {}),
+    })),
     ...(harder ? { harder: true as const } : {}),
+    ...(clock ? { timed: clock } : {}),
     ...(freeSkills ? { freeSkills: { power: freeSkills.power } } : {}),
-    swarm: harder && swarmWave(hordeNumber, 1),
+    swarm: clock ? inSurge(clock.seconds, clock.surges, 0) : harder && swarmWave(hordeNumber, 1),
     slabs: [],
     outcome: 'fighting',
   };
@@ -493,7 +527,8 @@ export function moveDefender(state: HordeState, defenderId: string, postId: numb
 }
 
 function step(s: HordeState, rng: Rng): void {
-  spawn(s, rng);
+  if (s.timed) spawnTimed(s, rng);
+  else spawn(s, rng);
   walk(s);
   fire(s, rng);
   throwHeld(s);
@@ -547,7 +582,8 @@ function step(s: HordeState, rng: Rng): void {
   swapOut(s);
   injure(s);
   drop(s);
-  advanceWave(s);
+  if (s.timed) advanceClock(s);
+  else advanceWave(s);
   fall(s);
   if (s.outcome !== 'fighting') clearFight(s);
   // A finished fight has no card to pick, so its XP stays banked.
@@ -578,33 +614,48 @@ export function clearFight(s: HordeState): void {
   delete s.clouds;
 }
 
+/**
+ * A boss or mini-boss arrives (one RNG draw for its row), at its wave's HP times its spec's;
+ * the timed path (ID-336) shares it and gives the HP of the stage as `hp`.
+ */
+function bringBoss(
+  s: HordeState,
+  b: HordeState['bosses'][number],
+  i: number,
+  rng: Rng,
+  hp?: number,
+): Enemy {
+  const e = place(s, b.kind, s.spawnX ?? FIELD.right, 0);
+  if (b.elite) e.elite = true;
+  const r = radiusOf(e);
+  e.y = int(rng, Math.ceil(r), Math.floor(FIELD.height - r));
+  e.hp = e.maxHp = Math.round((hp ?? e.hp) * b.hp);
+  b.id = e.id;
+  const next: Partial<Record<BossSkill, number>> = {};
+  for (const k of b.skills) {
+    const at = TIMED_SKILLS.includes(k) ? firstAt(k, s.time) : undefined;
+    if (at !== undefined) next[k] = at;
+  }
+  e.horror = {
+    boss: i,
+    skills: [...b.skills],
+    next,
+    fired: {},
+    chargeUntil: 0,
+    charged: false,
+    hitAt: s.time,
+    seenHp: e.hp,
+    broods: 0,
+    platesOff: false,
+  };
+  return e;
+}
+
 function spawn(s: HordeState, rng: Rng): void {
   if (due(s.time, s.breakUntil)) {
     s.bosses.forEach((b, i) => {
       if (b.id !== null || b.wave !== s.wave) return;
-      const e = place(s, b.kind, s.spawnX ?? FIELD.right, 0);
-      if (b.elite) e.elite = true;
-      const r = radiusOf(e);
-      e.y = int(rng, Math.ceil(r), Math.floor(FIELD.height - r));
-      e.hp = e.maxHp = Math.round(e.hp * b.hp);
-      b.id = e.id;
-      const next: Partial<Record<BossSkill, number>> = {};
-      for (const k of b.skills) {
-        const at = TIMED_SKILLS.includes(k) ? firstAt(k, s.time) : undefined;
-        if (at !== undefined) next[k] = at;
-      }
-      e.horror = {
-        boss: i,
-        skills: [...b.skills],
-        next,
-        fired: {},
-        chargeUntil: 0,
-        charged: false,
-        hitAt: s.time,
-        seenHp: e.hp,
-        broods: 0,
-        platesOff: false,
-      };
+      bringBoss(s, b, i, rng);
     });
   }
   const interval = wavePace(s.hordeNumber, s.harder === true).interval;
@@ -625,6 +676,49 @@ function spawn(s: HordeState, rng: Rng): void {
     s.toSpawn -= 1;
     s.nextSpawnAt = s.time + gap;
   }
+}
+
+/**
+ * A timed horde's spawns (ID-336, design "Timed hordes" part 2), in a step at clock `t`: the
+ * surge flag; each boss and mini-boss whose time has come (HP of its stage, not the clock's,
+ * and no live cap); then the plain enemies the curve owes (the last step owes all that is
+ * left), each drawing what a wave spawn draws: its kind, then its row. At the live cap an
+ * enemy waits in `owed`; those still unsent when the clock ends are dropped.
+ */
+function spawnTimed(s: HordeState, rng: Rng): void {
+  const c = s.timed!;
+  const t = clockOf(s);
+  s.swarm = inSurge(c.seconds, c.surges, t);
+  s.bosses.forEach((b, i) => {
+    if (b.id !== null || b.at === undefined || t < b.at - EPS) return;
+    bringBoss(s, b, i, rng, enemyHp(b.kind, s.hordeNumber, b.wave, s.hpScale));
+  });
+  if (clockOut(s)) {
+    if (c.dropped === undefined && c.sent < c.total) {
+      c.dropped = c.total - c.sent;
+      c.owed = 0;
+    }
+    s.toSpawn = 0;
+    return;
+  }
+  c.owed =
+    t + STEP >= c.seconds - EPS
+      ? c.total - c.sent
+      : Math.min(c.total - c.sent, c.owed + spawnRate(c, t) * STEP);
+  const scale = s.theme ? themeScale(s.theme, s.hordeNumber, false) : null;
+  while (c.owed >= 1 && c.sent < c.total && capRoom(s) > 0) {
+    const kind = s.theme
+      ? themeKind(s.theme, rng())
+      : waveMix(s.hordeNumber).length > 1
+        ? kindFor(s.hordeNumber, rng(), s.swarm)
+        : 'shambler';
+    const r = ENEMIES[kind].radius;
+    const e = place(s, kind, s.spawnX ?? FIELD.right, int(rng, r, FIELD.height - r));
+    if (scale && scale.hp !== 1) e.hp = e.maxHp = Math.round(e.hp * scale.hp);
+    c.owed -= 1;
+    c.sent += 1;
+  }
+  s.toSpawn = c.total - c.sent;
 }
 
 /**
@@ -833,6 +927,14 @@ function streakKill(s: HordeState, e: Enemy): void {
  */
 function killXp(s: HordeState, e: Enemy): number {
   const base = ENEMIES[e.kind].xp;
+  if (s.timed) {
+    // A timed horde (ID-336): one multiplier (`xpScale`, a theme's inside it) on a plain kill.
+    if (e.horror || e.elite || e.wave === undefined) return base;
+    const owed = base * s.timed.xp + (s.xpCarry ?? 0);
+    const whole = Math.floor(owed + 1e-9);
+    s.xpCarry = owed - whole;
+    return whole;
+  }
   if (!s.theme || e.horror || e.elite || e.wave === undefined) return base;
   const owed =
     base *
@@ -1558,6 +1660,25 @@ function advanceWave(s: HordeState): void {
   openReplace(s);
 }
 
+/**
+ * A timed horde's win and stage change (ID-336): won once the clock is out, the field clear
+ * and every boss come and gone; else the stage the clock moves into next step (rarity, the
+ * wire's rows and the loss share follow `s.wave`). No break, nothing waits.
+ */
+function advanceClock(s: HordeState): void {
+  if (timedWon(s)) {
+    // A jump may leave the stage behind: a won fight holds them all.
+    s.wave = s.waveCount;
+    s.outcome = 'won';
+    return;
+  }
+  const stage = stageAt(s.timed!.seconds, s.waveCount, clockOf(s) + STEP);
+  if (stage === s.wave) return;
+  s.wave = stage;
+  resizeWire(s);
+  for (const row of s.wire) row.hit = [];
+}
+
 /** Enemies the current wave sends: twice as many in a swarm wave (ID-102). */
 function waveEnemies(
   s: Pick<HordeState, 'hordeNumber' | 'wave' | 'swarm' | 'theme'> & { harder?: boolean },
@@ -1584,6 +1705,14 @@ export function wireMax(level: number, enemies: number, factor = 1): number {
  * so a new wave's wire also meets the last one's still standing.
  */
 function wireFull(s: HordeState): number {
+  // A timed horde (ID-336): the enemies standing plus those due in the next `CARD.wire.window` s.
+  if (s.timed) {
+    return wireMax(
+      cardLevel(s, 'barbed-wire'),
+      wireCrowd(s, CARD.wire.window),
+      hasTech(s, 'thick-coils') ? TECH_FX.wireHp : 1,
+    );
+  }
   const overlap = wavePace(s.hordeNumber, s.harder === true).overlap > 0;
   const facing = overlap ? s.toSpawn + s.enemies.filter((e) => e.hp > 0).length : 0;
   return wireMax(
@@ -1612,7 +1741,7 @@ export function rebuildWire(s: HordeState): void {
  * row keeps its HP as a share of its full (ID-236: no rounding, as it heals in fractions); a
  * broken row stays broken until it heals back.
  */
-function resizeWire(s: HordeState): void {
+export function resizeWire(s: HordeState): void {
   const max = wireFull(s);
   for (const row of s.wire) {
     row.durability = (row.durability / row.max) * max;

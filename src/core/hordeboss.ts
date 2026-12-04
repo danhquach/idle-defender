@@ -264,6 +264,8 @@ function brood(s: HordeState, e: Enemy, rng: Rng): void {
     const y = e.y + side * (reach + Math.floor(i / 2) * 2 * r) + int(rng, -4, 4);
     const child = place(s, 'shambler', e.x, Math.min(FIELD.height - r, Math.max(r, y)));
     child.inCamp = e.inCamp;
+    // A timed horde's brood pays its kind's XP ("broods pay as ever", ID-336).
+    if (s.timed) delete child.wave;
   }
 }
 
