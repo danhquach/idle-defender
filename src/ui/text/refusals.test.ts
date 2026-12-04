@@ -93,6 +93,12 @@ const PINS: Pins = {
     [{ code: 'combine-top' }, 'A Mythic gun is the best there is: it can’t be combined'],
   ],
   'combine-all-none': [[{ code: 'combine-all-none' }, 'Nothing to combine (sets of 3 at +0)']],
+  'upgrade-squad-none': [[{ code: 'upgrade-squad-none' }, 'No squad gun to upgrade']],
+  'upgrade-squad-top': [[{ code: 'upgrade-squad-top', max: 5 }, 'Every squad gun is at +5']],
+  'upgrade-squad-scrap': [
+    [{ code: 'upgrade-squad-scrap', need: 120 }, 'Scrap short: the cheapest step is 120'],
+    [{ code: 'upgrade-squad-scrap', need: 1240 }, 'Scrap short: the cheapest step is 1,240'],
+  ],
   'combine-grade': [
     [{ code: 'combine-grade', grade: 'legendary' }, 'Research Legendary guns to combine Relics'],
     [{ code: 'combine-grade', grade: 'mythic' }, 'Research Mythic guns to combine Legendaries'],

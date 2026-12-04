@@ -10,6 +10,7 @@ import {
   COMBINE_COUNT,
   CRAFT,
   DANGER_IDS,
+  GUN_UPGRADE,
   MAP_REROLL,
   GRADES,
   RARITIES,
@@ -364,6 +365,7 @@ export const TECH_NAME: Readonly<Record<TechId, string>> = {
   'bargain-crafting-1': 'Bargain Crafting I',
   'bargain-crafting-2': 'Bargain Crafting II',
   'auto-combine': 'Auto Combine',
+  'bulk-upgrade': 'Bulk Upgrade',
 };
 
 /** Each node in one word, for a Tier 4 combo's locked face ("Needs Armour + Spiked"; ID-264). */
@@ -436,6 +438,7 @@ export const TECH_SHORT: Readonly<Record<TechId, string>> = {
   'bargain-crafting-1': 'Crafting I',
   'bargain-crafting-2': 'Crafting II',
   'auto-combine': 'Auto Combine',
+  'bulk-upgrade': 'Bulk Upgrade',
 };
 
 /** A number to at most 3 decimals, no trailing zeros: 0.345, 3.5, 4. */
@@ -665,6 +668,8 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
   'bargain-crafting-2': bargainWords('bargain-crafting-2', 'bargain-crafting-1'),
   // Logistics (ID-316): the tool's words; the counts are COMBINE_COUNT's.
   'auto-combine': `Unlocks the “Combine all” button in the Weapons window, between hordes: every set of ${COMBINE_COUNT} stash guns of one kind and rarity at +0 combines, again and again while new sets form. Guns in a survivor’s hands and guns with an upgrade step are left alone.`,
+  // Logistics (ID-317): the tool's words; the top step is GUN_UPGRADE.max.
+  'bulk-upgrade': `Unlocks the “Upgrade squad” button in the Weapons window’s squad heading, between hordes: each squad survivor’s primary gun goes up one upgrade step (+${GUN_UPGRADE.max} at most), each for its own upgrade price. The free pistol, the bench and the stash are left alone. When Scrap is short, the cheapest steps go first.`,
 };
 
 /** Each Research Center branch's name, the chart's rows (ID-263). */

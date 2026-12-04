@@ -77,8 +77,8 @@ describe('the nodes', () => {
       id: 'finds',
       branches: ['recruiter', 'gun-runner', 'draftsman'],
     });
-    // ID-315 appends eight more after them, ID-316 one.
-    expect(TECH_IDS.slice(-18, -9)).toEqual([R1, R2, R3, G1, G2, G3, D1, D2, D3]);
+    // ID-315 appends eight more after them, ID-316 and ID-317 one each.
+    expect(TECH_IDS.slice(-19, -10)).toEqual([R1, R2, R3, G1, G2, G3, D1, D2, D3]);
   });
 
   it('cost 500 / 1,200 / 2,500, 500 / 1,200 / 2,500 and 400 / 1,000 / 2,000 (11,800 in all), each tier needing the one below', () => {

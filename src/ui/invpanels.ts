@@ -188,6 +188,11 @@ function noMatch(): HTMLElement {
   return box;
 }
 
+/** The reason a greyed bulk button (Combine all, Upgrade squad) has nothing to do, in sight and not only in its tooltip, so a touch screen reads it (ID-317). */
+function bulkNote(why: string | undefined): HTMLElement[] {
+  return why ? [el('p', 'menu-note inv-bulk-why', why)] : [];
+}
+
 /** The stash heading with its buy button beside it (ID-179); the button only while slots remain. */
 function stashHead(view: InventoryView): HTMLElement {
   const heading = el('h3', 'menu-heading inv-stash-heading');
@@ -309,6 +314,7 @@ export function inventoryGrid(
   // The whole stash section is one drop place for a survivor's gun.
   const stash = section(
     stashHead(view),
+    ...bulkNote(view.combineAll?.note),
     ...(view.stash.length > 0
       ? [stashTools(view, selecting, filter)]
       : [el('p', 'menu-note', STASH_EMPTY)]),
@@ -326,7 +332,7 @@ export function inventoryGrid(
   // The phone shell (ID-277) scrolls the squad and the stash apart, each in its own box.
   stash.classList.add('inv-stash-zone', 'inv-scroll');
   const squad = section(
-    ...squadHead(key),
+    ...squadHead(view, key),
     ...(view.power ? [powerNote(view.power, view.powerHorde)] : []),
     list('Squad', 'inv-grid inv-squad', [
       ...view.squad.map((s) => mark(slot(s.gun, false, s.name))),
@@ -415,10 +421,25 @@ function iconKeyList(open: boolean, note?: string): HTMLElement {
 }
 
 /** The Squad heading with the ⓘ that opens the key at its end, then the key itself. */
-function squadHead(key?: IconKey): HTMLElement[] {
+function squadHead(view: InventoryView, key?: IconKey): HTMLElement[] {
   const heading = el('h3', 'menu-heading', 'Squad');
-  if (!key) return [heading];
+  if (!key && !view.upgradeSquad) return [heading];
   const row = el('div', 'inv-squad-head');
+  row.append(heading);
+  // Upgrade squad (ID-317), once Bulk Upgrade is researched: greyed in a fight or with nothing to raise, its reason in the name.
+  if (view.upgradeSquad) {
+    const u = button('Upgrade squad', () => {}, 'inv-upgrade-squad');
+    u.dataset.upgradeSquad = 'squad';
+    u.disabled = view.upgradeSquad.disabled;
+    u.title = view.upgradeSquad.title;
+    u.setAttribute(
+      'aria-label',
+      `Upgrade squad${view.upgradeSquad.title ? `: ${view.upgradeSquad.title}` : ''}`,
+    );
+    row.append(u);
+  }
+  const why = bulkNote(view.upgradeSquad?.note);
+  if (!key) return [row, ...why];
   const b = el('button', 'build-option menu-action inv-key-toggle', 'ⓘ');
   b.type = 'button';
   b.title = ICON_KEY_LABEL;
@@ -426,8 +447,8 @@ function squadHead(key?: IconKey): HTMLElement[] {
   b.setAttribute('aria-controls', 'inv-key');
   b.setAttribute('aria-expanded', String(key.open));
   b.addEventListener('click', () => key.set(!key.open));
-  row.append(heading, b);
-  return [row, iconKeyList(key.open, key.note)];
+  row.append(b);
+  return [row, ...why, iconKeyList(key.open, key.note)];
 }
 
 /** The tab strip's state and what it calls: `set` puts a tab on show. */

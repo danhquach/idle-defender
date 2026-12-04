@@ -2633,6 +2633,8 @@ export const TECH_IDS = [
   'bargain-crafting-2',
   // Logistics (ID-316): the Auto Combine tool (Tools, slot 3), appended last, as the order is save format.
   'auto-combine',
+  // Logistics (ID-317): the Bulk Upgrade tool (Tools, slot 2), appended last, as the order is save format.
+  'bulk-upgrade',
 ] as const;
 export type TechId = (typeof TECH_IDS)[number];
 export type TechBranch =
@@ -2730,7 +2732,7 @@ export interface TechNode {
   /** A higher mode that must be unlocked before this node can be researched (permanent, ID-304). */
   mode?: HigherMode;
 }
-/** The nodes, one per id; the Scrap costs add up to 125,700 (gun grades 28,000 of it, Logistics 38,600). */
+/** The nodes, one per id; the Scrap costs add up to 126,100 (gun grades 28,000 of it, Logistics 39,000). */
 export const TECH: Readonly<Record<TechId, TechNode>> = {
   'reinforced-wall': {
     branch: 'wall',
@@ -3019,6 +3021,8 @@ export const TECH: Readonly<Record<TechId, TechNode>> = {
   },
   // Logistics (ID-316): Tools, a node for each tool, open from the start; its tier is its chart slot (Auto Combine: slot 3), 600 Scrap.
   'auto-combine': { branch: 'tools', tier: 3, cost: 600, needs: [] },
+  // Logistics (ID-317): Bulk Upgrade, Tools slot 2, open from the start, 400 Scrap.
+  'bulk-upgrade': { branch: 'tools', tier: 2, cost: 400, needs: [] },
 };
 /** The card a Tier 4 node puts in the fight's pool (ID-264); its id is the node's. */
 export const TECH_CARD = {
