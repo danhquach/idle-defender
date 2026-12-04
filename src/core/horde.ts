@@ -31,6 +31,7 @@ import {
   SWARM,
   SWOLLEN,
   TECH_FX,
+  TIMED,
   TIMED_SKILLS,
   TURRET,
   WALK_SPEED,
@@ -50,6 +51,7 @@ import {
   spawnRate,
   stageAt,
   timedWon,
+  walkOf,
   wireCrowd,
 } from './timedhorde.ts';
 import { chance, int, type Rng, rngFrom } from './rng.ts';
@@ -1149,6 +1151,9 @@ function move(s: HordeState): Moves {
   const screamers = fileScreamers(s);
   const wire = barbedWire(s);
   const wireSlow = wire === null ? 0 : atLevel(s, 'barbed-wire', CARD.wire.slow);
+  // A timed horde (ID-337): every kind walks faster by horde, and no walk passes `speedMax`.
+  const walk = walkOf(s);
+  const maxWalk = TIMED.speedMax * STEP;
   let last: Enemy | null = null;
   for (const e of s.enemies) {
     // The one before has had its turn: a Screamer among them stands somewhere new.
@@ -1161,7 +1166,8 @@ function move(s: HordeState): Moves {
       e.x >= wire.from - EPS &&
       e.x <= wire.to + EPS &&
       wearWire(s, e);
-    const speed =
+    const charge = charging(s, e);
+    const raw =
       ENEMIES[e.kind].speed *
       STEP *
       (slowed ? 1 - wireSlow : 1) *
@@ -1173,9 +1179,12 @@ function move(s: HordeState): Moves {
       trapSlow(s, e) *
       screamed(screamers, e) *
       (roared(s, e) ? 1 + BOSS_SKILL.roar.speed : 1) *
-      (charging(s, e) ? HORROR.charge.speed : 1) *
+      (charge ? HORROR.charge.speed : 1) *
       (enraged(e) ? 1 + BOSS_SKILL.enrage.speed : 1) *
-      (underFire(s, e) ? 1 - (e.horror ? CARD.suppress.bossSlow : CARD.suppress.slow) : 1);
+      (underFire(s, e) ? 1 - (e.horror ? CARD.suppress.bossSlow : CARD.suppress.slow) : 1) *
+      walk;
+    // A boss's Charge is exempt from the cap.
+    const speed = s.timed && !charge ? Math.min(maxWalk, raw) : raw;
     if (e.inCamp) {
       hunt(s, e, speed, reached);
       continue;

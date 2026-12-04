@@ -42,6 +42,22 @@ export const timedRate = (n: number): number => rowFor(TIMED.rate, n).rate;
 /** The factor on a horde's enemy HP, flat through the clock (the mean of today's wave factor). */
 export const hpMid = (n: number): number => rowFor(TIMED.hpMid, n).x;
 
+/** Every kind's walk factor at effective Horde `n` (part 4): ×1 to `TIMED.speed.from`, then up to the cap. */
+export const speedScale = (n: number): number =>
+  Math.min(TIMED.speed.cap, 1 + TIMED.speed.step * Math.max(0, n - TIMED.speed.from));
+
+/** A Brute's and a Horror's armour factor (and its minimum's) at effective Horde `n` (part 4). */
+export const armourScale = (n: number): number =>
+  (1 + TIMED.armour.step) ** Math.max(0, n - TIMED.armour.from);
+
+/** A fight's walk factor: `speedScale` on a timed horde, 1 on the wave path. */
+export const walkOf = (s: Pick<HordeState, 'timed' | 'hordeNumber'>): number =>
+  s.timed ? speedScale(s.hordeNumber) : 1;
+
+/** A fight's armour factor: `armourScale` on a timed horde, 1 on the wave path. */
+export const armourOf = (s: Pick<HordeState, 'timed' | 'hordeNumber'>): number =>
+  s.timed ? armourScale(s.hordeNumber) : 1;
+
 /** The plain enemies a horde sends (`N`): `count` is a theme's, 1 on a plain horde. */
 export const timedBudget = (n: number, boss: boolean, count = 1): number =>
   Math.round(timedRate(n) * timedSeconds(boss) * count);
