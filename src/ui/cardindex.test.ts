@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// ID-346: the Cards index in the Menu. Its heading count, the filter, the order (unlocked first in a
-// group), what a locked and an unlocked card show, read-only, and the way in and out: the Cards entry
+// ID-346: the Cards index in the Menu; ID-348: same-size tiles on the left, the picked card's details
+// on the right. Its heading count, the filter, the order (unlocked first in a group), what a tile and the
+// details show for a locked and an unlocked card, the pick, read-only, and the way in and out: the Cards entry
 // opens it, Back and Esc return to the Menu, the Menu's own Esc closes the Menu.
 import { describe, expect, it } from 'vitest';
 import { UPGRADES } from '../core/cards.ts';
@@ -9,7 +10,7 @@ import { TECH_IDS } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { createCardIndex } from './cardindex.ts';
 import { createMenu } from './menu.ts';
-import { CARD_NAME, cardIndexHeading, unlockLine } from './text/index.ts';
+import { CARD_NAME, cardIndexHeading, unlockedLine, unlockLine } from './text/index.ts';
 
 /** Cards a fresh save has locked: 2 boss, 6 mode, 3 Tier 4. */
 const LOCKED_FRESH = 11;
@@ -32,11 +33,13 @@ function index(game: GameState) {
     ...ci.el.querySelectorAll<T>(s),
   ];
   const filter = (f: string) => q<HTMLButtonElement>(`[data-filter="${f}"]`);
-  return { ci, q, all, filter, backs: () => backs };
+  const pick = (card: string) =>
+    q<HTMLButtonElement>(`.card-index-card[data-card="${card}"]`).click();
+  return { ci, q, all, filter, pick, backs: () => backs };
 }
 
 describe('card index: the list', () => {
-  it('a fresh save: the count, every card once, the locked ones with their condition', () => {
+  it('a fresh save: the count, every card once as a tile, the locked ones dashed with a padlock', () => {
     const { q, all } = index(FRESH);
     const rows = cardIndex(FRESH);
     expect(q('.card-index-head').textContent).toBe(
@@ -47,55 +50,107 @@ describe('card index: the list', () => {
     expect(new Set(all('.card-index-card').map((c) => c.dataset.card)).size).toBe(36);
     const locked = all('.card-index-card[data-state="locked"]');
     expect(locked.length).toBe(LOCKED_FRESH);
-    const cauterise = q('[data-card="cauterise"]');
-    expect(cauterise.querySelector('.card-index-unlock')!.textContent).toBe(
-      'Unlock Nightmare (beat Horde 50 on Normal), then beat Horde 20 on Nightmare',
-    );
-    expect(q('[data-card="hollow-points"] .card-index-unlock').textContent).toBe(
-      'Beat Horde 10 to unlock',
-    );
-    expect(q('[data-card="wall-machine-gun"] .card-index-unlock').textContent).toBe(
-      'Research Wall Machine Gun to unlock',
-    );
-    // An ammo card a fight can already offer is unlocked, with how to start with it as a muted line.
-    const toxin = q('[data-card="toxin-rounds"]');
-    expect(toxin.dataset.state).toBe('unlocked');
-    expect(toxin.querySelector('.card-index-unlock')).toBeNull();
-    expect(toxin.querySelector('.card-index-start')!.textContent).toBe(
-      'Research Toxin Rounds to take it as a starting pick',
-    );
-    // A locked card has a lock mark and no effect text; its picture is there to grey.
-    expect(cauterise.querySelector('.card-index-lock')).not.toBeNull();
-    expect(cauterise.querySelector('.card-index-effect')).toBeNull();
-    expect(cauterise.querySelector('img')).not.toBeNull();
+    for (const t of locked)
+      expect(t.querySelector('.card-index-lock'), t.dataset.card).not.toBeNull();
+    for (const t of all('.card-index-card[data-state="unlocked"]'))
+      expect(t.querySelector('.card-index-lock'), t.dataset.card).toBeNull();
   });
 
-  it('the start line goes once the node is researched', () => {
-    const { q } = index({ ...FRESH, tech: ['toxin-rounds'] });
-    expect(q('[data-card="toxin-rounds"]').querySelector('.card-index-start')).toBeNull();
-    expect(q('[data-card="flashbang"]').querySelector('.card-index-start')).not.toBeNull();
+  it('a tile is only its rarity colour and its name: no picture, kind or effect', () => {
+    const { all } = index(LATE);
+    for (const t of all('.card-index-card')) {
+      const id = t.dataset.card as keyof typeof UPGRADES;
+      expect(t.dataset.rarity).toBe(UPGRADES[id].rarity);
+      expect(t.querySelector('.card-index-swatch')).not.toBeNull();
+      expect(t.querySelector('.card-index-name')!.textContent).toBe(CARD_NAME[id]);
+      expect(t.textContent).toBe(CARD_NAME[id]);
+      expect(t.querySelector('img, .card-index-kind, .card-index-effect')).toBeNull();
+    }
   });
 
-  it('a late save: all unlocked, each with name, kind and effect; levelled cards show every level', () => {
-    const { q, all } = index(LATE);
-    expect(q('.card-index-head').textContent).toBe('Cards · 36/36 unlocked');
-    expect(all('[data-state="locked"]').length).toBe(0);
-    expect(all('.card-index-lock').length).toBe(0);
-    const sharp = q('[data-card="sharpshooter"]');
-    expect(sharp.querySelector('.card-index-name')!.textContent).toBe(CARD_NAME.sharpshooter);
-    expect(sharp.querySelector('.card-index-kind')!.textContent).toBe('Common stat');
-    expect(sharp.querySelectorAll('.card-index-effect').length).toBe(1);
-    const pierce = q('[data-card="piercing-rounds"]');
-    const lines = [...pierce.querySelectorAll('.card-index-effect')].map((e) => e.textContent);
+  it('opens with the first card shown picked, its details on the right', () => {
+    const { q, all } = index(FRESH);
+    const first = all('.card-index-card')[0]!;
+    expect(first.getAttribute('aria-pressed')).toBe('true');
+    expect(all('.card-index-card[aria-pressed="true"]').length).toBe(1);
+    expect(q('.card-index-detail-head').dataset.card).toBe(first.dataset.card);
+    expect(q('.card-index-detail-name').textContent).toBe(CARD_NAME.sharpshooter);
+  });
+
+  it('picking a tile shows its details: picture, name, kind, Description and Unlock blocks', () => {
+    const { q, all, pick } = index(LATE);
+    pick('piercing-rounds');
+    expect(q('[data-card="piercing-rounds"]').getAttribute('aria-pressed')).toBe('true');
+    expect(all('.card-index-card[aria-pressed="true"]').length).toBe(1);
+    expect(q('.card-index-detail-name').textContent).toBe(CARD_NAME['piercing-rounds']);
+    expect(q('.card-index-detail .card-index-kind').textContent).toBe('Rare behaviour');
+    expect(q('.card-index-detail img')).not.toBeNull();
+    expect(all('.card-index-block-head').map((h) => h.textContent)).toEqual([
+      'Description',
+      'Unlock',
+    ]);
+    const lines = all('.card-index-effect').map((e) => e.textContent);
     expect(lines.length).toBe(UPGRADES['piercing-rounds'].levels);
     expect(lines[0]!.startsWith('Lv 1: ')).toBe(true);
     expect(lines.at(-1)!.startsWith('Lv Max: ')).toBe(true);
-    expect([...pierce.querySelectorAll('.card-index-lv')].map((e) => e.textContent)).toEqual([
-      'Lv 1:',
-      'Lv 2:',
-      'Lv Max:',
-    ]);
-    expect(q('[data-card="oil-bomb"]').querySelectorAll('.card-index-effect').length).toBe(1);
+    expect(all('.card-index-lv').map((e) => e.textContent)).toEqual(['Lv 1:', 'Lv 2:', 'Lv Max:']);
+    pick('sharpshooter');
+    expect(all('.card-index-effect').length).toBe(1);
+    expect(q('.card-index-detail .card-index-kind').textContent).toBe('Common stat');
+    pick('oil-bomb');
+    expect(all('.card-index-effect').length).toBe(1);
+  });
+
+  it('the Unlock block: locked cards say how, unlocked ones how they were unlocked', () => {
+    const fresh = index(FRESH);
+    const unlockOf = (t: ReturnType<typeof index>) => ({
+      status: t.q('.card-index-status').textContent,
+      line: t.q('.card-index-unlock, .card-index-how').textContent,
+    });
+    fresh.pick('cauterise');
+    expect(unlockOf(fresh)).toEqual({
+      status: 'Locked',
+      line: 'Unlock Nightmare (beat Horde 50 on Normal), then beat Horde 20 on Nightmare',
+    });
+    // A locked card shows its effect too, and a padlock on its grey picture.
+    expect(fresh.all('.card-index-effect').length).toBeGreaterThan(0);
+    expect(fresh.q('.card-index-detail .card-index-art .card-index-lock')).not.toBeNull();
+    fresh.pick('hollow-points');
+    expect(unlockOf(fresh)).toEqual({ status: 'Locked', line: 'Beat Horde 10 to unlock' });
+    fresh.pick('wall-machine-gun');
+    expect(unlockOf(fresh).line).toBe('Research Wall Machine Gun to unlock');
+    fresh.pick('sharpshooter');
+    expect(unlockOf(fresh)).toEqual({
+      status: 'Unlocked',
+      line: 'In every card pool from the start',
+    });
+    expect(fresh.q('.card-index-detail .card-index-lock')).toBeNull();
+    // An ammo card a fight can already offer is unlocked, with how to start with it as a muted line.
+    fresh.pick('toxin-rounds');
+    expect(unlockOf(fresh)).toEqual({
+      status: 'Unlocked',
+      line: 'In every card pool from the start',
+    });
+    expect(fresh.q('.card-index-start').textContent).toBe(
+      'Research Toxin Rounds to take it as a starting pick',
+    );
+    const late = index(LATE);
+    late.pick('hollow-points');
+    expect(unlockOf(late)).toEqual({ status: 'Unlocked', line: 'Unlocked by beating Horde 10' });
+    late.pick('cauterise');
+    expect(unlockOf(late).line).toBe('Unlocked by beating Horde 20 on Nightmare');
+    late.pick('wall-machine-gun');
+    expect(unlockOf(late).line).toBe('Unlocked by researching Wall Machine Gun');
+    late.pick('toxin-rounds');
+    expect(late.q('.card-index-detail .card-index-start')).toBeNull();
+  });
+
+  it('the start line goes once the node is researched', () => {
+    const { q, pick } = index({ ...FRESH, tech: ['toxin-rounds'] });
+    pick('toxin-rounds');
+    expect(q('.card-index-detail .card-index-start')).toBeNull();
+    pick('flashbang');
+    expect(q('.card-index-detail .card-index-start')).not.toBeNull();
   });
 
   it('groups by category and lists unlocked cards first inside a group', () => {
@@ -117,33 +172,72 @@ describe('card index: the list', () => {
     expect(filter('all').getAttribute('aria-pressed')).toBe('true');
     filter('locked').click();
     expect(all('.card-index-card').length).toBe(LOCKED_FRESH);
-    expect(all('[data-state="unlocked"]').length).toBe(0);
+    expect(all('.card-index-card[data-state="unlocked"]').length).toBe(0);
     expect(filter('locked').getAttribute('aria-pressed')).toBe('true');
     expect(filter('all').getAttribute('aria-pressed')).toBe('false');
     expect(q('.card-index-head').textContent).toBe('Cards · 25/36 unlocked');
     filter('unlocked').click();
     expect(all('.card-index-card').length).toBe(36 - LOCKED_FRESH);
-    expect(all('[data-state="locked"]').length).toBe(0);
+    expect(all('.card-index-card[data-state="locked"]').length).toBe(0);
     filter('all').click();
     expect(all('.card-index-card').length).toBe(36);
     const late = index(LATE);
     late.filter('locked').click();
     expect(late.all('.card-index-card').length).toBe(0);
     expect(late.q('.card-index-empty').textContent).toBe('Every card is unlocked.');
+    // Nothing shown: no details either.
+    expect(late.q('.card-index-detail').hidden).toBe(true);
   });
 
-  it('is read-only: the only buttons are Back and the filter', () => {
+  it('a picked tile keeps the focus; a new pick starts the details at their top; a filter click keeps them', () => {
+    const { q, pick, filter } = index(FRESH);
+    pick('extended-mags');
+    expect(document.activeElement).toBe(q('[data-card="extended-mags"]'));
+    const info = q('.card-index-detail');
+    info.scrollTop = 30;
+    const head = q('.card-index-detail-head');
+    filter('all').click();
+    expect(q('.card-index-detail-head')).toBe(head);
+    pick('cauterise');
+    expect(info.scrollTop).toBe(0);
+    expect(q('.card-index-detail-head')).not.toBe(head);
+  });
+
+  it('the pick follows the filter: kept while shown, else the first card shown', () => {
+    const { q, filter, pick } = index(FRESH);
+    pick('cauterise');
+    filter('locked').click();
+    expect(q('.card-index-detail-head').dataset.card).toBe('cauterise');
+    expect(q('[data-card="cauterise"]').getAttribute('aria-pressed')).toBe('true');
+    filter('unlocked').click();
+    const first = q('.card-index-card');
+    expect(first.getAttribute('aria-pressed')).toBe('true');
+    expect(q('.card-index-detail-head').dataset.card).toBe(first.dataset.card);
+    expect(q('.card-index-detail').hidden).toBe(false);
+  });
+
+  it('is read-only: the only buttons are Back, the filter and the tiles', () => {
     const { all } = index(FRESH);
-    expect(all('button').map((b) => b.textContent)).toEqual(['Back', 'All', 'Unlocked', 'Locked']);
+    const buttons = all('button');
+    expect(buttons.slice(0, 4).map((b) => b.textContent)).toEqual([
+      'Back',
+      'All',
+      'Unlocked',
+      'Locked',
+    ]);
+    expect(buttons.slice(4).every((b) => b.classList.contains('card-index-card'))).toBe(true);
+    expect(buttons.length).toBe(4 + 36);
     expect(all('input, select, textarea, a').length).toBe(0);
   });
 
-  it('every locked line is whole words, whatever the save', () => {
+  it('every unlock line is whole words, whatever the save', () => {
     for (const g of [FRESH, LATE, { ...FRESH, hordeNumber: 51, modes: { nightmare: 21 } }]) {
       for (const r of cardIndex(g)) {
         const line = unlockLine(r);
         expect(line.includes('{') || line.includes('undefined'), r.card).toBe(false);
         expect(line === '', r.card).toBe(r.unlock === null);
+        const done = unlockedLine(r);
+        expect(done.includes('{') || done.includes('undefined') || done === '', r.card).toBe(false);
       }
     }
   });
