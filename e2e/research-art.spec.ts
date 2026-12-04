@@ -846,6 +846,19 @@ function measureGroups(arg: { phone: boolean; nodesOf: Record<string, string[]> 
     if (g.getAttribute('aria-label') === null) issues.push(`${id}: no accessible name`);
     if (phone && box.h < 43.5) issues.push(`${id}: ${box.h} px tall under 44 on touch`);
     for (const o of others) if (overlap(box, o.box) > 0.25) issues.push(`${id} overlaps ${o.what}`);
+    // ID-347: an open group's button is clear of the branch names beside it (8 px, 6 px in the phone shell),
+    // measured to the words, not the label's box.
+    if (open)
+      for (const b of pane.querySelectorAll<HTMLElement>('.research-branch')) {
+        const r = document.createRange();
+        r.selectNodeContents(b);
+        for (const w of [...r.getClientRects()].filter((w) => w.width > 0)) {
+          if (w.y + w.height <= box.y || w.y >= box.y + box.h) continue;
+          const clear = w.x - (box.x + box.w);
+          if (clear < (phone ? 5.5 : 7.5))
+            issues.push(`${id}: ${b.textContent} is ${clear.toFixed(1)} px from the button`);
+        }
+      }
     // A folded group has none of its nodes.
     const shown = nodeBoxes.filter((n) => nodesOf[id]!.includes(n.what!)).length;
     if (!open && shown > 0) issues.push(`${id}: folded but ${shown} nodes show`);

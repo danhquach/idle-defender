@@ -9990,7 +9990,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     }
   }
 
-  /* Logistics (ID-312, ID-314): the group name in a 48 px column ("Growth" under wider fonts, ID-315) and the branch names in a 64 px one ("Draftsman" and "Recruiter" on one line, "Gun Runner" on two), one 42 px row a branch (as the
+  /* Logistics (ID-312, ID-314): the group name in a 50 px column, its button 6 px clear of the branch names (ID-347; "Growth" under wider fonts, ID-315) and the branch names in a 64 px one ("Draftsman" and "Recruiter" on one line, "Gun Runner" on two), one 42 px row a branch (as the
      kit's: a 13 px name over a 13 px face, 4 px clear above and below, so two nodes stay 8 px apart);
      the nodes are the kit's, a 20 px picture left of both lines. The rows scroll up and down in the
      body when there are more than fit (later tickets add rows), so the pane's own scroll box is not
@@ -10004,7 +10004,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     --logi-head: 52px;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-rows: var(--logi-row);
-    grid-template-columns: 44px 62px;
+    grid-template-columns: 50px 62px;
     grid-template-rows: none;
   }
 
@@ -10013,6 +10013,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
      keeps its 4 px margin: its 44 px (52 - 8) is the touch size too. */
   .camp-scrim .research-chart[data-tab='logistics'] .research-group {
     min-height: 44px;
+    margin-inline-end: 6px;
     font-size: 11px;
     letter-spacing: 0;
     line-height: 13px;
@@ -13305,9 +13306,9 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   --logi-head: 36px;
   grid-auto-columns: minmax(124px, 1fr);
   grid-auto-rows: var(--logi-row);
-  grid-template-columns: 48px 72px;
+  grid-template-columns: 56px 72px;
   grid-template-rows: none;
-  min-width: 460px;
+  min-width: 468px;
 }
 
 .research-chart[data-tab='logistics'][data-folded='true'] {
@@ -13325,7 +13326,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   box-sizing: border-box;
   min-height: 36px;
   min-width: 0;
-  margin: 0;
+  /* 8 px clear of the branch names beside it (ID-347). */
+  margin: 0 var(--space-8) 0 0;
   padding: var(--space-2);
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-md);
