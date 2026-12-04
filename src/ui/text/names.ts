@@ -237,7 +237,7 @@ export const THEME_TIP: Readonly<Record<keyof typeof THEMES, string>> = {
   stampede: 'Fast and many. Bring fast-firing guns, slows and knockback.',
   ironwall: 'Few, armoured, very tough. Bring heavy guns and armour piercing.',
   crawl: 'Low and hard to hit; they climb the wall. Bring spread or light guns.',
-  bloat: 'Their blasts break the wall. Long-range guns kill them far out; take Sandbags.',
+  bloat: 'Their blasts break the wall. Long-range guns kill them far out; take Bulwark.',
 };
 
 /** Each wall tier's name. */

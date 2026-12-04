@@ -43,17 +43,17 @@ const CASES: [number, number][] = [
  * the balance cache is keyed on Node's version too), so CI's Node 22 has its own entries below.
  */
 const GOLDEN: Record<string, string> = {
-  'h1-L1-won': '2dfa836f:11997',
-  'h10-L9-won': 'b2bb81ae:19821',
-  'h20-L18-lost': 'e2111dac:20805',
-  'h20-L40-won': 'e0c20e18:20222',
-  'h30-L27-lost': 'cf71801:45749',
-  'h30-L70-won': '1dea920d:20208',
-  'h4-L4-won': '9bc20f7b:17048',
-  'h45-L40-lost': '37bef95a:73280',
-  'h5-L5-won': '5d25ba68:18678',
-  'h50-L150-won': 'c38f9bab:20103',
-  'h50-L45-lost': '5f958457:48460',
+  'h1-L1-won': 'cf7c0a52:11909',
+  'h10-L9-won': '4b207f3a:19347',
+  'h20-L18-lost': 'fd5b041:40302',
+  'h20-L40-won': 'da0a21b4:19790',
+  'h30-L27-lost': '49d48cde:46318',
+  'h30-L70-won': '258ef41a:20236',
+  'h4-L4-won': '3469a96b:17022',
+  'h45-L40-lost': '97f64d3a:52375',
+  'h5-L5-won': '2768f1a7:18785',
+  'h50-L150-won': '76cc7312:20075',
+  'h50-L45-lost': '4bd402df:48434',
   // ID-286: every entry re-recorded locally (Node 25): Toxin Canister joins every fight's offer pool (the
   // pool is in the state's text; a played fight also reshuffles). With it left out of `SQUAD_CARDS` the
   // ID-285 values below reproduce exactly (4ee18ea1:11963 for h1, 4ce48d19:13596 for the replay), so the
@@ -66,19 +66,16 @@ const GOLDEN: Record<string, string> = {
   // ID-320: h20-L40, h30-L27, h30-L70 and h50-L45 re-recorded locally (Node 25): Long Sight also
   // tightens spread and Speed Loaders shorten the throw gap, so long fights that pick them play
   // out differently. With those two effects backed out, the values above reproduce exactly.
-  'replay-won': 'e7b492dd:13613',
+  // ID-351: every entry re-recorded locally (Node 25): Reinforce and Sandbags became Bulwark, one card offered
+  // from the start, so the offers (and the RNG) shift. NODE_22 is emptied: its values are to be taken from CI.
+  'replay-won': 'a93aa0e6:13659',
 };
 
 /**
  * CI's runtime (Node 22 on x64): the digests that differ there. Taken from the branch on CI
  * (re-taken in ID-236), the same code path that matches main above byte for byte on Node 25.
  */
-const NODE_22: Record<string, string> = {
-  // ID-286: taken from the branch on CI after the pool change (the ID-285 entries were stale).
-  'h20-L18-lost': '54af7d36:20809',
-  // ID-320: taken from the branch on CI after the re-record above (its ID-286 value went stale).
-  'h20-L40-won': 'ded6e2cc:20226',
-};
+const NODE_22: Record<string, string> = {};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);

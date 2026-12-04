@@ -47,7 +47,7 @@ export const CARD_NAME: Readonly<Record<UpgradeId, string>> = {
   'rapid-fire': 'Rapid Fire',
   'long-sight': 'Long Sight',
   'patch-up': 'Patch Up',
-  reinforce: 'Reinforce',
+  bulwark: 'Bulwark',
   'piercing-rounds': 'Piercing Rounds',
   ricochet: 'Ricochet',
   'speed-loaders': 'Speed Loaders',
@@ -65,7 +65,6 @@ export const CARD_NAME: Readonly<Record<UpgradeId, string>> = {
   'hollow-point-rounds': 'Hollow Points',
   'kevlar-vests': 'Kevlar Vests',
   'first-aid-kits': 'First Aid Kits',
-  sandbags: 'Sandbags',
   'scavenged-ammo': 'Scavenged Ammo',
   'oil-bomb': 'Oil Bomb',
   recharge: 'Recharge',
@@ -89,7 +88,7 @@ export const CARD_TEXT: Readonly<Record<UpgradeId, string>> = {
   'rapid-fire': 'Faster fire',
   'long-sight': 'More range and accuracy',
   'patch-up': 'Repair every wall segment by 30% of its max HP',
-  reinforce: 'More wall max HP',
+  bulwark: 'More wall HP, a harder outer wall, cover for survivors',
   'piercing-rounds': 'Squad bullets go through 1 more enemy',
   ricochet: 'A bullet’s first hit bounces to the nearest other enemy',
   'speed-loaders': 'Guns reload and throws come faster',
@@ -109,7 +108,6 @@ export const CARD_TEXT: Readonly<Record<UpgradeId, string>> = {
   'hollow-point-rounds': 'Squad crits hit harder',
   'kevlar-vests': 'Survivors on the line take less damage from each hit',
   'first-aid-kits': 'Survivors on the line recover HP over time',
-  sandbags: 'The outer wall takes less damage from each hit',
   'scavenged-ammo': 'Each gun shot has a chance not to use a round',
   // The gain and its cost (ID-137); the shell's flight and burn-out left to play (ID-310).
   'oil-bomb': oilText([]),
@@ -188,8 +186,12 @@ export function effectAt(
         value: `+${pct(CARD.step.range * n)}`,
         post: ` range, −${pct(Math.min(CARD.sight.spread * n, CARD.sight.spreadCap))} spread`,
       };
-    case 'reinforce':
-      return { pre: '', value: `+${pct(CARD.step.reinforce * n)}`, post: ' wall max HP' };
+    case 'bulwark':
+      return {
+        pre: 'Wall HP ',
+        value: `+${pct(lv(CARD.bulwark.hp))}`,
+        post: `, outer wall −${pct(lv(CARD.bulwark.shield))}, squad −${pct(lv(CARD.bulwark.cover))} till a breach`,
+      };
     case 'speed-loaders':
       return { pre: 'Reload and throw delay ', value: `−${pct(1 - lv(CARD.loaders))}`, post: '' };
     case 'extended-mags':
@@ -210,8 +212,6 @@ export function effectAt(
         value: pct(lv(CARD.firstAid)),
         post: ' of max HP a second',
       };
-    case 'sandbags':
-      return { pre: 'The outer wall takes ', value: `−${pct(lv(CARD.sandbags))}`, post: ' damage' };
     case 'scavenged-ammo':
       return {
         pre: 'Each gun shot has a ',

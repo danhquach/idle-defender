@@ -115,8 +115,8 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
     ghosts: { slots: [], lines: [] },
   });
 
-  it('Reinforce: a brace over the top and front, under the damage, at its alpha', () => {
-    const hurt = fight({ hp: 90 }, { taken: ['reinforce'] });
+  it('Bulwark (ID-351, Reinforce’s look): a brace over the top and front, under the damage, at its alpha', () => {
+    const hurt = fight({ hp: 90 }, { taken: ['bulwark'] });
     const ops = trace(hurt).ops.filter((o) => o.op === 'image');
     const braces = ops.filter((o) => o.id === BASE_ART.brace);
     expect(braces).toHaveLength(2);
@@ -124,12 +124,12 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
     const ids = ops.map((o) => o.id);
     expect(ids.lastIndexOf(BASE_ART.brace)).toBeLessThan(ids.indexOf(BASE_ART.cracks));
     expect(ids.lastIndexOf(BASE_ART.brace)).toBeLessThan(ids.indexOf(BASE_ART.breach));
-    expect(images(fight({ hp: 0 }, { taken: ['reinforce'] }), BASE_ART.brace)).toHaveLength(0);
+    expect(images(fight({ hp: 0 }, { taken: ['bulwark'] }), BASE_ART.brace)).toHaveLength(0);
     expect(images(fight({}), BASE_ART.brace)).toHaveLength(0);
-    expect(images(fight({}, { taken: ['reinforce'] }), BASE_ART.brace, overlay())).toHaveLength(0);
+    expect(images(fight({}, { taken: ['bulwark'] }), BASE_ART.brace, overlay())).toHaveLength(0);
   });
 
-  it('Sandbags (ID-132): a low layer of bags in front of each standing outer segment', () => {
+  it('Bulwark (ID-132, ID-351): a low layer of bags in front of each standing outer segment', () => {
     /** The front texture filled, then each bag laid on top, for one scene. */
     const bags = (scene: Scene, build: BuildOverlay | null = null): string[] => {
       const r = recorder();
@@ -141,12 +141,12 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
     };
     // One segment: its front, and whole bags lying flat along its top.
     const one = [BASE_ART.sandbags.front, ...Array(WALL_CARD.sandbags.bags).fill('sandbag')];
-    expect(bags(fight({}, { taken: ['sandbags'] }))).toEqual(one);
+    expect(bags(fight({}, { taken: ['bulwark'] }))).toEqual(one);
     // A worn segment keeps its bags; a fallen one, no card or the build scene has none.
-    expect(bags(fight({ hp: 90 }, { taken: ['sandbags'] }))).toEqual(one);
-    expect(bags(fight({ hp: 0 }, { taken: ['sandbags'] }))).toHaveLength(0);
+    expect(bags(fight({ hp: 90 }, { taken: ['bulwark'] }))).toEqual(one);
+    expect(bags(fight({ hp: 0 }, { taken: ['bulwark'] }))).toHaveLength(0);
     expect(bags(fight({}))).toHaveLength(0);
-    expect(bags(fight({}, { taken: ['sandbags'] }), overlay())).toHaveLength(0);
+    expect(bags(fight({}, { taken: ['bulwark'] }), overlay())).toHaveLength(0);
   });
 
   it('Oil Bomb (ID-132): tar on the ground, fading in and out; a lit slick burns away to a scorch', () => {
@@ -648,7 +648,7 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
   });
 
   it('the sliding gate shows the barrier cards like any segment', () => {
-    const gate = fight({ kind: 'gate', tier: 'wood' }, { taken: ['reinforce'], barrierAt: 9.7 });
+    const gate = fight({ kind: 'gate', tier: 'wood' }, { taken: ['bulwark'], barrierAt: 9.7 });
     expect(images(gate, TIER_ART.wood.gate)).toHaveLength(1);
     expect(images(gate, BASE_ART.brace)).toHaveLength(2);
     expect(fills(gate, '#b8f4ec')).toHaveLength(2);
@@ -665,13 +665,10 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
     it('an unresearched game draws the wall as it does today', () => {
       // As text: a -0 and a 0 draw alike.
       const ops = (s: Scene) => JSON.stringify(trace(s).ops);
-      const today = ops(fight({}, { taken: ['reinforce', 'sandbags'] }));
-      expect(ops(fight({}, { taken: ['reinforce', 'sandbags'], tech: [] }))).toEqual(today);
+      const today = ops(fight({}, { taken: ['bulwark'] }));
+      expect(ops(fight({}, { taken: ['bulwark'], tech: [] }))).toEqual(today);
       // Nodes of other branches leave the wall alone.
-      const other = fight(
-        {},
-        { taken: ['reinforce', 'sandbags'], tech: ['hand-loads', 'razor-wire'] },
-      );
+      const other = fight({}, { taken: ['bulwark'], tech: ['hand-loads', 'razor-wire'] });
       expect(researchIds(other)).toEqual([]);
     });
 
@@ -710,10 +707,10 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
       expect(one[2]! / fw!).toBeCloseTo(RESEARCH_LOOK.edge, 9);
     });
 
-    it('over the texture and the gate, under Reinforce’s brace and the damage; spikes over the sandbags', () => {
+    it('over the texture and the gate, under Bulwark’s brace and the damage; spikes over the sandbags', () => {
       const s = fight(
         { kind: 'gate', tier: 'wood', hp: 90 },
-        { taken: ['reinforce', 'sandbags'], tech: [...WALL_CHAIN] },
+        { taken: ['bulwark'], tech: [...WALL_CHAIN] },
       );
       const ids = trace(s)
         .ops.filter((o) => o.op === 'image')
@@ -730,7 +727,7 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
     it('a broken segment shows rubble only, and the build scene none', () => {
       const tech = [...WALL_CHAIN];
       expect(researchIds(fight({ hp: 0 }, { tech }))).toEqual([]);
-      expect(researchIds(fight({ hp: 0 }, { tech, taken: ['sandbags'] }))).toEqual([]);
+      expect(researchIds(fight({ hp: 0 }, { tech, taken: ['bulwark'] }))).toEqual([]);
       expect(researchIds(fight({}, { tech }), overlay())).toEqual([]);
       // Every wall tier takes the same art.
       for (const tier of ['wood', 'metal', 'concrete', 'reinforced'] as const) {

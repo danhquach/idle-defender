@@ -990,10 +990,10 @@ describe('drawScene with art', () => {
       expect(moat({}).alphas.slice(0, 4)).toEqual([1, 1, 1, 1]);
     });
 
-    it('with Sandbags held the tar starts past the bags', () => {
+    it('with Bulwark held the tar starts past the bags', () => {
       const x = (taken: string[]) =>
         placed({ ...wall, taken, moat: {} } as unknown as Scene).transforms[0]![4]!;
-      expect(x(['tar-moat', 'sandbags'])).toBeGreaterThan(x(['tar-moat']));
+      expect(x(['tar-moat', 'bulwark'])).toBeGreaterThan(x(['tar-moat']));
     });
   });
 

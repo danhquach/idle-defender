@@ -211,10 +211,10 @@ describe('perks in the horde', () => {
     expect(baseAfter(base, s).layers[0]!.slots[seg.index]!.hp).toBe(0);
   });
 
-  it('Fortify with Reinforce: the in-fight max-HP rises never stick to the base', () => {
+  it('Fortify with Bulwark: the in-fight max-HP rises never stick to the base', () => {
     const base = newBase();
     const s = fight(['fortify']);
-    s.offer = [{ kind: 'upgrade', id: 'reinforce' }];
+    s.offer = [{ kind: 'upgrade', id: 'bulwark' }];
     const t = chooseCard(s, 0);
     const i = t.layers[0]!.segments.findIndex((x) => x.maxHp > 0);
     const seg = t.layers[0]!.segments[i]!;

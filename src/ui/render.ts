@@ -310,7 +310,7 @@ export function drawScene(
   const cards: WallCards = build
     ? NO_CARDS
     : {
-        reinforced: took(taken, 'reinforce'),
+        reinforced: took(taken, 'bulwark'),
         sandbags: false,
         pickedAt: scene.barrierAt,
         pace: Math.max(1, scene.pace ?? 1),

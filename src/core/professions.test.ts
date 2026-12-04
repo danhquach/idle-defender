@@ -393,7 +393,7 @@ describe('recruits', () => {
     s.offer = [
       { kind: 'recruit', defender: spec('j', 'knife') },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     const after = chooseCard(s, 0);
     expect(after.posts.find((p) => p.defenderId === 'j')).toMatchObject({ kind: 'tower', row: 6 });

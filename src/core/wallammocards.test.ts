@@ -1,4 +1,4 @@
-// Design §8, ID-132: Sandbags (the outer wall takes less damage), Scavenged Ammo (a shot may
+// Design §8, ID-132, ID-351: Bulwark's hard outer wall (Sandbags' effect), Scavenged Ammo (a shot may
 // use no round) and Oil Bomb (a thrown tar bomb's slick, lit by Incendiary Rounds).
 import { describe, expect, it } from 'vitest';
 import { UPGRADES, chooseCard, eligible, outerWallHit, synergyOf } from './cards.ts';
@@ -54,8 +54,8 @@ function steps(s: HordeState, n: number): HordeState {
 const find = (s: HordeState, id: number): Enemy => s.enemies.find((e) => e.id === id)!;
 
 describe('wall and ammo cards (ID-132): data and levels', () => {
-  it('Sandbags and Scavenged Ammo are rare, levelled; Oil Bomb is epic and unique', () => {
-    expect(UPGRADES.sandbags).toMatchObject({
+  it('Bulwark and Scavenged Ammo are rare, levelled; Oil Bomb is epic and unique', () => {
+    expect(UPGRADES.bulwark).toMatchObject({
       category: 'barrier',
       rarity: 'rare',
       levels: CARD_MAX_LEVEL,
@@ -70,13 +70,13 @@ describe('wall and ammo cards (ID-132): data and levels', () => {
       rarity: 'epic',
       levels: 1,
     });
-    for (const id of ['sandbags', 'scavenged-ammo', 'oil-bomb'] as const) {
+    for (const id of ['bulwark', 'scavenged-ammo', 'oil-bomb'] as const) {
       expect(SQUAD_CARDS).toContain(id);
     }
   });
 
   it('the levelled pair level up with each pick and leave the pool at max', () => {
-    for (const id of ['sandbags', 'scavenged-ammo'] as const) {
+    for (const id of ['bulwark', 'scavenged-ammo'] as const) {
       let s = quiet();
       s.layers[0]!.segments[GATE]!.hp -= 1;
       for (let lv = 1; lv <= 3; lv++) {
@@ -90,11 +90,11 @@ describe('wall and ammo cards (ID-132): data and levels', () => {
     expect(eligible(s, 'oil-bomb')).toBe(false);
   });
 
-  it('Sandbags and Oil Bomb are offered only once enemies have reached the outer wall', () => {
+  it('Oil Bomb is offered only once enemies have reached the outer wall; Bulwark from the start (ID-351)', () => {
     const s = quiet();
     s.cardPool = [...SQUAD_CARDS];
     expect(outerWallHit(s)).toBe(false);
-    expect(eligible(s, 'sandbags')).toBe(false);
+    expect(eligible(s, 'bulwark')).toBe(true);
     expect(eligible(s, 'oil-bomb')).toBe(false);
     expect(eligible(s, 'scavenged-ammo')).toBe(true);
     // An inner layer's damage doesn't count; the outer one's (a broken segment too) does.
@@ -108,16 +108,16 @@ describe('wall and ammo cards (ID-132): data and levels', () => {
     expect(outerWallHit(s)).toBe(false);
     s.layers[0]!.segments[GATE]!.hp = 0;
     expect(outerWallHit(s)).toBe(true);
-    expect(eligible(s, 'sandbags')).toBe(true);
+    expect(eligible(s, 'bulwark')).toBe(true);
     expect(eligible(s, 'oil-bomb')).toBe(true);
   });
 });
 
-describe('Sandbags (ID-132)', () => {
-  /** HP the gate segment loses to a Shambler hitting it for 1.5 s, with Sandbags at `level`. */
+describe('Bulwark: the hard outer wall (ID-132, ID-351)', () => {
+  /** HP the gate segment loses to a Shambler hitting it for 1.5 s, with Bulwark at `level`. */
   function gateLoss(level: number): number {
     let s = quiet();
-    if (level > 0) s = picked(s, 'sandbags', level);
+    if (level > 0) s = picked(s, 'bulwark', level);
     s.defenders = [];
     enemy(s, { x: 530, y: rowY(GATE) });
     const before = s.layers[0]!.segments[GATE]!.hp;
@@ -134,10 +134,10 @@ describe('Sandbags (ID-132)', () => {
   });
 
   it('takes as much off a Swollen’s blast, its splash on the neighbours too', () => {
-    /** HP each segment of the outer layer loses to one Swollen blowing up at row 2, Sandbags at `level`. */
+    /** HP each segment of the outer layer loses to one Swollen blowing up at row 2, Bulwark at `level`. */
     const blastLoss = (level: number): number[] => {
       let s = quiet();
-      if (level > 0) s = picked(s, 'sandbags', level);
+      if (level > 0) s = picked(s, 'bulwark', level);
       s.defenders = [];
       enemy(s, { kind: 'swollen', x: 530, y: rowY(2), hp: 1e9, maxHp: 1e9 });
       const before = s.layers[0]!.segments.map((g) => g.hp);
@@ -152,13 +152,13 @@ describe('Sandbags (ID-132)', () => {
   });
 
   it('shields only the outermost built layer', () => {
-    const s = picked(quiet(), 'sandbags');
+    const s = picked(quiet(), 'bulwark');
     const outer = s.layers[0]!;
     const inner = { column: 1, x: outer.x - 200, segments: structuredClone(outer.segments) };
     s.layers.push(inner);
     expect(sandbagged(s, outer)).toBe(true);
     expect(sandbagged(s, inner)).toBe(false);
-    // Unbuilt in front: the next layer back takes the sandbags.
+    // Unbuilt in front: the next layer back takes the bags.
     const unbuilt = {
       column: 2,
       x: outer.x + 200,

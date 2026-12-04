@@ -55,7 +55,7 @@ describe('card index: the list (ID-346)', () => {
     expect([...ids(rows)].sort()).toEqual(
       UPGRADE_IDS.filter((id) => UPGRADES[id].category !== 'power').sort(),
     );
-    expect(rows.length).toBe(36);
+    expect(rows.length).toBe(35);
   });
 
   it('holds every card any fight pool can hold, in any mode and with every node', () => {
@@ -111,7 +111,7 @@ describe('card index: what unlocks each card (ID-346)', () => {
   it('a free card is open from the start; the rest follow the rules', () => {
     const rows = cardIndex(FRESH);
     const free = rows.filter((r) => r.unlock === null);
-    expect(free.length).toBe(36 - GATED_CARDS.length);
+    expect(free.length).toBe(35 - GATED_CARDS.length);
     expect(free.every((r) => r.unlocked)).toBe(true);
     expect(rows.filter((r) => r.unlocked).length).toBe(free.length + 7);
   });
@@ -212,11 +212,11 @@ describe('card index: unlocked agrees with the rules (ID-346)', () => {
     },
   );
 
-  it('counts: 25 of 36 unlocked on a fresh save, 36 on a late one', () => {
-    expect(cardIndex(FRESH).filter((r) => r.unlocked).length).toBe(25);
+  it('counts: 24 of 35 unlocked on a fresh save, 35 on a late one', () => {
+    expect(cardIndex(FRESH).filter((r) => r.unlocked).length).toBe(24);
     expect(cardIndex(LATE).every((r) => r.unlocked)).toBe(true);
     // Mid: 25 + both boss cards + Nightmare 10 + Wall Machine Gun.
-    expect(cardIndex(MID).filter((r) => r.unlocked).length).toBe(25 + 2 + 1 + 1);
+    expect(cardIndex(MID).filter((r) => r.unlocked).length).toBe(24 + 2 + 1 + 1);
   });
 
   it('every free card is in the plain pool and the pool never lists a card the index lacks', () => {
