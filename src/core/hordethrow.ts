@@ -1,6 +1,6 @@
 // Throwables and mortars (ID-331): held items, throws, landings, frag and bomb damage.
 import { CARD, FIELD, SKILLS, TECH_FX, WALL } from './data.ts';
-import { flashable, gasBurstOf, taken } from './hordeeffects.ts';
+import { flashable, gasBurstOf, howled, taken } from './hordeeffects.ts';
 import { wallFront } from './hordefield.ts';
 import {
   atLevel,
@@ -107,7 +107,8 @@ export function throwHeld(s: HordeState): void {
   if (item === null || s.nextThrowAt === undefined || !due(s.time, s.nextThrowAt)) return;
   const c = CARD[item];
   for (const d of s.defenders) restock(s, d, c.every);
-  const throwers = onTheLine(s).filter((d) => carried(d) > 0);
+  // A survivor a boss's Howl holds (ID-338) throws nothing.
+  const throwers = onTheLine(s).filter((d) => carried(d) > 0 && !howled(s, d));
   const skip = item === 'flashbang' ? (e: Enemy) => !flashable(s, e) : undefined;
   const reach =
     item === 'frag' ? fragRadius(s) : item === 'flashbang' ? flashRadius(s) : CARD[item].radius;

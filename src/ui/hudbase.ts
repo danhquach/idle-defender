@@ -226,6 +226,10 @@ export const SKILL_NAME: Readonly<Record<BossSkill, string>> = {
   enrage: 'Enrage',
   shield: 'Shield',
   poison: 'Poison',
+  // The squad skills (ID-338); the timed fight's tells come with the UI ticket.
+  toxic: 'Toxic Bomb',
+  howl: 'Howl',
+  fling: 'Fling',
 };
 /**
  * A boss or mini-boss by its kind and skills: "Mutated Horror (Brood, Roar)", "Elite Brute (Roar)".

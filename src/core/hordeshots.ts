@@ -47,6 +47,7 @@ import { plated } from './hordeboss.ts';
 import {
   concussed,
   flashable,
+  howled,
   ignite,
   igniteBurst,
   inCloud,
@@ -919,6 +920,8 @@ export function fire(s: HordeState, rng: Rng): void {
     const defender = s.defenders.find((d) => d.id === post.defenderId);
     if (!defender) continue;
     reload(s, defender);
+    // A boss's Howl (ID-338): no shots while stunned; the reload above goes on.
+    if (howled(s, defender)) continue;
     if (!due(s.time, defender.nextShotAt)) continue;
     const use = choose(s, defender, post);
     if (!use) continue;

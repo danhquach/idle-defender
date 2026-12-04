@@ -67,7 +67,18 @@ import {
   waveMix,
   waveSize,
 } from './waves.ts';
-import { charging, enraged, firstAt, mutate, roared, shieldAura } from './hordeboss.ts';
+import {
+  charging,
+  clockScale,
+  enraged,
+  firstAt,
+  landDrums,
+  mutate,
+  roared,
+  shieldAura,
+  wallTarget,
+  withSquadSkills,
+} from './hordeboss.ts';
 import {
   barbedWire,
   bleed,
@@ -170,8 +181,10 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     timed = false,
     freeSkills,
     tech = [],
-    bosses = hordeBosses(hordeNumber, harder),
+    bosses: given = hordeBosses(hordeNumber, harder),
   } = setup;
+  // A timed horde's bosses (ID-338) carry the squad skills their horde earns.
+  const bosses = timed ? withSquadSkills(given, hordeNumber) : given;
   if (freeSkills && !(Number.isInteger(freeSkills.power) && freeSkills.power >= 1)) {
     throw new RangeError(`newHorde: bad skill power ${freeSkills.power}`);
   }
@@ -541,6 +554,7 @@ function step(s: HordeState, rng: Rng): void {
   fly(s, rng);
   land(s);
   landSlabs(s);
+  landFlung(s);
   blowFrags(s);
   landTar(s);
   burn(s);
@@ -614,6 +628,9 @@ export function clearFight(s: HordeState): void {
   delete s.globs;
   delete s.pools;
   delete s.clouds;
+  delete s.drums;
+  delete s.fumes;
+  delete s.flung;
 }
 
 /**
@@ -635,7 +652,9 @@ function bringBoss(
   b.id = e.id;
   const next: Partial<Record<BossSkill, number>> = {};
   for (const k of b.skills) {
-    const at = TIMED_SKILLS.includes(k) ? firstAt(k, s.time) : undefined;
+    const at = TIMED_SKILLS.includes(k)
+      ? firstAt(k, s.time, s.timed && !b.elite ? clockScale(s.hordeNumber) : 1)
+      : undefined;
     if (at !== undefined) next[k] = at;
   }
   e.horror = {
@@ -729,7 +748,9 @@ function spawnTimed(s: HordeState, rng: Rng): void {
  * (once, in overlapping pools), straight off HP, less with Gas Masks.
  */
 function poison(s: HordeState): void {
-  if (!s.globs && !s.pools) return;
+  if (!s.globs && !s.pools && !s.drums && !s.fumes) return;
+  // Toxic Bomb (ID-338): drums land as clouds, ended clouds go.
+  if (s.drums || s.fumes) landDrums(s);
   if (s.globs) {
     for (const g of s.globs) {
       if (due(s.time, g.lands)) {
@@ -744,17 +765,26 @@ function poison(s: HordeState): void {
     s.globs = s.globs.filter((g) => !due(s.time, g.lands));
   }
   if (s.pools) s.pools = s.pools.filter((p) => !due(s.time, p.until));
-  if (!s.pools || s.pools.length === 0) return;
+  // A harmless cloud (a broken throw's) hurts nobody.
+  const clouds = s.fumes?.filter((f) => !f.harmless) ?? [];
+  if ((!s.pools || s.pools.length === 0) && clouds.length === 0) return;
   const factor = took(s, 'gas-masks') ? 1 - CARD.gasMasks.cut : 1;
   for (const d of s.defenders) {
     if (d.hp <= 0) continue;
-    const inside = s.pools.some(
+    const inside = (s.pools ?? []).some(
       (p) => Math.hypot(d.x - p.x, d.y - p.y) <= BOSS_SKILL.poison.radius + EPS,
     );
-    if (!inside) continue;
+    const gassed = clouds.some(
+      (f) => Math.hypot(d.x - f.x, d.y - f.y) <= BOSS_SKILL.toxic.radius + EPS,
+    );
+    if (!inside && !gassed) continue;
     d.hitBy = 'horror';
     const before = d.hp;
-    d.hp = Math.max(0, d.hp - BOSS_SKILL.poison.rate * d.maxHp * STEP * factor);
+    // In a cloud and a pool at once, the stronger rate only (ID-338).
+    const rate = gassed
+      ? Math.max(inside ? BOSS_SKILL.poison.rate : 0, BOSS_SKILL.toxic.rate)
+      : BOSS_SKILL.poison.rate;
+    d.hp = Math.max(0, d.hp - rate * d.maxHp * STEP * factor);
     // Adrenaline (ID-245): a Poison tick is always the light boost.
     if (d.hp < before) startRush(s, d, false);
   }
@@ -783,6 +813,37 @@ function landSlabs(s: HordeState): void {
     if (layer && seg) hitSegment(s, layer, seg, BOSS_SKILL.slab.damage);
   }
   s.slabs = s.slabs.filter((slab) => !due(s.time, slab.lands + BOSS_SKILL.slab.flight));
+}
+
+/**
+ * Enemies a boss's Fling threw land (ID-338): each on the outermost standing wall segment nearest
+ * its row (re-read now, the wall may have changed), at the wall's face with its HP and statuses,
+ * past the wire, tar and slicks, and the segment takes `BOSS_SKILL.fling.damage`. With every wall
+ * down it comes down where it was lifted from.
+ */
+function landFlung(s: HordeState): void {
+  if (!s.flung) return;
+  const air: NonNullable<HordeState['flung']> = [];
+  for (const f of s.flung) {
+    if (!due(s.time, f.lands)) {
+      air.push(f);
+      continue;
+    }
+    const e = f.enemy;
+    const target = wallTarget(s, f.row);
+    if (target) {
+      e.x = target.layer.x + WALL.depth + standOff(e);
+      e.y = (target.segment.index + 0.5) * SEGMENT_HEIGHT;
+      hitSegment(s, target.layer, target.segment, BOSS_SKILL.fling.damage);
+    } else {
+      e.x = f.fromX;
+      e.y = f.fromY;
+    }
+    e.inCamp = s.layers.every((l) => e.x < l.x + WALL.depth);
+    s.enemies.push(e);
+  }
+  if (air.length > 0) s.flung = air;
+  else delete s.flung;
 }
 
 /** Walkers step straight toward their post at `WALK_SPEED` (slower with a shield) and take it on arrival. */

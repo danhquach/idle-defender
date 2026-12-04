@@ -1039,7 +1039,14 @@ export const HORROR = {
  * or a new one. A full-game Horror has one (`HORROR_ABILITIES`); a horde-only boss two, and
  * a mini-boss one.
  */
-export type BossSkill = HorrorAbility | 'roar' | 'slab' | 'plates' | HellSkill;
+export type BossSkill = HorrorAbility | 'roar' | 'slab' | 'plates' | HellSkill | SquadSkill;
+/**
+ * The squad skills (ID-338, timed hordes only): the skills that aim at the survivors. Toxic
+ * Bomb, Howl and Fling; a boss gets one on later boss hordes (`hordeboss.ts`'s `withSquadSkills`).
+ */
+export type SquadSkill = 'toxic' | 'howl' | 'fling';
+/** The squad skills in the order bosses take them in turn. */
+export const BOSS_SQUAD_SKILLS: readonly SquadSkill[] = ['toxic', 'howl', 'fling'];
 /**
  * Hell's new boss skills (ID-222): each Hell boss has one next to its three others. Enrage
  * and Shield go off once; Poison pool repeats.
@@ -1056,6 +1063,9 @@ export const TIMED_SKILLS: readonly BossSkill[] = [
   'enrage',
   'shield',
   'poison',
+  'toxic',
+  'howl',
+  'fling',
 ];
 /**
  * The new boss skills (ID-099; kept by the balance pass, ID-102). Each timed
@@ -1088,6 +1098,21 @@ export const BOSS_SKILL = {
   enrage: { at: 0.5, speed: 0.4, damage: 0.5 },
   shield: { after: 4, radius: 220, factor: 0.6 },
   poison: { every: 15, flight: 0.6, radius: 70, seconds: 6, rate: 0.04 },
+  /**
+   * The squad skills (ID-338, timed hordes only; starting points for the balance pass). Toxic
+   * Bomb: every `every` s a drum flies `flight` s to the slot whose cloud covers the most living
+   * survivors and leaves a cloud of `radius` px for `seconds` s, taking `rate` of each survivor's
+   * max HP a second off HP; `break` of the boss's max HP dealt during the wind-up makes it drop
+   * the drum at its own feet (a harmless cloud). Howl: every `every` s every survivor within
+   * `radius` px is stunned `stun` s (no shots, no throws; reloads, turrets, wall guns and player
+   * skills go on), then immune `immune` s. Fling: every `every` s it grabs the nearest plain
+   * enemy within `reach` px and throws it `flight` s at the outermost standing wall segment's
+   * face for `damage` to the segment (`SWOLLEN.wall`); the grabbed enemy dying in the wind-up
+   * cancels it.
+   */
+  toxic: { every: 18, flight: 0.8, radius: 130, seconds: 4, rate: 0.05, break: 0.03 },
+  howl: { every: 20, radius: 600, stun: 2, immune: 4 },
+  fling: { every: 14, reach: 120, flight: 0.8, damage: SWOLLEN.wall },
 } as const;
 /**
  * Horde-only boss hordes (ID-099): still every `HORROR.every`th horde, with Horde n's
@@ -1186,6 +1211,9 @@ export const TIMED_HORDES: boolean = false;
  * passes after every buff (a boss's Charge exempt); `armour`, a Brute's and a Horror's armour
  * and its minimum × (1 + `step`) a horde past `from` (the gun level's step, so a level-matched
  * bullet loses the same share as at Horde `from`, where Brutes join).
+ * Bosses (part 5, ID-338): `bossClock`, every repeating boss skill's clock × max(`floor`, 1 −
+ * `step` × (b − 1)) for the b-th boss horde (a mini-boss ×1; the wind-up stays); `squadSkill`, a
+ * squad skill on the first boss of boss horde b from `from`, on every boss from `all`.
  */
 export const TIMED = {
   seconds: { horde: 60, boss: 90 },
@@ -1225,6 +1253,8 @@ export const TIMED = {
   speed: { from: 10, step: 0.0125, cap: 1.5 },
   speedMax: 180,
   armour: { from: 8, step: GUN_LEVEL_DAMAGE },
+  bossClock: { step: 0.05, floor: 0.6 },
+  squadSkill: { from: 2, all: 4 },
 } as const;
 
 /**
