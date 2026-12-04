@@ -5,7 +5,6 @@
 // the window, so the heading and Done stay in view. The rules are core's (core/cardblock.ts); this is
 // the view. Text reaches the page only through textContent.
 import { UPGRADES } from '../core/cards.ts';
-import { CARD_BLOCK } from '../core/data.ts';
 import type { BlockChoice } from '../core/hordeonly.ts';
 import type { UpgradeId } from '../core/hordetypes.ts';
 import { el } from './hudbase.ts';
@@ -27,11 +26,13 @@ export const BLOCK_FIGHT_NOTE =
 /** A blocked card that the next fight's pool does not hold (a Hell card while playing Normal, a boss card or a Tier 4 card still locked). */
 export const BLOCK_NOT_NEXT = 'not in the next fight';
 
-/** The picker's heading: "Blocked cards · 2/6". */
-export const blockHeading = (n: number): string => `Blocked cards · ${n}/${CARD_BLOCK.max}`;
+/** The picker's heading: "Blocked cards · 2/6" (the count over the owned tier's cap, ID-345). */
+export const blockHeading = (n: number, cap: number): string => `Blocked cards · ${n}/${cap}`;
 
 export interface BlockPickerInput {
   rows: readonly BlockChoice[];
+  /** How many cards can be blocked: the highest Card Block tier owned. */
+  cap: number;
   /** In a fight: every chip is `aria-disabled` and the fight note replaces the rule line. */
   locked: boolean;
   /** A card the squad starts with is blocked. */
@@ -76,7 +77,7 @@ export function blockPicker(doc: Document, input: BlockPickerInput): HTMLElement
   done.type = 'button';
   done.addEventListener('click', input.onDone);
   const head = el('div', 'research-block-top');
-  head.append(el('h3', 'research-block-head', blockHeading(blocked.length)), done);
+  head.append(el('h3', 'research-block-head', blockHeading(blocked.length, input.cap)), done);
   // The standing rule is two spans: the phone shell drops the first (its words are the heading's and the
   // chip's own), keeping the joiners line.
   const rules = el('p', 'research-block-rules');

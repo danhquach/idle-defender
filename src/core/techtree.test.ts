@@ -22,8 +22,8 @@ const withScrap = (scrap: number, tech?: TechId[]): GameState => {
 };
 
 describe('the table', () => {
-  it('has 72 nodes in 24 branches, costing 128,200 in all (ID-334: 1, 1,000, Card Block, Ban slot 3; ID-319: 1, 300, Auto Best Gun, the first tool; ID-318: 1, 800, Auto Salvage, the fourth tool; ID-317: 1, 400, Bulk Upgrade, the second tool; ID-316: 1, 600, Auto Combine, the first tool; ID-315: 8, 12,600, Field Training, Swift Patrols and Bargain Crafting; ID-314: 9, 11,800, Recruiter, Gun Runner and Draftsman; ID-313: 6, 8,500, Scrap Find and Haul; ID-312: 5, 5,100, the Logistics card pick; ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
-    expect(TECH_IDS.length).toBe(72);
+  it('has 74 nodes in 25 branches, costing 132,200 in all (ID-345: 2, 2,000 then Card Block III, 3,000 in place of 1,000, Card Block I and II, the Block row; ID-334: 1, 1,000, Card Block, Ban slot 3; ID-319: 1, 300, Auto Best Gun, the first tool; ID-318: 1, 800, Auto Salvage, the fourth tool; ID-317: 1, 400, Bulk Upgrade, the second tool; ID-316: 1, 600, Auto Combine, the first tool; ID-315: 8, 12,600, Field Training, Swift Patrols and Bargain Crafting; ID-314: 9, 11,800, Recruiter, Gun Runner and Draftsman; ID-313: 6, 8,500, Scrap Find and Haul; ID-312: 5, 5,100, the Logistics card pick; ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
+    expect(TECH_IDS.length).toBe(74);
     expect(Object.keys(TECH).sort()).toEqual([...TECH_IDS].sort());
     expect(TECH_BRANCHES).toEqual([
       'wall',
@@ -41,6 +41,7 @@ describe('the table', () => {
       'grades',
       'reroll',
       'ban',
+      'block',
       'scrap-find',
       'scrap-haul',
       'recruiter',
@@ -51,7 +52,7 @@ describe('the table', () => {
       'bargain-crafting',
       'tools',
     ]);
-    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(128200);
+    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(132200);
     const kit = TECH_IDS.filter((id) => TECH_TABS.kit.includes(TECH[id].branch as never));
     expect(kit.length).toBe(23);
     expect(kit.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(33300);
@@ -81,6 +82,7 @@ describe('the table', () => {
     expect(TECH_TABS.logistics).toEqual([
       'reroll',
       'ban',
+      'block',
       'scrap-find',
       'scrap-haul',
       'recruiter',
@@ -181,8 +183,11 @@ describe('the table', () => {
       'auto-salvage',
       // ID-319: the Auto Best Gun tool, appended last.
       'auto-best-gun',
-      // ID-334: Card Block, appended last.
+      // ID-334: Card Block (the third tier since ID-345), appended last.
       'card-block',
+      // ID-345: Card Block I and II, appended last.
+      'card-block-1',
+      'card-block-2',
     ]);
   });
 
@@ -205,10 +210,9 @@ describe('the table', () => {
       if (id === 'piercing-rounds-mk2') return expect(needs).toEqual([]);
       // A tool (ID-316) needs nothing: its tier is its chart slot, open from the start.
       if (branch === 'tools') return expect(needs).toEqual([]);
-      // Card Block (ID-334) too: its tier (3) is the Ban row's chart slot, not a step above Extra Ban II.
-      if (id === 'card-block') return expect(needs).toEqual([]);
       expect(needs.length).toBe(tier === 4 ? 2 : 1);
-      for (const n of needs) expect(TECH_IDS.indexOf(n)).toBeLessThan(i);
+      // Card Block III (ID-345) keeps its first ticket's id, so its prerequisites come after it.
+      if (id !== 'card-block') for (const n of needs) expect(TECH_IDS.indexOf(n)).toBeLessThan(i);
       // The first parent is the same-row one, a tier below; a combo's second is another row's.
       expect(TECH[needs[0]!].branch).toBe(branch);
       if (tier < 4) expect(TECH[needs[0]!].tier).toBe(tier - 1);
@@ -393,7 +397,7 @@ describe('techReady (the top bar’s dot)', () => {
       'bulk-upgrade',
       'auto-salvage',
       'auto-best-gun',
-      'card-block',
+      'card-block-1',
     ];
     // The new unlocks open a node at 500: the dot is lit by them too.
     expect(

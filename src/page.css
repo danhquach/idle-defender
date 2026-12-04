@@ -9741,18 +9741,29 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 
   .camp-scrim .research-chart[data-tab='logistics'] {
+    --logi-row: 52px;
+    --logi-head: 52px;
     grid-auto-columns: minmax(0, 1fr);
-    grid-auto-rows: 42px;
+    grid-auto-rows: var(--logi-row);
     grid-template-columns: 44px 62px;
     grid-template-rows: none;
   }
 
-  .camp-scrim .research-group {
-    min-width: 0;
+  /* A group button is a touch target (ID-345): 44 px tall in a 52 px row (a folded group's head row too), so
+     two buttons are never closer than 8 px, a group's against a folded head above or below it too. A node
+     keeps its 4 px margin: its 44 px (52 - 8) is the touch size too. */
+  .camp-scrim .research-chart[data-tab='logistics'] .research-group {
+    min-height: 44px;
     font-size: 11px;
     letter-spacing: 0;
     line-height: 13px;
     text-transform: none;
+  }
+
+  .camp-scrim .research-chart[data-tab='logistics'] .research-group[aria-expanded='false'] {
+    min-height: 44px;
+    margin-block: 4px;
+    font-size: 11px;
   }
 
   .camp-scrim .research-chart[data-tab='logistics'] .research-node {
@@ -9780,8 +9791,9 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   /* The 568 px phone's Logistics (see the narrowest sheet above): 54 px rows for a two-line name,
      and the state line under the picture too, so "✓ Researched" fits a node of 92 px. */
   @container (max-width: 700px) {
-    .camp-scrim .research-chart[data-tab='logistics'] {
-      grid-auto-rows: 72px;
+    .camp-scrim .research-chart[data-tab='logistics'],
+    .camp-scrim .research-chart[data-tab='logistics'][data-folded='true'] {
+      --logi-row: 72px;
     }
 
     /* A node here is 84 px across: the picture over the name over the state line, so the full names
@@ -13026,12 +13038,93 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   grid-column: 1;
 }
 
+/* The rows are `--logi-row` tall, a folded group's one head row `--logi-head` (ID-345; the script lists the tracks in
+   grid-template-rows). Twelve rows (the Block row since ID-345) must fit a 1024x768 window without a scroll, so a
+   row is 52 px; with a group folded there is room for the old 54 px. */
 .research-chart[data-tab='logistics'] {
+  --logi-row: 52px;
+  --logi-head: 36px;
   grid-auto-columns: minmax(124px, 1fr);
-  grid-auto-rows: 54px;
+  grid-auto-rows: var(--logi-row);
   grid-template-columns: 48px 72px;
   grid-template-rows: none;
   min-width: 460px;
+}
+
+.research-chart[data-tab='logistics'][data-folded='true'] {
+  --logi-row: 54px;
+}
+
+/* A group's label is a button (ID-345): its name, a chevron under it, and (folded) its count. */
+.research-chart[data-tab='logistics'] .research-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-height: 36px;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.research-chart[data-tab='logistics'] .research-group:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.research-chart[data-tab='logistics'] .research-group:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* A folded group is one short row: the name, the count and the chevron on a line, across the chart. */
+.research-chart[data-tab='logistics'] .research-group[aria-expanded='false'] {
+  flex-direction: row;
+  align-self: stretch;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  min-height: 34px;
+  margin: 1px var(--space-4);
+  padding: 0 var(--space-8);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: start;
+}
+
+.research-group-count {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.research-group-chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.research-group[aria-expanded='false'] .research-group-chevron {
+  transform: translateX(-1px) rotate(-45deg);
+}
+
+.research-none {
+  margin: 0;
+  color: var(--color-text-muted);
 }
 
 /* A name that wraps splits in halves, not "Extra Reroll" over a lone "I". */
@@ -13062,6 +13155,42 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   column-gap: var(--space-4);
   margin: 1px var(--space-4);
   padding: 1px var(--space-6);
+}
+
+/* A window 800 px tall or less (1024x768, 1280x800): twelve rows must fit the body with no scroll, so the rows are 50 px,
+   the nodes lose their 1 px of padding (48 px tall with a 1 px margin, the words keep 2.5 px clear above and below) and
+   the Logistics body 4 px of its. The same 50 px with a group folded (its 54 px rule has the same weight). */
+@media (min-width: 700px) and (min-height: 600px) and (max-height: 800px) {
+  .research-chart[data-tab='logistics'],
+  .research-chart[data-tab='logistics'][data-folded='true'] {
+    --logi-row: 50px;
+  }
+
+  .research-chart[data-tab='logistics'] .research-node {
+    margin-block: 1px;
+    padding-block: 0;
+  }
+
+  /* A two-line name (Auto Best Gun) over the face line: 1.15 keeps 2 px clear below it in a 48 px node. */
+  .research-chart[data-tab='logistics'] .research-node-name {
+    line-height: 1.15;
+  }
+
+  .research-body:has(.research-chart[data-tab='logistics']) {
+    padding-block: var(--space-8);
+  }
+}
+
+/* iPad portrait: the detail panel sits under the chart, so twelve 52 px rows push it past the dialog. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .research-chart[data-tab='logistics'],
+  .research-chart[data-tab='logistics'][data-folded='true'] {
+    --logi-row: 50px;
+  }
+
+  .research-chart[data-tab='logistics'] .research-node {
+    margin-block: 0.5px;
+  }
 }
 
 .research-chart[data-tab='logistics'] .research-art {

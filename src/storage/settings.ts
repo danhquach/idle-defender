@@ -1,6 +1,7 @@
 // Player settings (ID-039, ID-062): kept in this browser under their own key, outside the save
 // and the backup code. A stored value is untrusted on the way back in: only the exact
 // strings written here count, and anything else falls back to the default.
+import { TECH_GROUPS, type TechGroup } from '../core/data.ts';
 import type { SaveStorage } from './save.ts';
 
 export const MOTION_KEY = 'idle-defender.reduce-motion';
@@ -251,6 +252,58 @@ export function writeRosterFold(
 ): void {
   try {
     storage?.setItem(ROSTER_FOLD_KEYS[fold], closed ? '1' : '0');
+  } catch {
+    // Storage blocked or full.
+  }
+}
+
+// The Research window's Logistics groups (ID-345): which are collapsed, kept in this browser (a UI
+// setting, never in the save). One key holds a small JSON object of group id to boolean. The stored text
+// is untrusted: it is read only if it is short, parses to a plain object, and every key is a known group
+// id with a true or false value; anything else (an unknown or extra key, a string, a number, null, an
+// array, a long or malformed value) reads as every group expanded, never part of it.
+export const LOGISTICS_FOLDS_KEY = 'idle-defender.logistics-collapsed';
+/** Longest stored text read (five groups with their ids come to about 90 characters). */
+const FOLDS_MAX_CHARS = 200;
+
+export type LogisticsFolds = Record<TechGroup, boolean>;
+
+const allOpen = (): LogisticsFolds =>
+  Object.fromEntries(TECH_GROUPS.map((g) => [g.id, false])) as LogisticsFolds;
+
+/** Which Logistics groups are collapsed (true) in this browser; read once, all expanded by default. */
+export function readLogisticsFolds(storage: SaveStorage | null): LogisticsFolds {
+  let raw: string | null;
+  try {
+    raw = storage?.getItem(LOGISTICS_FOLDS_KEY) ?? null;
+  } catch {
+    return allOpen();
+  }
+  if (raw === null || raw.length > FOLDS_MAX_CHARS) return allOpen();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return allOpen();
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return allOpen();
+  const known = new Set<string>(TECH_GROUPS.map((g) => g.id));
+  const keys = Object.keys(parsed);
+  if (keys.length > known.size || keys.some((k) => !known.has(k))) return allOpen();
+  const out = allOpen();
+  for (const g of TECH_GROUPS) {
+    if (!Object.hasOwn(parsed, g.id)) continue;
+    const value: unknown = (parsed as Record<string, unknown>)[g.id];
+    if (typeof value !== 'boolean') return allOpen();
+    out[g.id] = value;
+  }
+  return out;
+}
+
+/** Keeps the collapsed groups; where the browser refuses it, they are not kept. */
+export function writeLogisticsFolds(storage: SaveStorage | null, folds: LogisticsFolds): void {
+  try {
+    storage?.setItem(LOGISTICS_FOLDS_KEY, JSON.stringify(folds));
   } catch {
     // Storage blocked or full.
   }

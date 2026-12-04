@@ -56,11 +56,11 @@ function camp(tech?: TechId[], scrap = 99_999, next = 1): GameState {
 const fight = (tech?: TechId[], seed = 7): HordeState => startSquadHorde(camp(tech), seed, NOW);
 
 describe('the nodes', () => {
-  it('are five in the Logistics tab, two rows (Reroll, Ban) in the first group (Card pick), appended in order', () => {
-    expect(TECH_TABS.logistics.slice(0, 2)).toEqual(['reroll', 'ban']);
-    expect(TECH_GROUPS[0]).toEqual({ id: 'card-pick', branches: ['reroll', 'ban'] });
-    // ID-313 appends six more after them, ID-314 nine, ID-315 eight, ID-316, ID-317, ID-318, ID-319 and ID-334 one each.
-    expect(TECH_IDS.slice(-33, -28)).toEqual([ER1, ER2, ER3, EB1, EB2]);
+  it('are five in the Logistics tab, rows Reroll and Ban (and, since ID-345, Block) in the first group (Card pick), appended in order', () => {
+    expect(TECH_TABS.logistics.slice(0, 3)).toEqual(['reroll', 'ban', 'block']);
+    expect(TECH_GROUPS[0]).toEqual({ id: 'card-pick', branches: ['reroll', 'ban', 'block'] });
+    // ID-313 appends six more after them, ID-314 nine, ID-315 eight, ID-316, ID-317, ID-318, ID-319 and ID-334 one each, ID-345 two.
+    expect(TECH_IDS.slice(-35, -30)).toEqual([ER1, ER2, ER3, EB1, EB2]);
   });
 
   it('cost 300 / 800 / 2,000 and 500 / 1,500 Scrap (5,100 in all), each tier needing the one below', () => {
@@ -72,10 +72,13 @@ describe('the nodes', () => {
     expect([...REROLLS, ...BANS].reduce((n, id) => n + TECH[id].cost, 0)).toBe(5100);
   });
 
-  it('Card pick, with Card Block, comes to 6,100 Scrap', () => {
+  it('Card pick, with Card Block I to III (500 + 1,500 + 3,000), comes to 10,100 Scrap', () => {
     expect(
-      [...REROLLS, ...BANS, 'card-block' as const].reduce((n, id) => n + TECH[id].cost, 0),
-    ).toBe(6100);
+      [...REROLLS, ...BANS, 'card-block-1', 'card-block-2', 'card-block'].reduce(
+        (n, id) => n + TECH[id as TechId].cost,
+        0,
+      ),
+    ).toBe(10_100);
   });
 
   it('give +1 / +2 / +3 Rerolls and +1 / +2 Bans in the table', () => {

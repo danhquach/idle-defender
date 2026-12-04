@@ -178,7 +178,8 @@ describe('UI kit tokens (ID-056)', () => {
     // chip's measured width (ID-239), set by its script; `--strip-held` is set on `.hud`
     // inside the phone shell's block (ID-273) and read by the rules under it; `--cool` is the
     // Airstrike's cooldown left (0-100), set on its wrapper by the HUD's script (ID-275).
-    const set = ['--risk', '--scrap-chip-w', '--strip-held', '--cool'];
+    // `--logi-row` is the Logistics chart's row height, set on the chart itself (ID-345).
+    const set = ['--risk', '--scrap-chip-w', '--strip-held', '--cool', '--logi-row'];
     const missing = [...used].filter((t) => !tokens.has(t) && !set.includes(t));
     expect(missing).toEqual([]);
   });
@@ -1879,20 +1880,38 @@ describe('the phone sheets (ID-276)', () => {
     expect(rules).toMatch(/\.map-found-gun\.map-found-salvaged \{\s*opacity: 0\.55;/);
   });
 
-  it('Logistics (ID-312): its chart has implicit rows (54 px since ID-316, 60 before it, 42 px on the phone) and no tier row; a fourth 112 px pill', () => {
+  it('Logistics (ID-312): its chart has implicit rows (52 px since ID-345, 50 px on an iPad portrait, 54 px with a group folded, 54 since ID-316 and 60 before it, 52 px on the phone) and no tier row; a fourth 112 px pill', () => {
     // The base chart's explicit rows (a tier row and four) must not reach it: none.
     expect(rules).toMatch(
-      /\.research-chart\[data-tab='logistics'\] \{[^}]*grid-auto-rows: 54px;[^}]*grid-template-columns: 48px 72px;[^}]*grid-template-rows: none;/,
+      /\.research-chart\[data-tab='logistics'\] \{\s*--logi-row: 52px;[^}]*grid-auto-rows: var\(--logi-row\);[^}]*grid-template-columns: 48px 72px;[^}]*grid-template-rows: none;/,
+    );
+    expect(rules).toMatch(
+      /@media \(min-width: 700px\) and \(min-height: 600px\) and \(max-height: 800px\) \{\s*\.research-chart\[data-tab='logistics'\],\s*\.research-chart\[data-tab='logistics'\]\[data-folded='true'\] \{\s*--logi-row: 50px;[^}]*\}[^}]*margin-block: 1px;[^}]*padding-block: 0;[^}]*\}[^}]*line-height: 1\.15;[^}]*\}\s*\.research-body:has\(\.research-chart\[data-tab='logistics'\]\) \{/,
+    );
+    // Twelve rows of 52 px fit a tall window and 50 px rows a window up to 800 px tall (1024x768); a folded group
+    // leaves room for the old 54 px in a tall window (ID-345); an iPad portrait window, with the panel under the
+    // chart, takes 50 px rows.
+    expect(rules).toMatch(
+      /\.research-chart\[data-tab='logistics'\]\[data-folded='true'\] \{\s*--logi-row: 54px;/,
+    );
+    expect(rules).toMatch(
+      /@media \(orientation: portrait\) and \(min-width: 700px\) \{\s*\.research-chart\[data-tab='logistics'\],\s*\.research-chart\[data-tab='logistics'\]\[data-folded='true'\] \{\s*--logi-row: 50px;/,
     );
     const chart = rule(".camp-scrim .research-chart[data-tab='logistics']");
-    expect(px(chart, 'grid-auto-rows')).toBe(42);
+    expect(px(chart, '--logi-row')).toBe(52);
+    expect(px(chart, '--logi-head')).toBe(52);
+    expect(chart).toMatch(/grid-auto-rows: var\(--logi-row\);/);
     expect(chart).toMatch(/grid-template-rows: none;/);
     // One 13 px name over one 13 px face line, 1 + 1 padding, 2 border: 4 px clear above and below
-    // in a 42 px row, so two nodes stay 8 px apart (the phone's touch spacing).
+    // in a 52 px row (ID-345), so two nodes stay 8 px apart (the phone's touch spacing).
     const node = rule(".camp-scrim .research-chart[data-tab='logistics'] .research-node");
     expect(node).toMatch(/margin: 4px;[^}]*padding: 1px 2px;/);
     expect(13 + 13 + 2 * Number(/padding: (\d+)px/.exec(node)![1]) + 2).toBeLessThanOrEqual(
-      px(chart, 'grid-auto-rows') - 2 * px(node, 'margin'),
+      px(chart, '--logi-row') - 2 * px(node, 'margin'),
+    );
+    // A group button is a 44 px touch target in a 52 px row, a folded group's head row too (ID-345).
+    expect(rule(".camp-scrim .research-chart[data-tab='logistics'] .research-group")).toMatch(
+      /min-height: 44px;/,
     );
     // A face too long for its quarter-width node ends in an ellipsis (ID-318); the chart's dark pistol and shotgun are lifted.
     expect(rules).toMatch(
@@ -1932,7 +1951,7 @@ describe('the phone sheets (ID-276)', () => {
     );
     expect(narrow).toMatch(/data-tab='kit'\] \{\s*grid-template-rows: auto repeat\(8, 54px\);/);
     // Logistics (ID-318): the picture over the name over the state line, 72 px rows, the name across the node's width.
-    expect(narrow).toMatch(/data-tab='logistics'\] \{\s*grid-auto-rows: 72px;/);
+    expect(narrow).toMatch(/data-folded='true'\] \{\s*--logi-row: 72px;/);
     expect(narrow).toMatch(
       /data-tab='logistics'\] \.research-node \{\s*grid-template-columns: minmax\(0, 1fr\);\s*grid-template-rows: auto auto auto;/,
     );
