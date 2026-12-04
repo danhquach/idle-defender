@@ -40,6 +40,21 @@ export const UNLOCK_TEXT: Readonly<Record<GatedCard, string>> = {
 const MODE_SHUT =
   'Unlock {mode} (beat Horde {gate} on {before}), then beat Horde {horde} on {mode}';
 
+/** The Unlock block's status line (ID-348). */
+export const UNLOCK_HEAD = { unlocked: 'Unlocked', locked: 'Locked' } as const;
+
+/**
+ * How an unlocked card was unlocked, by its condition's kind; {horde}, {mode}, {node} as above. `free` is a card
+ * with no condition (`unlock` null); an ammo card or throwable (`start`) is in every pool from the start too.
+ */
+const UNLOCKED_TEXT = {
+  free: 'In every card pool from the start',
+  boss: 'Unlocked by beating Horde {horde}',
+  mode: 'Unlocked by beating Horde {horde} on {mode}',
+  research: 'Unlocked by researching {node}',
+  start: 'In every card pool from the start',
+} as const;
+
 /** The category names the index shows (the offer card's "Rare behaviour" kind uses the same words). */
 export const CARD_CATEGORY_NAME: Readonly<Record<CardCategory, string>> = {
   stat: 'Stat',
@@ -77,6 +92,18 @@ export function unlockLine(row: CardRow): string {
   }
   const template = u.kind === 'mode' && !u.modeOpen ? MODE_SHUT : UNLOCK_TEXT[row.card];
   return template.replace(/\{(\w+)\}/g, (_, key: string) => words[key] ?? '');
+}
+
+/** How an unlocked card was unlocked, from the real horde, mode and node (no closing full stop). */
+export function unlockedLine(row: CardRow): string {
+  const u = row.unlock;
+  if (u === null) return UNLOCKED_TEXT.free;
+  const words: Record<string, string> = {
+    horde: u.kind === 'boss' || u.kind === 'mode' ? String(u.horde) : '',
+    mode: u.kind === 'mode' ? MODE_NAME[u.mode] : '',
+    node: u.kind === 'research' ? TECH_NAME[u.node] : '',
+  };
+  return UNLOCKED_TEXT[u.kind].replace(/\{(\w+)\}/g, (_, key: string) => words[key] ?? '');
 }
 
 /**

@@ -1,13 +1,15 @@
-// The Cards index (ID-346): the Menu's read-only list of every upgrade card the game can offer, with
-// the ones the save has unlocked in full (picture, name, category and rarity, effect at every level) and
-// the rest greyed with a lock and what unlocks them. A heading with the count and a Back button, the
-// All / Unlocked / Locked filter, and the list, which scrolls inside the panel so the heading, the filter
-// and Back stay in view. The rows and the rules are core's (core/cardindex.ts); the words are
-// ui/text/unlocks.ts. It lives inside the Menu's dialog, so the Menu's pause covers it. Text reaches the
-// page only through textContent.
+// The Cards index (ID-346; list and detail since ID-348): the Menu's read-only list of every upgrade card the
+// game can offer. The left side lists the cards as same-size tiles, each only its rarity's colour and its name
+// (a locked one dashed and greyed with a padlock); the picked card's details show on the right: picture, name,
+// rarity and category, a Description block (its effect at every level) and an Unlock block (whether it is
+// unlocked and how). A heading with the count and a Back button and the All / Unlocked / Locked filter stay
+// in view; the list and the detail scroll on their own. The rows and the rules are core's
+// (core/cardindex.ts); the words are ui/text/unlocks.ts. It lives inside the Menu's dialog, so the Menu's
+// pause covers it. Text reaches the page only through textContent.
 import { UPGRADES } from '../core/cards.ts';
 import { CARD_INDEX_CATEGORIES, cardIndex, type CardRow } from '../core/cardindex.ts';
 import type { GameState } from '../core/game.ts';
+import type { UpgradeId } from '../core/hordetypes.ts';
 import { capital, el } from './hudbase.ts';
 import { ART_URLS, CARD_ICON } from './sprites.ts';
 import {
@@ -18,6 +20,8 @@ import {
   cardIndexHeading,
   cardLine,
   startLine,
+  UNLOCK_HEAD,
+  unlockedLine,
   unlockLine,
 } from './text/index.ts';
 
@@ -51,10 +55,8 @@ function effectLines(row: CardRow, game: GameState): { level: string | null; tex
   }));
 }
 
-function card(doc: Document, row: CardRow, game: GameState): HTMLElement {
-  const li = el('li', 'card-index-card');
-  li.dataset.card = row.card;
-  li.dataset.state = row.unlocked ? 'unlocked' : 'locked';
+/** A card's picture, grey with a padlock while locked. */
+function picture(doc: Document, row: CardRow): HTMLElement {
   const art = el('span', 'card-index-art');
   art.dataset.art = CARD_ICON[row.card];
   const img = doc.createElement('img');
@@ -64,34 +66,77 @@ function card(doc: Document, row: CardRow, game: GameState): HTMLElement {
   img.draggable = false;
   img.src = ART_URLS[CARD_ICON[row.card]]!;
   art.append(img);
-  if (!row.unlocked) {
-    const lock = el('span', 'card-index-lock');
-    lock.setAttribute('role', 'img');
-    lock.setAttribute('aria-label', 'Locked');
-    art.append(lock);
-  } else art.setAttribute('aria-hidden', 'true');
+  if (!row.unlocked) art.append(lock());
+  else art.setAttribute('aria-hidden', 'true');
+  return art;
+}
+
+function lock(): HTMLElement {
+  const l = el('span', 'card-index-lock');
+  l.setAttribute('role', 'img');
+  l.setAttribute('aria-label', 'Locked');
+  return l;
+}
+
+/** A list tile: the rarity's colour and the name only, every tile one size. */
+function tile(row: CardRow): HTMLButtonElement {
+  const b = el('button', 'card-index-card');
+  b.type = 'button';
+  b.dataset.card = row.card;
+  b.dataset.state = row.unlocked ? 'unlocked' : 'locked';
+  b.dataset.rarity = UPGRADES[row.card].rarity;
+  const swatch = el('span', 'card-index-swatch');
+  swatch.setAttribute('aria-hidden', 'true');
+  b.append(swatch, el('span', 'card-index-name', CARD_NAME[row.card]));
+  if (!row.unlocked) b.append(lock());
+  return b;
+}
+
+/** The picked card in full: picture, name and kind, then the Description and Unlock blocks. */
+function detail(doc: Document, row: CardRow, game: GameState): HTMLElement[] {
+  const u = UPGRADES[row.card];
+  const head = el('div', 'card-index-detail-head');
+  head.dataset.card = row.card;
+  head.dataset.state = row.unlocked ? 'unlocked' : 'locked';
+  head.dataset.rarity = u.rarity;
   const words = el('div', 'card-index-words');
-  words.append(el('span', 'card-index-name', CARD_NAME[row.card]));
+  words.append(
+    el('h4', 'card-index-detail-name', CARD_NAME[row.card]),
+    el('span', 'card-index-kind', `${capital(u.rarity)} ${u.category}`),
+  );
+  head.append(picture(doc, row), words);
+
+  const about = el('section', 'card-index-block card-index-about');
+  about.append(el('h5', 'card-index-block-head', 'Description'));
+  for (const line of effectLines(row, game)) {
+    const effect = el('p', 'card-index-effect');
+    if (line.level !== null) effect.append(el('span', 'card-index-lv', line.level), ' ');
+    effect.append(line.text);
+    about.append(effect);
+  }
+
+  const unlock = el('section', 'card-index-block card-index-unlock-block');
+  unlock.append(el('h5', 'card-index-block-head', 'Unlock'));
+  const status = el('p', 'card-index-status', UNLOCK_HEAD[row.unlocked ? 'unlocked' : 'locked']);
+  status.dataset.state = row.unlocked ? 'unlocked' : 'locked';
+  unlock.append(status);
   if (row.unlocked) {
-    const u = UPGRADES[row.card];
-    words.append(el('span', 'card-index-kind', `${capital(u.rarity)} ${u.category}`));
-    for (const line of effectLines(row, game)) {
-      const effect = el('span', 'card-index-effect');
-      if (line.level !== null) effect.append(el('span', 'card-index-lv', line.level), ' ');
-      effect.append(line.text);
-      words.append(effect);
-    }
+    unlock.append(el('p', 'card-index-how', unlockedLine(row)));
     const start = startLine(row);
-    if (start !== null) words.append(el('span', 'card-index-start', start));
-  } else words.append(el('span', 'card-index-unlock', unlockLine(row)));
-  li.append(art, words);
-  return li;
+    if (start !== null) unlock.append(el('p', 'card-index-start', start));
+  } else unlock.append(el('p', 'card-index-unlock', unlockLine(row)));
+  return [head, about, unlock];
 }
 
 export function createCardIndex(doc: Document, opts: CardIndexOptions): CardIndex {
   let opened = false;
   let filter: CardFilter = 'all';
   let drawn: GameState | null = null;
+  /** The card whose details show; null until the first draw picks the first card shown. */
+  let picked: UpgradeId | null = null;
+  /** The card and camp the details were last built for. */
+  let shownCard: UpgradeId | undefined;
+  let shownGame: GameState | null = null;
 
   const root = el('div', 'card-index');
   root.hidden = true;
@@ -116,11 +161,22 @@ export function createCardIndex(doc: Document, opts: CardIndexOptions): CardInde
     bar.append(b);
   }
   const list = el('div', 'card-index-list');
-  list.tabIndex = 0;
   list.setAttribute('role', 'region');
   list.setAttribute('aria-label', 'Cards');
+  // More cards below: the list's foot fades (overlay scrollbars show nothing until scrolled).
+  const more = (): void => {
+    list.dataset.more = String(list.scrollTop + list.clientHeight < list.scrollHeight - 1);
+  };
+  list.addEventListener('scroll', more, { passive: true });
+  const info = el('div', 'card-index-detail');
+  info.tabIndex = 0;
+  info.setAttribute('role', 'region');
+  info.setAttribute('aria-label', 'Card details');
+  info.setAttribute('aria-live', 'polite');
+  const main = el('div', 'card-index-main');
+  main.append(list, info);
   top.append(back, head, bar);
-  root.append(top, list);
+  root.append(top, main);
 
   function draw(reset: boolean): void {
     const game = opts.game();
@@ -129,6 +185,8 @@ export function createCardIndex(doc: Document, opts: CardIndexOptions): CardInde
     head.textContent = cardIndexHeading(rows.filter((r) => r.unlocked).length, rows.length);
     for (const [f, b] of buttons) b.setAttribute('aria-pressed', String(f === filter));
     const shown = rows.filter((r) => filter === 'all' || (filter === 'unlocked') === r.unlocked);
+    // The picked card stays picked while the filter shows it; else the first card shown is.
+    if (!shown.some((r) => r.card === picked)) picked = null;
     const keep = list.scrollTop;
     list.replaceChildren();
     for (const category of CARD_INDEX_CATEGORIES) {
@@ -139,7 +197,21 @@ export function createCardIndex(doc: Document, opts: CardIndexOptions): CardInde
       const section = el('section', 'card-index-group');
       section.append(el('h4', 'card-index-cat', CARD_CATEGORY_NAME[category]));
       const ul = el('ul', 'card-index-cards');
-      ul.append(...ordered.map((r) => card(doc, r, game)));
+      for (const r of ordered) {
+        picked ??= r.card;
+        const b = tile(r);
+        b.setAttribute('aria-pressed', String(r.card === picked));
+        b.addEventListener('click', () => {
+          picked = r.card;
+          draw(false);
+          list
+            .querySelector<HTMLElement>(`[data-card="${r.card}"]`)
+            ?.focus({ preventScroll: true });
+        });
+        const li = el('li', 'card-index-item');
+        li.append(b);
+        ul.append(li);
+      }
       section.append(ul);
       list.append(section);
     }
@@ -147,6 +219,18 @@ export function createCardIndex(doc: Document, opts: CardIndexOptions): CardInde
       list.append(el('p', 'card-index-empty', CARD_INDEX_EMPTY[filter]));
     }
     list.scrollTop = reset ? 0 : keep;
+    more();
+    // The details are rebuilt only when the pick or the camp changed, so a filter click does not re-announce
+    // them; a new pick starts at their top.
+    const row = rows.find((r) => r.card === picked);
+    if (row?.card !== shownCard || game !== shownGame) {
+      info.replaceChildren(...(row ? detail(doc, row, game) : []));
+      if (row?.card !== shownCard) info.scrollTop = 0;
+      shownCard = row?.card;
+      shownGame = game;
+    }
+    info.hidden = row === undefined;
+    if (reset) info.scrollTop = 0;
   }
 
   return {
@@ -155,6 +239,8 @@ export function createCardIndex(doc: Document, opts: CardIndexOptions): CardInde
     open() {
       opened = true;
       filter = 'all';
+      picked = null;
+      shownCard = undefined;
       root.hidden = false;
       draw(true);
       back.focus();

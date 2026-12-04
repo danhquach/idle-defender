@@ -1,11 +1,13 @@
 /// <reference types="node" />
-// ID-346: the Menu's Cards index. Layout goal at desktop 16:10, 16:9, 21:9, 1024x768, iPad and phone sizes,
+// ID-346: the Menu's Cards index; ID-348: same-size tiles on the left, the picked card's details on the
+// right. Layout goal at desktop 16:10, 16:9, 21:9, 1024x768, iPad and phone sizes,
 // also under wider (Linux, CI) fonts, which a second pass forces (Verdana, 0.03em letter-spacing), on a fresh
 // save (most cards locked) and a late save (all unlocked): the Cards entry sits whole in the tab strip; the
 // heading with its count, Back and the filter are whole, inside the Menu and the screen and clear of each
-// other; every card is whole, its words inside it, none over another; only the list scrolls (Back, the heading
-// and the filter stay where they were); on a touch screen Cards, Back and the filter are at least 44 px tall
-// and 8 px apart. Back and Esc return to the Menu. Real Chromium, muted, from a seeded save. No scrollHeight
+// other; every tile is one size and whole, its name inside it, none over another; the details sit right of the
+// list, whole, their words inside them, and a locked card's Unlock block shows without a scroll; only the list
+// and the details scroll (Back, the heading and the filter stay where they were); on a touch screen Cards, Back,
+// the filter and the tiles are at least 44 px tall and 8 px apart. Back and Esc return to the Menu. Real Chromium, muted, from a seeded save. No scrollHeight
 // checks on text (Linux fonts differ, ID-285): boxes and Range rects only.
 import { expect, test, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
@@ -131,10 +133,14 @@ interface Look {
   listTop: number;
   listMax: number;
   dialogTop: number;
-  cards: { card: string; state: string; box: Box; words: Box[]; art: Box }[];
+  cards: { card: string; state: string; pressed: string | null; box: Box; words: Box[] }[];
+  detail: Box;
+  detailCard: string;
+  detailParts: { what: string; box: Box; words: Box[] }[];
+  detailOverflowX: number;
 }
 
-/** One pass over the open index: boxes (screen rects) and each card's word rects. */
+/** One pass over the open index: boxes (screen rects), each tile's word rects, the details' parts. */
 const look = (): Look => {
   const box = (e: Element): Box => {
     const r = e.getBoundingClientRect();
@@ -142,6 +148,14 @@ const look = (): Look => {
   };
   const q = (s: string): HTMLElement => document.querySelector<HTMLElement>(s)!;
   const list = q('.card-index-list');
+  const detail = q('.card-index-detail');
+  const words = (e: Element): Box[] => {
+    const range = document.createRange();
+    range.selectNodeContents(e);
+    return [...range.getClientRects()]
+      .filter((w) => w.width > 0)
+      .map((w) => ({ x: w.x, y: w.y, w: w.width, h: w.height }));
+  };
   return {
     dialog: box(q('.menu-scrim .menu')),
     screen: { w: window.innerWidth, h: window.innerHeight },
@@ -159,19 +173,21 @@ const look = (): Look => {
     listTop: list.scrollTop,
     listMax: list.scrollHeight - list.clientHeight,
     dialogTop: q('.menu-scrim .menu').scrollTop,
-    cards: [...document.querySelectorAll<HTMLElement>('.card-index-card')].map((c) => {
-      const range = document.createRange();
-      range.selectNodeContents(c.querySelector('.card-index-words')!);
-      return {
-        card: c.dataset.card!,
-        state: c.dataset.state!,
-        box: box(c),
-        art: box(c.querySelector('.card-index-art')!),
-        words: [...range.getClientRects()]
-          .filter((w) => w.width > 0)
-          .map((w) => ({ x: w.x, y: w.y, w: w.width, h: w.height })),
-      };
-    }),
+    cards: [...document.querySelectorAll<HTMLElement>('.card-index-card')].map((c) => ({
+      card: c.dataset.card!,
+      state: c.dataset.state!,
+      pressed: c.getAttribute('aria-pressed'),
+      box: box(c),
+      words: words(c.querySelector('.card-index-name')!),
+    })),
+    detail: box(detail),
+    detailCard: q('.card-index-detail-head').dataset.card!,
+    detailParts: [...detail.children].map((p) => ({
+      what: p.className,
+      box: box(p),
+      words: words(p),
+    })),
+    detailOverflowX: detail.scrollWidth - detail.clientWidth,
   };
 };
 
@@ -236,25 +252,28 @@ function checkTop(r: Look, touch: boolean, what: string): void {
   }
 }
 
-/** Every card: whole inside the list across, its words and picture inside it, none over another. */
-function checkCards(r: Look, what: string): void {
+/** Every tile: one size, whole inside the list across, its name inside it, none over another; one picked. */
+function checkCards(r: Look, touch: boolean, what: string): void {
   expect(r.cards.length, `${what}: every card`).toBe(TOTAL);
+  const first = r.cards[0]!.box;
   for (const c of r.cards) {
-    expect(c.box.w, `${what}: ${c.card} has a width`).toBeGreaterThan(0);
+    expect(c.box.w, `${what}: ${c.card} as wide as the first tile`).toBeCloseTo(first.w, 0);
+    expect(c.box.h, `${what}: ${c.card} as tall as the first tile`).toBeCloseTo(first.h, 0);
     expect(c.box.x, `${what}: ${c.card} inside the list (left)`).toBeGreaterThanOrEqual(
       r.list.x - 0.5,
     );
     expect(c.box.x + c.box.w, `${what}: ${c.card} inside the list (right)`).toBeLessThanOrEqual(
       r.list.x + r.list.w + 0.5,
     );
-    expect(inside(c.art, c.box), `${what}: ${c.card} picture inside the card`).toBe(true);
+    expect(c.words.length, `${what}: ${c.card} has its name`).toBeGreaterThan(0);
     for (const w of c.words)
       expect(
         inside(w, c.box),
-        `${what}: ${c.card} words ${fmt(w)} inside the card ${fmt(c.box)}`,
+        `${what}: ${c.card} name ${fmt(w)} inside the tile ${fmt(c.box)}`,
       ).toBe(true);
-    expect(c.words.length, `${what}: ${c.card} has words`).toBeGreaterThan(0);
+    if (touch) expect(c.box.h, `${what}: ${c.card} is 44 px tall`).toBeGreaterThanOrEqual(43.5);
   }
+  expect(r.cards.filter((c) => c.pressed === 'true').length, `${what}: one tile picked`).toBe(1);
   for (let i = 0; i < r.cards.length; i++)
     for (let j = i + 1; j < r.cards.length; j++) {
       const a = r.cards[i]!;
@@ -262,7 +281,51 @@ function checkCards(r: Look, what: string): void {
       expect(overlap(a.box, b.box), `${what}: ${a.card} and ${b.card} overlap`).toBeLessThanOrEqual(
         0.5,
       );
+      if (touch)
+        expect(
+          gap(a.box, b.box),
+          `${what}: ${a.card} and ${b.card} 8 px apart`,
+        ).toBeGreaterThanOrEqual(7.5);
     }
+}
+
+/**
+ * The details: right of the list and clear of it, inside the Menu and the screen, under the top row; every part
+ * and its words inside them across (they scroll up and down, never sideways); `whole`: every part shows without
+ * a scroll.
+ */
+function checkDetail(r: Look, what: string, whole: boolean): void {
+  const screen: Box = { x: 0, y: 0, w: r.screen.w, h: r.screen.h };
+  expect(r.detail.w, `${what}: the details have a width`).toBeGreaterThan(0);
+  expect(inside(r.detail, r.dialog), `${what}: the details ${fmt(r.detail)} inside the Menu`).toBe(
+    true,
+  );
+  expect(inside(r.detail, screen), `${what}: the details on screen`).toBe(true);
+  expect(r.detail.x, `${what}: the details right of the list`).toBeGreaterThanOrEqual(
+    r.list.x + r.list.w - 0.5,
+  );
+  expect(r.detail.y, `${what}: the details under the top row`).toBeGreaterThanOrEqual(
+    r.top.y + r.top.h - 0.5,
+  );
+  expect(r.detailOverflowX, `${what}: the details never scroll sideways`).toBeLessThanOrEqual(0);
+  expect(r.detailParts.length, `${what}: head, Description, Unlock`).toBe(3);
+  for (const p of r.detailParts) {
+    expect(p.box.x, `${what}: ${p.what} inside the details (left)`).toBeGreaterThanOrEqual(
+      r.detail.x - 0.5,
+    );
+    expect(p.box.x + p.box.w, `${what}: ${p.what} inside the details (right)`).toBeLessThanOrEqual(
+      r.detail.x + r.detail.w + 0.5,
+    );
+    for (const w of p.words)
+      expect(w.x + w.w, `${what}: ${p.what} words inside it`).toBeLessThanOrEqual(
+        p.box.x + p.box.w + 0.5,
+      );
+    if (whole)
+      expect(
+        inside(p.box, r.detail),
+        `${what}: ${p.what} ${fmt(p.box)} shows whole in the details ${fmt(r.detail)}`,
+      ).toBe(true);
+  }
 }
 
 for (const [name, width, height, touch] of SHAPES) {
@@ -376,14 +439,14 @@ for (const [name, width, height, touch] of SHAPES) {
             save === 'fresh' ? FRESH_LOCKED : 0,
           );
           checkTop(r, touch, what);
-          checkCards(r, what);
-          // Desktop and iPad: the Menu grows while the index shows, to three columns; the phone shell keeps its sheet.
+          checkCards(r, touch, what);
+          checkDetail(r, what, true);
+          // Desktop and iPad: the Menu grows while the index shows, two tile columns or more beside the details;
+          // the phone shell keeps its sheet and one tile column, so the details get the width.
           const phoneShell = touch && height <= 540;
-          if (!phoneShell)
-            expect(
-              new Set(r.cards.map((c) => Math.round(c.box.x))).size,
-              `${what}: three columns`,
-            ).toBe(3);
+          const columns = new Set(r.cards.map((c) => Math.round(c.box.x))).size;
+          if (phoneShell) expect(columns, `${what}: one tile column`).toBe(1);
+          else expect(columns, `${what}: two tile columns or more`).toBeGreaterThanOrEqual(2);
           // Only the list scrolls: to its end, Back, the heading and the filter stay put, the Menu has
           // not moved, and the last card is whole inside the list.
           await page.locator('.card-index-list').evaluate((l) => (l.scrollTop = l.scrollHeight));
@@ -392,7 +455,7 @@ for (const [name, width, height, touch] of SHAPES) {
           expect(end.listTop, `${what}: the list is at its end`).toBeGreaterThanOrEqual(
             end.listMax - 1,
           );
-          for (const k of ['back', 'head', 'filter', 'list'] as const)
+          for (const k of ['back', 'head', 'filter', 'list', 'detail'] as const)
             expect(end[k].y, `${what}: ${k} stays in place at the end`).toBeCloseTo(r[k].y, 0);
           const last = end.cards.at(-1)!;
           expect(
@@ -400,7 +463,32 @@ for (const [name, width, height, touch] of SHAPES) {
             `${what}: the last card ${fmt(last.box)} is whole inside the list ${fmt(end.list)}`,
           ).toBe(true);
           checkTop(end, touch, `${what} scrolled to the end`);
+          await page.locator('.card-index-list').evaluate((l) => (l.scrollTop = 0));
         }
+      });
+    }
+
+    // Cauterise has the longest unlock line (its mode still shut on a fresh save) and a two-line effect;
+    // Extended Mags three levels. A locked card's Unlock block, its point, shows without a scroll.
+    for (const save of ['fresh', 'late'] as const) {
+      test(`the details of the longest cards, ${save} save: ${name} ${width}x${height}`, async ({
+        page,
+      }) => {
+        await openIndex(page, SAVES[save], width, height);
+        for (const card of ['cauterise', 'extended-mags', 'hollow-points'] as const) {
+          await page.locator(`.card-index-card[data-card="${card}"]`).click();
+          await expect(page.locator('.card-index-detail-head')).toHaveAttribute('data-card', card);
+          const r = await page.evaluate(look);
+          const what = `${name} ${save} ${card}`;
+          checkTop(r, touch, what);
+          checkCards(r, touch, what);
+          checkDetail(r, what, true);
+        }
+        // Wider fonts: everything still whole across; the details may scroll up and down.
+        await stress(page);
+        const r = await page.evaluate(look);
+        checkCards(r, touch, `${name} ${save} (wide fonts)`);
+        checkDetail(r, `${name} ${save} (wide fonts)`, false);
       });
     }
 
@@ -415,16 +503,19 @@ for (const [name, width, height, touch] of SHAPES) {
       await expect(page.locator('.card-index-head')).toHaveText(
         `Cards · ${TOTAL - FRESH_LOCKED}/${TOTAL} unlocked`,
       );
-      // A locked card says how to unlock it, in words, whole in its card.
-      await expect(page.locator('[data-card="cauterise"] .card-index-unlock')).toHaveText(
+      // A locked card's details say how to unlock it, in words; the pick stays while the filter shows it.
+      await page.locator('.card-index-card[data-card="cauterise"]').click();
+      await expect(page.locator('.card-index-detail .card-index-unlock')).toHaveText(
         'Unlock Nightmare (beat Horde 50 on Normal), then beat Horde 20 on Nightmare',
       );
-      await expect(page.locator('[data-card="hollow-points"] .card-index-unlock')).toHaveText(
+      await page.locator('.card-index-card[data-card="hollow-points"]').click();
+      await expect(page.locator('.card-index-detail .card-index-unlock')).toHaveText(
         'Beat Horde 10 to unlock',
       );
       // An ammo card a fight can already offer is unlocked, the way to start with it a muted line.
       await button('unlocked').click();
-      await expect(page.locator('[data-card="toxin-rounds"] .card-index-start')).toHaveText(
+      await page.locator('.card-index-card[data-card="toxin-rounds"]').click();
+      await expect(page.locator('.card-index-detail .card-index-start')).toHaveText(
         'Research Toxin Rounds to take it as a starting pick',
       );
       await expect(cards).toHaveCount(TOTAL - FRESH_LOCKED);

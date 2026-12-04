@@ -2445,18 +2445,27 @@ spacing real hordes have (see the ID-077 note below).
   not upgrade cards and are not listed), grouped Stat, Behaviour, Barrier in a fixed order with the unlocked cards
   first in each group. One row at the top holds Back, the heading with the count ("Cards · 25/36 unlocked") and the
   filter All / Unlocked / Locked (the shown one filled in the accent colour with dark text); it wraps when narrow.
-  An unlocked card shows its picture, name, rarity and category and its effect (a levelled card every level, with
-  "Lv 1:", "Lv 2:", "Lv Max:" in a muted semibold lead, as its offer card spells it, with the Research Center's Mk
-  numbers); a locked card has a dashed edge, a muted name, the picture grey with a padlock and the condition in
-  plain words at body size, one rule for every line (no closing full stop): "Beat Horde 10 to unlock" (a boss card,
+  List and details (ID-348): the left side lists every card as a tile of one size (40 px tall, 44 px on a touch
+  screen), only its rarity's colour (a bar: common grey, rare blue, epic purple) and its name; a locked tile is
+  dashed, its name muted, a padlock at its right. Picking a tile shows that card's details on the right (the
+  first card shown is picked on opening; a filter keeps the pick while it shows it, else picks the first card
+  shown): the picture (grey with a padlock while locked), the name, rarity and category, then a **Description**
+  block with the effect (a levelled card every level, with "Lv 1:", "Lv 2:", "Lv Max:" in a muted semibold lead,
+  as its offer card spells it, with the Research Center's Mk numbers; a locked card shows its effect too) and an
+  **Unlock** block: "Unlocked" or "Locked", then how. An unlocked card says how it was unlocked: "In every card
+  pool from the start", "Unlocked by beating Horde 10", "Unlocked by beating Horde 20 on Nightmare", "Unlocked by
+  researching Wall Machine Gun". A locked card gives the condition in plain words, one rule for every line (no
+  closing full stop): "Beat Horde 10 to unlock" (a boss card,
   on Normal), "Beat Horde 20 on Nightmare to unlock" (a mode card), "Research Wall Machine Gun to unlock" (a Tier 4
   card). A mode card whose mode is itself still locked says what to do in order, with the real numbers: "Unlock
   Nightmare (beat Horde 50 on Normal), then beat Horde 20 on Nightmare". It is read-only and a screen of the Menu:
   Back (and Esc) returns to the Menu's tabs, Esc there closes the Menu. The Menu holds a fight, so the index does
   too: it opens in a fight and between hordes (with the Paused chip clear of the pills and of the top row), and the
-  fight resumes when the Menu closes. On desktop and iPad the Menu grows while the index shows (880 x 820 at most)
-  to three columns of cards; the phone sheet keeps its size. Only the list scrolls; Back, the heading and the filter
-  stay in view.
+  fight resumes when the Menu closes. On desktop and iPad the Menu grows while the index shows (880 x 820 at most):
+  two or three tile columns beside 220 to 320 px of details; the phone sheet keeps its size with one tile column,
+  the details taking the rest (two thirds on a 568 px phone), so a locked card's Unlock block shows without a
+  scroll. The list and the details scroll on their own (a list with more below fades at its foot); Back, the
+  heading and the filter stay in view.
 
   "Unlocked" means a fight pool the player can reach now can offer the card, whatever mode is being played (a mode
   card needs its Horde beaten on a mode that is open). **This deviates from the issue's example line "Research Toxin

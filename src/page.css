@@ -4091,9 +4091,9 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   display: none;
 }
 
-/* The card index (ID-346), a screen of the Menu: Back and the heading, the filter, then the list, the
-   only part that scrolls (so Back, the heading and the filter stay in view). The cards fill the width at
-   220 px or more each; a locked card's picture is grey with a drawn padlock, its unlock line muted. */
+/* The card index (ID-346; list and detail since ID-348), a screen of the Menu: Back, the heading and the
+   filter on top, then the list of same-size tiles on the left and the picked card's details on the right.
+   Only the list and the detail scroll (so Back, the heading and the filter stay in view). */
 .card-index {
   display: flex;
   flex: 1;
@@ -4145,11 +4145,29 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   font-weight: 600;
 }
 
-.card-index-list {
+/* The list on the left takes what the detail leaves; the detail is 220 to 320 px. */
+.card-index-main {
+  display: grid;
   flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
+  gap: var(--space-12);
   min-height: 0;
-  padding: var(--space-2);
+}
+
+.card-index-list,
+.card-index-detail {
+  min-height: 0;
   overflow-y: auto;
+}
+
+.card-index-list {
+  padding: var(--space-2);
+}
+
+/* More cards below than show: the foot fades, so the list reads as scrollable (ID-348). */
+.card-index-list[data-more='true'] {
+  /* A mask reads only alpha: any opaque token is the "shown" stop. */
+  mask-image: linear-gradient(to bottom, var(--color-text) calc(100% - 40px), transparent);
 }
 
 .card-index-group + .card-index-group {
@@ -4164,32 +4182,158 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
 .card-index-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: var(--space-8);
-  align-items: start;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.card-index-item {
+  display: flex;
+  min-width: 0;
+}
+
+/* A tile: the rarity's colour as a bar at its left, the name, and (locked) a padlock at its right. Every tile is
+   one size: 40 px tall, the name on up to two lines. */
 .card-index-card {
   display: flex;
-  align-items: flex-start;
+  flex: 1;
+  align-items: center;
   gap: var(--space-8);
   box-sizing: border-box;
   min-width: 0;
-  padding: var(--space-8);
+  height: 40px;
+  margin: 0;
+  padding: 0 var(--space-12) 0 0;
+  overflow: hidden;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-body-sm);
+  line-height: 1.2;
+  text-align: start;
+  cursor: pointer;
+}
+
+.card-index-card:hover {
+  background: var(--color-surface-hover);
+}
+
+.card-index-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* The picked tile: the accent edge and a lifted fill. */
+.card-index-card[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+}
+
+.card-index-swatch {
+  flex: none;
+  align-self: stretch;
+  width: 6px;
+  background: var(--color-common);
+}
+
+[data-rarity='rare'] > .card-index-swatch {
+  background: var(--color-rare);
+}
+
+[data-rarity='epic'] > .card-index-swatch {
+  background: var(--color-epic);
+}
+
+.card-index-card > .card-index-name {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* A locked tile: dashed, its name and colour muted, a padlock at its right. */
+.card-index-card[data-state='locked'] {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+.card-index-card[data-state='locked'] > .card-index-swatch {
+  opacity: 0.5;
+}
+
+/* In a tile the padlock sits in the row; 6 px down, so the body and its shackle (7 px above it) centre together. */
+.card-index-card > .card-index-lock {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  margin-top: 6px;
+}
+
+/* The detail: the picture, name and kind, then the Description and Unlock blocks; as tall as its content (no
+   empty box under a short card), scrolling when taller than the room. */
+.card-index-detail {
+  display: flex;
+  align-self: start;
+  max-height: 100%;
+  flex-direction: column;
+  gap: var(--space-12);
+  box-sizing: border-box;
+  padding: var(--space-12);
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   font-size: var(--text-body-sm);
 }
 
+.card-index-detail[hidden] {
+  display: none;
+}
+
+.card-index-detail:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.card-index-detail-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-12);
+  padding-left: var(--space-8);
+  border-left: 4px solid var(--color-common);
+}
+
+.card-index-detail-head[data-rarity='rare'] {
+  border-left-color: var(--color-rare);
+}
+
+.card-index-detail-head[data-rarity='epic'] {
+  border-left-color: var(--color-epic);
+}
+
+.card-index-detail-name {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+/* The detail's kind line names the rarity in words, so it reads a size up from the old card's. */
+.card-index-detail .card-index-kind {
+  font-size: var(--text-body-sm);
+}
+
 .card-index-art {
   position: relative;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 56px;
+  height: 56px;
   border-radius: var(--radius-sm);
   background: var(--color-art-plate);
 }
@@ -4215,27 +4359,36 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   pointer-events: none;
 }
 
-.card-index-card[data-state='locked'] .card-index-img {
+.card-index-detail-head[data-state='locked'] .card-index-img {
   filter: grayscale(1);
   opacity: 0.45;
 }
 
 /* A locked Shock Net keeps its lift, so it is as bright as its locked neighbours. */
-.card-index-card[data-state='locked'] .card-index-art[data-art='shock-net'] .card-index-img {
+.card-index-detail-head[data-state='locked'] .card-index-art[data-art='shock-net'] .card-index-img {
   filter: grayscale(1) contrast(1.4) brightness(1.3);
 }
 
-/* The padlock on a locked card's picture: a drawn box and shackle, not colour alone. */
+/* The padlock: a drawn box and shackle, not colour alone; on the detail's picture, at its corner. */
 .card-index-lock {
   position: absolute;
   right: -4px;
   bottom: -4px;
+  flex: none;
   box-sizing: border-box;
   width: 16px;
   height: 12px;
   border: 1px solid var(--color-surface);
   border-radius: 2px;
-  background: var(--color-text);
+  background: currentColor;
+}
+
+/* On the light picture plate the padlock is dark, so its body and shackle both read. */
+.card-index-art > .card-index-lock {
+  width: 20px;
+  height: 15px;
+  border-color: var(--color-text);
+  background: var(--color-surface);
 }
 
 .card-index-lock::before {
@@ -4246,9 +4399,16 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   left: 2px;
   box-sizing: border-box;
   height: 7px;
-  border: 2px solid var(--color-text);
+  border: 2px solid currentColor;
   border-bottom: 0;
   border-radius: 6px 6px 0 0;
+}
+
+.card-index-art > .card-index-lock::before {
+  top: -9px;
+  height: 9px;
+  border-width: 3px;
+  border-color: var(--color-surface);
 }
 
 .card-index-words {
@@ -4259,29 +4419,52 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   overflow-wrap: anywhere;
 }
 
-.card-index-name {
-  font-weight: 600;
-}
-
 .card-index-kind,
 .card-index-start {
   color: var(--color-text-muted);
   font-size: var(--text-xs);
 }
 
-/* A locked card: a dashed edge and a muted name; what unlocks it is the point, so it reads in the full
-   text colour at body size. */
-.card-index-card[data-state='locked'] {
-  border-style: dashed;
+/* A block: its small heading over its lines, on the sunken fill. */
+.card-index-block {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
 }
 
-.card-index-card[data-state='locked'] .card-index-name {
+.card-index-block-head {
+  margin: 0 0 var(--space-2);
   color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-.card-index-unlock {
+.card-index-block p {
+  margin: 0;
+}
+
+.card-index-status {
+  font-weight: 600;
+}
+
+.card-index-status[data-state='unlocked'] {
+  color: var(--color-accent);
+}
+
+.card-index-status[data-state='locked'] {
   color: var(--color-text);
-  font-size: var(--text-body-sm);
+}
+
+/* What unlocks a locked card is the point, so it reads in the full text colour. */
+.card-index-unlock,
+.card-index-how {
+  color: var(--color-text);
 }
 
 /* A levelled card's "Lv n:" leads its line, muted and semibold. */
@@ -4314,6 +4497,10 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .card-index-back,
   .card-index-filter-button {
     min-height: 44px;
+  }
+
+  .card-index-card {
+    height: 44px;
   }
 }
 
@@ -9660,6 +9847,47 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
   .menu-scrim .card-index-top {
     padding-right: 96px;
+  }
+
+  /* ID-348: one tile column, so the details get the width and a locked card's Unlock block fits the
+     303 px screen; a 36 px picture and tighter blocks. */
+  .menu-scrim .card-index-main {
+    grid-template-columns: minmax(150px, 2fr) minmax(0, 3fr);
+    gap: var(--space-8);
+  }
+
+  .menu-scrim .card-index-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The narrowest phones (568 px): the details take two thirds, so a locked card's Unlock block fits. */
+  @container (max-width: 559px) {
+    .menu-scrim .card-index-main {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+  }
+
+  .menu-scrim .card-index-detail {
+    gap: var(--space-6);
+    padding: var(--space-8);
+  }
+
+  .menu-scrim .card-index-detail-head {
+    gap: var(--space-8);
+  }
+
+  .menu-scrim .card-index-art {
+    width: 36px;
+    height: 36px;
+  }
+
+  .menu-scrim .card-index-block {
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-8);
+  }
+
+  .menu-scrim .card-index-block-head {
+    margin-bottom: 0;
   }
 
   /* Craft: the body starts at the 24 px band's foot (28 + 24 = 52 px), the heading is the pill's
