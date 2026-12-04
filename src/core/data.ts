@@ -1181,6 +1181,11 @@ export const TIMED_HORDES: boolean = false;
  * last wave's); `bossAt`, a Horror's arrival in seconds; `liveCap`, the most enemies
  * standing; `picks`, the card picks a fight offers at most (a `horde`'s, a `boss` horde's;
  * `every` seconds is the pace they stand for).
+ * Scaling by horde (part 4, ID-337), on the effective horde: `speed`, every kind's walk factor,
+ * 1 to Horde `from`, `step` more a horde after, at most `cap`; `speedMax`, px/s no walk
+ * passes after every buff (a boss's Charge exempt); `armour`, a Brute's and a Horror's armour
+ * and its minimum × (1 + `step`) a horde past `from` (the gun level's step, so a level-matched
+ * bullet loses the same share as at Horde `from`, where Brutes join).
  */
 export const TIMED = {
   seconds: { horde: 60, boss: 90 },
@@ -1217,6 +1222,9 @@ export const TIMED = {
   bossAt: 30,
   liveCap: 300,
   picks: { horde: 6, boss: 9, every: 10 },
+  speed: { from: 10, step: 0.0125, cap: 1.5 },
+  speedMax: 180,
+  armour: { from: 8, step: GUN_LEVEL_DAMAGE },
 } as const;
 
 /**
