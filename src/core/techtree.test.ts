@@ -22,8 +22,8 @@ const withScrap = (scrap: number, tech?: TechId[]): GameState => {
 };
 
 describe('the table', () => {
-  it('has 67 nodes in 23 branches, costing 125,100 in all (ID-315: 8, 12,600, Field Training, Swift Patrols and Bargain Crafting; ID-314: 9, 11,800, Recruiter, Gun Runner and Draftsman; ID-313: 6, 8,500, Scrap Find and Haul; ID-312: 5, 5,100, the Logistics card pick; ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
-    expect(TECH_IDS.length).toBe(67);
+  it('has 68 nodes in 24 branches, costing 125,700 in all (ID-316: 1, 600, Auto Combine, the first tool; ID-315: 8, 12,600, Field Training, Swift Patrols and Bargain Crafting; ID-314: 9, 11,800, Recruiter, Gun Runner and Draftsman; ID-313: 6, 8,500, Scrap Find and Haul; ID-312: 5, 5,100, the Logistics card pick; ID-304: 28,000 of it the two gun grades; ID-296: 37, 59,100; 35, 55,600 before; ID-286: 32, 51,600; ID-285: 29, 47,600; ID-284: 14, 25,800)', () => {
+    expect(TECH_IDS.length).toBe(68);
     expect(Object.keys(TECH).sort()).toEqual([...TECH_IDS].sort());
     expect(TECH_BRANCHES).toEqual([
       'wall',
@@ -49,8 +49,9 @@ describe('the table', () => {
       'field-training',
       'swift-patrols',
       'bargain-crafting',
+      'tools',
     ]);
-    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(125100);
+    expect(TECH_IDS.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(125700);
     const kit = TECH_IDS.filter((id) => TECH_TABS.kit.includes(TECH[id].branch as never));
     expect(kit.length).toBe(23);
     expect(kit.reduce((sum, id) => sum + TECH[id].cost, 0)).toBe(33300);
@@ -88,6 +89,7 @@ describe('the table', () => {
       'field-training',
       'swift-patrols',
       'bargain-crafting',
+      'tools',
     ]);
     expect([
       ...TECH_TABS.upgrades,
@@ -171,6 +173,8 @@ describe('the table', () => {
       'swift-patrols-3',
       'bargain-crafting-1',
       'bargain-crafting-2',
+      // ID-316: the Auto Combine tool, appended last.
+      'auto-combine',
     ]);
   });
 
@@ -191,6 +195,8 @@ describe('the table', () => {
       if (tier === 1) return expect(needs).toEqual([]);
       // Piercing Rounds' Mk II (ID-296) has no unlock before it, so nothing to need.
       if (id === 'piercing-rounds-mk2') return expect(needs).toEqual([]);
+      // A tool (ID-316) needs nothing: its tier is its chart slot, open from the start.
+      if (branch === 'tools') return expect(needs).toEqual([]);
       expect(needs.length).toBe(tier === 4 ? 2 : 1);
       for (const n of needs) expect(TECH_IDS.indexOf(n)).toBeLessThan(i);
       // The first parent is the same-row one, a tier below; a combo's second is another row's.
@@ -373,6 +379,7 @@ describe('techReady (the top bar’s dot)', () => {
       'field-training-1',
       'swift-patrols-1',
       'bargain-crafting-1',
+      'auto-combine',
     ];
     // The new unlocks open a node at 500: the dot is lit by them too.
     expect(

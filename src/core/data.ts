@@ -2631,6 +2631,8 @@ export const TECH_IDS = [
   'swift-patrols-3',
   'bargain-crafting-1',
   'bargain-crafting-2',
+  // Logistics (ID-316): the Auto Combine tool (Tools, slot 3), appended last, as the order is save format.
+  'auto-combine',
 ] as const;
 export type TechId = (typeof TECH_IDS)[number];
 export type TechBranch =
@@ -2656,7 +2658,8 @@ export type TechBranch =
   | 'draftsman'
   | 'field-training'
   | 'swift-patrols'
-  | 'bargain-crafting';
+  | 'bargain-crafting'
+  | 'tools';
 /** The chart's rows, top to bottom (their names are `TECH_BRANCH_NAME`, ui/text/names.ts). */
 export const TECH_BRANCHES: readonly TechBranch[] = [
   'wall',
@@ -2682,6 +2685,7 @@ export const TECH_BRANCHES: readonly TechBranch[] = [
   'field-training',
   'swift-patrols',
   'bargain-crafting',
+  'tools',
 ];
 /** The Research window's tabs (ID-284) and the branches each one's chart shows as rows, in order. */
 export const TECH_TABS = {
@@ -2701,17 +2705,19 @@ export const TECH_TABS = {
     'field-training',
     'swift-patrols',
     'bargain-crafting',
+    'tools',
   ],
 } as const satisfies Record<string, readonly TechBranch[]>;
 export type TechTab = keyof typeof TECH_TABS;
 /** A labelled group of the Logistics tab's rows (names: `TECH_GROUP_NAME`, ui/text/names.ts). */
-export type TechGroup = 'card-pick' | 'scrap' | 'finds' | 'growth';
+export type TechGroup = 'card-pick' | 'scrap' | 'finds' | 'growth' | 'tools';
 /** The Logistics tab's groups, top to bottom, each over its rows (a row is a branch of `TECH_TABS.logistics`). */
 export const TECH_GROUPS: readonly { id: TechGroup; branches: readonly TechBranch[] }[] = [
   { id: 'card-pick', branches: ['reroll', 'ban'] },
   { id: 'scrap', branches: ['scrap-find', 'scrap-haul'] },
   { id: 'finds', branches: ['recruiter', 'gun-runner', 'draftsman'] },
   { id: 'growth', branches: ['field-training', 'swift-patrols', 'bargain-crafting'] },
+  { id: 'tools', branches: ['tools'] },
 ];
 /** A node's numbers; its name and effect words are `TECH_NAME` / `TECH_EFFECT` (ui/text/names.ts). */
 export interface TechNode {
@@ -2724,7 +2730,7 @@ export interface TechNode {
   /** A higher mode that must be unlocked before this node can be researched (permanent, ID-304). */
   mode?: HigherMode;
 }
-/** The nodes, one per id; the Scrap costs add up to 125,100 (gun grades 28,000 of it, Logistics 38,000). */
+/** The nodes, one per id; the Scrap costs add up to 125,700 (gun grades 28,000 of it, Logistics 38,600). */
 export const TECH: Readonly<Record<TechId, TechNode>> = {
   'reinforced-wall': {
     branch: 'wall',
@@ -3011,6 +3017,8 @@ export const TECH: Readonly<Record<TechId, TechNode>> = {
     cost: 2000,
     needs: ['bargain-crafting-1'],
   },
+  // Logistics (ID-316): Tools, a node for each tool, open from the start; its tier is its chart slot (Auto Combine: slot 3), 600 Scrap.
+  'auto-combine': { branch: 'tools', tier: 3, cost: 600, needs: [] },
 };
 /** The card a Tier 4 node puts in the fight's pool (ID-264); its id is the node's. */
 export const TECH_CARD = {

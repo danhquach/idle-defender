@@ -7,6 +7,7 @@ import {
   BAN,
   BLUEPRINT,
   CARD,
+  COMBINE_COUNT,
   CRAFT,
   DANGER_IDS,
   MAP_REROLL,
@@ -362,6 +363,7 @@ export const TECH_NAME: Readonly<Record<TechId, string>> = {
   'swift-patrols-3': 'Swift Patrols III',
   'bargain-crafting-1': 'Bargain Crafting I',
   'bargain-crafting-2': 'Bargain Crafting II',
+  'auto-combine': 'Auto Combine',
 };
 
 /** Each node in one word, for a Tier 4 combo's locked face ("Needs Armour + Spiked"; ID-264). */
@@ -433,6 +435,7 @@ export const TECH_SHORT: Readonly<Record<TechId, string>> = {
   'swift-patrols-3': 'Patrols III',
   'bargain-crafting-1': 'Crafting I',
   'bargain-crafting-2': 'Crafting II',
+  'auto-combine': 'Auto Combine',
 };
 
 /** A number to at most 3 decimals, no trailing zeros: 0.345, 3.5, 4. */
@@ -660,6 +663,8 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
   'swift-patrols-3': swiftWords('swift-patrols-3', 'swift-patrols-2'),
   'bargain-crafting-1': bargainWords('bargain-crafting-1', null),
   'bargain-crafting-2': bargainWords('bargain-crafting-2', 'bargain-crafting-1'),
+  // Logistics (ID-316): the tool's words; the counts are COMBINE_COUNT's.
+  'auto-combine': `Unlocks the “Combine all” button in the Weapons window, between hordes: every set of ${COMBINE_COUNT} stash guns of one kind and rarity at +0 combines, again and again while new sets form. Guns in a survivor’s hands and guns with an upgrade step are left alone.`,
 };
 
 /** Each Research Center branch's name, the chart's rows (ID-263). */
@@ -687,6 +692,7 @@ export const TECH_BRANCH_NAME: Readonly<Record<TechBranch, string>> = {
   'field-training': 'Training',
   'swift-patrols': 'Patrols',
   'bargain-crafting': 'Crafting',
+  tools: 'Tools',
 };
 
 /** Each group of the Logistics tab's rows (ID-312). */
@@ -695,4 +701,5 @@ export const TECH_GROUP_NAME: Readonly<Record<TechGroup, string>> = {
   scrap: 'Scrap',
   finds: 'Finds',
   growth: 'Growth',
+  tools: 'Tools',
 };

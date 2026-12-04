@@ -7,6 +7,7 @@ import { researchTech } from '../core/techtree.ts';
 import type { OwnedWeapon } from '../core/armoury.ts';
 import { finishHorde, newGame, recover, startHorde, type GameState } from '../core/game.ts';
 import { localHorde, localOf, modeOf, modeUnlocked, setMode } from '../core/modes.ts';
+import { planCombineAll } from '../core/combineall.ts';
 import { layoutOf, moveDefender, setFocus, standing, tick } from '../core/horde.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import {
@@ -154,6 +155,8 @@ import {
   buyQuestion,
   buyText,
   bulkSalvageQuestion,
+  combineAllQuestion,
+  combineAllText,
   bulkSalvageText,
   salvageAsks,
   salvageGuns,
@@ -677,6 +680,27 @@ export function start(root: HTMLElement, art: Art): void {
     return { ok: true, text: bulkSalvageText(now.weapons.length, now.scrap, game.stock.scrap) };
   }
   /**
+   * Combines every set of 3 stash guns at +0, again and again (Combine all, ID-316), between
+   * hordes (the result screen counts): asks first, in the game's own panel, with what the stash
+   * will be left with, and plans again after the answer: a plan that differs (or a horde that has
+   * started) commits nothing. Saved at once; the gun pickers follow. Null when the player said no.
+   */
+  async function combineAllNow(): Promise<Answer> {
+    if (horde && !resultUp()) return { ok: false, reason: COMBINE_WAIT };
+    const first = planCombineAll(game);
+    if (!first.ok) return first;
+    const ask = combineAllQuestion(first);
+    if (!(await askConfirm(ask, { confirm: 'Combine', cancel: 'Keep', danger: true }))) return null;
+    if (horde && !resultUp()) return { ok: false, reason: COMBINE_WAIT };
+    const now = planCombineAll(game);
+    if (!now.ok) return now;
+    if (combineAllQuestion(now) !== ask) return { ok: false, reason: ASK_CHANGED };
+    commit(now.game);
+    // The gun pickers list the stash: the new guns are there, the used ones gone.
+    refreshPanel();
+    return { ok: true, text: combineAllText(now) };
+  }
+  /**
    * The Scrap balance a won horde's result screen reports, as it stands (ID-208): only its "now"
    * figure is set, in place (a screen waiting for the last kills is patched before it shows),
    * so a skill picked, details opened or a scroll on the screen stay as they are. Does nothing
@@ -987,6 +1011,7 @@ export function start(root: HTMLElement, art: Art): void {
       onUpgrade: HORDE_ONLY ? upgradeGunNow : undefined,
       onSalvage: HORDE_ONLY ? salvageGunNow : undefined,
       onSalvageMany: HORDE_ONLY ? salvageGunsNow : undefined,
+      onCombineAll: HORDE_ONLY ? combineAllNow : undefined,
       onBuyStash: HORDE_ONLY ? () => buySlots('stash') : undefined,
       onBestGuns: HORDE_ONLY ? handOutBestGuns : undefined,
     },

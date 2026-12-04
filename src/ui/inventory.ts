@@ -113,6 +113,11 @@ export interface InventoryOptions {
    * no. Without it the stash has no Select.
    */
   onSalvageMany?: (uids: string[]) => Answer | Promise<Answer>;
+  /**
+   * Combine all (ID-316, Auto Combine), after the app's confirm: what it said, or why not; null
+   * when the player said no. Without it the stash has no Combine all.
+   */
+  onCombineAll?: () => Answer | Promise<Answer>;
   /** Combines the stash guns `uids` (ID-091); without it the details have no Combine. */
   onCombine?: (uids: string[]) => { ok: true; weapon: OwnedWeapon } | Refused;
   /**
@@ -381,6 +386,23 @@ export function createInventory(
       draw(game, canCombine, horde, canBuy);
       say(r.ok ? r.text : refusedText(r), !r.ok);
       (body.querySelector<HTMLElement>('.inv-buy') ?? slotOf(selected))?.focus();
+      return;
+    }
+    const all =
+      e.target instanceof Element
+        ? e.target.closest<HTMLButtonElement>('.inv-combine-all[data-combine-all]')
+        : null;
+    if (all) {
+      if (all.disabled) return;
+      const r = await opts.onCombineAll?.();
+      if (!r) return;
+      redraw();
+      say(r.ok ? r.text : refusedText(r), !r.ok);
+      (
+        body.querySelector<HTMLElement>('.inv-combine-all:not(:disabled)') ?? slotOf(selected)
+      )?.focus({
+        preventScroll: true,
+      });
       return;
     }
     if (e.target instanceof Element && e.target.closest('.inv-filter-toggle')) {
@@ -1025,7 +1047,7 @@ export function createInventory(
     // Where the selected gun stood in the stash as last drawn, so a gun that left (ID-214)
     // hands the selection to the one that moves into its place.
     const was = selected === null ? -1 : (view?.shown.findIndex((x) => x.key === selected) ?? -1);
-    view = inventoryView(game, horde, canBuy, pick);
+    view = inventoryView(game, horde, canBuy, pick, canCombine);
     // The Bench tab goes with its last survivor (ID-242): back to the stash.
     if (tab === 'bench' && !benchShown(view)) tab = 'stash';
     // The picker is for a survivor on the bench, between hordes: dropped with a line when not.

@@ -3939,6 +3939,13 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   align-self: auto;
 }
 
+/* A touch screen (ID-316): the confirm's two buttons are at least 44 px tall. */
+@media (pointer: coarse) {
+  .confirm-actions .menu-action {
+    min-height: 44px;
+  }
+}
+
 .menu {
   display: flex;
   flex-direction: column;
@@ -6175,9 +6182,28 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 }
 
-.inv-buy {
+.inv-buy,
+.inv-combine-all {
   min-height: 32px;
   font-size: var(--text-xs);
+}
+
+/* A touch screen (an iPad too, ID-316): the stash head's two buttons are 44 px tall, the row's gap keeps them 8 px apart. */
+@media (pointer: coarse) {
+  .inv-stash-head .inv-buy,
+  .inv-stash-head .inv-combine-all {
+    min-height: 44px;
+  }
+}
+
+/* Combine all (ID-316) sits beside the buy button, both at the heading row's end. */
+.inv-stash-head .inv-combine-all {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.inv-stash-head .inv-combine-all + .inv-buy {
+  margin-inline-start: 0;
 }
 
 .rv-buy-squad {
@@ -6193,6 +6219,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 /* Short of Scrap or in a fight: dashed and unfilled, but the text stays clearly readable. */
 .rv-buy-squad:disabled,
 .inv-buy:disabled,
+.inv-combine-all:disabled,
 .research-go:disabled {
   border-style: dashed;
   background: transparent;
@@ -10726,6 +10753,22 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     white-space: nowrap;
   }
 
+  /* Combine all (ID-316): the slots button's shape, at the end of the head, 8 px before it. */
+  .camp-scrim .inv-stash-head .inv-combine-all {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0 var(--space-8);
+    white-space: nowrap;
+  }
+
+  .camp-scrim .inv-stash-head .inv-combine-all + .inv-buy {
+    margin-left: var(--space-8);
+  }
+
   /* The sort, the two filters and Select stay on one row, each as wide as the row allows. */
   .camp-scrim .inv-stash-tools {
     flex: none;
@@ -10839,6 +10882,20 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   @container (max-width: 359px) {
     .camp-scrim .inv-stash-zone .inv-buy-long {
       display: none;
+    }
+
+    /* With the tabs over the head's left 140 px, the count, Combine all (ID-316) and the slots
+       button do not fit one row: the buttons take a row of their own under the tabs, at the end. */
+    .camp-scrim .inv-panel:has(.inv-tabs) .inv-stash-zone > .inv-stash-head {
+      flex-wrap: wrap;
+      margin-left: 0;
+    }
+
+    .camp-scrim .inv-panel:has(.inv-tabs) .inv-stash-zone > .inv-stash-head > .inv-stash-heading {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      margin-left: 140px;
     }
   }
 
@@ -12726,7 +12783,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
 .research-chart[data-tab='logistics'] {
   grid-auto-columns: minmax(124px, 1fr);
-  grid-auto-rows: 60px;
+  grid-auto-rows: 54px;
   grid-template-columns: 48px 72px;
   grid-template-rows: none;
   min-width: 460px;
@@ -12749,8 +12806,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   text-transform: none;
 }
 
-/* 60 px rows since ID-315 (ten rows must fit a 1024x768 window without a scroll): a 56 px node, its picture
-   and two-line name over the state line inside 2 px of padding. */
+/* 54 px rows since ID-316 (60 px since ID-315; eleven rows must fit a 1024x768 window without a scroll): a
+   50 px node, its picture and two-line name over the state line inside 2 px of padding. */
 .research-chart[data-tab='logistics'] .research-node {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);

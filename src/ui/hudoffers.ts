@@ -1,6 +1,15 @@
 // The gun offers: the slot offer, the upgrade offer, the salvage offer and the bulk salvage, with their questions and texts.
-import { gunSalvage, gunStep, type OwnedWeapon } from '../core/armoury.ts';
-import { GUN_UPGRADE, MAX_COUNT, STASH_SLOT, type Rarity } from '../core/data.ts';
+import { gunLevel, gunSalvage, gunStep, type OwnedWeapon } from '../core/armoury.ts';
+import {
+  GUN_UPGRADE,
+  MAX_COUNT,
+  RARITY_ORDER,
+  STASH_SLOT,
+  WEAPONS,
+  type Rarity,
+  type WeaponId,
+} from '../core/data.ts';
+import type { CombinePlan } from '../core/combineall.ts';
 import { type GameState } from '../core/game.ts';
 import {
   salvageGun,
@@ -191,6 +200,29 @@ export function bulkSalvageQuestion(ws: readonly OwnedWeapon[], amount: number):
   }
   return `Salvage ${guns(ws.length)} (${rare.join(', ')}) for ${thousands(amount)} Scrap? The guns are gone for good.`;
 }
+
+/**
+ * The confirm before Combine all (ID-316): what the stash is left with, not the steps. The made
+ * guns are listed strongest grade first, then in `WEAPONS` order, then the higher level first,
+ * the same ones together ("Lv 12 Military Carbine ×2").
+ */
+export function combineAllQuestion(plan: Pick<CombinePlan, 'combines' | 'used' | 'made'>): string {
+  const at = (w: OwnedWeapon): number => RARITY_ORDER.indexOf(w.rarity);
+  const kind = (w: OwnedWeapon): number => Object.keys(WEAPONS).indexOf(w.base satisfies WeaponId);
+  const lines = new Map<string, number>();
+  for (const w of [...plan.made].sort(
+    (a, b) => at(b) - at(a) || kind(a) - kind(b) || gunLevel(b) - gunLevel(a),
+  )) {
+    lines.set(levelName(w), (lines.get(levelName(w)) ?? 0) + 1);
+  }
+  const makes = [...lines].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(' · ');
+  const combines = `${plan.combines} ${plan.combines === 1 ? 'combine' : 'combines'}`;
+  return `Combine ${guns(plan.used.length)} into ${plan.made.length} (${combines})? Makes: ${makes}. The ${plan.used.length} guns are gone for good.`;
+}
+
+/** What Combine all says once done (ID-316). */
+export const combineAllText = (plan: Pick<CombinePlan, 'used' | 'made'>): string =>
+  `Combined ${guns(plan.used.length)} into ${plan.made.length}.`;
 
 /** What a bulk salvage did (ID-215). */
 export const bulkSalvageText = (n: number, scrap: number, now: number): string =>
