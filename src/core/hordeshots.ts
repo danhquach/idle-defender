@@ -67,7 +67,9 @@ import {
   cardLevel,
   due,
   EPS,
+  farCrit,
   hasTech,
+  loadersFirst,
   magazineOf,
   mkOf,
   mkTimes,
@@ -207,6 +209,7 @@ function reload(s: HordeState, d: Defender): void {
       if (d.ammo[slot] < magazineOf(s, id, d)) {
         d.ammo[slot] += 1;
         rearm(s, d, slot, id, 1);
+        countShell(s, d, slot, id);
         // From now at the latest, so a long-stale time (Extended Mags picked mid-fight on a
         // partly empty gun) can't load a shell every step.
         d.reloadedAt[slot] = Math.max(d.reloadedAt[slot], s.time - STEP) + shellIn(s, d, id);
@@ -214,8 +217,38 @@ function reload(s: HordeState, d: Defender): void {
     } else if (d.ammo[slot] === 0) {
       d.ammo[slot] = magazineOf(s, id, d);
       rearm(s, d, slot, id, d.ammo[slot]);
+      armOpener(s, d, slot);
     }
   }
+}
+
+/** Speed Loaders (ID-355): a reload of `slot` just ended, so its next shot is the boosted one (only while held). */
+function armOpener(s: HordeState, d: Defender, slot: Slot): void {
+  if (took(s, 'speed-loaders')) (d.fresh ??= {})[slot] = true;
+}
+
+/**
+ * Speed Loaders (ID-355): a shell went into shell-loaded gun `id` in `slot`. Once a full magazine's
+ * worth has gone in since its last shot the reload counts as ended (as Hand-loads' `rearm` does), so
+ * a one-shell top-up never arms the boost. Does nothing while the card is not held.
+ */
+function countShell(s: HordeState, d: Defender, slot: Slot, id: Held): void {
+  if (!took(s, 'speed-loaders')) return;
+  const n = (d.loading?.[slot] ?? 0) + 1;
+  if (n < magazineOf(s, id, d)) {
+    (d.loading ??= {})[slot] = n;
+    return;
+  }
+  forget(d, 'loading', slot);
+  armOpener(s, d, slot);
+}
+
+/** Drops `slot`'s Speed Loaders mark `key` from `d`, and the record with it once empty. */
+function forget(d: Defender, key: 'fresh' | 'loading', slot: Slot): void {
+  const rec = d[key];
+  if (!rec) return;
+  delete rec[slot];
+  if (Object.keys(rec).length === 0) delete d[key];
 }
 
 /**
@@ -931,7 +964,10 @@ export function fire(s: HordeState, rng: Rng): void {
     // A gun adds its own crit (ID-101, ID-135): its trait (the Assault Rifle's, the LMG's, the
     // Sniper rifle's), a crit or crit damage affix.
     // Aim for the Head and Hollow Points (ID-130) add theirs on any weapon.
-    const crit = critChance(defender, gun, id) + (gun ? gunCrit(id) : 0) + cardCrit(s);
+    // Long Sight (ID-355) adds its far crit on a gun's shot at an enemy past 60% of the gun's reach.
+    const reach = gun ? gunRange(s, defender.walking ? { kind: 'ground' } : post, id) : 0;
+    const far = gun ? farCrit(s, Math.hypot(target.x - use.x, target.y - use.y), reach) : 0;
+    const crit = critChance(defender, gun, id) + (gun ? gunCrit(id) : 0) + cardCrit(s) + far;
     const critHit = crit > 0 && chance(rng, crit);
     const ownCrit =
       CRIT_DAMAGE + gunCritDamage(id) + cardCritDamage(s) + critDamageOf(defender, id);
@@ -939,7 +975,13 @@ export function fire(s: HordeState, rng: Rng): void {
     // A near-ceiling crit's number is orange (ID-262).
     // A hair under, so a sum that is exactly the line in decimals never misses it by rounding.
     const top = critHit && critTimes >= TOP_CRIT - 1e-9;
-    const plain = weapon.damage * s.mods.damage * boost(s, 'damage') * damageFactor(defender, id);
+    // Speed Loaders (ID-355): the first shot after a reload (every pellet of it) hits harder.
+    const ready = gun && defender.fresh?.[slot] === true;
+    const opener = ready ? 1 + loadersFirst(s) : 1;
+    if (ready) forget(defender, 'fresh', slot);
+    if (gun) forget(defender, 'loading', slot);
+    const plain =
+      weapon.damage * s.mods.damage * boost(s, 'damage') * damageFactor(defender, id) * opener;
     const hit = plain * critTimes;
     // Hand-loads (ID-284): the first round of a magazine always crits, at `TOP_CRIT` or the
     // survivor's own crit multiplier when higher. The roll above is drawn as ever; a pellet-0
@@ -956,7 +998,7 @@ export function fire(s: HordeState, rng: Rng): void {
         target,
         speed: gunOf(id).speed,
         spread: spreadOf(defender, id) * (s.mods.spread ?? 1),
-        range: gunRange(s, defender.walking ? { kind: 'ground' } : post, id),
+        range: reach,
         damage: hit,
         pierce: pierceOf(id) + extraPierce(s, rng) + sniperPierce(id, rng),
         pellets: gunOf(id).pellets,

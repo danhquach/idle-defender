@@ -206,6 +206,20 @@ export const cardFireRate = (
 export const cardCrit = (s: Parameters<typeof cardLevel>[0]): number =>
   took(s, 'aim-for-the-head') ? atLevel(s, 'aim-for-the-head', CARD.crit) : 0;
 
+/**
+ * Long Sight's far crit (ID-355): crit chance it adds to a gun shot at an enemy `dist` px away
+ * when the gun reaches `range` px (this card's range counted in): `CARD.sight.farCrit` a pick,
+ * capped, only past `CARD.sight.far` of the range; 0 when not held.
+ */
+export const farCrit = (s: Parameters<typeof cardLevel>[0], dist: number, range: number): number =>
+  took(s, 'long-sight') && dist > CARD.sight.far * range
+    ? Math.min(CARD.sight.farCrit * cardLevel(s, 'long-sight'), CARD.sight.farCritCap)
+    : 0;
+
+/** Speed Loaders (ID-355): damage added to the first shot after a reload at the level held, 0 when not held. */
+export const loadersFirst = (s: Parameters<typeof cardLevel>[0]): number =>
+  took(s, 'speed-loaders') ? atLevel(s, 'speed-loaders', CARD.loadersFirst) : 0;
+
 /** Hollow Points (ID-130): squad crit damage it adds to the ×2 in this fight, 0 when not held. */
 export const cardCritDamage = (s: Parameters<typeof cardLevel>[0]): number =>
   took(s, 'hollow-point-rounds') ? atLevel(s, 'hollow-point-rounds', CARD.critDamage) : 0;
@@ -219,13 +233,13 @@ export const cardMedkit = (s: Parameters<typeof cardLevel>[0]): number =>
   took(s, 'vests-medkits') ? atLevel(s, 'vests-medkits', CARD.vests.heal) : 0;
 
 /**
- * Whether any survivor on the field can crit (ID-130): Aim for the Head held, or a weapon
+ * Whether any survivor on the field can crit (ID-130): Aim for the Head or Long Sight (ID-355) held, or a weapon
  * with crit chance from the level, the Gunner's handling or the gun itself.
  */
 export function squadCanCrit(
   s: Pick<HordeState, 'defenders'> & Parameters<typeof cardLevel>[0],
 ): boolean {
-  if (cardCrit(s) > 0) return true;
+  if (cardCrit(s) > 0 || took(s, 'long-sight')) return true;
   return s.defenders.some((d) =>
     (['primary', 'secondary'] as const).some((slot) => {
       const id = d.loadout[slot];

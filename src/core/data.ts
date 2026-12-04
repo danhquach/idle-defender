@@ -1580,9 +1580,11 @@ export const CARD = {
   /**
    * Long Sight's accuracy (ID-320): share off every gun's spread cone per pick, its own
    * bonus (multiplied after the level and profession bonus in `spreadOf`), capped so a
-   * run that stacks the card can never narrow the cone to nothing.
+   * run that stacks the card can never narrow the cone to nothing. Its far crit (ID-355): `farCrit`
+   * crit chance per pick against an enemy further than `far` of the gun's range, capped at
+   * `farCritCap` (the spread cap's ten picks).
    */
-  sight: { spread: 0.02, spreadCap: 0.2 },
+  sight: { spread: 0.02, spreadCap: 0.2, farCrit: 0.03, farCritCap: 0.3, far: 0.6 },
   /**
    * Repair Crew (ID-352, starting values): a pick repairs every wall segment by `wall` of its max HP
    * and heals every survivor on the line by `heal` of theirs. Its Field Repairs skill (ID-231), given
@@ -1627,6 +1629,8 @@ export const CARD = {
   toxin: { share: [0.02, 0.03, 0.04], seconds: 4, burst: 0.15, radius: 50 },
   /** Speed Loaders: squad reload time factor, per level; the same factor shortens the throw gap (ID-320). */
   loaders: [0.9, 0.8, 0.7],
+  /** Speed Loaders (ID-355): damage added to the first shot after each reload, per level. */
+  loadersFirst: [0.2, 0.35, 0.5],
   /** Extended Mags: squad magazine size factor, per level. */
   mags: [4 / 3, 5 / 3, 2],
   /** Aim for the Head (ID-130): squad crit chance added, per level, on top of guns and levels. */

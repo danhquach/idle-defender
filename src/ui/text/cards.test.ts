@@ -468,3 +468,27 @@ describe('replace warnings (ID-161)', () => {
     expect(cardPitch(at('concussion-rounds', 1), 'frag-grenades').replace).toBeUndefined();
   });
 });
+
+describe('offer-card effect length (ID-355)', () => {
+  // CI's Linux fonts make e2e/offer-size fail on iPad past about 48 characters of effect text.
+  const MAX = 48;
+  const line = (id: UpgradeId, picks: number): string => {
+    const s = newHorde(1, setup());
+    if (picks > 0) {
+      s.taken = [id];
+      s.cardLevels = { [id]: picks };
+    }
+    const e = cardPitch(s, id).effect!;
+    return `${e.pre}${e.from === null ? '' : `${e.from} → `}${e.to}${e.post}`;
+  };
+
+  it('Speed Loaders fits at every level, new or upgrading', () => {
+    for (const held of [0, 1, 2, 3])
+      expect(line('speed-loaders', held).length).toBeLessThanOrEqual(MAX);
+    expect(line('speed-loaders', 1)).toBe('Reload/throw −10% → −20%, 1st shot +35% dmg');
+  });
+
+  it('Long Sight fits at every stack up to 100 picks', () => {
+    for (let n = 0; n <= 100; n++) expect(line('long-sight', n).length).toBeLessThanOrEqual(MAX);
+  });
+});

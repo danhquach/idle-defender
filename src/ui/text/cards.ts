@@ -84,12 +84,12 @@ export const CARD_NAME: Readonly<Record<UpgradeId, string>> = {
 export const CARD_TEXT: Readonly<Record<UpgradeId, string>> = {
   sharpshooter: 'More damage',
   'rapid-fire': 'Faster fire',
-  'long-sight': 'More range and accuracy',
+  'long-sight': 'More range, accuracy and far crits',
   'repair-crew': `Wall +${Math.round(CARD.repairCrew.wall * 100)}%, survivors +${Math.round(CARD.repairCrew.heal * 100)}% HP`,
   bulwark: 'More wall HP, a harder outer wall, cover for survivors',
   'piercing-rounds': 'Squad bullets go through 1 more enemy',
   ricochet: 'A bullet’s first hit bounces to the nearest other enemy',
-  'speed-loaders': 'Guns reload and throws come faster',
+  'speed-loaders': 'Faster reloads; the first shot after hits harder',
   'extended-mags': 'Gun magazines hold more rounds',
   'incendiary-rounds': 'Bullets set the enemy they hit on fire for 3 s',
   'shock-rounds': 'Bullet hits briefly paralyse the enemy',
@@ -181,7 +181,7 @@ export function effectAt(
       return {
         pre: '',
         value: `+${pct(CARD.step.range * n)}`,
-        post: ` range, −${pct(Math.min(CARD.sight.spread * n, CARD.sight.spreadCap))} spread`,
+        post: ` range, −${pct(Math.min(CARD.sight.spread * n, CARD.sight.spreadCap))} spread, +${pct(Math.min(CARD.sight.farCrit * n, CARD.sight.farCritCap))} far crit`,
       };
     case 'bulwark':
       return {
@@ -190,7 +190,11 @@ export function effectAt(
         post: `, outer wall −${pct(lv(CARD.bulwark.shield))}, squad −${pct(lv(CARD.bulwark.cover))} till a breach`,
       };
     case 'speed-loaders':
-      return { pre: 'Reload and throw delay ', value: `−${pct(1 - lv(CARD.loaders))}`, post: '' };
+      return {
+        pre: 'Reload/throw ',
+        value: `−${pct(1 - lv(CARD.loaders))}`,
+        post: `, 1st shot +${pct(lv(CARD.loadersFirst))} dmg`,
+      };
     case 'extended-mags':
       return { pre: 'Magazines hold ', value: `×${factor(lv(CARD.mags))}`, post: ' the rounds' };
     case 'aim-for-the-head':

@@ -1932,7 +1932,7 @@ spacing real hordes have (see the ID-077 note below).
 
   | Card | Kind | Rarity | Lv 1 | Lv 2 | Lv 3 (max) |
   |---|---|---|---|---|---|
-  | Speed Loaders | stat | common | Every squad gun's reload time **−10%** (it reloads in 90% of the time), and the squad's throw gap (1.5 s) by the same share (ID-320) | −20% | −30% |
+  | Speed Loaders | stat | common | Every squad gun's reload time **−10%** (it reloads in 90% of the time), and the squad's throw gap (1.5 s) by the same share (ID-320). The first shot a gun fires after each reload completes (never the opening magazine, never a gun that does not reload) deals **+20%** damage, all pellets of a shotgun shot alike (ID-355). A shell-loaded gun's reload counts as complete only once a full magazine's worth of shells has gone in since its last shot (the Hand-loads rule, ID-284), so a one-shell top-up never gives it. A Momentum refill (ID-245) doesn't count either | −20%, first shot +35% | −30%, first shot +50% |
   | Extended Mags | stat | rare | Every squad gun's magazine holds **×1.33** the rounds (rounded), from its next reload (a survivor who joins mid-fight, too: they come with a standard magazine loaded) | ×1.67 | ×2 |
   | Piercing Rounds | behaviour | rare | Each squad shot has a **25%** chance of +1 pierce, rolled on the fight's seeded RNG as it's fired (every pellet of a shot alike). Research Mk II and Mk III (ID-296, §11) raise the chance; at Mk III every squad bullet hit also makes the enemy bleed | 50% | 75% (ID-124; was 35%, 70%, always) |
   | Ricochet | behaviour | rare | A bullet's first hit bounces one new bullet to the nearest other enemy within 150 px, at **10%** damage; a bounce never bounces | 18% | 25% |
@@ -1993,7 +1993,7 @@ spacing real hordes have (see the ID-077 note below).
   with each other and with the level's crit and the Rifle (Sharp Mind before
   ID-146).
   Hollow Points is offered only while some survivor on the field can crit
-  (`squadCanCrit`: Aim for the Head held, a level past 1, the Gunner, or a gun
+  (`squadCanCrit`: Aim for the Head held, Long Sight held (its far crit, ID-355), a level past 1, the Gunner, or a gun
   with crit), as a power card needs a turret: a fresh squad of pistols
   never crits, so the card would do nothing. Measured: in the Horde 4 card
   test (20 seeds, none wins 2) Aim for the Head wins 10, 14 and 20 at levels
@@ -2192,7 +2192,10 @@ spacing real hordes have (see the ID-077 note below).
 
   **Repeatable cards (uncapped):** Sharpshooter (**+10%** damage a pick),
   Rapid Fire (**+7.5%** fire rate; +8% before ID-125), Long Sight (**+6%** range, and
-  **−2%** spread a pick, its own bonus capped at **−20%**, ID-320) are common and
+  **−2%** spread a pick, its own bonus capped at **−20%**, ID-320; and **+3%** crit chance a pick
+  against an enemy further from the shooter than **60%** of that gun's range, with this card's range
+  counted in, capped at **+30%** like the spread (ten picks), ID-355; it stacks with Aim for the Head and the
+  Hand-loads first-round crit, on guns only) are common and
   can be picked any number of times (Reinforce, **+10%** wall max HP a pick, left this list for Bulwark, ID-351). The
   steps add (five Sharpshooters are +50%), then multiply once with other
   sources (Heavy Rounds, shop buffs, perks). They were ×1.2, ×1.15, ×1.15

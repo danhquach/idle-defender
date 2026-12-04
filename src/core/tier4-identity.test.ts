@@ -57,13 +57,16 @@ const ARMS: Record<string, { n: number; level: number; tech?: TechId[] }> = {
  * hurt survivor too, and it heals), so every play's offers reshuffle.
  * ID-353: bare-h9 and empty-h9 re-recorded (Node 25): their plays pick Barbed Wire, whose slow and bleed rose;
  * their NODE_22 entries are dropped until CI's Node 22 values are filled in. The other arms are unchanged.
+ * ID-355: tier13-h9 re-recorded (Node 25): its play picks Long Sight or Speed Loaders, whose far crit and
+ * first-shot bonus change the fight; with both set to 0 the value above reproduces exactly. Its NODE_22
+ * entry is dropped until CI's Node 22 value is filled in. The other arms are unchanged.
  */
 const RECORDED: Record<string, [string, number]> = {
   'bare-h4': ['7552b9e5:5341', 1257596436],
   'bare-h9': ['94f3976d:7030', 1620602782],
   'empty-h9': ['94f3976d:7030', 1620602782],
   'tier13-h4': ['3c61f225:5561', 1393055130],
-  'tier13-h9': ['888dd839:6643', 562664900],
+  'tier13-h9': ['55d01a28:6855', 3143956386],
 };
 
 /**
@@ -75,7 +78,8 @@ const NODE_22: Record<string, [string, number]> = {
   // ID-353: bare-h9 and empty-h9 re-taken from CI after their Node 25 values changed.
   'bare-h9': ['eb07b0bb:7025', 1620602782],
   'empty-h9': ['eb07b0bb:7025', 1620602782],
-  'tier13-h9': ['17af3b77:6638', 562664900],
+  // ID-355: tier13-h9 taken from CI after its Node 25 value changed.
+  'tier13-h9': ['b412759e:6850', 3143956386],
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

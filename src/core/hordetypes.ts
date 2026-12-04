@@ -401,6 +401,17 @@ export interface Defender extends DefenderSpec {
    * and clears at a full magazine's worth. Written only with Hand-loads researched.
    */
   hand?: Partial<Record<Slot, number>>;
+  /**
+   * Speed Loaders (ID-355), per gun slot: set when a reload ends, cleared by the next shot, which
+   * deals the card's extra damage. Written only while the card is held; absent = no boost ready.
+   */
+  fresh?: Partial<Record<Slot, true>>;
+  /**
+   * Speed Loaders (ID-355), per shell-loaded gun slot: shells loaded since its last shot. A full
+   * magazine's worth arms `fresh` (the rule Hand-loads' `rearm` uses); any shot clears it. Written
+   * only while the card is held.
+   */
+  loading?: Partial<Record<Slot, number>>;
   /** Throws they carry for the throwable slot (ID-178); absent = a full `CARD.throws.carry`. */
   throws?: number;
   /** Fight time their next throw comes back (ID-178); absent while they carry a full load. */
