@@ -736,6 +736,7 @@ function spawnTimed(s: HordeState, rng: Rng): void {
     const r = ENEMIES[kind].radius;
     const e = place(s, kind, s.spawnX ?? FIELD.right, int(rng, r, FIELD.height - r));
     if (scale && scale.hp !== 1) e.hp = e.maxHp = Math.round(e.hp * scale.hp);
+    if (s.swarm) e.surge = true;
     c.owed -= 1;
     c.sent += 1;
   }

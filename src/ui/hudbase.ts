@@ -25,6 +25,7 @@ import { affixLines, levelName, hordeName, PROFESSION_NAME, MODE_NAME } from './
 import { type InjuryBand, type PowerBand } from '../core/squadpower.ts';
 import { type FitBand } from '../core/traits.ts';
 import { type BossSpec } from '../core/waves.ts';
+import { heldLine } from './hudclock.ts';
 import { type Speed } from '../storage/settings.ts';
 import { type ArtId } from './sprites.ts';
 
@@ -254,9 +255,11 @@ export function bossFates(
 
 /** A win's first line: "All 10 waves cleared · the Mutated Horror (Brood, Roar) is dead". */
 export const clearedLine = (s: HordeState): string =>
-  [`All ${s.waveCount} waves cleared`, ...bossFates(s).map((f) => `the ${f.name} is dead`)].join(
-    ' · ',
-  );
+  [
+    // A timed horde (ID-339): "Held 1:00 · cleared in 0:14 more".
+    s.timed ? heldLine(s) : `All ${s.waveCount} waves cleared`,
+    ...bossFates(s).map((f) => `the ${f.name} is dead`),
+  ].join(' · ');
 
 /** A loss's boss lines: "The Mutated Horror (Brood, Roar) still stood", or "… died". */
 export const lostBossLines = (s: HordeState): string[] =>

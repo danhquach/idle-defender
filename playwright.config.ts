@@ -3,7 +3,7 @@
 // desktop, iPad and phone sizes. Run with `npm run test:ui` (builds, then serves the build).
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4399;
+const PORT = Number(process.env.E2E_PORT) || 4399;
 
 export default defineConfig({
   testDir: 'e2e',

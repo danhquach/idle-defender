@@ -120,6 +120,8 @@ import {
   scrapNowText,
 } from './hudstatus.ts';
 import { FIRE_TAG, SCORCH_TAG, swarmMarker, bossBars, swarmCue, swarmEdge } from './hudcues.ts';
+import { clockFill, clockLabel, clockLine } from './hudclock.ts';
+import { clockOut } from '../core/timedhorde.ts';
 import {
   JOIN_YES,
   JOIN_NO,
@@ -338,7 +340,14 @@ export function createHud(
   swapsChip.title = SWAPS_TIP;
   swapsChip.hidden = true;
   const waveRow = el('div', 'hud-corner-top');
-  waveRow.append(waveLine, swapsChip);
+  // A timed horde's clock (ID-339): a thin bar under the line, filling as the clock runs.
+  const clockBar = el('div', 'hud-corner-clock');
+  clockBar.setAttribute('role', 'meter');
+  clockBar.setAttribute('aria-valuemin', '0');
+  const clockFillEl = el('div', 'hud-corner-clock-fill');
+  clockBar.append(clockFillEl);
+  clockBar.hidden = true;
+  waveRow.append(waveLine, swapsChip, clockBar);
   // "X takes over from Y" after a mid-fight swap (ID-148), on fight time.
   const swapNoteEl = el('div', 'hud-toast hud-swap-note');
   swapNoteEl.setAttribute('role', 'status');
@@ -2044,9 +2053,28 @@ export function createHud(
         );
         // A swarm wave reads "Swarm" in red, in words too so it's never colour alone (ID-121).
         const swarmOn = swarmMarker(state);
-        const wave = `${state.theme ? `${THEME_NAME[state.theme]} · ` : ''}${swarmOn ? 'Swarm · ' : ''}Wave ${Math.min(state.wave, state.waveCount)}/${state.waveCount} · ${thousands(enemiesLeft(state))} left`;
+        // The clock path (ID-339) or the wave path, by the fight's `timed`.
+        const clock = state.timed !== undefined;
+        const wave = clock
+          ? clockLine(state, swarmOn, isShortTouch(window))
+          : `${state.theme ? `${THEME_NAME[state.theme]} · ` : ''}${swarmOn ? 'Swarm · ' : ''}Wave ${Math.min(state.wave, state.waveCount)}/${state.waveCount} · ${thousands(enemiesLeft(state))} left`;
         if (waveLine.textContent !== wave) waveLine.textContent = wave;
-        waveLine.classList.toggle('hud-corner-wave-swarm', swarmOn);
+        const overtime = clock && clockOut(state);
+        waveLine.classList.toggle('hud-corner-wave-swarm', swarmOn && !overtime);
+        waveLine.classList.toggle('hud-corner-wave-overtime', overtime);
+        clockBar.hidden = !clock;
+        if (clock) {
+          const f = clockFill(state);
+          const width = `${((100 * f.value) / f.max).toFixed(1)}%`;
+          if (clockFillEl.style.width !== width) clockFillEl.style.width = width;
+          clockBar.classList.toggle('hud-corner-clock-out', overtime);
+          const set = (name: string, value: string): void => {
+            if (clockBar.getAttribute(name) !== value) clockBar.setAttribute(name, value);
+          };
+          set('aria-valuemax', String(f.max));
+          set('aria-valuenow', String(Math.floor(f.value)));
+          set('aria-label', clockLabel(state));
+        }
         const swaps = swapsText(state);
         swapsChip.hidden = swaps === null;
         if (swaps !== null && swapsChip.textContent !== swaps) swapsChip.textContent = swaps;
@@ -2064,6 +2092,7 @@ export function createHud(
           swapNoteEl.textContent = noteShown;
         }
         const x = xpBar(state);
+        xpMeter.hidden = x.done === true;
         if (xpLabel.textContent !== x.text) xpLabel.textContent = x.text;
         xpMeter.max = x.max;
         xpMeter.value = x.value;
