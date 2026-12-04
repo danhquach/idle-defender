@@ -192,6 +192,7 @@ export function fightLock(s: HordeState): string | null {
 }
 
 /** The cards this fight could still offer, whatever the moment: in its pool, unlocked, not maxed. */
+// Reads the fight's own pool, so a card the player blocked (Card Block, ID-334) is not in it.
 export function cardsOpen(s: HordeState): UpgradeId[] {
   return (s.cardPool ?? UPGRADE_IDS).filter((id) => {
     const levels = UPGRADES[id].levels;

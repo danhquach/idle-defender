@@ -2436,9 +2436,9 @@ spacing real hordes have (see the ID-077 note below).
 
 - **As built (ID-066): horde-only cards.** Stat, behaviour and barrier
   cards only: no power cards (there are no turrets) and no recruit cards.
-  Research cards never come (nothing is researched). Four repeatable cards
+  Research cards never come (nothing is researched). Five repeatable cards
   always stay in the pool (Patch Up only while the wall is damaged), so an
-  offer never runs dry.
+  offer never runs dry, unless the player blocks them (Card Block, ID-334).
 
 - **Card pick: Reroll, Skip and Ban (ID-210).** Three buttons sit under the
   cards on every pick (in the heading's row on a window 540 px tall or less),
@@ -4915,7 +4915,9 @@ Unresearched games stay byte for byte what they were. Every number is a starting
   (`techtree.test.ts`, `save-tech.test.ts`), the cost-total pin, the last-two-ids pin in
   `grades.test.ts` and the tab's branch list; a rebase onto another Logistics ticket counts them
   again. In the table a tool reads "Tools · slot 1" to "slot 4" (a tool's number is its chart
-  slot, not a tier).
+  slot, not a tier, and so is Card Block's 3 on the Ban row). ID-334 adds Card Block to the Card pick
+  group: Logistics · n/33, 41,100 Scrap in all (Card pick 6,100), 128,200 for the whole tree, 72 ids
+  in `TECH_IDS` (the `readTech` cap follows it: 144).
 
 | Node (id) | Branch · tier | Scrap | Needs | Effect | Ticket |
 |---|---|---|---|---|---|
@@ -4924,6 +4926,7 @@ Unresearched games stay byte for byte what they were. Every number is a starting
 | Extra Reroll III (`extra-reroll-3`) | Card pick · 3 | **2,000** | Extra Reroll II | **6** Rerolls a horde | ID-312 |
 | Extra Ban I (`extra-ban-1`) | Card pick · 1 | **500** | - | **2** Bans a horde (1 today) | ID-312 |
 | Extra Ban II (`extra-ban-2`) | Card pick · 2 | **1,500** | Extra Ban I | **3** Bans a horde | ID-312 |
+| Card Block (`card-block`) | Card pick · Ban row, slot 3 | **1,000** | - (open from the start) | Unlocks "Blocked cards" in this node's panel: up to **6** upgrade cards are kept out of every fight's offers | ID-334 |
 | Scrap Find I (`scrap-find-1`) | Scrap · 1 | **300** | - | Each win has a **10%** chance to pay **+50%** of its win Scrap | ID-313 |
 | Scrap Find II (`scrap-find-2`) | Scrap · 2 | **800** | Scrap Find I | **20%** chance, in place of the 10% | ID-313 |
 | Scrap Find III (`scrap-find-3`) | Scrap · 3 | **1,800** | Scrap Find II | **30%** chance | ID-313 |
@@ -4972,6 +4975,67 @@ Unresearched games stay byte for byte what they were. Every number is a starting
   buttons need no new words ("Reroll · 6", "Ban · 3"). With 3 Bans the offer must still fill
   its three cards on the smallest pool (Horde 1, wave 1); ID-312 tests it. First lever if picks
   feel solved: Extra Reroll III removed (II tops out at 5).
+- **Card Block (ID-334).** A list of up to **6** (`CARD_BLOCK.max`) upgrade cards the player never wants, set
+  in camp and kept across hordes and reloads. Bans stay per fight and come on top.
+  - **The node.** `card-block: { branch: 'ban', tier: 3, cost: 1000, needs: [] }`. It takes the Ban row's
+    free third column with no line: its `tier` is its chart slot, as a tool's is, and it needs nothing
+    ("Open from the start"). No new row, the chart stays 11 rows. A slot node (a tool, and Card Block)
+    shows only its group in the panel's meta line, "Card pick" for Card Block and "Tools" for the four
+    tools (never "Tier 3 · Ban", which read as a third Extra Ban). Picture: the existing struck-out ring
+    (`icon-ban`), as Bulk Upgrade reuses `icon-xp`.
+  - **Which cards.** Any upgrade card a horde-only fight's pool can hold: `SQUAD_CARDS` (27), the mode cards
+    (6) and the three Tier 4 cards, 36 in all (`BLOCK_POOL`). The repeatable cards (the 5 with no levels) are
+    included, as Ban does. Recruit cards and power cards can't be blocked because they are not in that pool
+    at all.
+  - **What the picker lists.** The cards the next fight's pool holds (`poolCards(game)`: `SQUAD_CARDS` +
+    `modeCards(game)` + `techCards(game)`, the one builder `startSquadHorde` also reads) less a boss card not
+    yet unlocked, in pool order (up to 36). A card already blocked that is not in that pool now (a Hell card
+    while playing Normal) is still listed, marked "not in the next fight", so it can be unblocked; it still takes
+    one of the 6.
+  - **Where.** Research, Logistics, Card Block. Once researched, the node's face reads "n/6 blocked" and its
+    panel shows "✓ Researched" with a **Choose cards** button. The button swaps the tab's chart and panel for a
+    picker in the same window: the heading "Blocked cards · n/6" with **Done** beside it, the rule lines and a
+    grid of toggle chips (the card's picture and name; `aria-pressed`; a blocked chip has the struck ring and
+    an accent edge). The order never changes as chips are toggled. A tap commits at once, no confirm; a second
+    tap undoes it. Esc or Done goes back to the chart.
+  - **Sizes.** Columns fill the width at 168 px or more each. A mouse: 32 px chips. Any touch screen (iPad and
+    phone): chips **44 px** tall, **8 px** apart. The grid scrolls inside the picker at every size when it is
+    taller than the window, so heading, rules and Done stay in view.
+  - **Words.** Rule line: "Blocked cards are never offered. Changes count from the next horde. Survivors
+    joining can’t be blocked." Added while any repeatable card is blocked: "With repeatable cards blocked, late
+    picks can come up empty." Added while a starting card (ID-284) is blocked: "A card you start with stays at
+    Lv 1." A seventh block (the chip stays tappable, the status line answers; refusal `block-full`): "6 cards
+    blocked. Unblock one first." In a fight (every chip `aria-disabled`, in place of the rule line): "Change
+    blocked cards between hordes, on the start or result screen." Node effect: "Unlocks “Blocked cards” here:
+    up to 6 upgrade cards are never offered in a fight. Set between hordes; a Ban still lasts one fight."
+  - **In the fight.** `startSquadHorde` hands the fight `fightCards(game)`: `poolCards(game)` less
+    `blocksOf(game)`. `eligible` already refuses a card outside `cardPool`, so the offer, a Reroll's refill, a
+    Ban's refill and the pick after a Skip all obey it with no change to `cards.ts`. The pool is the fight's
+    own copy, so a change on a result screen counts from the next horde. `blocksOf` is empty unless the node is
+    researched, and with nothing blocked the pool holds the same cards in the same order: fight state, golden
+    digests and balance files are untouched. With blocks, the same seed, list and choices deal the same cards;
+    no stream or draw is added. Researched weights (`offerWeights`) cap their extra at a share of the cards
+    left, so they shift a little with blocks; that is meant. A blocked starting card is still held at Lv 1
+    (`grantCard` does not read the pool); its later levels are not offered.
+  - **Bans and the short pool.** A blocked card is never shown, so it can't be banned and costs no Ban. With 6
+    blocks and 3 Bans on the smallest pool (Horde 1, wave 1: 16 cards, 12 once the repeatables are blocked,
+    pinned in `cardblock.test.ts`) the offer still shows three distinct cards. **Blocking the repeatable cards
+    can dry late offers:** once the levelled cards are maxed nothing is left, and a level-up then opens the §8
+    short pick: fewer cards, or "No cards left to offer" with Skip (+1 reroll) closing it. Nothing crashes or
+    loops; it is the player's own list, the picker says so, and one tap undoes it. The scripted player skips an
+    empty pick (`sim.ts`); the shipping game has no auto-pick, so the player's Skip is the only UI path, and any
+    future UI auto-pick must handle an empty offer.
+  - **Save.** `cardBlock`: an array of card ids in `BLOCK_POOL` order, written only while non-empty.
+    `cleanBlocks(v, tech, BLOCK_POOL)` runs after `tech` is cleaned. It reads as none, never refusing the
+    save, when the value is not a real array, it is longer than twice `BLOCK_POOL.length` (checked before any
+    entry is read), or `card-block` is not in the cleaned `tech`. Otherwise it walks `BLOCK_POOL` and keeps the
+    ids the payload holds as exact strings (never an index by payload text), so unknown ids, survivor ids,
+    power cards and duplicates drop, and it keeps the first 6 in pool order, whatever the payload's order. A
+    save marked older than this version that carries the key is refused, as with `autoSquad`; an older save
+    loads with none.
+  - **Balance.** No balance file: the reference and scripted players don't buy it and no fixture owns the
+    node. It is a stronger build in the fight (a thinner pool, commons included), as Extra Ban is; strong is
+    accepted. First levers: the cap (6 to 4), the price, then at most 3 repeatables blocked.
 - **Scrap (ID-313).** One helper says what a win pays, and both `finishHorde` and the result
   screen's Scrap line read it, so they never differ. With `win` = `winScrap(n, mode)` (the mode's
   multiple already in it): Haul adds `floor(win × 10 / 100)` (or 20, 30); a Scrap Find hit adds
@@ -5152,6 +5216,7 @@ Unresearched games stay byte for byte what they were. Every number is a starting
   - *Built (ID-317):* the second tool, Bulk Upgrade (`bulk-upgrade`, 400 Scrap, Tools slot 2, tier 2 so its column is the second, open from the start; "Logistics · n/30", 126,100 Scrap in all, the Tools group 1,000). Picture: the existing rank chevrons (`icon-xp`). **Upgrade squad** is `planUpgradeSquad` (`core/bulkupgrade.ts`): the primary of each `squadOf` survivor that is an owned gun (the free pistol, a secondary, the bench and the stash are never looked at), one step each through `upgradeGun`, so the price and the step are the single Upgrade's; a gun at +5 is left and counted. Short of Scrap the steps are taken cheapest first (ties in squad order) until the next does not fit; with 100 Scrap, three steps of 30 beat one of 100. One function for the button's greyed state, the confirm and the commit; the confirm is worked out again after the answer and nothing happens ("That changed while you were deciding") unless its words and the guns with their prices are the same, so a Scrap or squad change in between commits nothing. The words are the design's, with the typographic apostrophe the game uses ("2 don’t fit"); a squad of the free pistol only is greyed with "No squad gun to upgrade" (not "at +5"), which the design did not cover. The button sits in the squad heading before the key's ⓘ; on the phone shell the heading wraps and the button takes a full 44 px row under it (the squad column is 160 px at 862 and 915 wide). Between hordes only, greyed in a fight with "Upgrade the squad between hordes, on the start or result screen." (the single Upgrade still works in a fight). No save change.
   - *Built (ID-318):* the fourth tool, Auto Salvage (`auto-salvage`, 800 Scrap, Tools slot 4, tier 4 so its column is the fourth, open from the start; "Logistics · n/31", 126,900 Scrap in all, the Tools group 1,800). Picture: the existing pistol (`weapon-pistol`; the scrap pile is Scrap Haul's). The setting is `GameState.autoSalvage` (`'rusty'` / `'common'` / `'military'`, absent is Off), read through `autoSalvageOf` (Off without the node) by one filter, `splitSalvage` (`core/autosalvage.ts`): a gun of the setting's rarity or lower that is no squad upgrade (`squadGain` of 0 or less). It runs after every roll in `squadDrop` (the drop and bonus guns: `SquadDrop.salvaged`, out of `dropGuns` and `thrown`) and in `patrolReport` (`MapReport.salvaged`, in its `salvage`), so no draw, uid, bad-luck count or "upgrade" result moves (tested on the same seeds with the setting on and off); the theme's first-clear gun and a gun already in the stash never go through it. `finishHorde` and `squadScrap` pay `salvageOf(thrown) + salvageOf(salvaged)`, so the result screen, the finish and the Scrap line agree; a gun is paid once. On the result screen a salvaged gun's tile is greyed and says "Salvaged · +10 Scrap" (`DropGun.salvaged`); in a patrol report it is a greyed line with the same words. The setting is a select (Off, Rusty, Common and lower, Military and lower) with the note under it, under the stash heading (44 px tall on touch), saved at once, allowed any time (it sweeps nothing and reads from the next win or report). The drop tile's note also reads "Auto Salvage: n for X Scrap" (a player-visible extra, not in the spec). The Research chart: the fourth tier column makes every Logistics node a quarter narrower, the dialog stays 960 px, and a face too long for its node (a "Needs …" line) ends in an ellipsis with the whole line in the node's tooltip; the chart's pistol and shotgun pictures are brightened (chart only); on a phone the select is at most 220 px wide. Save v30: `autoSalvage` written only while set, an exact-text allow-list (`asAutoSalvage`), off when its node is not in the cleaned `tech`, never a refusal for a bad value; a save marked v29 or older that carries the key is refused.
   - *Built (ID-319):* the first tool, Auto Best Gun (`auto-best-gun`, 300 Scrap, Tools slot 1, tier 1 so its column is the first, open from the start; "Logistics · n/32", 127,200 Scrap in all, the Tools group 2,100). Picture: the existing rifle (`weapon-rifle`, on the SMG's light plate in the chart and the panel). The switch is `GameState.autoBestGun` (exactly `true`, absent is off), read through `autoBestGunOf` (off without the node). `finishHorde` runs `handOutGuns(game, local)` on a win only (first clear or replay), after the win's guns are in the stash (Auto Salvage's filter has run) and `autoSquad` has settled who fights, with the horde the picker shows (a replay's own, else the next new one). `handOutGuns` (`core/hordeonly.ts`) is the button's own function, moved out of `handOutBestGuns` in `ui/app.ts`: `bestGuns`, then, only when the player has "Auto" best squad on, `autoSquad` (guns change Squad Power, so a bench survivor who gained one can outrank a fighter), and again for the squad it picked, 3 rounds at most, then a last hand-out; so a run on its own result moves nobody and no gun, and a tap on the button afterwards moves nothing (tested, with a camp where one hand-out is not enough). Auto Best Gun itself never picks the squad: any squad change comes from the player's own "Auto" best squad setting, and with that off `bestGuns` alone runs. It never runs after a loss, a patrol report, a craft, a combine or an accepted joiner (each tested to leave every gun where it was while the button would have moved one); `bestGuns` never changes the squad, never grows the stash and leaves a survivor out on patrol with their gun. The moves (each survivor's first gun to their last, marked "(bench)" by where each ends) are `SquadResult.autoGuns`; the result screen says them under the squad in the button's own words ("Auto Best gun · Equipped: Mara → Military SMG · Sam → Common Shotgun", the button's four-names cap and "n more (k on the bench)"), nothing when nothing moved. The "Auto" switch (a checkbox with its label) sits after "Best gun for everyone" in the result and start screens' Squad heading (a 44 px square on the phone shell, the word under the box) and in the Roster's header (there, on the phone shell, the button reads "Best gun" while the switch shows, to make room, and a divider sits between the Best squad / Auto pair and the Best gun / Auto pair); every Auto label is a 44 px target on a touch screen, it is greyed in a fight like the button, saved at once, and shows only once the node is researched. Switching it on moves no gun. Save v31: `autoBestGun` written only while on, exactly `true`, off when its node is not in the cleaned `tech`, never a refusal for a bad value; a save marked v30 or older that carries the key is refused. The Weapons window has no switch (the design names the Roster and the two screens).
+  - *Built (ID-334):* Card Block (`card-block`, 1,000 Scrap, the Ban row's slot 3, tier 3 as its chart slot, open from the start; "Logistics · n/33", 128,200 Scrap in all, Card pick 6,100; 72 ids, save cap 144). Picture: the existing struck-out ring (`icon-ban`, Extra Ban's). `GameState.cardBlock` is an array of card ids in `BLOCK_POOL` order (up to `CARD_BLOCK.max` = 6), read through `blocksOf` (empty without the node); `startSquadHorde` hands the fight `fightCards(game)` (`poolCards` less the blocks), so `eligible` refuses a blocked card in the offer, a Reroll's and a Ban's refill and a Skip's pick with no change to `cards.ts`, and with nothing blocked the fight is exactly the plain game's (a test compares state and offers). 20 seeded fights with six blocks and every Reroll and Ban used never show a blocked card; the same seed, list and choices deal the same cards, and a fight with a card blocked deals what a pool lacking it deals (no draw added). The smallest pool (Horde 1, wave 1) holds 16 cards, 12 once the five repeatable cards are blocked; with 6 blocks and 3 Bans the offer still shows three distinct cards. A dry pool (levelled cards maxed, repeatables blocked) gives a shorter offer, then an empty pick that Skip closes (+1 Reroll, as `skipOffer` does), tested through a whole scripted fight. The picker lists the next fight's pool (36 at most: 27 squad, 6 mode, 3 Tier 4), a boss card not yet unlocked left out, a blocked card the pool lacks (a Hell card on Normal, a boss card still locked, a Tier 4 card without its node) marked "not in the next fight". The rule line is the standing one (Blocked cards are never offered, changes count from the next horde, joining survivors can't be blocked); the conditional warnings take a line of their own in the full text colour; only the chip grid scrolls, so the heading, rules and Done stay in view on every screen (a phone's rules and warnings take two lines at most); every chip's picture sits on the light art plate The warning "With repeatable cards blocked, late picks can come up empty." shows for any blocked repeatable card (the five with no levels). The Research panel names a slot node's group ("Tools" for the four tools, "Card pick" for Card Block) in place of "Tier n · Branch". Save v32: `cardBlock` written only while non-empty, an allow-list over `BLOCK_POOL` (exact strings, first 6 in pool order), none for a non-array, a payload longer than twice the pool (checked before any entry is read) or a missing node, never a refusal; a save marked v31 or older that carries the key is refused. Done sits beside the heading at every size, in place of the phone sheet's own close (one Done everywhere). No balance file (strong is accepted; levers in the Card Block paragraph).
   - *Field Training probe (ID-315):* the scripted player's campaign (`playSquadCampaign`'s loop, nothing
     bought but the three nodes, seeds 1000, 2000, 3000 to Horde 51) reached 51 with and without III. Mean
     squad level going into the first fight of Horde 30: 23.7 without, 26.9 with (+3.2); into Horde 50:
@@ -5183,12 +5248,13 @@ Unresearched games stay byte for byte what they were. Every number is a starting
   each written only while set, as `autoSquad` is:
   - `autoSalvage` (ID-318): exactly `'rusty'`, `'common'` or `'military'`; absent is Off.
   - `autoBestGun` (ID-319): exactly `true`; absent is off.
+  - `cardBlock` (ID-334): an array of card ids in pool order, up to 6; absent is none (see Card Block).
 
   Each reader is an allow-list (exact strings, never an index by unchecked text); anything else (a
   number, an object, a long, bidi, zero-width or look-alike string, another rarity) reads as off
   and never refuses the save, and a value whose node is not in the cleaned `tech` reads as off.
-  Each of the two tickets takes the next free `SAVE_VERSION` when it merges (**v30** and **v31** if
-  nothing else lands first); a
+  Each of the three tickets takes the next free `SAVE_VERSION` when it merges (**v30**, **v31** and
+  **v32** if nothing else lands first); a
   save marked older that carries the key is refused, as with `autoSquad`. An older save loads with
   both off. Hostile-payload tests and the `security-devops` audit go with each.
 - **Acceptance, by ticket.**
@@ -5218,6 +5284,11 @@ Unresearched games stay byte for byte what they were. Every number is a starting
   - **ID-319 (#637):** off by default; equals the button's result; wins only; order after Auto
     Salvage and "Auto" best squad; a second run moves nothing; the save reader's hostile payloads;
     the next free `SAVE_VERSION` when it merges.
+  - **ID-334 (#674):** no blocked card in any offer, Reroll or Ban refill across 20 seeded fights; a
+    seventh block refused; `toggleBlock` refused before the node, and the app refuses it in a fight; the
+    list survives encode/decode and the backup code; a hostile save is cleaned; an unresearched fight equals
+    main's (golden digests untouched); a change on a result screen counts from the next horde; layout test at
+    desktop 16:10, 16:9, 21:9, iPad and phone; `SAVE_VERSION` 32.
 
 ### Timed hordes *(design, ID-335; architect proposal, reviewed by the PM, QA and Dev reviewers in autonomous mode)*
 

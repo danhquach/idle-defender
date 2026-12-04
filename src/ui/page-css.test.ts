@@ -1840,6 +1840,27 @@ describe('the phone sheets (ID-276)', () => {
     );
   });
 
+  it('Card Block (ID-334): the picker swaps in for the chart, its grid scrolls inside the pane with 8 px gaps, chips and buttons are 44 px on any touch screen', () => {
+    expect(rules).toMatch(
+      /\.research-detail\[hidden\],\s*\.research-scroll\[hidden\],\s*\.research-block-pane\[hidden\] \{\s*display: none;/,
+    );
+    expect(rules).toMatch(
+      /\.research-body\[data-picker='true'\] \{\s*align-items: stretch;\s*overflow: hidden;/,
+    );
+    expect(rules).toMatch(
+      /\.research-block-grid \{\s*display: grid;\s*grid-template-columns: repeat\(auto-fill, minmax\(168px, 1fr\)\);[^}]*gap: var\(--space-8\);[^}]*overflow-y: auto;/,
+    );
+    expect(rules).toMatch(/\.research-block-chip \{[^}]*min-height: 32px;/);
+    // Chip pictures sit on the light plate; the phone shell drops the rule line's first sentence and runs
+    // the warnings on after it, so the two take two lines.
+    expect(rules).toMatch(/\.research-block-art \{[^}]*background: var\(--color-art-plate\);/);
+    expect(shell).toMatch(/\.camp-scrim \.research-block-rule-main \{\s*display: none;/);
+    expect(shell).toMatch(/\.camp-scrim \.research-block-notes > p \{\s*display: inline;/);
+    expect(rules).toMatch(
+      /@media \(pointer: coarse\) \{\s*\.research-block-chip,\s*\.research-block-done,\s*\.research-choose \{\s*min-height: 44px;/,
+    );
+  });
+
   it('Auto Salvage (ID-318): the select is 44 px on touch; on the phone shell label and select share one non-shrinking row, 8 px under the stash head, the note small under them', () => {
     expect(rules).toMatch(/\.inv-auto-salvage \{\s*display: flex;\s*flex-wrap: wrap;/);
     expect(rules).toMatch(

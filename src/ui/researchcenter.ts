@@ -5,6 +5,7 @@
 // reaches the page only through textContent, and the connector lines are SVG built from the
 // table's numbers.
 import {
+  CARD_BLOCK,
   TECH,
   TECH_IDS,
   TECH_TABS,
@@ -15,7 +16,11 @@ import {
 } from '../core/data.ts';
 import type { GameState } from '../core/game.ts';
 import type { ModeProgress } from '../core/modes.ts';
+import { blocksOf } from '../core/cardblock.ts';
+import { blockChoices, kitOf } from '../core/hordeonly.ts';
+import type { UpgradeId } from '../core/hordetypes.ts';
 import { modeOpen, techOf, techReady, techState, unlocksOf } from '../core/techtree.ts';
+import { blockPicker } from './cardblockpicker.ts';
 import { createCampWindow } from './campwindow.ts';
 import type { Answer } from './confirm.ts';
 import { CAMP_KEYS, campKeyCap, el, thousands } from './hudbase.ts';
@@ -24,6 +29,7 @@ import {
   MODE_NAME,
   refusalText,
   refusedText,
+  type Refused,
   TECH_BRANCH_NAME,
   TECH_EFFECT,
   TECH_GROUP_NAME,
@@ -83,6 +89,23 @@ const firstColumn = (tab: TechTab): number => (isLogistics(tab) ? 3 : 2);
 /** Where the starting pick is made (ID-284), over the chart of the second tab. */
 export const KIT_NOTE = 'Pick your starting ammo and throwable on the squad screen.';
 
+/**
+ * A node whose tier is its chart slot, not a step (ID-316, ID-334): a tool, and Card Block on the Ban row's
+ * third column. It needs nothing, and its meta line names its group, never "Tier 3 · Ban".
+ */
+const isSlotNode = (id: TechId): boolean => TECH[id].branch === 'tools' || id === 'card-block';
+
+/** The panel's meta line: the Ammo & throwables column, a slot node's group, else "Tier n · Branch". */
+function metaLine(tab: TechTab, id: TechId): string {
+  const node = TECH[id];
+  if (tab === 'kit') return `${COLUMN_NAME.kit[node.tier - 1]!} · ${TECH_BRANCH_NAME[node.branch]}`;
+  if (isSlotNode(id)) {
+    const group = TECH_GROUPS.find((g) => g.branches.includes(node.branch))!;
+    return TECH_GROUP_NAME[group.id];
+  }
+  return `Tier ${node.tier} · ${TECH_BRANCH_NAME[node.branch]}`;
+}
+
 /** A node on the chart: ready (open and affordable), short of Scrap, bought, or locked. */
 export type NodeState = 'done' | 'open' | 'short' | 'locked';
 
@@ -101,11 +124,14 @@ const SHORT_NAMED: ReadonlySet<TechBranch> = new Set([
  * rules': researched, mode locked (a gun grade's, ID-305: its words are the refusal's), prerequisite, Scrap.
  */
 export function nodeFace(
-  game: Pick<GameState, 'tech' | 'stock'> & ModeProgress,
+  game: Pick<GameState, 'tech' | 'stock' | 'cardBlock'> & ModeProgress,
   id: TechId,
 ): { state: NodeState; text: string } {
   const node = TECH[id];
   const base = techState(game, id);
+  // Card Block (ID-334) shows its list's count once researched, as a tool shows its switch.
+  if (base === 'done' && id === 'card-block')
+    return { state: 'done', text: `${blocksOf(game).length}/${CARD_BLOCK.max} blocked` };
   if (base === 'done') return { state: 'done', text: '✓ Researched' };
   if (node.mode !== undefined && !modeOpen(game, id))
     return { state: 'locked', text: refusalText({ code: 'tech-mode', mode: node.mode }) };
@@ -186,6 +212,8 @@ export interface ResearchOptions {
   state(): ResearchState;
   /** Buys node `id` (asks first, checks again after the answer); null when the player said no. */
   onResearch(id: TechId): Answer | Promise<Answer>;
+  /** Card Block's chip (ID-334): blocks or unblocks card `id`, saved at once; refused in a fight. */
+  onBlock(id: UpgradeId): { ok: true } | Refused;
   /** The window opened or closed (the rail's lit button follows). */
   onChange?: () => void;
 }
@@ -339,6 +367,9 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     scroll: HTMLElement;
     status: HTMLElement;
     selected: TechId | null;
+    /** Card Block's picker (ID-334, the Logistics tab only) and whether it is on show instead of the chart. */
+    picker: HTMLElement | null;
+    picking: boolean;
   }
   const views = {} as Record<TechTab, View>;
   for (const tab of TABS) {
@@ -362,7 +393,10 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     const scroll = el('div', 'research-scroll');
     if (tab === 'kit') scroll.append(el('p', 'menu-note research-kit-note', KIT_NOTE));
     scroll.append(chart);
-    pane.append(scroll, detail);
+    // Card Block's picker takes the pane's place while it is open (ID-334).
+    const picker = tab === 'logistics' ? el('div', 'research-block-pane') : null;
+    if (picker) picker.hidden = true;
+    pane.append(scroll, detail, ...(picker ? [picker] : []));
     // A fade at the chart's inline end while more of it is out of sight (a phone).
     const cue = (): void => {
       scroll.dataset.more = String(scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 2);
@@ -371,7 +405,18 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     doc.defaultView?.addEventListener('resize', cue);
     const status = el('p', 'menu-note inv-status research-status');
     status.setAttribute('role', 'status');
-    views[tab] = { tab, nodes: tabNodes(tab), pane, chart, detail, scroll, status, selected: null };
+    views[tab] = {
+      tab,
+      nodes: tabNodes(tab),
+      pane,
+      chart,
+      detail,
+      scroll,
+      status,
+      selected: null,
+      picker,
+      picking: false,
+    };
   }
   const say = (v: View, text: string, refused = false): void => {
     if (refused) v.status.dataset.tone = 'refused';
@@ -513,7 +558,6 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     if (v.selected === null) return;
     const node = TECH[v.selected];
     const have = techOf(game);
-    const branch = TECH_BRANCH_NAME[node.branch];
     const needs = el('p', 'research-needs');
     // A Mk II with no unlock before it (Piercing Rounds, ID-296) is open from the start.
     // A gun grade also needs its mode unlocked (ID-305), named as a need of its own.
@@ -522,7 +566,7 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
       needParts.push([modeOpen(game, v.selected), `${MODE_NAME[node.mode]} unlocked`]);
     if (needParts.length === 0)
       needs.textContent =
-        node.tier > 1 || node.branch === 'tools' ? 'Open from the start' : 'Needs: nothing';
+        node.tier > 1 || isSlotNode(v.selected) ? 'Open from the start' : 'Needs: nothing';
     else {
       needs.append('Needs: ');
       needParts.forEach(([done, name], i) => {
@@ -545,17 +589,29 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     const parts: HTMLElement[] = [
       artEl(v.selected, nodeFace(game, v.selected).state),
       el('h3', 'research-name', TECH_NAME[v.selected]),
-      el(
-        'p',
-        'research-meta',
-        `${v.tab === 'kit' ? COLUMN_NAME.kit[node.tier - 1]! : `Tier ${node.tier}`} · ${branch}`,
-      ),
+      el('p', 'research-meta', metaLine(v.tab, v.selected)),
       el('p', 'research-effect', TECH_EFFECT[v.selected]),
       needs,
       unlocks,
     ];
     if (offer.hidden) {
       parts.push(el('p', 'research-done', '✓ Researched'));
+      if (v.selected === 'card-block') {
+        const choose = el(
+          'button',
+          'hud-button btn-primary research-go research-choose',
+          'Choose cards',
+        );
+        choose.type = 'button';
+        choose.addEventListener('click', () => {
+          v.picking = true;
+          draw(v);
+          v.picker
+            ?.querySelector<HTMLElement>('.research-block-chip')
+            ?.focus({ preventScroll: true });
+        });
+        parts.push(choose);
+      }
     } else {
       const go = el('button', 'hud-button btn-primary research-go', offer.text);
       go.type = 'button';
@@ -574,6 +630,37 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     for (const tab of TABS) win.relabel(tab, labelFor(tab, game));
   }
 
+  /** Card Block's picker (ID-334) in place of the chart and panel: its rows are the next fight's pool. */
+  function drawPicker(v: View, game: GameState, can: boolean): void {
+    const kit = Object.values(kitOf(game));
+    const blocked = blocksOf(game);
+    v.picker!.replaceChildren(
+      blockPicker(doc, {
+        rows: blockChoices(game),
+        locked: !can,
+        starting: kit.some((c) => blocked.includes(c)),
+        onToggle: (card) => pressChip(v, card),
+        onDone: () => closePicker(v),
+      }),
+    );
+  }
+
+  function pressChip(v: View, card: UpgradeId): void {
+    const r = opts.onBlock(card);
+    say(v, r.ok ? '' : refusedText(r), !r.ok);
+    draw(v);
+    v.picker
+      ?.querySelector<HTMLElement>(`[data-card="${CSS.escape(card)}"]`)
+      ?.focus({ preventScroll: true });
+  }
+
+  function closePicker(v: View): void {
+    v.picking = false;
+    say(v, '');
+    draw(v);
+    v.detail.querySelector<HTMLElement>('.research-choose')?.focus({ preventScroll: true });
+  }
+
   function draw(v: View): void {
     const { game, canBuy } = opts.state();
     drawn = { game, can: canBuy };
@@ -581,6 +668,16 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     v.selected ??= v.nodes.find((id) => techState(game, id) === 'open') ?? v.nodes[0]!;
     drawChart(v, game);
     drawDetail(v, game, canBuy);
+    // The picker shows only while Card Block is researched (a reload or a test seed may drop it).
+    const picking = v.picking && techOf(game).includes('card-block');
+    v.picking = picking;
+    v.scroll.hidden = picking;
+    v.detail.hidden = picking;
+    v.pane.dataset.picker = String(picking);
+    if (v.picker) {
+      v.picker.hidden = !picking;
+      if (picking) drawPicker(v, game, canBuy);
+    }
     relabel(game);
   }
 
@@ -611,7 +708,15 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
         draw(v);
         win.setResumes(opts.state().resumes);
       },
-      hide() {},
+      hide() {
+        v.picking = false;
+      },
+      // Esc steps back out of Card Block's picker first (ID-334).
+      escape() {
+        if (!v.picking) return false;
+        closePicker(v);
+        return true;
+      },
     });
   }
 

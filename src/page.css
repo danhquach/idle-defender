@@ -9439,6 +9439,29 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     min-width: 0;
   }
 
+  /* Card Block's picker (ID-334): rules and warnings take two lines at most, so the chips get the room. */
+  .camp-scrim .research-block-rule-main {
+    display: none;
+  }
+
+  .camp-scrim .research-block-notes {
+    display: block;
+  }
+
+  .camp-scrim .research-block-notes > p {
+    display: inline;
+  }
+
+  .camp-scrim .research-block-warn {
+    margin-inline-start: var(--space-4);
+  }
+
+  .camp-scrim .research-block-rules,
+  .camp-scrim .research-block-warn {
+    font-size: 11px;
+    line-height: 14px;
+  }
+
   .camp-scrim .research-body {
     padding: var(--space-4);
     overflow-x: auto;
@@ -13311,6 +13334,163 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   padding: var(--space-4) var(--space-12);
   white-space: normal;
   text-wrap: balance;
+}
+
+/* Card Block's picker (ID-334): it takes the Logistics pane's place (chart and panel hidden by the attribute,
+   which their own display rules must not undo). The heading and Done stay put; the grid of chips scrolls
+   inside the pane when it is taller than the window, whatever the size. Columns fill the width at 168 px
+   or more each; a chip is a picture and a name, struck out and edged in the accent while blocked. */
+.research-detail[hidden],
+.research-scroll[hidden],
+.research-block-pane[hidden] {
+  display: none;
+}
+
+.research-body[data-picker='true'] {
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.research-block-pane {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.research-block {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-height: 0;
+}
+
+.research-block-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.research-block-head {
+  margin: 0;
+  font-size: var(--text-heading);
+}
+
+.research-block-done {
+  flex: none;
+  min-height: 32px;
+  padding: var(--space-4) var(--space-16);
+}
+
+.research-block-rules {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-body-sm);
+}
+
+.research-block-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.research-block-warn {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-body-sm);
+}
+
+.research-block-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  align-content: start;
+  gap: var(--space-8);
+  min-height: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+}
+
+.research-block-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 32px;
+  padding: var(--space-4) var(--space-8);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-body-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.research-block-chip[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.research-block-chip[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+/* Every chip's picture sits on the light plate, so a dark picture (Shock Net, Tar Moat) reads on the dark chip. */
+.research-block-art {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--color-art-plate);
+}
+
+/* The struck-out ring over a blocked card's picture (a drawn ring and slash, not colour alone: the chip
+   is also pressed, edged and read out as pressed). */
+.research-block-ring {
+  position: absolute;
+  inset: -2px;
+  display: none;
+  border: 2px solid var(--color-danger);
+  border-radius: var(--radius-round);
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    var(--color-danger) calc(50% - 1px),
+    var(--color-danger) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+}
+
+.research-block-chip[aria-pressed='true'] .research-block-ring {
+  display: block;
+}
+
+.research-block-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.research-block-note {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+/* A touch screen (an iPad too, not only the phone shell): chips, Done and Choose cards are 44 px targets,
+   the chips 8 px apart. */
+@media (pointer: coarse) {
+  .research-block-chip,
+  .research-block-done,
+  .research-choose {
+    min-height: 44px;
+  }
 }
 
 /* The chart runs past the window's edge on a phone: its inline end fades while more is to scroll

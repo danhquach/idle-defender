@@ -128,6 +128,7 @@ describe('the detail’s Needs line (ID-305)', () => {
     const rc = createResearchCenter(root, {
       state: () => ({ game, canBuy: true, resumes: false }),
       onResearch: () => ({ ok: true, text: 'done' }),
+      onBlock: () => ({ ok: true }),
     });
     rc.open();
     document.querySelector<HTMLButtonElement>('#camp-tab-grades')!.click();
@@ -151,6 +152,7 @@ describe('the detail’s Needs line (ID-305)', () => {
     const rc = createResearchCenter(root, {
       state: () => ({ game: camp(3, 0), canBuy: true, resumes: false }),
       onResearch: () => ({ ok: true, text: 'done' }),
+      onBlock: () => ({ ok: true }),
     });
     rc.open();
     document.querySelector<HTMLButtonElement>('.research-node[data-id="reinforced-wall"]')!.click();

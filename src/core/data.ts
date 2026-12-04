@@ -2710,6 +2710,8 @@ export const TECH_IDS = [
   'auto-salvage',
   // Logistics (ID-319): the Auto Best Gun tool (Tools, slot 1), appended last, as the order is save format.
   'auto-best-gun',
+  // Logistics (ID-334): the Card Block node (Card pick, Ban row slot 3), appended last, as the order is save format.
+  'card-block',
 ] as const;
 export type TechId = (typeof TECH_IDS)[number];
 export type TechBranch =
@@ -3102,7 +3104,11 @@ export const TECH: Readonly<Record<TechId, TechNode>> = {
   'auto-salvage': { branch: 'tools', tier: 4, cost: 800, needs: [] },
   // Logistics (ID-319): Auto Best Gun, Tools slot 1, open from the start, 300 Scrap.
   'auto-best-gun': { branch: 'tools', tier: 1, cost: 300, needs: [] },
+  // Logistics (ID-334): Card Block, the Ban row's slot 3 (its tier is its chart slot, as a tool's is), open from the start, 1,000 Scrap.
+  'card-block': { branch: 'ban', tier: 3, cost: 1000, needs: [] },
 };
+/** Card Block (ID-334): how many upgrade cards the player can keep out of every fight's offers. */
+export const CARD_BLOCK = { max: 6 } as const;
 /** The card a Tier 4 node puts in the fight's pool (ID-264); its id is the node's. */
 export const TECH_CARD = {
   'wall-machine-gun': 'wall-machine-gun',

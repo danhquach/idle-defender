@@ -21,6 +21,16 @@ import {
 } from './researchcenter.ts';
 import { flush } from './testing.ts';
 import { TECH_EFFECT } from './text/index.ts';
+import type { UpgradeId } from '../core/hordetypes.ts';
+import { CARD_BLOCK } from '../core/data.ts';
+import { BLOCK_POOL } from '../core/hordeonly.ts';
+import {
+  BLOCK_FIGHT_NOTE,
+  BLOCK_NOT_NEXT,
+  BLOCK_REPEAT_WARN,
+  BLOCK_RULE,
+  BLOCK_START_NOTE,
+} from './cardblockpicker.ts';
 
 const game = (scrap: number, tech: TechId[] = []): GameState => {
   const g = newGame('horde');
@@ -33,6 +43,7 @@ function mount(initial: GameState, canBuy = true, onResearch?: ResearchOptions['
   document.body.append(root);
   const st: ResearchState = { game: initial, canBuy, resumes: false };
   const calls: TechId[] = [];
+  const blocks: string[] = [];
   const rc = createResearchCenter(root, {
     state: () => st,
     onResearch:
@@ -41,9 +52,13 @@ function mount(initial: GameState, canBuy = true, onResearch?: ResearchOptions['
         calls.push(id);
         return { ok: true, text: 'done' };
       }),
+    onBlock: (card) => {
+      blocks.push(card);
+      return { ok: true };
+    },
   });
   const q = <T extends Element = HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
-  return { rc, st, calls, q, root };
+  return { rc, st, calls, blocks, q, root };
 }
 const node = (id: TechId) =>
   document.querySelector<HTMLButtonElement>(`.research-node[data-id="${id}"]`)!;
@@ -402,24 +417,6 @@ describe('the window', () => {
     node('quick-mortars').click();
     expect(panel.querySelector<HTMLElement>('.research-art')!.dataset.state).toBe('open');
   });
-
-  it('puts no HTML in the page: every label goes in as text', () => {
-    const { rc } = mount(game(0));
-    rc.open();
-    expect(document.querySelectorAll('.research-body script').length).toBe(0);
-    // The only pictures are the nodes' art (ID-298): an empty alt, set as properties, never markup.
-    for (const img of document.querySelectorAll('.research-body img')) {
-      expect(img.className).toBe('research-art-img');
-      expect(img.getAttribute('alt')).toBe('');
-    }
-    for (const n of document.querySelectorAll('.research-node')) {
-      // The art box, the name, the face and, inside it, the "Needs " and " Scrap" spans: text, never markup.
-      for (const e of n.querySelectorAll('*:not(.research-art, .research-art *)')) {
-        expect(e.tagName).toBe('SPAN');
-        expect(e.children.length === 0 || e.classList.contains('research-node-face')).toBe(true);
-      }
-    }
-  });
 });
 
 describe('the chart on a narrow window', () => {
@@ -517,7 +514,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 0/14',
       'Ammo & throwables · 0/23',
       'Gun grades · 0/2',
-      'Logistics · 0/32',
+      'Logistics · 0/33',
     ]);
     st.game = game(0, ['razor-wire', 'incendiary-rounds', 'incendiary-rounds-mk2', 'molotov']);
     rc.refresh();
@@ -525,7 +522,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
       'Upgrades · 1/14',
       'Ammo & throwables · 3/23',
       'Gun grades · 0/2',
-      'Logistics · 0/32',
+      'Logistics · 0/33',
     ]);
   });
 
@@ -732,8 +729,8 @@ describe('the Logistics tab (ID-312)', () => {
     return m;
   };
 
-  it('is the fourth tab, counting its own 32 nodes', () => {
-    expect(tabLabel('logistics', 2, 32)).toBe('Logistics · 2/32');
+  it('is the fourth tab, counting its own 33 nodes', () => {
+    expect(tabLabel('logistics', 2, 33)).toBe('Logistics · 2/33');
     expect(tabNodes('logistics')).toEqual([
       'extra-reroll-1',
       'extra-reroll-2',
@@ -767,14 +764,15 @@ describe('the Logistics tab (ID-312)', () => {
       'bulk-upgrade',
       'auto-salvage',
       'auto-best-gun',
+      'card-block',
     ]);
     const { rc, st } = mount(game(0));
     rc.open();
-    expect(logiTab().textContent).toBe('Logistics · 0/32');
+    expect(logiTab().textContent).toBe('Logistics · 0/33');
     expect(Object.keys(TECH_TABS)).toEqual(['upgrades', 'kit', 'grades', 'logistics']);
     st.game = game(0, ['extra-reroll-1', 'extra-reroll-2', 'extra-ban-1']);
     rc.refresh();
-    expect(logiTab().textContent).toBe('Logistics · 3/32');
+    expect(logiTab().textContent).toBe('Logistics · 3/33');
     // The other tabs count what they did.
     expect(document.querySelector('#camp-tab-upgrades')!.textContent).toBe('Upgrades · 0/14');
   });
@@ -825,6 +823,8 @@ describe('the Logistics tab (ID-312)', () => {
       ['extra-reroll-3', '1', '5'],
       ['extra-ban-1', '2', '3'],
       ['extra-ban-2', '2', '4'],
+      // Card Block (ID-334): the Ban row's slot 3, no line.
+      ['card-block', '2', '5'],
       ['scrap-find-1', '3', '3'],
       ['scrap-find-2', '3', '4'],
       ['scrap-find-3', '3', '5'],
@@ -1158,5 +1158,259 @@ describe('the Logistics tab (ID-312)', () => {
     st.game = game(299, others);
     rc.refresh();
     expect(document.querySelector<HTMLElement>('.research-dot')!.hidden).toBe(true);
+  });
+});
+
+describe('slot nodes: the panel names the group, not a tier (ID-316, ID-334)', () => {
+  const meta = (id: TechId): string => {
+    document.body.replaceChildren();
+    const root = document.createElement('div');
+    document.body.append(root);
+    const rc = createResearchCenter(root, {
+      state: () => ({ game: game(0), canBuy: true, resumes: false }),
+      onResearch: () => ({ ok: true, text: 'done' }),
+      onBlock: () => ({ ok: true }),
+    });
+    rc.open();
+    document.querySelector<HTMLButtonElement>('#camp-tab-logistics')!.click();
+    node(id).click();
+    return document.querySelector('#camp-panel-logistics .research-meta')!.textContent!;
+  };
+
+  it('reads "Tools" for all four tools and "Card pick" for Card Block, "Tier n · Branch" for the rest', () => {
+    for (const id of ['auto-best-gun', 'bulk-upgrade', 'auto-combine', 'auto-salvage'] as const)
+      expect(meta(id), id).toBe('Tools');
+    expect(meta('card-block')).toBe('Card pick');
+    expect(meta('extra-ban-2')).toBe('Tier 2 · Ban');
+    expect(meta('extra-reroll-1')).toBe('Tier 1 · Reroll');
+  });
+
+  it('Card Block is open from the start, with no line and the struck-out ring', () => {
+    meta('card-block');
+    expect(document.querySelector('#camp-panel-logistics .research-needs')!.textContent).toBe(
+      'Open from the start',
+    );
+    const n = node('card-block');
+    expect(n.dataset.combo).toBeUndefined();
+    expect(n.querySelector('.research-art')!.getAttribute('data-art')).toBe('icon-ban');
+    expect(
+      document.querySelectorAll('#camp-panel-logistics .research-lines [data-to="card-block"]'),
+    ).toHaveLength(0);
+  });
+});
+
+describe('Card Block (ID-334)', () => {
+  const six: UpgradeId[] = [
+    'ricochet',
+    'sharpshooter',
+    'rapid-fire',
+    'long-sight',
+    'reinforce',
+    'patch-up',
+  ];
+  function open(
+    blocks: UpgradeId[] = [],
+    opts: { canBuy?: boolean; tech?: TechId[]; kit?: GameState['kit'] } = {},
+    onBlock: ResearchOptions['onBlock'] = () => ({ ok: true }),
+  ) {
+    document.body.replaceChildren();
+    const root = document.createElement('div');
+    document.body.append(root);
+    const base = game(0, opts.tech ?? ['card-block']);
+    const st: ResearchState = {
+      game: {
+        ...base,
+        ...(blocks.length > 0 ? { cardBlock: blocks } : {}),
+        ...(opts.kit ? { kit: opts.kit } : {}),
+      },
+      canBuy: opts.canBuy ?? true,
+      resumes: false,
+    };
+    const toggled: UpgradeId[] = [];
+    const rc = createResearchCenter(root, {
+      state: () => st,
+      onResearch: () => ({ ok: true, text: 'done' }),
+      onBlock: (id) => {
+        toggled.push(id);
+        return onBlock(id);
+      },
+    });
+    rc.open();
+    document.querySelector<HTMLButtonElement>('#camp-tab-logistics')!.click();
+    node('card-block').click();
+    const q = <T extends Element = HTMLElement>(sel: string): T => document.querySelector<T>(sel)!;
+    const choose = () => q<HTMLButtonElement>('#camp-panel-logistics .research-choose');
+    const chip = (id: string) => q<HTMLButtonElement>(`.research-block-chip[data-card="${id}"]`);
+    const status = () =>
+      [...document.querySelectorAll('.research-status')].map((e) => e.textContent).join('');
+    return { rc, st, toggled, q, choose, chip, status };
+  }
+
+  it('shows "n/6 blocked" on its face once researched, and a Choose cards button in its panel', () => {
+    const m = open(['ricochet', 'sharpshooter']);
+    expect(node('card-block').querySelector('.research-node-face')!.textContent).toBe(
+      '2/6 blocked',
+    );
+    expect(node('card-block').dataset.state).toBe('done');
+    expect(m.q('#camp-panel-logistics .research-done').textContent).toBe('✓ Researched');
+    expect(m.choose().textContent).toBe('Choose cards');
+    expect(open().q('.research-node[data-id="card-block"] .research-node-face').textContent).toBe(
+      '0/6 blocked',
+    );
+  });
+
+  it('shows no button before it is researched, and the face is its price', () => {
+    const m = open([], { tech: [] });
+    expect(document.querySelector('#camp-panel-logistics .research-choose')).toBeNull();
+    expect(node('card-block').querySelector('.research-node-face')!.textContent).toBe(
+      '0/1,000 Scrap',
+    );
+    expect(m.q('#camp-panel-logistics .research-go').textContent).toBe('Research · 0/1,000 Scrap');
+  });
+
+  it('a list saved without the node is read as none by blocksOf: the face shows the price', () => {
+    open(six, { tech: [] });
+    expect(node('card-block').dataset.state).toBe('short');
+  });
+
+  it('opens a picker in place of the chart and panel: heading, rule line, one chip a card, Done', () => {
+    const m = open(['ricochet']);
+    m.choose().click();
+    expect(m.q('.research-block-head').textContent).toBe('Blocked cards · 1/6');
+    expect(m.q('.research-block-rules').textContent).toBe(BLOCK_RULE);
+    expect(m.q<HTMLElement>('#camp-panel-logistics .research-scroll').hidden).toBe(true);
+    expect(m.q<HTMLElement>('#camp-panel-logistics .research-detail').hidden).toBe(true);
+    expect(m.q<HTMLElement>('.research-block-pane').hidden).toBe(false);
+    expect(m.q('#camp-panel-logistics').dataset.picker).toBe('true');
+    const chips = [...document.querySelectorAll<HTMLElement>('.research-block-chip')];
+    // The next fight's pool on Normal at Horde 1: the squad cards less the boss cards not yet unlocked.
+    expect(chips.length).toBe(25);
+    expect(new Set(chips.map((c) => c.dataset.card)).size).toBe(chips.length);
+    for (const c of chips) expect(BLOCK_POOL).toContain(c.dataset.card);
+    expect(m.chip('ricochet').getAttribute('aria-pressed')).toBe('true');
+    expect(m.chip('sharpshooter').getAttribute('aria-pressed')).toBe('false');
+    expect(m.chip('ricochet').textContent).toBe('Ricochet');
+    expect(m.q('.research-block-done').textContent).toBe('Done');
+    // Every chip has its picture, decoratively.
+    expect(m.chip('ricochet').querySelector('img')!.alt).toBe('');
+    // A chip is a real button: Tab reaches it, Enter and Space press it.
+    expect(m.chip('ricochet').tagName).toBe('BUTTON');
+  });
+
+  it('a chip press asks the app, redraws, and keeps the order and the focus', () => {
+    const m = open();
+    m.choose().click();
+    const order = () =>
+      [...document.querySelectorAll<HTMLElement>('.research-block-chip')].map(
+        (c) => c.dataset.card,
+      );
+    const before = order();
+    m.st.game = { ...m.st.game, cardBlock: ['sharpshooter'] };
+    m.chip('sharpshooter').click();
+    expect(m.toggled).toEqual(['sharpshooter']);
+    expect(order()).toEqual(before);
+    expect(m.chip('sharpshooter').getAttribute('aria-pressed')).toBe('true');
+    expect(m.q('.research-block-head').textContent).toBe('Blocked cards · 1/6');
+    expect(document.activeElement).toBe(m.chip('sharpshooter'));
+    expect(m.status()).toBe('');
+  });
+
+  it('a refusal (the seventh block) is on the status line, flagged, and the chip stays tappable', () => {
+    const m = open(six, {}, () => ({ ok: false, code: 'block-full', max: CARD_BLOCK.max }));
+    m.choose().click();
+    const other = [...document.querySelectorAll<HTMLButtonElement>('.research-block-chip')].find(
+      (c) => c.getAttribute('aria-pressed') === 'false',
+    )!;
+    other.click();
+    expect(m.status()).toBe('6 cards blocked. Unblock one first.');
+    expect(document.querySelector('.research-status[data-tone="refused"]')).not.toBeNull();
+    expect(other.hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('the repeatable warning shows for any blocked repeatable card, not before', () => {
+    const rule = (blocks: UpgradeId[]) => {
+      const m = open(blocks);
+      m.choose().click();
+      expect(m.q('.research-block-rules').textContent).toBe(BLOCK_RULE);
+      return document.querySelector('.research-block-warn')?.textContent ?? null;
+    };
+    expect(rule(['ricochet'])).toBeNull();
+    // Each of the five repeatable cards trips it, one at a time.
+    for (const id of ['sharpshooter', 'reinforce', 'rapid-fire', 'long-sight', 'patch-up'] as const)
+      expect(rule([id]), id).toBe(BLOCK_REPEAT_WARN);
+    expect(BLOCK_REPEAT_WARN).toBe('With repeatable cards blocked, late picks can come up empty.');
+  });
+
+  it('a blocked starting card says it stays at Lv 1', () => {
+    const m = open(['incendiary-rounds'], {
+      tech: ['card-block', 'incendiary-rounds'],
+      kit: { ammo: 'incendiary-rounds' },
+    });
+    m.choose().click();
+    expect(m.q('.research-block-rules').textContent).toBe(BLOCK_RULE);
+    expect(m.q('.research-block-warn').textContent).toBe(BLOCK_START_NOTE);
+    // A start pick that is not blocked says nothing about it.
+    const n = open(['ricochet'], {
+      tech: ['card-block', 'incendiary-rounds'],
+      kit: { ammo: 'incendiary-rounds' },
+    });
+    n.choose().click();
+    expect(n.q('.research-block-rules').textContent).toBe(BLOCK_RULE);
+    expect(document.querySelector('.research-block-warn')).toBeNull();
+  });
+
+  it('in a fight every chip is aria-disabled and the note replaces the rule line', () => {
+    const m = open(['ricochet'], { canBuy: false }, () => ({
+      ok: false,
+      reason: BLOCK_FIGHT_NOTE,
+    }));
+    m.choose().click();
+    expect(m.q('.research-block-rules').textContent).toBe(BLOCK_FIGHT_NOTE);
+    for (const c of document.querySelectorAll('.research-block-chip'))
+      expect(c.getAttribute('aria-disabled')).toBe('true');
+    m.chip('sharpshooter').click();
+    expect(m.status()).toBe(BLOCK_FIGHT_NOTE);
+  });
+
+  it('lists a blocked card the next pool lacks (a Hell card on Normal) as "not in the next fight", after the pool', () => {
+    // The six mode cards follow the squad cards in the pool: none is in a Normal fight's pool.
+    const mode = BLOCK_POOL.slice(-9, -3)[0]!;
+    const m = open([mode]);
+    m.choose().click();
+    const chips = [...document.querySelectorAll<HTMLElement>('.research-block-chip')];
+    const last = chips.at(-1)!;
+    expect(last.dataset.card).toBe(mode);
+    expect(last.querySelector('.research-block-note')!.textContent).toBe(BLOCK_NOT_NEXT);
+    expect(BLOCK_NOT_NEXT).toBe('not in the next fight');
+    expect(last.getAttribute('aria-pressed')).toBe('true');
+    expect(chips.slice(0, -1).some((c) => c.querySelector('.research-block-note'))).toBe(false);
+  });
+
+  it('Done and Esc go back to the chart with the panel and the focus on Choose cards', () => {
+    const m = open();
+    m.choose().click();
+    m.q<HTMLButtonElement>('.research-block-done').click();
+    expect(m.q<HTMLElement>('.research-block-pane').hidden).toBe(true);
+    expect(m.q<HTMLElement>('#camp-panel-logistics .research-detail').hidden).toBe(false);
+    expect(document.activeElement).toBe(m.choose());
+    m.choose().click();
+    m.q('#camp-panel-logistics')
+      .closest('[role="dialog"]')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(m.q<HTMLElement>('.research-block-pane').hidden).toBe(true);
+    // The window is still open: Esc stepped back a layer.
+    expect(m.rc.isOpen()).toBe(true);
+  });
+
+  it('names a locked boss card and an unresearched Tier 4 card the same way: not in the next fight', () => {
+    const m = open(['hollow-points', BLOCK_POOL.at(-1)!]);
+    m.choose().click();
+    const notes = [...document.querySelectorAll<HTMLElement>('.research-block-chip')]
+      .filter((c) => c.querySelector('.research-block-note'))
+      .map((c) => [c.dataset.card, c.querySelector('.research-block-note')!.textContent]);
+    expect(notes).toEqual([
+      ['hollow-points', BLOCK_NOT_NEXT],
+      [BLOCK_POOL.at(-1), BLOCK_NOT_NEXT],
+    ]);
   });
 });

@@ -107,7 +107,8 @@ import {
 } from '../core/data.ts';
 import { BLUEPRINT_GUNS, type Blueprints, type Craft } from '../core/craft.ts';
 import { newFarm, type Farm, type GameState, type Kit, type RosterDefender } from '../core/game.ts';
-import { capSquad, kitCards, settleSquad } from '../core/hordeonly.ts';
+import { BLOCK_POOL, capSquad, kitCards, settleSquad } from '../core/hordeonly.ts';
+import { cleanBlocks } from '../core/cardblock.ts';
 import {
   AREA_IDS,
   DANGER_IDS,
@@ -244,6 +245,13 @@ export const REJECTED_KEY = 'idle-defender.save.rejected';
  * refuse the save), and only while its node (`auto-best-gun`) is in the cleaned `tech`. A v30 or
  * older save has it off, and one marked so that carries the key is refused (it never wrote one).
  *
+ * 32 since Card Block (ID-334): the game may hold `cardBlock`, an array of card ids, written only while
+ * non-empty and only while its node (`card-block`) is in the cleaned `tech`. The reader (`cleanBlocks`)
+ * keeps the ids the payload holds as exact strings that are in `BLOCK_POOL`, at most 6, in pool order,
+ * so an unknown id, a survivor id, a power card, a duplicate and a non-string drop; a value that is not a
+ * real array, one longer than twice the pool, or a missing node loads as none and never refuses the save.
+ * A v31 or older save has none, and one marked so that carries the key is refused (it never wrote one).
+ *
  * 21 since "Auto" best squad (ID-154): the game may hold `autoSquad`, written only while
  * ticked. Exactly `true` turns it on; any other value loads with it off (nothing else in
  * the save depends on it). A v20 or older save has it off.
@@ -314,7 +322,7 @@ export const REJECTED_KEY = 'idle-defender.save.rejected';
  * out, none kept). A v3 save also has only the building materials in its stock (the rest
  * start at 0), and a v2 one less its perks too.
  */
-export const SAVE_VERSION = 31;
+export const SAVE_VERSION = 32;
 /** The most a save can have asking to join (ID-150): one, and a second with them (`SQUAD_JOIN`). */
 const MAX_JOINING = 2;
 /** Rows a save's base holds, and how far down today's field they sit. */
@@ -478,6 +486,7 @@ function readSave(v: unknown): Save {
   if (
     ![
       SAVE_VERSION,
+      31,
       30,
       29,
       28,
@@ -554,6 +563,7 @@ function readSave(v: unknown): Save {
     ver >= 29,
     ver >= 30,
     ver >= 31,
+    ver >= 32,
   );
   return {
     game,
@@ -603,6 +613,8 @@ function readGame(
   mayAutoSalvage: boolean,
   /** Whether the save may hold `autoBestGun` (v31). */
   mayAutoBestGun: boolean,
+  /** Whether the save may hold `cardBlock` (v32). */
+  mayCardBlock: boolean,
 ): GameState {
   const lacks = (key: string): boolean =>
     typeof v === 'object' && v !== null && !Object.hasOwn(v, key);
@@ -657,6 +669,8 @@ function readGame(
     ...(mayAutoSalvage && !lacks('autoSalvage') ? ['autoSalvage'] : []),
     // Written only while Auto Best Gun is on (ID-319).
     ...(mayAutoBestGun && !lacks('autoBestGun') ? ['autoBestGun'] : []),
+    // Written only while a card is blocked (ID-334).
+    ...(mayCardBlock && !lacks('cardBlock') ? ['cardBlock'] : []),
   ]);
   const craft = Object.hasOwn(o, 'craft') ? readCraft(o.craft) : null;
   const slots = Object.hasOwn(o, 'slots') ? readSlots(o.slots) : null;
@@ -680,6 +694,8 @@ function readGame(
   // Exactly `true`, and only while its node is researched; anything else reads as off (ID-319).
   const autoBestGun =
     Object.hasOwn(o, 'autoBestGun') && o.autoBestGun === true && tech.includes('auto-best-gun');
+  // An allow-list over the pool, and only while its node is researched; anything else reads as none (ID-334).
+  const cardBlock = Object.hasOwn(o, 'cardBlock') ? cleanBlocks(o.cardBlock, tech, BLOCK_POOL) : [];
   // A mode is open once the one before has beaten Horde 50; read off the hordes (ID-218).
   for (const m of HIGHER_MODES) {
     const before = modeBefore(m)!;
@@ -875,6 +891,7 @@ function readGame(
     ...(kit ? { kit } : {}),
     ...(autoSalvage ? { autoSalvage } : {}),
     ...(autoBestGun ? { autoBestGun: true as const } : {}),
+    ...(cardBlock.length > 0 ? { cardBlock } : {}),
   };
   if (!HORDE_ONLY) return loaded;
   // A stash past the loaded slots' cap (an older save's) is kept as it is and never grows.

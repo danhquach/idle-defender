@@ -38,6 +38,7 @@ import {
   grantCard,
   techExtra,
   isModeCard,
+  isResearchCard,
   isTechCard,
   THROWABLE_CARDS,
   UPGRADE_IDS,
@@ -46,6 +47,7 @@ import {
 } from './cards.ts';
 import {
   CARD,
+  MODE_CARDS,
   TECH_CARD,
   COLUMNS,
   COMBINE_COUNT,
@@ -142,6 +144,7 @@ import type { CampAct, Refusal } from './refusal.ts';
 import { techOf } from './techtree.ts';
 import { heldIn, splitSalvage } from './autosalvage.ts';
 import { autoBestGunOf } from './autobestgun.ts';
+import { blocksOf } from './cardblock.ts';
 import { classOf, fitContext, memberSums, powerOver, type FitContext } from './traits.ts';
 import { themeCleared, themeOf, THEME_GUN_STREAM, withCleared } from './themes.ts';
 import { hordeSeconds } from './pacing.ts';
@@ -906,7 +909,7 @@ export function startSquadHorde(
     research: squadUnlocks(game),
     cashRate: 0,
     startCash: 0,
-    cards: [...SQUAD_CARDS, ...modeCards(game), ...techCards(game)],
+    cards: fightCards(game),
     hpScale: squadHpScale(eff, squad.length) * MODES[mode].hpScale * researchHp(eff),
     xpRate: SQUAD_XP_RATE,
     line: line.slots,
@@ -1239,6 +1242,56 @@ const MODE_UNLOCK_HORDES = [10, 20, 30] as const;
 /** The Tier 4 cards (ID-264) the researched nodes put in the fight's pool, in `TECH_IDS` order. */
 export const techCards = (game: Pick<GameState, 'tech'>): UpgradeId[] =>
   techOf(game).flatMap((id) => (id in TECH_CARD ? [TECH_CARD[id as keyof typeof TECH_CARD]] : []));
+
+/** Every card a horde-only fight's pool can hold (ID-334): the cards Card Block can block, in pool order. */
+export const BLOCK_POOL: readonly UpgradeId[] = [
+  ...SQUAD_CARDS,
+  ...MODE_CARDS,
+  ...(Object.values(TECH_CARD) as UpgradeId[]),
+];
+
+/** The cards the next fight's pool holds before any block (ID-334): the one builder the fight and the picker read. */
+export const poolCards = (game: ModeProgress & Pick<GameState, 'tech'>): UpgradeId[] => [
+  ...SQUAD_CARDS,
+  ...modeCards(game),
+  ...techCards(game),
+];
+
+/** The fight's card pool (ID-334): `poolCards` less the blocked cards; the same cards in the same order with none blocked. */
+export function fightCards(
+  game: ModeProgress & Pick<GameState, 'tech' | 'cardBlock'>,
+): UpgradeId[] {
+  const blocked = blocksOf(game);
+  const pool = poolCards(game);
+  return blocked.length === 0 ? pool : pool.filter((id) => !blocked.includes(id));
+}
+
+/** A row of Card Block's picker: the card, whether it is blocked, and whether the next fight's pool holds it. */
+export interface BlockChoice {
+  card: UpgradeId;
+  blocked: boolean;
+  inPool: boolean;
+}
+
+/**
+ * The picker's rows (ID-334): the next fight's pool in pool order, less a boss card not yet unlocked,
+ * then any blocked card that is not in that pool now (a Hell card while playing Normal), so it can be
+ * unblocked.
+ */
+export function blockChoices(
+  game: ModeProgress & Pick<GameState, 'tech' | 'cardBlock' | 'hordeNumber'>,
+): BlockChoice[] {
+  const blocked = blocksOf(game);
+  const unlocks = squadUnlocks(game);
+  const listed = poolCards(game).filter(
+    (id) => !isResearchCard(id) || (unlocks as readonly string[]).includes(id),
+  );
+  const rows = listed.map((card) => ({ card, blocked: blocked.includes(card), inPool: true }));
+  const more = BLOCK_POOL.filter((id) => blocked.includes(id) && !listed.includes(id)).map(
+    (card) => ({ card, blocked: true, inPool: false }),
+  );
+  return [...rows, ...more];
+}
 
 /** The two kit slots (ID-284) and the cards each one takes. */
 const KIT_SLOTS = { ammo: AMMO_CARDS, throwable: THROWABLE_CARDS } as const;

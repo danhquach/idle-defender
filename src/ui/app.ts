@@ -39,12 +39,16 @@ import {
   upgradeGun,
   withUpgradedGun,
   pickKit,
+  BLOCK_POOL,
   toggleSkill,
   toggleSquad,
   treatSurvivor,
   type GunChoice,
   type GunMove,
 } from '../core/hordeonly.ts';
+import { toggleBlock } from '../core/cardblock.ts';
+import type { UpgradeId } from '../core/hordetypes.ts';
+import { BLOCK_FIGHT_NOTE } from './cardblockpicker.ts';
 import { settlePatrols } from '../core/patrol.ts';
 import { recommendedPower, squadPower } from '../core/squadpower.ts';
 import { loadBatteries, runGenerator } from '../core/power.ts';
@@ -755,6 +759,19 @@ export function start(root: HTMLElement, art: Art): void {
     return { ok: true };
   }
   /**
+   * Card Block's chip (ID-334): block or unblock card `id`, between hordes only, saved at once. It counts
+   * from the next horde: the fight in hand keeps the pool it started with, and the waiting wall's preview
+   * is rebuilt (as the kit pick does) so the next fight's pool is the one read.
+   */
+  function blockCardNow(id: UpgradeId): { ok: true } | Refused {
+    if (horde && !resultUp()) return { ok: false, reason: BLOCK_FIGHT_NOTE };
+    const r = toggleBlock(game, id, BLOCK_POOL);
+    if (!r.ok) return r;
+    commit(r.game);
+    if (!horde) preview = startSquadHorde(game, 0, Date.now());
+    return { ok: true };
+  }
+  /**
    * The Scrap balance a won horde's result screen reports, as it stands (ID-208): only its "now"
    * figure is set, in place (a screen waiting for the last kills is patched before it shows),
    * so a skill picked, details opened or a scroll on the screen stay as they are. Does nothing
@@ -1233,6 +1250,7 @@ export function start(root: HTMLElement, art: Art): void {
           resumes: horde?.outcome === 'fighting' && !held,
         }),
         onResearch: researchNode,
+        onBlock: blockCardNow,
         onChange: () => syncRails(),
       })
     : null;

@@ -229,6 +229,8 @@ const PINS: Pins = {
   ],
   'kit-locked': [[{ code: 'kit-locked' }, 'Research it first']],
   'kit-slot': [[{ code: 'kit-slot' }, 'Not a card for that slot']],
+  'block-full': [[{ code: 'block-full', max: 6 }, '6 cards blocked. Unblock one first.']],
+  'block-card': [[{ code: 'block-card' }, 'Not a card that can be blocked']],
   'tech-scrap': [
     [{ code: 'tech-scrap', need: 200 }, 'Needs 200 Scrap'],
     [{ code: 'tech-scrap', need: 1200 }, 'Needs 1,200 Scrap'],

@@ -95,7 +95,7 @@ describe('the node (ID-318)', () => {
     expect(TECH[NODE]).toEqual({ branch: 'tools', tier: 4, cost: 800, needs: [] });
     expect(TECH_TABS.logistics.at(-1)).toBe('tools');
     // (ID-319 appends the Auto Best Gun tool after it.)
-    expect(TECH_IDS.at(-2)).toBe(NODE);
+    expect(TECH_IDS.at(-3)).toBe(NODE);
   });
 });
 
