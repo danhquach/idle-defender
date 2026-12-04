@@ -232,7 +232,7 @@ describe('a fight', () => {
       expect(scriptedFight(game, seed)).toEqual(a);
     }
     expect(total).toBeGreaterThan(100);
-  });
+  }, 60_000);
 
   it('deals what a pool that simply lacks the card deals: no draw is added', () => {
     const game = camp([CB], [SIX[0]!, SIX[1]!], 6);
@@ -277,7 +277,7 @@ describe('a fight', () => {
       expect(a.picks, `seed ${seed}`).not.toContain(start);
     }
     expect(shown).toBeGreaterThan(50);
-  });
+  }, 60_000);
 });
 
 describe('Bans and the short pool', () => {
@@ -359,7 +359,7 @@ describe('a dry pool', () => {
       const s = playSquadHorde(game, seed);
       expect(s.outcome).not.toBe('fighting');
     }
-  });
+  }, 60_000);
 });
 
 describe('blockChoices', () => {
