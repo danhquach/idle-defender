@@ -712,6 +712,17 @@ async function checkStatus(page: Page): Promise<void> {
   expect(r.overPills, 'its words are clear of the pills').toBe(false);
 }
 
+/** Forces wider fonts, as on the Linux CI runners (Verdana, 0.03em letter-spacing). */
+async function stress(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(
+      '* { font-family: Verdana, sans-serif !important; letter-spacing: 0.03em !important; }',
+    );
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  });
+}
+
 async function check(
   page: Page,
   tab: Tab,
@@ -759,6 +770,12 @@ async function check(
       await picturesLoaded(p);
       const again = await p.evaluate(measureChart, phone);
       expect(again.issues, 'after picking the last node').toEqual([]);
+      // Wider (Linux, CI) fonts: the full names still fit their two lines, nothing outside a node.
+      if (tab === 'logistics') {
+        await stress(p);
+        const wide = await p.evaluate(measureChart, phone);
+        expect(wide.issues, 'with wider fonts').toEqual([]);
+      }
     }
     checkStates(looks, tab);
     if (tab === 'logistics') await checkStatus(page);

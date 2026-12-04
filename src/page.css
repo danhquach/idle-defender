@@ -9691,7 +9691,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .camp-scrim .research-chart[data-tab='logistics'] {
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-rows: 42px;
-    grid-template-columns: 44px 58px;
+    grid-template-columns: 44px 62px;
     grid-template-rows: none;
   }
 
@@ -9710,6 +9710,11 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     column-gap: 2px;
   }
 
+  /* 11 px, the phone's floor: the full names keep two lines in a node a phone-width quarter wide. */
+  .camp-scrim .research-chart[data-tab='logistics'] .research-node-name {
+    font-size: 11px;
+  }
+
   .camp-scrim .research-chart[data-tab='logistics'] .research-art {
     grid-row: 1 / 3;
     width: 20px;
@@ -9724,15 +9729,32 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
      and the state line under the picture too, so "✓ Researched" fits a node of 92 px. */
   @container (max-width: 700px) {
     .camp-scrim .research-chart[data-tab='logistics'] {
-      grid-auto-rows: 54px;
+      grid-auto-rows: 72px;
+    }
+
+    /* A node here is 84 px across: the picture over the name over the state line, so the full names
+       ("Draftsman III") have the node's whole width and stay on two lines in the wider Linux fonts. */
+    .camp-scrim .research-chart[data-tab='logistics'] .research-node {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto auto;
+      justify-items: start;
     }
 
     .camp-scrim .research-chart[data-tab='logistics'] .research-art {
       grid-row: 1;
+      width: 16px;
+      height: 16px;
+    }
+
+    .camp-scrim .research-chart[data-tab='logistics'] .research-node-name {
+      grid-column: 1;
+      grid-row: 2;
     }
 
     .camp-scrim .research-chart[data-tab='logistics'] .research-node-face {
-      grid-column: 1 / -1;
+      grid-column: 1;
+      grid-row: 3;
+      max-width: 100%;
     }
   }
 
@@ -12943,24 +12965,27 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
    50 px node, its picture and two-line name over the state line inside 2 px of padding. */
 .research-chart[data-tab='logistics'] .research-node {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-columns: 24px minmax(0, 1fr);
   grid-template-rows: auto auto;
   align-content: center;
   align-items: center;
-  column-gap: var(--space-6);
-  margin-block: 1px;
-  padding-block: 1px;
+  column-gap: var(--space-4);
+  margin: 1px var(--space-4);
+  padding: 1px var(--space-6);
 }
 
 .research-chart[data-tab='logistics'] .research-art {
   grid-row: 1;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   margin: 0;
 }
 
+/* The full names ("Gun Runner III", "Draftsman III") on two lines in a quarter-width node, also in the
+   wider Linux fonts (the spec forces Verdana): a 12 px name, and the node's room goes to its words. */
 .research-chart[data-tab='logistics'] .research-node-name {
   grid-column: 2;
+  font-size: 0.75rem;
 }
 
 /* A face too long for the node ("Needs Gun Runner II" in a quarter-width column) ends in an ellipsis, never

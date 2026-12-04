@@ -1887,7 +1887,14 @@ describe('the phone sheets (ID-276)', () => {
       /data-tab='upgrades'\] \{\s*grid-template-columns: 44px repeat\(4, minmax\(0, 1fr\)\);\s*min-width: 508px;/,
     );
     expect(narrow).toMatch(/data-tab='kit'\] \{\s*grid-template-rows: auto repeat\(8, 54px\);/);
-    expect(narrow).toMatch(/data-tab='logistics'\] \{\s*grid-auto-rows: 54px;/);
+    // Logistics (ID-318): the picture over the name over the state line, 72 px rows, the name across the node's width.
+    expect(narrow).toMatch(/data-tab='logistics'\] \{\s*grid-auto-rows: 72px;/);
+    expect(narrow).toMatch(
+      /data-tab='logistics'\] \.research-node \{\s*grid-template-columns: minmax\(0, 1fr\);\s*grid-template-rows: auto auto auto;/,
+    );
+    expect(narrow).toMatch(
+      /data-tab='logistics'\] \.research-node-name \{\s*grid-column: 1;\s*grid-row: 2;/,
+    );
     expect(narrow).toMatch(/margin-inline: 2px;\s*padding-inline: 2px;/);
     // The picture on the Upgrades nodes stays 18 px: a gun grade's plate is the same size.
     expect(narrow).not.toMatch(/data-tab='upgrades'\] \.research-art/);
