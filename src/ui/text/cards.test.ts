@@ -216,14 +216,14 @@ describe('card names and texts (ID-269)', () => {
       '−6 HP',
     ]);
     expect([1, 2, 3].map((n) => effectAt('vests-medkits', n)!.post)).toEqual([
-      '; once under 40% HP, heal 30% max HP',
-      '; once under 40% HP, heal 40% max HP',
-      '; once under 40% HP, heal 50% max HP',
+      '; heal 30% once under 40% HP',
+      '; heal 40% once under 40% HP',
+      '; heal 50% once under 40% HP',
     ]);
     expect(effectAt('vests-medkits', 1)).toEqual({
-      pre: 'Hits on survivors ',
+      pre: 'Survivor hits ',
       value: '−2 HP',
-      post: '; once under 40% HP, heal 30% max HP',
+      post: '; heal 30% once under 40% HP',
     });
     const s = picked(newHorde(1, setup()), 'vests-medkits', 1);
     expect(cardPitch(s, 'vests-medkits')).toMatchObject({

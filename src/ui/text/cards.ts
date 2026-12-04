@@ -204,9 +204,9 @@ export function effectAt(
       };
     case 'vests-medkits':
       return {
-        pre: 'Hits on survivors ',
+        pre: 'Survivor hits ',
         value: `−${lv(CARD.vests.armour)} HP`,
-        post: `; once under ${pct(CARD.vests.below)} HP, heal ${pct(lv(CARD.vests.heal))} max HP`,
+        post: `; heal ${pct(lv(CARD.vests.heal))} once under ${pct(CARD.vests.below)} HP`,
       };
     case 'scavenged-ammo':
       return {

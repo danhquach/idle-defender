@@ -78,8 +78,9 @@ const GOLDEN: Record<string, string> = {
  * (re-taken in ID-236), the same code path that matches main above byte for byte on Node 25.
  */
 const NODE_22: Record<string, string> = {
-  // ID-354: emptied: every Node 25 value above changed, so the old Node 22 entries went stale. CI's Node 22
-  // values for h20-L18-lost and h20-L40-won (the two that differed before) are filled in after the first CI run.
+  // ID-354: taken from the branch on CI after the re-record above (the old entries went stale).
+  'h20-L18-lost': '5c55c179:40829',
+  'h20-L40-won': 'b671ed28:20168',
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

@@ -67,8 +67,10 @@ const RECORDED: Record<string, [string, number]> = {
  * RNG positions are the same; only float text in the state differs. Taken from the branch on CI.
  */
 const NODE_22: Record<string, [string, number]> = {
-  // ID-354: emptied: every Node 25 value above changed (digest and RNG position), so the old Node 22 entries
-  // (bare-h9, empty-h9, tier13-h9) went stale. CI's Node 22 values are filled in after the first CI run.
+  // ID-354: taken from the branch on CI after the re-record above (the old entries went stale).
+  'bare-h9': ['8b132e31:6527', 199658554],
+  'empty-h9': ['8b132e31:6527', 199658554],
+  'tier13-h9': ['ee5f8e4d:7101', 2217559722],
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */
