@@ -219,7 +219,8 @@ describe('Gun Runner', () => {
       [[G1, G2, G3], 0.65],
     ] as const)
       near(bonusCount(tech && [...tech]), SEEDS * SQUAD_BONUS.rolls, p);
-  });
+    // ID-343: wins are clock fights now (longer to play); 7.3 s on CI, over the 5 s default.
+  }, 30_000);
 
   it('the win’s own drop never moves, and a first bonus roll that hit still hits with the same gun', () => {
     const g = camp(2);
@@ -317,7 +318,8 @@ describe('Draftsman', () => {
       [[D1, D2, D3], 0.3],
     ] as const)
       near(blueprints(tech && [...tech]), SEEDS, p);
-  });
+    // ID-343: wins are clock fights now (longer to play); 8.1 s on CI, over the 5 s default.
+  }, 30_000);
 
   it('a seed that gave a blueprint still gives the same one; at most one a win', () => {
     for (let seed = 1; seed <= SEEDS; seed++) {
