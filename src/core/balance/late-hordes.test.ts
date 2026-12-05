@@ -3,6 +3,7 @@
 // wall in most, not every one (ID-153), the scripted player loses some new hordes at the first
 // try on most seeds, and it farms past each one within a bounded number of replays, with
 // average luck.
+import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CARD } from '../data.ts';
 import { playSquadCampaign, type SquadRun } from '../sim.ts';

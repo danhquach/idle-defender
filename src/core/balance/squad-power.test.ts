@@ -1,6 +1,7 @@
 // Balance: Recommended Power (ID-098, ID-102, ID-128). A squad at a horde's Recommended
 // Power, with the scripted player's cards and skills (an average build; no player fights
 // without cards), wins about half its fights there (see shared.ts for the seeds).
+import './off.ts';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '../game.ts';
 import { playSquadHorde } from '../sim.ts';

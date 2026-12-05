@@ -2,6 +2,7 @@
 // The horde-only HUD (ID-066): the minimal top bar (horde, waves cleared, enemies left)
 // with the fight XP bar, no shop row, and the start, result and ending screens. Text
 // reaches the page only through textContent.
+import '../core/testing-waves.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import { LEVELS_REWORKED } from './build.ts';

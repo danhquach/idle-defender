@@ -1,5 +1,5 @@
 // Timed twin of core/balance/professions.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/balance/professions.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/balance/professions.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // Balance: no profession too strong (ID-149, design §6 Professions). Each
 // profession at the same level fights as 1 of a squad of 6 (the other 5 plain survivors with
 // the reference Carbine; a fighting job with its own best gun, an everyday job with the

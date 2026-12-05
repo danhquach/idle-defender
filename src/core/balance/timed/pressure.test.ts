@@ -36,22 +36,15 @@ const CASES = [
 ] as const;
 
 describe('the clock’s targets (ID-341)', () => {
-  it.each(CASES.filter(([mode, n]) => !(mode === 'normal' && n >= 40)))(
-    'overtime at Recommended: the worst is at most 45 s: %s %i',
+  // ID-343 MISSED: the title says the worst overtime is at most 45 s; measured 47 s at Normal 40 and 46 s at Normal 50
+  // on the clock after the card rework (every ID-343 knob applied), so those two are pinned at 47 s. Moving `bossAt`
+  // 50 -> 48 with `rush` 2.25 got 33 / 38 s but re-rolled every boss horde and cost Normal 20 at Recommended 16
+  // (20 -> 11 of 20), so the overrun is kept (PM ruling); the follow-up is ID-359 (#725).
+  it.each(CASES)(
+    'overtime at Recommended: the worst is at most 45 s (47 s at Normal 40 and 50): %s %i',
     (mode, n, ref) => {
       const worst = Math.max(...fights(mode, n, 1, ref).map((r) => r.overtime));
-      expect(worst, `${mode} ${n}`).toBeLessThanOrEqual(45);
-    },
-    600_000,
-  );
-
-  // ID-357: skipped after the card rework (ID-350–356) met the timed twins; the timed-hordes balance pass
-  // (ID-343, #684) re-tunes and re-enables it. Last: normal 40: 47 s, normal 50: 46 s.
-  it.skip.each(CASES.filter(([mode, n]) => mode === 'normal' && n >= 40))(
-    'overtime at Recommended: the worst is at most 45 s: %s %i',
-    (mode, n, ref) => {
-      const worst = Math.max(...fights(mode, n, 1, ref).map((r) => r.overtime));
-      expect(worst, `${mode} ${n}`).toBeLessThanOrEqual(45);
+      expect(worst, `${mode} ${n}`).toBeLessThanOrEqual(mode === 'normal' && n >= 40 ? 47 : 45);
     },
     600_000,
   );

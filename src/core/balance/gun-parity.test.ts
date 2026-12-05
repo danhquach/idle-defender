@@ -25,6 +25,7 @@
 // of the firing line, the Sniper rifles on the edges), so it wins like a one-gun squad. Standing
 // them in squad order it won 9 at Nightmare 9 and 5 at Hell 1, the shotguns on the edges not
 // reaching the far wall rows. Before the factor the Pump Shotgun squad at equal Squad Power won 0.
+import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GameState } from '../game.ts';
 import type { GunBase } from '../data.ts';

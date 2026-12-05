@@ -574,7 +574,7 @@ const TOXIN_OFFER = (): OfferSpec => ({
   word: 'Poison',
 });
 /** ID-294: pinned (the core is deterministic); the test below asserts it still offers Shock Rounds first. */
-const SHOCK_SEED = NOW + 21;
+const SHOCK_SEED = NOW + 5; // ID-343: re-pinned for the timed default (was NOW + 21)
 const SHOCK_OFFER: OfferSpec = {
   game: SHOCK3,
   seed: SHOCK_SEED,
@@ -589,7 +589,7 @@ test('the pinned seed still puts Shock Rounds in the first offer of the Mk III c
 });
 
 /** ID-295: pinned (the core is deterministic); the test below asserts it still offers Incendiary Rounds. */
-const FIRE_SEED = NOW + 10;
+const FIRE_SEED = NOW + 11; // ID-343: re-pinned for the timed default (was NOW + 10)
 const FIRE_OFFER: OfferSpec = {
   game: FIRE3,
   seed: FIRE_SEED,
@@ -604,7 +604,7 @@ test('the pinned seed still puts Incendiary Rounds in the first offer of the Mk 
 });
 
 /** ID-296: pinned (the core is deterministic); the test below asserts it still offers Piercing Rounds. */
-const PIERCE_SEED = NOW + 10;
+const PIERCE_SEED = NOW + 9; // ID-343: re-pinned for the timed default (was NOW + 10)
 const PIERCE_OFFER: OfferSpec = {
   game: PIERCE3,
   seed: PIERCE_SEED,

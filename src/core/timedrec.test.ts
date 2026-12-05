@@ -1,14 +1,14 @@
 // ID-341: Recommended Power and the horde's HP on the clock (design part 6): the by-kind walk sums to
 // the total, a surge share is a share, a theme keeps the total, and the flag off is untouched.
 import { afterEach, describe, expect, it } from 'vitest';
-import { THEME_IDS } from './data.ts';
+import { THEME_IDS, TIMED_HORDES } from './data.ts';
 import { hordeKindHp, researchOf, squadHpScale, startSquadHorde, timedTune } from './hordeonly.ts';
 import { squadAt } from './balance/shared.ts';
 import { MODE_IDS, MODES } from './modes.ts';
 import { hordeHp, recommendedPower } from './squadpower.ts';
 import { setTimedHordes, surgeCount, surgeShare, timedBudget, timedSeconds } from './timedhorde.ts';
 
-afterEach(() => setTimedHordes(false));
+afterEach(() => setTimedHordes(TIMED_HORDES));
 
 describe('the clock’s Recommended Power (ID-341)', () => {
   it('hordeKindHp sums to hordeHp in every mode, at sizes 6 and 8', () => {
@@ -56,6 +56,7 @@ describe('the clock’s Recommended Power (ID-341)', () => {
   });
 
   it('Recommended Power rises with the horde on the clock and is the wave path’s with the flag off', () => {
+    setTimedHordes(false);
     const wave = recommendedPower(20);
     setTimedHordes(true);
     expect(recommendedPower(20)).toBeGreaterThan(0);

@@ -1,5 +1,5 @@
 // Timed twin of core/balance/research.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/balance/research.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/balance/research.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // Balance: the Research Center (ID-263, retuned in ID-265).
 // A fully researched tree never turns a comfortable win into a loss. The cases
 // are the golden test's winning Normal hordes (golden-normal.test.ts), each played unresearched

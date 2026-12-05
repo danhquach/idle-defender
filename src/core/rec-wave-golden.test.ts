@@ -3,12 +3,12 @@
 // size. Digests recorded on origin/main's code before any timed form touched these functions and
 // never re-recorded here: a change to them is a change to the wave path. Node 22's value, if it
 // differs from Node 25's (Math functions round their last bit differently), is taken from CI.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { THEME_IDS } from './data.ts';
 import { hordeKindHp } from './hordeonly.ts';
 import { MODE_IDS, MODES } from './modes.ts';
 import { hordeHp, recommendedPower } from './squadpower.ts';
-import { timedHordes } from './timedhorde.ts';
+import { setTimedHordes, timedHordes } from './timedhorde.ts';
 
 /** FNV-1a over the JSON text: enough to tell any change in the numbers. */
 function digest(value: unknown): string {
@@ -39,6 +39,9 @@ const nodeMajor = Number(process.versions.node.split('.')[0]);
 const EXPECTED = nodeMajor === 22 ? { ...RECORDED, ...NODE_22 } : RECORDED;
 
 describe('the wave path of Recommended Power and horde HP is unchanged (ID-341)', () => {
+  // ID-343: the clock ships on, so the flag is forced off for the wave path's digests.
+  beforeAll(() => setTimedHordes(false));
+
   it('runs with the timed flag off', () => {
     expect(timedHordes()).toBe(false);
   });

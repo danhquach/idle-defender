@@ -3,6 +3,7 @@
 // then fight → result → next horde. A win saves the XP and the new survivor; a loss
 // replays the same horde. The build panel and all it opens (world map, patrols,
 // research, workbench, camp, perks) are never on the page. Canvas and art are stand-ins.
+import '../core/testing-waves.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FARM, FIELD, HORDE_ONLY, SKILLS } from '../core/data.ts';
 import { rollWeapon } from '../core/armoury.ts';

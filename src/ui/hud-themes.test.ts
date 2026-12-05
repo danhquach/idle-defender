@@ -2,6 +2,7 @@
 // ID-238 Themed hordes on the screens: the picker's label, chip and banner (every mode), the
 // result screen's warning about the game's pending horde, the theme's gun in the loot, and the
 // stock bar's "Horde 15 next · Crawl". Text reaches the page only through textContent.
+import '../core/testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import { FARM, THEMES, type ThemeId } from '../core/data.ts';

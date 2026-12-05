@@ -1,5 +1,6 @@
 // ID-304 (design ID-303): the gun grades above Relic. Research gates, the drop roll (its own
 // stream, only read once Legendary guns is researched), combines, power, affixes and salvage.
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import {
   affixCount,

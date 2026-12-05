@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 const CORE = dirname(fileURLToPath(import.meta.url));
 
 /** Dev text by design: the balance report, the debug panel's refusals, test fixtures. */
-const DEV_FILES = ['sim.ts', 'debug.ts', 'testing.ts'];
+const DEV_FILES = ['sim.ts', 'debug.ts', 'testing.ts', 'testing-waves.ts'];
 /** Survivor names are save data and picked by the RNG: they stay in core. */
 const NAME_LISTS = ['RECRUIT_NAMES', 'STARTER_ROSTER'];
 

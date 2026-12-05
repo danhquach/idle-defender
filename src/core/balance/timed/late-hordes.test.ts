@@ -1,5 +1,5 @@
 // Timed twin of core/balance/late-hordes.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/balance/late-hordes.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/balance/late-hordes.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // Balance: mid-game horde-only hordes (ID-096, ID-102, ID-128; see shared.ts). Past the first boss
 // the hordes are walls: enemies reach the Barbed Wire's band in most fights and break into the
 // wall in most, not every one (ID-153), the scripted player loses some new hordes at the first

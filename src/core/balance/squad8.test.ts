@@ -4,6 +4,7 @@
 // ID-284: the upper cap was 95% (Horde 40, squad of 8 won 19 of 20); ID-357 dropped it. The lower bound stays. The gap
 // is one-sided: the squad of 8 may lead by 40 points, it may trail by no more than 30.
 // ID-265: both play with the Research Center nodes the reference player owns at that horde.
+import './off.ts';
 import { describe, expect, it } from 'vitest';
 import { rollWeapon } from '../armoury.ts';
 import { recruit } from '../camp.ts';

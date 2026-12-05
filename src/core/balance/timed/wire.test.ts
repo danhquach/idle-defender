@@ -1,5 +1,5 @@
 // Timed twin of core/balance/wire.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/balance/wire.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/balance/wire.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // Balance: Barbed Wire is worth levelling (ID-133; see shared.ts). Its rows keep their wear
 // across wave breaks and are rebuilt only at a level-up, and their HP grows with the wave's
 // size. Since ID-236 they heal slowly and a broken row works again at 25%, so the wire lasts

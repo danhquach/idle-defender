@@ -1,6 +1,7 @@
 // Balance: farming (ID-098, ID-102; see shared.ts). Even at the worst luck the bad-luck
 // guarantee gets a stuck player past the wall, and farming far below the wall is never a
 // faster way to get stronger than farming near it.
+import './off.ts';
 import { describe, expect, it } from 'vitest';
 import { rollWeapon } from '../armoury.ts';
 import { recruit } from '../camp.ts';

@@ -6,6 +6,7 @@
 // the start at one level for the whole fight (offers of it turned down, so no rebuild).
 // Hordes 5, 10 and 15 are played plain (`noTheme`, ID-238): this measures the wire, not a theme
 // (a seed-0 Horde 15 is a Crawl), so its numbers are the plain hordes' as before.
+import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { chooseCard } from '../cards.ts';
 import { newGame, type GameState } from '../game.ts';

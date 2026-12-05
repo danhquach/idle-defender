@@ -3,6 +3,7 @@
 // new-survivor lines, and lays the panel out (ID-196: a loot tile, a Squad of avatars and
 // names, the start screen's chips and rule). Guns change in the Roster, not on the panel.
 // Text reaches the page only through textContent.
+import '../core/testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { DROP_GUNS, gunPower, rollWeapon, type OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';

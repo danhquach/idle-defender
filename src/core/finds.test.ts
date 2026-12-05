@@ -3,7 +3,7 @@
 // change, the same first draw of the same stream, so a seed that gave a survivor, a bonus gun or a
 // blueprint without the node still gives it. The fight's own `tech` counts (a node bought on the
 // result screen counts from the next horde). Chances are the table's whole new chance.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bonusWeights, firstClearWeights, rollSquadGun } from './armoury.ts';
 import { recruit } from './camp.ts';
 import { rollBlueprint } from './craft.ts';
@@ -33,6 +33,10 @@ import {
 } from './hordeonly.ts';
 import { cleanTech, researchTech, techRefusal } from './techtree.ts';
 import { xpForLevel } from './stats.ts';
+
+// ID-343: the wins here are clock fights now (longer to play); on CI several tests took 5.6–13.7 s, over the
+// 5 s default.
+vi.setConfig({ testTimeout: 30_000 });
 
 const R1: TechId = 'recruiter-1';
 const R2: TechId = 'recruiter-2';

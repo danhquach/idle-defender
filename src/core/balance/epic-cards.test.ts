@@ -6,6 +6,7 @@
 // that check for both (ID-137), so Frag's lead where its cost bites hardest stays small,
 // and Concussion must stay well clear of no card. A card's pick comes at the start, or for
 // the wall cards the moment the weakest wall segment falls to a share of its max HP.
+import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { recruit } from '../camp.ts';
 import { chooseCard } from '../cards.ts';

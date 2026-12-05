@@ -1,5 +1,6 @@
 // ID-264: a game without the Tier 4 cards plays byte for byte as it did before them. The digests
 // are of the finished horde's whole state (its RNG position included), recorded on main.
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { squadAt } from './balance/shared.ts';
 import type { TechId } from './data.ts';

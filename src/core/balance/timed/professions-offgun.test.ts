@@ -1,5 +1,5 @@
 // Timed twin of core/balance/professions-offgun.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/balance/professions-offgun.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/balance/professions-offgun.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // Balance: a fighting job off its guns (ID-149, split out of professions.test.ts by ID-323 so
 // each runs in its own CI job). A fighting job holding a gun that is not theirs is never
 // below a plain survivor holding that gun, on the same seeds. Setup: professions-shared.ts.

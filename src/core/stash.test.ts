@@ -1,6 +1,7 @@
 // ID-067: every horde-only win drops a gun, seeded from the horde's seed and banded by horde
 // number; the stash holds STASH_CAP and throws the weakest away; a survivor's gun is picked
 // from the stash between hordes, the old one going back.
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import {
   DROP_GUNS,

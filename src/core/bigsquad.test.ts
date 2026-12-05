@@ -1,5 +1,6 @@
 // A bigger squad's late Normal (ID-224): a squad above SQUAD_CAP meets steeper enemy HP over
 // Hordes 31–50, and Recommended Power asks the same of it, from one squad count.
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { recruit } from './camp.ts';
 import { SQUAD_BIG_HP, SQUAD_CAP, SQUAD_CAP_MAX, SQUAD_HP_GROWTH } from './data.ts';

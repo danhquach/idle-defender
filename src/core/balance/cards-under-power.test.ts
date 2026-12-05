@@ -3,6 +3,7 @@
 // from the start and takes no other, using its skills as the scripted player does: it must
 // still lose on most seeds. Frag Grenades and Incendiary Rounds deal a share of the wave's
 // Shambler HP, so they neither crush early hordes nor fade late.
+import './off.ts';
 import { describe, expect, it } from 'vitest';
 import { THROWABLE_CARDS } from '../cards.ts';
 import { CARD } from '../data.ts';

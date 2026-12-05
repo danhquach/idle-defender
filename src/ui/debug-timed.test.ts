@@ -18,7 +18,7 @@ const view = (over: Partial<DebugView> = {}): DebugView => ({
   cards: [],
   speed: null,
   held: false,
-  timed: false,
+  timed: true,
   ...over,
 });
 
@@ -38,18 +38,19 @@ function panel() {
 }
 
 describe('the Timed hordes switch (ID-336)', () => {
-  it('starts off, calls the action with the opposite state, and shows the view', () => {
+  it('starts on (ID-343), calls the action with the opposite state, and shows the view', () => {
     const { p, timed, button } = panel();
+    expect(button('Timed hordes').textContent).toBe('Timed hordes: on');
+    expect(button('Timed hordes').getAttribute('aria-pressed')).toBe('true');
     p.show(view());
+    expect(button('Timed hordes').textContent).toBe('Timed hordes: on');
+    button('Timed hordes').click();
+    expect(timed).toHaveBeenLastCalledWith(false);
+    p.show(view({ timed: false }));
     expect(button('Timed hordes').textContent).toBe('Timed hordes: off');
     expect(button('Timed hordes').getAttribute('aria-pressed')).toBe('false');
     button('Timed hordes').click();
     expect(timed).toHaveBeenLastCalledWith(true);
-    p.show(view({ timed: true }));
-    expect(button('Timed hordes').textContent).toBe('Timed hordes: on');
-    expect(button('Timed hordes').getAttribute('aria-pressed')).toBe('true');
-    button('Timed hordes').click();
-    expect(timed).toHaveBeenLastCalledWith(false);
   });
 
   it('works between hordes and in a fight, and Jump to 0:00 only in a fight', () => {

@@ -2,6 +2,7 @@
 // Patrols I-III (trip times at send, the map Reroll's price) and Bargain Crafting I-II (craft
 // price, blueprint salvage). Each reads its own research (the fight's `tech` for XP, the camp's for
 // the between-horde actions); an unresearched game is as it was.
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { recruit } from './camp.ts';
 import { blueprintCount, craftAmounts, craftOdds, rollBlueprint, withBlueprint } from './craft.ts';

@@ -1,5 +1,5 @@
 // Timed twin of core/refplayer.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/refplayer.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/refplayer.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // ID-265: the reference player's research schedule, pinned. The balance tests play it (balance/
 // refplayer.ts); a change to Scrap pay, slot prices or node costs moves this table on purpose.
 import './on.ts';

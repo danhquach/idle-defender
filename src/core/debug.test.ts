@@ -1,7 +1,7 @@
 // Debug mode (ID-197): each debug move is one the game could make itself, through the same
 // rules, and out-of-range or malformed input is refused with a reason, never clamped.
 import { afterEach, describe, expect, it } from 'vitest';
-import { RARITY_ORDER, SQUAD_CAP, SQUAD_CAP_MAX, STASH_CAP } from './data.ts';
+import { RARITY_ORDER, SQUAD_CAP, SQUAD_CAP_MAX, STASH_CAP, TIMED_HORDES } from './data.ts';
 import { OFFER_SIZE, UPGRADE_IDS, UPGRADES } from './cards.ts';
 import {
   campXpAt,
@@ -300,7 +300,7 @@ describe('fight edits (ID-197)', () => {
 });
 
 describe('timed fights (ID-336)', () => {
-  afterEach(() => setTimedHordes(false));
+  afterEach(() => setTimedHordes(TIMED_HORDES));
   /** A timed Horde 5 a couple of seconds in, with enemies on the field and a mini-boss to come. */
   const timedFight = (): HordeState => {
     setTimedHordes(true);

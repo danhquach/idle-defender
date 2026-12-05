@@ -1,6 +1,7 @@
 // ID-238 (design §9, "Themed hordes"): which hordes are themed, which theme a horde brings
 // (a pure pick from the save's seed), that a themed horde keeps the plain horde's total HP and
 // XP, the first-clear reward, and the campaign's Genes.
+import './testing-waves.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {

@@ -1,5 +1,5 @@
 // Timed twin of core/balance/epic-cards.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/balance/epic-cards.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/balance/epic-cards.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // Balance: the epic cards after their costs (ID-137; see shared.ts). Each is still a fair
 // pick next to the strongest common and rare cards: a real horde-only fight is played on
 // every seed with one card picked and no other taken. Field Repairs is the best pick in one

@@ -21,7 +21,7 @@ import { repairsLock, repairsState, skillLeft, skillLock } from '../core/skills.
 import type { Refusal } from '../core/refusal.ts';
 import { lockText, hordeName, PERK_NAME, SHOP_NAME, ACTIVE_SKILL_NAME } from './text/index.ts';
 import { xpToNext } from '../core/waves.ts';
-import { picksDone } from './hudclock.ts';
+import { clockLine, picksDone } from './hudclock.ts';
 import type { ButtonVariant } from './kit.ts';
 import {
   SKILL_KEYS,
@@ -43,7 +43,8 @@ export const bankText = (charge: number, cap: number = BANK_CAP): string =>
 export function statusText(s: HordeState): string {
   return [
     bossHorde(s) ? `Horde ${localOf(s)} (boss)` : `Horde ${localOf(s)}`,
-    `Wave ${s.wave}/${s.waveCount}`,
+    // A timed horde (ID-343) has no waves: the clock and the field count, as the corner's line does.
+    s.timed ? clockLine(s, false) : `Wave ${s.wave}/${s.waveCount}`,
     `Lv ${s.level} (${s.xp}/${xpToNext(s.level)})`,
     bankText(s.energy, s.bankCap),
     // Scavenger's Eye pays fractions of cash; only whole ones are shown.

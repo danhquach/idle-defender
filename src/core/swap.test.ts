@@ -1,6 +1,7 @@
 // Mid-fight swaps (ID-148): a fit bench survivor takes over the slot of one about to fall,
 // at most `MID_SWAP.max` times a fight; the one who pulled back is still standing, so on a
 // win they do not rest (ID-155).
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { recruit } from './camp.ts';
 import { BENCH_XP_SHARE, MID_SWAP, STEP, WALK_SPEED } from './data.ts';

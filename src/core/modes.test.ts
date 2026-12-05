@@ -1,6 +1,7 @@
 // ID-218 Difficulty modes: the model (mode horde + offset), the unlocks, the bosses and their
 // skills, the rarity shift, Scrap, drops, and a fight on a mode. Normal's numbers are held by
 // golden-normal.test.ts.
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { firstClearWeights, shiftUp } from './armoury.ts';
 import { rollWeapon } from './armoury.ts';

@@ -1,4 +1,5 @@
 // ID-264: what the three Tier 4 cards do in a fight, each against its absent twin, and how they are offered.
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { chooseCard, offerWeights, rollOffer } from './cards.ts';
 import { CARD, STEP, TECH_FX, TECH_IDS, WEAPONS, type TechId } from './data.ts';

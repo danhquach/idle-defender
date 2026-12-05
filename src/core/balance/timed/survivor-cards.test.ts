@@ -1,5 +1,5 @@
 // Timed twin of core/balance/survivor-cards.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/balance/survivor-cards.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/balance/survivor-cards.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // Balance: Kevlar Vests and First Aid Kits (ID-131) keep survivors on the line alive (see
 // shared.ts). Survivors take no hits until an enemy is in the camp, so a fight the squad
 // wins cleanly never tests them: Horde 15 with its expected squad (level 19 Military Carbines;

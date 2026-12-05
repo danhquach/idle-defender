@@ -4,6 +4,7 @@
 // with one card held from the start and no other card taken, against the same fights
 // with no card: the card must win more of them, and its kills must happen further out
 // from the wall (design §8: the cards act where the fight is).
+import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { recruit } from '../camp.ts';
 import { THROWABLE_CARDS } from '../cards.ts';

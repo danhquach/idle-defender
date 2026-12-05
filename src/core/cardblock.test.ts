@@ -2,6 +2,7 @@
 // owned) the player keeps out of every fight's offers. The nodes are the Block row's three tiers; the list is read by `startSquadHorde`, which takes
 // the blocked cards out of the fight's own card pool, so the offer, a Reroll's refill, a Ban's refill and a
 // Skip's pick all obey it. With none blocked a fight is exactly the plain game's.
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { blockCapOf, blocksOf, capOf, cleanBlocks, nextTier, toggleBlock } from './cardblock.ts';
 import {
