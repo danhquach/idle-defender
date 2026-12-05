@@ -392,7 +392,7 @@ test.describe('phone shell', () => {
           gap(parts[i - 1]!, parts[i]!),
           `${fmt(parts[i - 1]!)} then ${fmt(parts[i]!)}`,
         ).toBeGreaterThanOrEqual(width <= 600 ? 6 : 8);
-      // A level-up offer: the rarity line has its own row, whole, clear of the effect text.
+      // A level-up offer: the rarity line shows whole, clear of the effect text.
       await playUntil(
         page,
         () => page.locator('.hud-cards .hud-card').first().isVisible(),

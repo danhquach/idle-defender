@@ -4052,6 +4052,18 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .menu-scrim {
     padding-bottom: var(--space-6);
   }
+
+  /* The Menu is 18 px shorter than with the 16 px gaps: the card details' padding and gaps give it
+     back, so a locked card's Unlock block still shows whole without a scroll on Linux's fonts. */
+  .menu-scrim .card-index-detail {
+    gap: var(--space-8);
+    padding: var(--space-8);
+  }
+
+  .menu-scrim .card-index-art {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 /* ID-367: an iPad's speeds hang at top 44px (4px under the key badges), where a sheet or the Menu would cover them
@@ -11007,40 +11019,36 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 
   /* Narrow cards (a row under 560 px: about 148 px a card or less): beside the plate the name
-     was cut mid-word. Here the plate (36 px) has its row to itself, and the name, the rarity line, the
-     effect and the warning take the card's full width under it, so a name wraps by whole
+     was cut mid-word. Here the plate (32 px) shares its row with the rarity line only, and the
+     name, effect and warning take the card's full width under it, so a name wraps by whole
      words. By the card's row width, not the window's, so 640 and 641 px wide windows draw
      alike. Still a grid, so every part starts at the top (a block-flow button centres them).
      Every card is as tall as the longest words need at this width (ID-310), so each offer is
      one size; with the panel's padding the offer stays 200 px tall or less. */
   @container (max-width: 560px) {
+    /* A 32 px plate and 3 px rows (ID-367): the room the rarity line's two lines and Linux's wider
+       fonts need, so the longest words fit the 188 px card with 10 px to spare. */
     .hud-card.hud-card-has-art {
-      grid-template-columns: 36px minmax(0, 1fr);
+      grid-template-columns: 32px minmax(0, 1fr);
+      row-gap: 3px;
       min-height: 188px;
     }
 
     .hud-card-has-art > .hud-card-art {
       grid-row: 1;
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
     }
 
-    /* The rarity line gets the card's whole width on its own row (ID-367): beside the 36 px
-       picture "RARE BEHAVIOUR" was cut off. */
+    /* The rarity line beside the plate wraps by whole words in two short lines (ID-367): on one
+       line "RARE BEHAVIOUR" was cut off; a row of its own made the card a line too tall. */
     .hud-card-has-art > .hud-card-kind {
-      grid-column: 1 / -1;
-      grid-row: 3;
-      align-self: start;
+      grid-column: 2;
+      grid-row: 1;
+      align-self: center;
       font-size: 10px;
+      line-height: 12px;
       letter-spacing: 0;
-    }
-
-    .hud-card-has-art > .hud-card-body {
-      grid-row: 4;
-    }
-
-    .hud-card-has-art > .hud-card-foot {
-      grid-row: 5;
     }
 
     .hud-card-has-art > .hud-card-title {
@@ -11060,8 +11068,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     }
 
     .hud-card-icon {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
     }
   }
 

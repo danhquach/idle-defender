@@ -1456,16 +1456,17 @@ describe('the phone fight HUD (ID-275)', () => {
     // rarity line only, and the name spans both columns under it, never clipped.
     expect(narrow).not.toMatch(/display: block;|float:/);
     expect(narrow).toMatch(
-      /\.hud-card\.hud-card-has-art \{\s*grid-template-columns: 36px minmax\(0, 1fr\);/,
+      /\.hud-card\.hud-card-has-art \{\s*grid-template-columns: 32px minmax\(0, 1fr\);/,
     );
     expect(narrow).toMatch(
       /\.hud-card-has-art > \.hud-card-title \{[^}]*grid-column: 1 \/ -1;[^}]*overflow: visible;/,
     );
-    // ID-367: the rarity line has the card's full width on its own row, under the name.
+    // ID-367: the rarity line beside the plate wraps by whole words (two lines fit the 32 px
+    // plate), instead of a row of its own that made the card a line too tall on Linux fonts.
     expect(narrow).toMatch(
-      /\.hud-card-has-art > \.hud-card-kind \{[^}]*grid-column: 1 \/ -1;[^}]*grid-row: 3;/,
+      /\.hud-card-has-art > \.hud-card-kind \{[^}]*grid-column: 2;[^}]*grid-row: 1;[^}]*line-height: 12px;/,
     );
-    expect(narrow).toMatch(/\.hud-card-has-art > \.hud-card-body \{\s*grid-row: 4;/);
+    expect(narrow).not.toMatch(/white-space: nowrap/);
     // The row is the container and the cards' scroll box: the buttons never scroll away.
     const row = rule('.hud-cards:has(> .hud-offer-actions) > .hud-card-row');
     expect(row).toMatch(/container-type: inline-size;/);
