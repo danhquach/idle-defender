@@ -53,10 +53,6 @@ export function statusText(s: HordeState): string {
   ].join(' · ');
 }
 
-/** Enemies still to beat in the wave under way: on the field, and still to come. */
-export const enemiesLeft = (s: Pick<HordeState, 'enemies' | 'toSpawn'>): number =>
-  s.enemies.filter((e) => e.hp > 0).length + s.toSpawn;
-
 /**
  * The horde-only corner's tooltip (ID-066): "Normal 3 · Swaps left 1", the mode naming the
  * horde (ID-267). Wave progress and

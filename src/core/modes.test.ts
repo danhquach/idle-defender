@@ -1,6 +1,6 @@
 // ID-218 Difficulty modes: the model (mode horde + offset), the unlocks, the bosses and their
 // skills, the rarity shift, Scrap, drops, and a fight on a mode. Normal's numbers are held by
-// golden-normal.test.ts.
+// golden-timed.test.ts.
 import { describe, expect, it } from 'vitest';
 import { firstClearWeights, shiftUp } from './armoury.ts';
 import { rollWeapon } from './armoury.ts';
@@ -126,7 +126,7 @@ describe('boss counts and skills (ID-218)', () => {
   it('their strength follows the effective horde', () => {
     const b = modeBosses('nightmare', 10)[0]!;
     expect(b.hp).toBe(BOSSES.hp);
-    expect(b.wave).toBe(modeBosses('normal', 50)[0]!.wave);
+    expect(b.stage).toBe(modeBosses('normal', 50)[0]!.stage);
     expect(b.elite).toBe(false);
   });
 

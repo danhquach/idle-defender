@@ -114,7 +114,7 @@ describe('shorter fights (ID-128)', () => {
     const held = newHorde(1, {
       ...setup(),
       hordeNumber: 13,
-      bosses: [{ kind: 'brute', skills: ['roar'], wave: mid, hp: ELITE.hp, elite: true }],
+      bosses: [{ kind: 'brute', skills: ['roar'], stage: mid, hp: ELITE.hp, elite: true }],
     });
     held.wave = mid;
     held.toSpawn = 0;
@@ -180,7 +180,7 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
       for (const b of bosses) {
         expect(b).toMatchObject({
           kind: 'horror',
-          wave: waveCount(n),
+          stage: waveCount(n),
           hp: BOSSES.hp,
           elite: false,
         });
@@ -208,7 +208,7 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
       {
         kind: 'brute',
         skills: ['roar'],
-        wave: Math.ceil(waveCount(5) / 2),
+        stage: Math.ceil(waveCount(5) / 2),
         hp: ELITE.hp,
         elite: true,
       },
@@ -217,7 +217,7 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
     for (let n = 5; n <= 49; n += 2) {
       const [b] = hordeBosses(n, true);
       expect(b?.elite, `Horde ${n}`).toBe(true);
-      expect(b!.wave, `Horde ${n}`).toBe(Math.ceil(waveCount(n) / 2));
+      expect(b!.stage, `Horde ${n}`).toBe(Math.ceil(waveCount(n) / 2));
       expect(ELITE.kinds).toContain(b!.kind);
       expect(b!.skills).toHaveLength(1);
     }
@@ -227,7 +227,7 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
     expect(ELITE.preview.horde).toBe(4);
     expect(ELITE.preview.hp).toBeLessThan(ELITE.hp);
     expect(hordeBosses(4, true)).toEqual([
-      { kind: 'brute', skills: ['roar'], wave: waveCount(4), hp: ELITE.preview.hp, elite: true },
+      { kind: 'brute', skills: ['roar'], stage: waveCount(4), hp: ELITE.preview.hp, elite: true },
     ]);
     // The full game has no elites.
     expect(hordeBosses(4, false)).toEqual([]);
@@ -249,7 +249,7 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
       }
       expect(bosses, `Horde ${n}`).toHaveLength(1 + (n % 2));
       const last = bosses.at(-1)!;
-      expect([last.elite, last.wave, last.hp], `Horde ${n}`).toEqual([
+      expect([last.elite, last.stage, last.hp], `Horde ${n}`).toEqual([
         true,
         waveCount(n),
         ELITE.hp,
@@ -260,27 +260,34 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
       if (n % 2 === 1) expect(bosses[0]!.kind, `Horde ${n}`).not.toBe(last.kind);
     }
     expect(hordeBosses(12, true)).toEqual([
-      { kind: 'brute', skills: ['regen'], wave: waveCount(12), hp: ELITE.hp, elite: true },
+      { kind: 'brute', skills: ['regen'], stage: waveCount(12), hp: ELITE.hp, elite: true },
     ]);
   });
 
   it('the full game keeps one Horror with one ability, and no mini-bosses', () => {
     expect(hordeBosses(10, false)).toEqual([
-      { kind: 'horror', skills: ['brood'], wave: waveCount(10), hp: 1, elite: false },
+      { kind: 'horror', skills: ['brood'], stage: waveCount(10), hp: 1, elite: false },
     ]);
     expect(hordeBosses(20, false)).toHaveLength(1);
     expect(hordeBosses(5, false)).toEqual([]);
   });
 
-  it('Horde 20’s two bosses come with its last wave at their HP; it is won once both are dead', () => {
-    const s = atWave(20, waveCount(20));
-    s.toSpawn = 0;
+  it('Horde 20’s two bosses come at their stage’s HP; it is won once both are dead', () => {
+    const s = newHorde(1, { ...setup(), hordeNumber: 20, harder: true });
+    s.defenders[0]!.nextShotAt = 1e9;
+    Object.assign(s.defenders[0]!, { hp: 1e9, maxHp: 1e9 });
+    // The clock jumped to its end: every boss has come.
+    s.timed!.skip = 100;
     let t = tick(s, STEP);
     const bosses = t.enemies.filter((e) => e.horror);
     expect(bosses).toHaveLength(2);
-    expect(bosses.map((e) => e.horror!.skills)).toEqual(hordeBosses(20, true).map((b) => b.skills));
+    expect(bosses.map((e) => e.horror!.skills)).toEqual(
+      withSquadSkills(hordeBosses(20, true), 20).map((b) => b.skills),
+    );
     for (const e of bosses) {
-      expect(e.maxHp).toBe(Math.round(enemyHp('horror', 20, waveCount(20)) * BOSSES.hp));
+      expect(e.maxHp).toBe(
+        Math.round(enemyHp('horror', 20, waveCount(20)) * TIMED.bossHp * BOSSES.hp),
+      );
     }
     expect(t.bosses.map((b) => b.id)).toEqual(bosses.map((e) => e.id));
     one(t, bosses[0]!.id).hp = 0;
@@ -291,25 +298,25 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
     expect(tick(t, STEP).outcome).toBe('won');
   });
 
-  it('a mini-boss comes with its wave’s first spawn, bigger; that wave waits for it', () => {
-    const wave = Math.ceil(waveCount(5) / 2);
-    const s = atWave(5, wave);
-    const t = tick(s, STEP);
-    const elite = t.enemies.find((e) => e.elite)!;
-    expect(elite.kind).toBe('brute');
-    expect(elite.maxHp).toBe(Math.round(enemyHp('brute', 5, wave) * ELITE.hp));
-    expect(radiusOf(elite)).toBeCloseTo(ENEMIES.brute.radius * ELITE.size, 9);
-    expect(elite.horror?.skills).toEqual(['roar']);
+  it('a mini-boss comes at its time, bigger', () => {
+    const elite = (n: number): HordeState['enemies'][number] => {
+      const s = newHorde(1, { ...setup(), hordeNumber: n, harder: true });
+      s.defenders[0]!.nextShotAt = 1e9;
+      Object.assign(s.defenders[0]!, { hp: 1e9, maxHp: 1e9 });
+      s.timed!.skip = 100;
+      return tick(s, STEP).enemies.find((e) => e.elite)!;
+    };
+    const brute = elite(5);
+    expect(brute.kind).toBe('brute');
+    expect(brute.maxHp).toBe(
+      Math.round(enemyHp('brute', 5, Math.ceil(waveCount(5) / 2)) * ELITE.hp),
+    );
+    expect(radiusOf(brute)).toBeCloseTo(ENEMIES.brute.radius * ELITE.size, 9);
+    expect(brute.horror?.skills).toEqual(['roar']);
     // An elite Swollen's body isn't a whole number of px: it still spawns in the field.
-    const w7 = Math.ceil(waveCount(7) / 2);
-    const swollen = tick(atWave(7, w7), STEP).enemies.find((e) => e.elite)!;
+    const swollen = elite(7);
     expect(swollen.kind).toBe('swollen');
     expect(swollen.y).toBeGreaterThanOrEqual(radiusOf(swollen));
-    // A wave ending before its mini-boss came holds on for it.
-    const held = atWave(5, wave);
-    held.toSpawn = 0;
-    held.breakUntil = 5;
-    expect(tick(held, STEP).wave).toBe(wave);
   });
 
   it('a replay meets the same bosses: the horde-only start brings them (and their squad skills, ID-338)', () => {
@@ -395,7 +402,7 @@ describe('boss skills (ID-099)', () => {
     expect(t.layers[0]!.segments[4]!.hp).toBe(hp);
   });
 
-  it('Slab throw: the wire row it breaks stays broken through the wave break, back at a level-up (ID-133, ID-236)', () => {
+  it('Slab throw: the wire row it breaks stays broken through a stage change, back at a level-up (ID-133, ID-236)', () => {
     const s = quiet();
     s.taken.push('barbed-wire');
     s.cardLevels['barbed-wire'] = 1;
@@ -403,10 +410,10 @@ describe('boss skills (ID-099)', () => {
     let t = run(s, 1 + BOSS_SKILL.slab.flight + 2 * STEP);
     expect(t.wire[4]!.broken).toBe(true);
     const wave = t.wave;
-    // The boss and its wave gone: the next step starts the break, which keeps the row broken.
+    // The boss gone and the clock at the edge of its next stage: the next step changes the stage,
+    // which keeps the row broken.
     t.enemies = t.enemies.filter((e) => e.id !== h.id);
-    t.toSpawn = 0;
-    expect(t.enemies).toEqual([]);
+    t.timed!.skip = (t.timed!.seconds * wave) / t.waveCount - STEP - t.time;
     t = tick(t, STEP);
     expect(t.wave).toBe(wave + 1);
     expect(t.wire[4]!.broken).toBe(true);
@@ -418,7 +425,7 @@ describe('boss skills (ID-099)', () => {
     expect(t.wire[4]!.broken).toBe(false);
   });
 
-  it('Slab throw: one still in the air at a wave break still breaks its row (ID-133)', () => {
+  it('Slab throw: one still in the air at a stage change still breaks its row (ID-133)', () => {
     const s = quiet();
     s.taken.push('barbed-wire');
     s.cardLevels['barbed-wire'] = 1;
@@ -426,10 +433,10 @@ describe('boss skills (ID-099)', () => {
     let t = run(s, 1 + STEP);
     expect(t.slabs).toHaveLength(1);
     const row = t.slabs[0]!.row;
-    // The boss dies with its slab in flight: the wave ends and the break starts.
+    // The boss dies with its slab in flight, at the edge of the next stage.
     t.enemies = t.enemies.filter((e) => e.id !== h.id);
-    t.toSpawn = 0;
     const wave = t.wave;
+    t.timed!.skip = (t.timed!.seconds * wave) / t.waveCount - STEP - t.time;
     t = tick(t, STEP);
     expect(t.wave).toBe(wave + 1);
     expect(t.wire[row]!.broken).toBe(false);
@@ -499,6 +506,9 @@ describe('boss skills (ID-099)', () => {
 
   it('Brood grows by one Shambler with each brood in the harder hordes', () => {
     const s = quiet();
+    // Nothing else comes: only the brood's Shamblers count.
+    s.timed!.total = 0;
+    s.toSpawn = 0;
     horror(s, 'brood');
     let t = run(s, 1 + STEP);
     expect(t.enemies.filter((e) => e.kind === 'shambler')).toHaveLength(HORROR.brood.count);

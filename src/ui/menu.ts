@@ -4,7 +4,6 @@
 // focus stays inside until it closes, then goes back to the Menu button.
 import { CHATTER_LEVELS, type ChatterLevel } from '../storage/settings.ts';
 import { BOSS_SKILL, CARD, HORDE_ONLY, STASH_CAP, TOP_CRIT } from '../core/data.ts';
-import { timedHordes } from '../core/timedhorde.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { exportCode, importCode, type ImportResult } from '../storage/code.ts';
 import { encodeSave } from '../storage/save.ts';
@@ -753,7 +752,6 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
   }
   const skillsSection = section(el('h3', 'menu-heading', 'Boss squad skills'), skills);
   skillsSection.classList.add('menu-skills-section');
-  skillsSection.hidden = !timedHordes();
   const pops = el('ul', 'menu-pops');
   for (const { look, sample, name, text } of DAMAGE_NUMBERS) {
     const li = el('li', '');
@@ -904,7 +902,6 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
       tabrow.hidden = false;
       load.message.textContent = '';
       fresh.message.textContent = '';
-      skillsSection.hidden = !timedHordes();
       scrim.hidden = false;
       holdField(root, scrim);
       unwatch = watchShortTouch(window, applySheet);

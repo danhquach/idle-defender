@@ -420,35 +420,26 @@ export const UPGRADE_REFUND = 0.5;
  * Squad Power and Recommended Power (ID-098). A survivor's power is their gun's sustained
  * dmg/s × (1 + `aim` × the level's spread cut) × (1 + `tough` × the level's extra HP
  * share) × `scale` (ID-146: the level bonus; Sharp Mind and Instinct before; Instinct's
- * damage near the wall had a `wall` term). A horde's Recommended Power is `rec.k` × its
- * enemy HP for each second its waves take to spawn (ID-102: the dmg/s it asks for;
- * HP ^ 0.59 × 3.19 before), fitted so a squad at it wins about half the time with the
- * scripted player's cards and skills (ID-128: an average build; with no cards before);
- * × `rec.early` in Hordes 1 to 10
- * (sure wins in Hordes 1 and 2; Hordes 3 and 4 (ID-163) put the campaign's squad at about
- * 2.6× and 2.2× it, closing in on Horde 5 in steps; Hordes 5 to 10 fitted so the scripted
- * campaign's squad stands at about 1.5× it). A swarm wave's HP (already `SWARM.size` times a calm wave's) is
- * weighted `rec.swarm` more (ID-099): it comes twice as fast, so it asks for more dmg/s
- * than its HP alone says. A boss horde's is × `rec.boss` (ID-102): its bosses' skills
- * ask for more than their HP says. Past Horde 10 it is × `rec.late` (ID-136): Heavy Rounds,
- * unlocked by Horde 10's boss, became an epic trade-off, so the card build there is weaker;
- * ID-137 gave the other epic cards costs too (Horde 9 1.33 → 1.4, `late` 1.05 → 1.2).
- * Amber is within `close` below it.
+ * damage near the wall had a `wall` term). A horde's Recommended Power is `rec.timed.k` × its
+ * enemy HP over the clock's seconds (ID-102: the dmg/s it asks for; ID-341 put it on the clock),
+ * fitted so a squad at it wins about half the time with the scripted player's cards and skills
+ * (ID-128: an average build; with no cards before); × `rec.timed.early` in the first Hordes (sure
+ * wins in Hordes 1 and 2; Hordes 3 and 4 (ID-163) put the campaign's squad at about 2.6× and
+ * 2.2× it, closing in on Horde 5 in steps). A surge's HP is weighted `rec.timed.swarm` more
+ * (ID-099): it comes twice as fast, so it asks for more dmg/s than its HP alone says. A boss
+ * horde's is × `rec.timed.boss` (ID-102): its bosses' skills ask for more than their HP says.
+ * Past the early table it is × `rec.timed.late` (ID-136): Heavy Rounds, unlocked by Horde 10's
+ * boss, became an epic trade-off, so the card build there is weaker. Amber is within `close`
+ * below it. ID-342: the wave path's own fit (`rec.k`, `early`, `late`, `swarm`, `boss`) went with it.
  */
 export const POWER = {
   aim: 0.5,
   tough: 0.5,
   scale: 10,
   rec: {
-    k: 3,
-    early: [0.3, 0.6, 2, 2.1, 1.9, 1.7, 1.25, 1.1, 1.4, 1.25],
-    late: 1.2,
-    swarm: 2,
-    boss: 1.12,
     /**
-     * Recommended Power's own fit on the clock (ID-341), the same five numbers: `recommendedPower`
-     * reads these while the timed flag is on, and `rec` above while it is off, so refitting one
-     * never moves the other. Refitted by the balance pass; `boss` is 1.8 with `TIMED.bossAt` 50.
+     * Recommended Power's fit on the clock (ID-341): `k`, the `early` hordes' own factors, `late` after
+     * them, `swarm`, `boss`. Refitted by the balance pass; `boss` is 1.8 with `TIMED.bossAt` 50.
      */
     timed: {
       k: 3,
@@ -1203,17 +1194,9 @@ export const ELITE: {
 export const SWARM = { from: 5, share: 0.25, growth: 0.01, cap: 0.5, size: 2, runners: 2 } as const;
 
 /**
- * Timed hordes (ID-335, design "Timed hordes"; ID-336): the one switch. Off, every fight is
- * wave-shaped as before; on, a horde-only fight starts on a clock (`HordeSetup.timed`).
- * `core/timedhorde.ts` holds the in-memory flag the debug panel flips; this is its default
- * and has been on since the switch ticket (ID-343); off is the fallback until #683 removes the wave path.
- */
-export const TIMED_HORDES: boolean = true;
-
-/**
  * A timed horde's numbers (design "Timed hordes" parts 1-2, starting values for the balance
  * pass): the clock's `seconds` (a boss horde's longer); `rate`, enemies a second from Horde
- * `from` (today's average, enemies over `hordeSeconds`); `hpMid`, the count-weighted mean of
+ * `from` (the wave path's average, enemies over its spawn time); `hpMid`, the count-weighted mean of
  * today's wave HP factor from Horde `from`; `ramp`, the spawn curve's first and last
  * second (`lo`, `hi`, reached at `peakAt` of the clock); `surge`, the `seconds`-long burst at
  * `rate` times the curve that replaces swarm waves (`counts`: how many from Horde `from`, a
@@ -1713,7 +1696,7 @@ export const CARD = {
    * Wall Machine Gun (ID-264, research): one gun mid-wall on the outermost built layer fires a
    * `burst` of rounds every `every` s at the nearest enemy outside the camp (reach `range` px,
    * no spread, no pierce). It deals `share` of the horde's demand rate a second (`hordeHp` over
-   * `hordeSeconds`), fixed at the fight's start; each round is `gap` px behind the last.
+   * the clock's seconds), fixed at the fight's start; each round is `gap` px behind the last.
    */
   wallGun: { share: 0.27, every: 2, burst: 6, range: 2000, gap: 70 },
   /**

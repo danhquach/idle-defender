@@ -1,6 +1,6 @@
 // Balance: the Research Center (ID-263, retuned in ID-265).
 // A fully researched tree never turns a comfortable win into a loss. The cases
-// are the golden test's winning Normal hordes (golden-normal.test.ts), each played unresearched
+// are the golden test's winning Normal hordes (golden-timed.test.ts), each played unresearched
 // and with every Research Center node, on three seeds; researching must not lose one the bare squad
 // wins, and over all the fights it must win at least as many. Hordes 4 and 9 (the knife-edges)
 // are probed separately, not asserted here.

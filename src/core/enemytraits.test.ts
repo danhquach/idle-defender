@@ -117,7 +117,7 @@ describe('where the class factor sits in the damage order (ID-237)', () => {
 
   it('plates cut after it, through the real hit: a resisted bullet on a plated Horror is x0.5 x0.5, less the flat cut', () => {
     const s = fight('hell');
-    s.bosses = [{ kind: 'horror', skills: ['plates'], wave: 1, hp: 1, elite: false, id: 0 }];
+    s.bosses = [{ kind: 'horror', skills: ['plates'], stage: 1, hp: 1, elite: false, id: 0 }];
     const e = horror(s, 'plates', { x: 520, y: 120, hp: 5000, maxHp: 5000, stunnedUntil: 99 });
     shoot(s, e, 100, { cls: 'light' });
     const t = landed(tick(s, STEP));

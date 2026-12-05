@@ -74,7 +74,6 @@ import {
   SQUAD_SKILLS,
   SQUAD_SLOT_COSTS,
   SQUAD_SPAWN_X,
-  SWARM,
   TIMED,
   BENCH_XP_SHARE,
   BLUEPRINT,
@@ -121,7 +120,7 @@ import {
   type RosterDefender,
 } from './game.ts';
 import { bossHorde } from './hordeboss.ts';
-import { feed, fortify, newHorde, standing, wavesCleared } from './horde.ts';
+import { feed, fortify, newHorde, standing } from './horde.ts';
 import type { DefenderSpec, HordeState, UpgradeId } from './hordetypes.ts';
 import { gunOf, isGun } from './loadout.ts';
 import {
@@ -148,17 +147,15 @@ import { autoBestGunOf } from './autobestgun.ts';
 import { blocksOf } from './cardblock.ts';
 import { classOf, fitContext, memberSums, powerOver, type FitContext } from './traits.ts';
 import { themeCleared, themeOf, THEME_GUN_STREAM, withCleared } from './themes.ts';
-import { hordeSeconds } from './pacing.ts';
 import {
   stagesHeld,
   surgeCount,
   surgeShare,
   timedBudget,
-  timedHordes,
   timedHp,
   timedSeconds,
 } from './timedhorde.ts';
-import { enemyHp, swarmWave, themeMix, themeScale, waveCount, waveMix, waveSize } from './waves.ts';
+import { enemyHp, themeMix, themeScale, waveMix } from './waves.ts';
 import {
   fieldBonus,
   jobBonus,
@@ -218,9 +215,8 @@ export function timedTune(n: number, mode: Mode, size: number = SQUAD_CAP): numb
   return early * TIMED.modeHp[mode] * bigSquadHp(n, size) ** (TIMED.bigHp - 1);
 }
 
-/** The research ramp as a fight carries it: `researchHp`, to `TIMED.researchHp` on the clock (ID-341). */
-export const researchOf = (n: number): number =>
-  timedHordes() ? researchHp(n) ** TIMED.researchHp : researchHp(n);
+/** The research ramp as a fight carries it: `researchHp`, to `TIMED.researchHp` (ID-341). */
+export const researchOf = (n: number): number => researchHp(n) ** TIMED.researchHp;
 
 /**
  * The bigger squad's factor on Horde `n`'s enemy HP (ID-224, `SQUAD_BIG_HP`): 1 for a squad
@@ -237,54 +233,20 @@ export function bigSquadHp(n: number, size: number): number {
 }
 
 /**
- * Where horde-only Horde `n`'s enemy HP goes, kind by kind (ID-237): the walk `hordeHp`
- * (squadpower.ts) makes, with the same scale, swarm weight and bosses, summed per kind
- * (every kind the horde brings, in kind order). `hordeHp` is that total; it stays its own
- * sum so the golden digest keeps its float order.
+ * Where horde-only Horde `n`'s enemy HP goes, kind by kind (ID-237, ID-341): `N` enemies sent
+ * over the clock, `1 - f` of them on the calm curve and `f` (`surgeShare`) in surges at
+ * `POWER.rec.timed.swarm`, each at its kind's HP on the clock (`timedHp`), plus the bosses at
+ * their stage's HP (`TIMED.bossHp` on a Horror), every kind the horde brings in kind order.
+ * A theme's `count` multiplies the budget and its `hp` each enemy, and a surge keeps its mix.
+ * `hordeHp` (squadpower.ts) is the total; it stays its own sum so the golden digest keeps its
+ * float order.
  */
 export function hordeKindHp(
   n: number,
   mode: Mode = 'normal',
   size: number = SQUAD_CAP,
-  /** The horde's theme (ID-238): its waves' kinds and counts at the same total HP. */
+  /** The horde's theme (ID-238): its kinds and counts at the same total HP. */
   theme: ThemeId | null = null,
-): [EnemyKind, number][] {
-  if (timedHordes()) return timedKindHp(n, mode, size, theme);
-  const scale = squadHpScale(n, size) * MODES[mode].hpScale;
-  const hp = new Map<EnemyKind, number>();
-  const add = (kind: EnemyKind, amount: number): void => {
-    hp.set(kind, (hp.get(kind) ?? 0) + amount);
-  };
-  for (let w = 1; w <= waveCount(n); w++) {
-    const swarm = swarmWave(n, w);
-    const count = waveSize(n, w, true) * (swarm ? SWARM.size * POWER.rec.swarm : 1);
-    if (theme) {
-      const t = themeScale(theme, n, swarm);
-      for (const [kind, share] of themeMix(theme))
-        add(kind, count * t.count * share * enemyHp(kind, n, w, scale) * t.hp);
-      continue;
-    }
-    for (const [kind, share] of waveMix(n, swarm))
-      add(kind, count * share * enemyHp(kind, n, w, scale));
-  }
-  for (const b of modeBosses(mode, n - MODES[mode].offset))
-    add(b.kind, b.hp * enemyHp(b.kind, n, b.wave, scale));
-  return (Object.keys(ENEMIES) as EnemyKind[])
-    .filter((k) => (hp.get(k) ?? 0) > 0)
-    .map((k) => [k, hp.get(k)!]);
-}
-
-/**
- * `hordeKindHp` on the clock (ID-341): `N` enemies sent over the clock, `1 - f` of them on the
- * calm curve and `f` (`surgeShare`) in surges at `POWER.rec.timed.swarm`, each at its kind's HP
- * on the clock (`timedHp`), plus the bosses at their stage's HP (`TIMED.bossHp` on a Horror).
- * A theme's `count` multiplies the budget and its `hp` each enemy, and a surge keeps its mix.
- */
-function timedKindHp(
-  n: number,
-  mode: Mode,
-  size: number,
-  theme: ThemeId | null,
 ): [EnemyKind, number][] {
   const scale = squadHpScale(n, size) * MODES[mode].hpScale * timedTune(n, mode, size);
   const bosses = modeBosses(mode, n - MODES[mode].offset);
@@ -308,7 +270,7 @@ function timedKindHp(
       add(kind, total * f * swarm * share * timedHp(kind, n, scale));
   }
   for (const b of bosses)
-    add(b.kind, b.hp * (b.elite ? 1 : TIMED.bossHp) * enemyHp(b.kind, n, b.wave, scale));
+    add(b.kind, b.hp * (b.elite ? 1 : TIMED.bossHp) * enemyHp(b.kind, n, b.stage, scale));
   return (Object.keys(ENEMIES) as EnemyKind[])
     .filter((k) => (hp.get(k) ?? 0) > 0)
     .map((k) => [k, hp.get(k)!]);
@@ -975,17 +937,15 @@ export function startSquadHorde(
     cashRate: 0,
     startCash: 0,
     cards: fightCards(game),
-    hpScale: timedHordes()
-      ? squadHpScale(eff, squad.length) *
-        MODES[mode].hpScale *
-        timedTune(eff, mode, squad.length) *
-        researchOf(eff)
-      : squadHpScale(eff, squad.length) * MODES[mode].hpScale * researchHp(eff),
+    hpScale:
+      squadHpScale(eff, squad.length) *
+      MODES[mode].hpScale *
+      timedTune(eff, mode, squad.length) *
+      researchOf(eff),
     xpRate: SQUAD_XP_RATE,
     line: line.slots,
     spawnX: SQUAD_SPAWN_X,
     harder: true,
-    ...(timedHordes() ? { timed: true } : {}),
     skills: [...game.skillPick],
     freeSkills: { power: skillPickPower(game.skillPick) },
     tech: techOf(game),
@@ -1001,7 +961,7 @@ export function startSquadHorde(
     const demand =
       hordeKindHp(eff, mode, squad.length, theme).reduce((sum, [, hp]) => sum + hp, 0) *
       researchOf(eff);
-    s.gunDps = (CARD.wallGun.share * demand) / (s.timed?.seconds ?? hordeSeconds(eff));
+    s.gunDps = (CARD.wallGun.share * demand) / s.timed!.seconds;
   }
   // The rest of the squad take their slots too.
   squad.slice(1).forEach((spec, k) => {
@@ -1458,7 +1418,7 @@ function checkFinished(name: string, game: GameState, horde: HordeState): void {
 /**
  * Each survivor's XP from horde `horde` (ID-066, ID-098): a win's full, half for a replay
  * more than `FARM.farOff` hordes below the highest beaten; a loss `FARM.lossXp` of a win's
- * for each share of the waves cleared (0 cleared → 0). A Teacher who fought adds their share
+ * for each share of the clock's stages held (0 held → 0). A Teacher who fought adds their share
  * for everyone who fought (the highest level's; two never stack), and a Student their own
  * share on top (ID-149). Field Training adds its percent to the horde's XP before those (ID-315).
  * Rounded down, once.
@@ -1469,10 +1429,7 @@ export function squadXpGains(game: GameState, horde: HordeState): ReturnType<typ
   // A loss pays its share of what a win of this horde would (halved far down too).
   const win = far ? FARM.farXp : 1;
   const share =
-    horde.outcome === 'won'
-      ? win
-      : (win * FARM.lossXp * (horde.timed ? stagesHeld(horde) : wavesCleared(horde))) /
-        horde.waveCount;
+    horde.outcome === 'won' ? win : (win * FARM.lossXp * stagesHeld(horde)) / horde.waveCount;
   const fought = fieldOf(game, horde);
   const taught = 1 + fieldBonus(fought, 'squadXp');
   // From the unrounded XP, so a share never rounds twice.

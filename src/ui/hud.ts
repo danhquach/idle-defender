@@ -35,7 +35,6 @@ import {
   hordeName,
   SHOP_NAME,
   ACTIVE_SKILL_NAME,
-  THEME_NAME,
   MODE_NAME,
   KIT_NONE,
 } from './text/index.ts';
@@ -94,7 +93,6 @@ import {
   type CampScreen,
   SKIP_TITLE,
   TOAST_MS,
-  thousands,
   AIM_HELD_PROMPT,
   AIM_PROMPT,
   AUTO_NOTE_MS,
@@ -106,7 +104,6 @@ import {
   LOCKED_NOTE,
   REPAIRS_KEY,
   squadStatus,
-  enemiesLeft,
   swapsText,
   swapNote,
   SWAP_NOTE,
@@ -2068,11 +2065,9 @@ export function createHud(
         );
         // A swarm wave reads "Swarm" in red, in words too so it's never colour alone (ID-121).
         const swarmOn = swarmMarker(state);
-        // The clock path (ID-339) or the wave path, by the fight's `timed`.
+        // The clock (ID-339): the corner is only ever the squad's fight.
         const clock = state.timed !== undefined;
-        const wave = clock
-          ? clockLine(state, swarmOn, isShortTouch(window))
-          : `${state.theme ? `${THEME_NAME[state.theme]} · ` : ''}${swarmOn ? 'Swarm · ' : ''}Wave ${Math.min(state.wave, state.waveCount)}/${state.waveCount} · ${thousands(enemiesLeft(state))} left`;
+        const wave = clockLine(state, swarmOn, isShortTouch(window));
         if (waveLine.textContent !== wave) waveLine.textContent = wave;
         const overtime = clock && clockOut(state);
         waveLine.classList.toggle('hud-corner-wave-swarm', swarmOn && !overtime);

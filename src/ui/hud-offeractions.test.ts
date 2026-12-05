@@ -34,7 +34,7 @@ const offer = (): Card[] => [
   { kind: 'upgrade', id: 'bulwark' },
 ];
 const withOffer = (extra: Partial<HordeState> = {}, o: Card[] | null = offer()): HordeState => ({
-  ...newHorde(1, setup()),
+  ...newHorde(1, { ...setup(), harder: true }),
   offer: o,
   ...extra,
 });

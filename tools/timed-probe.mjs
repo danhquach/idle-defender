@@ -1,8 +1,7 @@
 // The timed-horde probe (ID-341): plays a squad at a share of Recommended Power through
 // `playSquadHorde` with a read-only observer, for a spec file (JSON), in ONE process.
 //   nice -n 19 node --experimental-strip-types tools/timed-probe.mjs <spec.json>
-// Spec: { name, timed, overrides?, scenarios, rec?, campaign?, parity?, hell?, hold?, out? }
-//   timed     the in-memory flag (setTimedHordes) for every fight of the row
+// Spec: { name, overrides?, scenarios, rec?, campaign?, parity?, hell?, hold?, out? }
 //   overrides deep-merged, in place, onto exported objects before anything is played, keyed
 //             "<module>.<export>" with module one of data, modes, hordeonly, squadpower, e.g.
 //             { "data.TIMED": { "ramp": { "peakAt": 0.85 } } }; arrays merge by index
@@ -39,7 +38,7 @@ import { newGame } from '../src/core/game.ts';
 import { createRng } from '../src/core/rng.ts';
 import { xpForLevel } from '../src/core/stats.ts';
 import { playSquadCampaign, playSquadHorde } from '../src/core/sim.ts';
-import { clockOf, overtimeOf, setTimedHordes } from '../src/core/timedhorde.ts';
+import { clockOf, overtimeOf } from '../src/core/timedhorde.ts';
 
 const WINDOW = 15;
 const MODULES = { data, modes, hordeonly, squadpower };
@@ -324,10 +323,8 @@ function main() {
   const spec = JSON.parse(readFileSync(process.argv[2], 'utf8'));
   const t0 = Date.now();
   applyOverrides(spec.overrides);
-  setTimedHordes(Boolean(spec.timed));
   const out = {
     name: spec.name,
-    timed: Boolean(spec.timed),
     overrides: spec.overrides ?? {},
     rows: [],
   };
@@ -362,7 +359,7 @@ function main() {
     out.recStep = worst;
   }
   out.wallSeconds = +((Date.now() - t0) / 1000).toFixed(1);
-  const lines = [`row ${out.name} timed=${out.timed} (${out.wallSeconds} s)`];
+  const lines = [`row ${out.name} (${out.wallSeconds} s)`];
   for (const r of out.rows) {
     lines.push(
       `  ${r.label}: wins ${r.wins}/${r.seeds} stuck ${r.stuck} rec ${r.rec} fight s median ${r.secondsMedian} overtime med/worst ${r.overtimeMedian}/${r.overtimeWorst} injured ${r.injuredMean} wallLeft ${r.wallLeftMean} pressure ${r.pressureSeeds} peakLate ${r.peakLateSeeds} lvl ${r.levelMean} peak ${r.peakEnemies} drums/breaks/clouds ${r.drums}/${r.breaks}/${r.clouds} windowLoss ${r.windowLoss.join(',')} (${r.wallSeconds} s)`,

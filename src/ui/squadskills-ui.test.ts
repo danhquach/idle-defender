@@ -1,22 +1,19 @@
 // @vitest-environment jsdom
 // ID-340: the squad skills' words and sounds — the boss bar (the squad skill listed last and never cut,
-// its word through the effect), their wind-up growls, and Help's entries (only while timed hordes are on).
-import { afterEach, describe, expect, it } from 'vitest';
+// its word through the effect), their wind-up growls, and Help's entries.
+import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
-import { BOSS_SKILL, TIMED_HORDES } from '../core/data.ts';
+import { BOSS_SKILL } from '../core/data.ts';
 import { newGame } from '../core/game.ts';
 import { newHorde } from '../core/horde.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import type { HordeState } from '../core/hordetypes.ts';
-import { setTimedHordes } from '../core/timedhorde.ts';
 import { enemy, horror, setup } from '../core/testing.ts';
 import { createHud } from './hud.ts';
 import { bossBars, bossCue } from './hudcues.ts';
 import { bossName, bossNameParts } from './hudbase.ts';
 import { createMenu, SQUAD_SKILL_HELP } from './menu.ts';
 import { cuesBetween } from './sound.ts';
-
-afterEach(() => setTimedHordes(TIMED_HORDES));
 
 describe('the boss bar names the squad skill last, whole (ID-340)', () => {
   it('lists it after every other skill, a Hell skill still first', () => {
@@ -79,7 +76,6 @@ describe('the boss bar names the squad skill last, whole (ID-340)', () => {
 
 describe('the boss bar in the HUD keeps the squad skill whole (ID-340)', () => {
   it('puts the head and the tail in their own spans, the tail never given an ellipsis', () => {
-    setTimedHordes(true);
     const g = newGame('horde');
     const s: HordeState = startSquadHorde(
       { ...g, hordeNumber: 30, roster: [recruit(1), recruit(2)], camp: { ...g.camp, recruits: 2 } },
@@ -186,16 +182,13 @@ describe('Help explains each squad skill and its counter (ID-340)', () => {
     }
   });
 
-  it('shows only while timed hordes are on, read each time the menu opens', () => {
-    setTimedHordes(false);
+  it('shows every time the menu opens', () => {
     const { menu, section } = help();
-    expect(section.hidden).toBe(true);
-    setTimedHordes(true);
+    expect(section.hidden).toBe(false);
     menu.open();
     expect(section.hidden).toBe(false);
     menu.close();
-    setTimedHordes(false);
     menu.open();
-    expect(section.hidden).toBe(true);
+    expect(section.hidden).toBe(false);
   });
 });

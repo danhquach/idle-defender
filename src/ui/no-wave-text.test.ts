@@ -1,18 +1,15 @@
 // @vitest-environment jsdom
 // ID-343: the clock ships on, so a horde-only player never reads the word "wave" (design "Timed hordes"
 // part 6). Rendered: the HUD, the squad screens and the picker on timed fights of every kind and mode. Tables:
-// every player-text table that holds the word is listed, and each is shown unreachable in horde-only. The
-// guard on the guard: the same collector finds "Wave 1/" with the flag off. And the wave-path helpers that
+// every player-text table that holds the word is listed, and each is shown unreachable in horde-only. And the wave-path helpers that
 // read an enemy's `wave` (the stage on a clock) stay dark on a timed Horde 11+.
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
-import { TIMED_HORDES } from '../core/data.ts';
 import { UPGRADES } from '../core/cards.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { tick } from '../core/horde.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import { BLOCK_POOL, SQUAD_PERKS, startSquadHorde } from '../core/hordeonly.ts';
-import { setTimedHordes } from '../core/timedhorde.ts';
 import { inMode } from '../core/balance/shared.ts';
 import { enemy } from '../core/testing.ts';
 import { CHAT_LINES } from './chatter.ts';
@@ -36,8 +33,6 @@ import {
 const NOW = 1_700_000_000_000;
 const noop = (): void => {};
 const WAVE = /\bwaves?\b/i;
-
-afterEach(() => setTimedHordes(TIMED_HORDES));
 
 function squadGame(horde: number, mode: 'normal' | 'nightmare'): GameState {
   const g = newGame('horde');
@@ -99,7 +94,6 @@ function shown(g: GameState, n: number): string[] {
 
 describe('no "wave" in a horde-only player’s text (ID-343)', () => {
   it('the HUD, the start screen and the result and defeat screens, on the shipping default', () => {
-    expect(TIMED_HORDES).toBe(true);
     const bad: string[] = [];
     let count = 0;
     for (const mode of ['normal', 'nightmare'] as const) {
@@ -120,13 +114,6 @@ describe('no "wave" in a horde-only player’s text (ID-343)', () => {
     expect(s.timed).toBeDefined();
     expect(statusText(s)).not.toMatch(WAVE);
     expect(statusText(s)).toMatch(/^Horde 5 · \d+:\d\d · \d+ on the field · Lv /);
-  });
-
-  it('guard on the guard: with the flag off the same collector finds "Wave 1/"', () => {
-    setTimedHordes(false);
-    const found = shown(squadGame(5, 'normal'), 5).filter((t) => /Wave 1\//.test(t));
-    expect(found.length).toBeGreaterThan(0);
-    expect(shown(squadGame(5, 'normal'), 5).some((t) => WAVE.test(t))).toBe(true);
   });
 
   // The word's only homes in the text tables (the strings are matched, not listed by hand).

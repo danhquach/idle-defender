@@ -17,7 +17,6 @@
     "balance": "node --experimental-strip-types tools/balance.mjs",
     "bench:crowd": "nice -n 19 node tools/crowd-bench.mjs",
     "bench:step": "nice -n 19 node --experimental-strip-types bench/step.ts",
-    "tune:pacing": "nice -n 19 node --experimental-strip-types tools/tune-pacing.mjs",
     "lint": "tsc --noEmit && eslint . && prettier --check .",
     "format": "prettier --write .",
     "prepare": "node tools/install-hooks.mjs"

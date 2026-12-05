@@ -71,7 +71,7 @@ export function researchNow(game: GameState, id: QueueId): GameResult {
 
 /** A full-game boss horde's one Broodmother (ID-024), as `HordeState.bosses` holds it once it came. */
 export const BROOD_BOSS: HordeState['bosses'] = [
-  { kind: 'horror', skills: ['brood'], wave: 10, hp: 1, elite: false, id: 0 },
+  { kind: 'horror', skills: ['brood'], stage: 10, hp: 1, elite: false, id: 0 },
 ];
 
 /**

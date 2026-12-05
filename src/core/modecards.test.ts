@@ -160,7 +160,7 @@ describe('where they show', () => {
 
   it('a state with no card pool (the full game) never offers one', () => {
     const s = newHorde(1, setup());
-    s.bosses = [{ kind: 'horror', skills: [...BOTH], wave: 1, hp: 1, elite: false, id: null }];
+    s.bosses = [{ kind: 'horror', skills: [...BOTH], stage: 1, hp: 1, elite: false, id: null }];
     expect(s.cardPool).toBeUndefined();
     for (const id of MODE_CARDS) expect(eligible(s, id), id).toBe(false);
     for (let seed = 1; seed <= 200; seed++) {
@@ -185,7 +185,7 @@ const NONE: BossSkill[] = ['plates'];
 /** A fight with the mode cards in its pool and a boss with `skills` (and `elite`). */
 function pooled(skills: BossSkill[], elite = false): HordeState {
   const s = newHorde(1, { ...setup(), cards: [...SQUAD_CARDS, ...MODE_CARDS] });
-  s.bosses = [{ kind: 'horror', skills, wave: 1, hp: 1, elite, id: null }];
+  s.bosses = [{ kind: 'horror', skills, stage: 1, hp: 1, elite, id: null }];
   return s;
 }
 

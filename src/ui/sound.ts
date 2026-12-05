@@ -176,8 +176,6 @@ export function cuesBetween(prev: HordeState | null, next: HordeState): Cue[] {
   if (next.rush && next.rush.at !== prev.rush?.at) {
     cues.add(next.rush.heavy ? 'adrenaline-heavy' : 'adrenaline');
   }
-  // A swarm wave's enemies start coming (ID-099).
-  if (next.swarm && prev.time < next.breakUntil && next.time >= next.breakUntil) cues.add('swarm');
   // A surge starting on a timed horde's clock (ID-339).
   if (next.timed && next.swarm && !prev.swarm) cues.add('swarm');
 

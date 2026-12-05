@@ -325,7 +325,7 @@ describe('the debrief layout (ID-067)', () => {
     const lost = ended(g, 'lost');
     h.showResult(squadScreen(g, lost));
     const chips = [...root.querySelectorAll('.debrief-stat')].map((c) => c.textContent);
-    expect(chips).toEqual([heldChip(lost), lossXpText(0, true), SQUAD_NO_DROP]);
+    expect(chips).toEqual([heldChip(lost), lossXpText(0), SQUAD_NO_DROP]);
     expect(root.querySelector('.debrief-guns')).toBeNull();
   });
 

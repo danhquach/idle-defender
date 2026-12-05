@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
-// ID-339: the fight HUD, squad screen, result and defeat screens render the wave path or the clock
-// path by the fight's `timed`. The clock path's texts (design "Timed hordes" parts 1 and 6); the wave
-// path's own tests (hud-squad, hud-farm, hud-result) pin the texts that stay.
-import { afterEach, describe, expect, it } from 'vitest';
+// ID-339: the fight HUD, squad screen, result and defeat screens on the clock: its texts (design
+// "Timed hordes" parts 1 and 6). The full game's wave texts are pinned by hud.test.
+import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
-import { RADIO_HORDES, TIMED_HORDES } from '../core/data.ts';
+import { RADIO_HORDES } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
-import { setTimedHordes } from '../core/timedhorde.ts';
-import { enemy } from '../core/testing.ts';
+import { newHorde } from '../core/horde.ts';
+import { enemy, setup } from '../core/testing.ts';
 import { createHud } from './hud.ts';
 import { clockLine, gotInAt, heldChip, heldLine, mmss, picksDone } from './hudclock.ts';
 import { swarmCue, swarmEdge, swarmMarker } from './hudcues.ts';
@@ -19,8 +18,6 @@ import { xpBar } from './hudstatus.ts';
 
 const NOW = 1_700_000_000_000;
 const noop = (): void => {};
-
-afterEach(() => setTimedHordes(TIMED_HORDES));
 
 function game(horde: number): GameState {
   const g = newGame('horde');
@@ -33,7 +30,6 @@ function game(horde: number): GameState {
 }
 /** A timed fight of Horde `n`, at clock `t` (fight time, nothing on the field). */
 function timedFight(n: number, t = 0): HordeState {
-  setTimedHordes(true);
   const s = startSquadHorde(game(n), 1, NOW, n);
   s.enemies = [];
   s.time = t;
@@ -127,17 +123,6 @@ describe('the corner on the clock path', () => {
     expect(line().textContent).toBe('0:18 · 0 on the field');
     expect(line().classList.contains('hud-corner-wave-swarm')).toBe(false);
   });
-
-  it('the wave path is as it was: its wave line and no clock bar', () => {
-    setTimedHordes(false);
-    const s = startSquadHorde(game(2), 1, NOW, 2);
-    const { h, line, bar } = hud();
-    h.update(s);
-    expect(s.timed).toBeUndefined();
-    expect(line().textContent).toMatch(/^Wave 1\/\d+ · [\d,]+ left$/);
-    expect(bar().hidden).toBe(true);
-    expect(line().classList.contains('hud-corner-wave-overtime')).toBe(false);
-  });
 });
 
 describe('the swarm marker on the clock', () => {
@@ -174,9 +159,8 @@ describe('the XP bar at the pick cap', () => {
     expect(root.querySelector<HTMLElement>('.hud-xp-meter')!.hidden).toBe(false);
   });
 
-  it('the wave path never caps', () => {
-    setTimedHordes(false);
-    const s = startSquadHorde(game(2), 1, NOW, 2);
+  it('the full game never caps', () => {
+    const s = newHorde(1, setup());
     expect(picksDone({ ...s, level: 99 })).toBe(false);
     expect(xpBar({ ...s, level: 99, xp: 5 }).done).toBeUndefined();
   });
@@ -221,7 +205,6 @@ describe('the surge warning on the clock', () => {
 
 describe('the squad screen and picker', () => {
   it('says how long to hold, and the boss horde that every boss must die', () => {
-    setTimedHordes(true);
     const plain = squadStart(game(3));
     expect(plain.lines.some((l) => l.startsWith('Hold for 1:00.'))).toBe(true);
     const boss = squadStart(game(RADIO_HORDES[0]!));
@@ -235,18 +218,6 @@ describe('the squad screen and picker', () => {
         (c) => c.text,
       ),
     ).toContain('1:30 clock');
-  });
-
-  it('keeps the wave texts while the switch is off', () => {
-    setTimedHordes(false);
-    expect(squadStart(game(3)).lines.some((l) => /^\d+ waves\. Hold the wall\./.test(l))).toBe(
-      true,
-    );
-    expect(
-      hordePicker(game(3), 3, null, true).options[0]!.start.chips.some((c) =>
-        /waves$/.test(c.text),
-      ),
-    ).toBe(true);
   });
 });
 
@@ -297,19 +268,5 @@ describe('the result and defeat screens on the clock', () => {
     expect(squadScreen(game(3), s).lines[0]).toBe(
       'They got in during overtime · nobody left standing',
     );
-  });
-
-  it('the wave path keeps its words', () => {
-    setTimedHordes(false);
-    const g = game(3);
-    const w = { ...startSquadHorde(g, 1, NOW, 3), outcome: 'won' as const };
-    expect(squadScreen(g, w).lines[0]).toMatch(/^All \d+ waves cleared/);
-    const l = {
-      ...startSquadHorde(g, 1, NOW, 3),
-      outcome: 'lost' as const,
-      breaches: [{ column: 0, row: 0, wave: 2, through: 'gap' as const }],
-    };
-    expect(squadScreen(g, l).lines[0]).toMatch(/^They got in during wave 2 of \d+/);
-    expect(squadScreen(g, l).debrief!.chips.map((c) => c.text)).toContain('No XP: no wave cleared');
   });
 });

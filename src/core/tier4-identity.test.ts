@@ -70,13 +70,16 @@ const ARMS: Record<string, { n: number; level: number; tech?: TechId[] }> = {
  * same RNG position, without the Tier 4 cards. The new values were taken on origin/main (16572f2) with the
  * wave-path import removed, before this ticket's code changes. Their NODE_22 entries are dropped until
  * CI's Node 22 values are filled in.
+ * ID-342 (commit 2): the digests re-recorded once more, for the boss field `wave` becoming `stage` (one
+ * character longer per boss entry); each equals the value above with `stage` read back as `wave`, and
+ * the RNG positions are unchanged.
  */
 const RECORDED: Record<string, [string, number]> = {
-  'bare-h4': ['98491c49:5340', 2575216582],
-  'bare-h9': ['4e84e2e:6447', 1666388609],
-  'empty-h9': ['4e84e2e:6447', 1666388609],
-  'tier13-h4': ['163dc37:5655', 3210383049],
-  'tier13-h9': ['855bb209:7352', 565150366],
+  'bare-h4': ['bb0b6124:5341', 2575216582],
+  'bare-h9': ['10883229:6448', 1666388609],
+  'empty-h9': ['10883229:6448', 1666388609],
+  'tier13-h4': ['874fa5b6:5656', 3210383049],
+  'tier13-h9': ['58c7de44:7353', 565150366],
 };
 
 /**

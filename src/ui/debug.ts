@@ -49,8 +49,6 @@ export interface DebugView {
   /** The debug speed on, or null for the player's. */
   speed: DebugSpeed | null;
   held: boolean;
-  /** The "Timed hordes" label's state (ID-336); a no-op since ID-343, on by default. */
-  timed: boolean;
 }
 
 /** Each debug move: null when done, else why not (shown in the panel). */
@@ -66,8 +64,6 @@ export interface DebugActions {
   offer(id: UpgradeId): string | null;
   grant(id: UpgradeId): string | null;
   speed(x: DebugSpeed | null): void;
-  /** A press on the "Timed hordes" button (ID-336); the app ignores it since ID-343. */
-  timed(on: boolean): void;
   pause(): void;
   win(): string | null;
   jump(): string | null;
@@ -235,13 +231,6 @@ export function createDebugPanel(root: HTMLElement, act: DebugActions): DebugPan
   const win = button('Win', () => said(act.win(), 'Win forced'));
   const lose = button('Lose', () => said(act.lose(), 'Loss forced'));
   const jump = button('Jump to 0:00', () => said(act.jump(), 'Clock at 0:00'));
-  // Never disabled. Since ID-343 the clock is the shipping default and a press changes nothing (the
-  // view keeps it on); the button stays so the specs that press it still pass, and #683 removes it.
-  const timed = button('Timed hordes: on', () =>
-    act.timed(timed.getAttribute('aria-pressed') !== 'true'),
-  );
-  timed.setAttribute('aria-pressed', 'true');
-
   // Each heading says when its controls work, so a greyed one never looks broken.
   const section = (title: string, when: string, ...rows: HTMLElement[]): HTMLElement => {
     const s = el('div', 'debug-section');
@@ -304,13 +293,7 @@ export function createDebugPanel(root: HTMLElement, act: DebugActions): DebugPan
   const endRow = el('div', 'debug-buttons');
   endRow.append(win, lose, jump);
   panel.append(
-    section(
-      'Horde',
-      'between hordes',
-      row('Horde', horde, start),
-      row('Seed', seed, seedNow),
-      row('Clock', timed),
-    ),
+    section('Horde', 'between hordes', row('Horde', horde, start), row('Seed', seed, seedNow)),
     section(
       'Camp',
       'between hordes',
@@ -368,8 +351,6 @@ export function createDebugPanel(root: HTMLElement, act: DebugActions): DebugPan
         b.setAttribute('aria-pressed', String(String(v.speed) === b.dataset.speed));
       pause.setAttribute('aria-pressed', String(v.held));
       pause.textContent = v.held ? 'Resume' : 'Pause';
-      timed.setAttribute('aria-pressed', String(v.timed));
-      timed.textContent = v.timed ? 'Timed hordes: on' : 'Timed hordes: off';
     },
   };
 }

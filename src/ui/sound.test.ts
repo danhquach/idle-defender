@@ -239,10 +239,9 @@ describe('Sound cues (ID-080)', () => {
     expect(cuesBetween(next, after)).toEqual(['adrenaline']);
   });
 
-  it('a swarm wave starting (ID-099)', () => {
-    const [prev, next] = frames();
+  it('a surge starting on the clock (ID-339)', () => {
+    const [prev, next] = frames(newHorde(7, { ...setup(), harder: true }));
     next.swarm = true;
-    next.breakUntil = 0.05;
     expect(cuesBetween(prev, next)).toEqual(['swarm']);
     const after = structuredClone(next);
     after.time += 0.1;

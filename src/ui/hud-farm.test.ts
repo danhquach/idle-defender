@@ -375,7 +375,7 @@ describe('result screens and the picker (ID-098)', () => {
   it('a loss holding no stage pays nothing, and says so sensibly', () => {
     const g = squadGame(2, 6);
     const s = squadScreen(g, fought(g, 6, 'lost', 0));
-    expect(lossXpText(0, true)).toBe('No XP: no stage held');
+    expect(lossXpText(0)).toBe('No XP: no stage held');
     // The held chip leads on the clock, the XP chip follows it.
     expect(s.debrief!.chips[1]!.text).toBe('No XP: no stage held');
     expect(s.debrief!.cards).toHaveLength(2);

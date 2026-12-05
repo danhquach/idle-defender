@@ -25,7 +25,7 @@ describe('the pause button (ID-165)', () => {
     expect(group.lastElementChild).toBe(pause);
     expect(pause.hidden).toBe(true);
     // A start screen's preview state reads as fighting: that alone never shows it.
-    const preview = newHorde(1, setup());
+    const preview = newHorde(1, { ...setup(), harder: true });
     expect(preview.outcome).toBe('fighting');
     hud.update(preview);
     expect(pause.hidden).toBe(true);

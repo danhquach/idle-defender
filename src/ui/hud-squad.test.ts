@@ -24,15 +24,7 @@ import {
 import { createHud } from './hud.ts';
 import { defenderLabel } from './hudbase.ts';
 import { clockChip, clockLine, fieldCount, holdLine } from './hudclock.ts';
-import {
-  enemiesLeft,
-  squadStatus,
-  SWAP_NOTE,
-  swapNote,
-  SWAPS_TIP,
-  swapsText,
-  xpBar,
-} from './hudstatus.ts';
+import { squadStatus, SWAP_NOTE, swapNote, SWAPS_TIP, swapsText, xpBar } from './hudstatus.ts';
 import { powerLine } from './hudpickers.ts';
 import type { Swap } from '../core/hordetypes.ts';
 import { ART_URLS } from './sprites.ts';
@@ -76,13 +68,6 @@ describe('the horde-only top bar (ID-066)', () => {
       expect(squadStatus(t)).toBe('Normal 3');
     }
     expect(squadStatus(startSquadHorde(squadGame(1, 10), 1, NOW))).toMatch(/^Normal 10 \(boss\)/);
-  });
-
-  it('counts the living enemies on the field and those still to come', () => {
-    const s = startSquadHorde(squadGame(1), 1, NOW);
-    const e = { ...s.enemies[0]!, hp: 5 } as (typeof s.enemies)[number];
-    const dead = { ...e, hp: 0 };
-    expect(enemiesLeft({ enemies: [e, dead], toSpawn: 4 })).toBe(5);
   });
 
   it('the XP bar: the fight level and the XP into it', () => {
@@ -323,7 +308,7 @@ describe('the horde-only screens (ID-066)', () => {
     const screen = squadScreen(g, ended(g, 'lost'));
     expect(screen.title).toBe('Normal 6 - Camp has fallen');
     // No stage held: no XP (ID-098).
-    expect(screen.lines).toContain(lossXpText(0, true));
+    expect(screen.lines).toContain(lossXpText(0));
     expect(screen.button).toBe('Retry Normal 6');
     expect(screen.lines.join(' ')).not.toMatch(/Food|Medicine|Repair/);
     expect(screen.debrief!.note).toBe(

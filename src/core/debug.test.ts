@@ -1,7 +1,7 @@
 // Debug mode (ID-197): each debug move is one the game could make itself, through the same
 // rules, and out-of-range or malformed input is refused with a reason, never clamped.
-import { afterEach, describe, expect, it } from 'vitest';
-import { RARITY_ORDER, SQUAD_CAP, SQUAD_CAP_MAX, STASH_CAP, TIMED_HORDES } from './data.ts';
+import { describe, expect, it } from 'vitest';
+import { RARITY_ORDER, SQUAD_CAP, SQUAD_CAP_MAX, STASH_CAP } from './data.ts';
 import { OFFER_SIZE, UPGRADE_IDS, UPGRADES } from './cards.ts';
 import {
   campXpAt,
@@ -28,12 +28,12 @@ import {
 import { campLevelOf } from './camp.ts';
 import { recruit } from './camp.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
-import { tick } from './horde.ts';
+import { newHorde, tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
 import { campOf, finishSquadHorde, isFit, squadOf, startSquadHorde } from './hordeonly.ts';
 import { levelOf } from './stats.ts';
-import { enemy } from './testing.ts';
-import { clockOf, clockOut, setTimedHordes } from './timedhorde.ts';
+import { enemy, setup } from './testing.ts';
+import { clockOf, clockOut } from './timedhorde.ts';
 
 const NOW = 1_700_000_000_000;
 const game = (): GameState => newGame('horde', 1);
@@ -300,10 +300,10 @@ describe('fight edits (ID-197)', () => {
 });
 
 describe('timed fights (ID-336)', () => {
-  afterEach(() => setTimedHordes(TIMED_HORDES));
+  /** The full game's wave fight: no clock. */
+  const waveFight = (): HordeState => newHorde(1, setup());
   /** A timed Horde 5 a couple of seconds in, with enemies on the field and a mini-boss to come. */
   const timedFight = (): HordeState => {
-    setTimedHordes(true);
     const s = tick(startSquadHorde(ok(reachHorde(game(), 5)), 9, NOW, 5), 8);
     enemy(s, {});
     return s;
@@ -325,8 +325,7 @@ describe('timed fights (ID-336)', () => {
   });
 
   it('winNow on a wave fight is the wave path, unchanged', () => {
-    setTimedHordes(false);
-    const s = fight(ok(reachHorde(game(), 5)), 5);
+    const s = waveFight();
     expect(s.timed).toBeUndefined();
     const won = okFight(winNow(s));
     expect(won.outcome).toBe('won');
@@ -352,8 +351,7 @@ describe('timed fights (ID-336)', () => {
   });
 
   it('jumpToZero is refused on a wave fight and on a finished fight', () => {
-    setTimedHordes(false);
-    expect(reason(jumpToZero(fight(ok(reachHorde(game(), 5)), 5)))).toBe('Timed fights only');
+    expect(reason(jumpToZero(waveFight()))).toBe('Timed fights only');
     const done = okFight(winNow(timedFight()));
     expect(reason(jumpToZero(done))).toBe(reason(winNow(done)));
     expect(reason(jumpToZero(done))).not.toBe('ok');
