@@ -59,7 +59,13 @@ const GOLDEN: Record<string, string> = {
  * on Node 25: only their `rec` moved (h45 and the replay, which carry the same fights, are unchanged), so no
  * fight moved. The Node 22 entries are dropped again until CI's values are filled in.
  */
-const NODE_22: Record<string, string> = {};
+const NODE_22: Record<string, string> = {
+  // ID-360: taken from CI's Node 22 run after the Recommended refit.
+  'h20-L18-lost': '6a76fba7:37124',
+  'h20-L40-won': 'e616d382:20459',
+  'h50-L45-lost': '30ef5058:44623',
+  'h50-L150-won': '3c16f6a7:20368',
+};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);
