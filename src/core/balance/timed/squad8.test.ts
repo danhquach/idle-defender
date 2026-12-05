@@ -1,5 +1,5 @@
 // Timed twin of core/balance/squad8.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/balance/squad8.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/balance/squad8.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // Balance: a bigger squad's late Normal (ID-224). Recommended Power counts the squad's size
 // (`squadSize`), so it means the same for a squad of 6 and of 8: each at its own Recommended
 // Power wins about as often at Normal Hordes 30, 40 and 50, and neither meets a wall well over it.

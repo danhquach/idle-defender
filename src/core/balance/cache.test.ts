@@ -1,5 +1,6 @@
 // The balance results cache (ID-142): kept results come back as played, and anything
 // odd on disk (corrupt, tampered, hostile) is played again rather than trusted.
+import './off.ts';
 import {
   mkdirSync,
   mkdtempSync,

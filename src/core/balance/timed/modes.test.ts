@@ -1,5 +1,5 @@
 // Timed twin of core/balance/modes.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/balance/modes.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/balance/modes.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // Balance: difficulty modes (ID-218, ID-223). Nightmare starts where Normal ends: a squad
 // that just holds Normal Horde 50 wins Nightmare Horde 1 at the first try on some seeds but
 // not all; a squad at twice Normal Horde 50's Recommended Power is stopped by Nightmare
@@ -82,9 +82,7 @@ describe('difficulty modes (ID-218, ID-223)', () => {
     }
   }, 3_600_000);
 
-  // ID-357: skipped after the card rework (ID-350–356) met the timed twins; the timed-hordes balance pass
-  // (ID-343, #684) re-tunes and re-enables it. Last: gun level 69: 0.85.
-  it.skip('a squad that just holds Normal Horde 50 wins Nightmare Horde 1 at the first try on 15–70% of seeds', () => {
+  it('a squad that just holds Normal Horde 50 wins Nightmare Horde 1 at the first try on 15–70% of seeds', () => {
     const share = firsts.filter(Boolean).length / firsts.length;
     const msg = `gun level ${hold}, won ${JSON.stringify(firsts)}`;
     // ID-284: 4 of 20 at gun level 53 (9 of 20 at 54 before). Hand-loads lowered the Normal 50 hold by

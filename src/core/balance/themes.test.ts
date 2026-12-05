@@ -15,6 +15,7 @@
 // and every campaign test (horde-only, lead, farming) passes Horde 15 on its way. The
 // campaign sims (playSquadCampaign) take `themeSeed`, so they can meet other orders too.
 // The measurements here force each theme through a theme seed that rolls it (`withTheme`).
+import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GameState } from '../game.ts';
 import { playSquadCampaign, playSquadHorde } from '../sim.ts';

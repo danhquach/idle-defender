@@ -1,5 +1,5 @@
 // Timed twin of core/balance/hell.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/balance/hell.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/balance/hell.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // Balance: Hell starts where Nightmare ends (ID-222, ID-225). A squad that just holds
 // Nightmare Horde 50 wins Hell Horde 1 at the first try on some seeds but not all, and is
 // stopped before Hell Horde 30 on most; and no Hell boss horde has a wall where a squad well

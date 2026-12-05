@@ -1,5 +1,6 @@
 // The horde-only build (ID-066): the new game, the squad on the wall, survivors joining up
 // to the cap, loss and retry, no professions, and the fight's limits (cards, cash, perks).
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { rollWeapon, type OwnedWeapon } from './armoury.ts';
 import { squadBase } from './base.ts';

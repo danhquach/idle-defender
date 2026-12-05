@@ -74,7 +74,7 @@ import {
 } from '../core/debug.ts';
 import { advanceResearch } from '../core/research.ts';
 import { replaceInjured, skipReplace } from '../core/replace.ts';
-import { setTimedHordes, timedHordes } from '../core/timedhorde.ts';
+import { timedHordes } from '../core/timedhorde.ts';
 import { buy } from '../core/shop.ts';
 import {
   autoLookDue,
@@ -2068,7 +2068,8 @@ export function start(root: HTMLElement, art: Art): void {
       pause: () => {
         if (horde?.outcome === 'fighting') hold(!held);
       },
-      timed: (on) => setTimedHordes(on),
+      // ID-343: the clock ships on, so the switch does nothing (the button stays on until #683 removes it).
+      timed: () => {},
       win: () => fight(winNow),
       jump: () => fight(jumpToZero),
       lose: () => fight(loseNow),

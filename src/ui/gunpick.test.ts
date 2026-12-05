@@ -1,5 +1,6 @@
 // ID-108: the Roster's gun picker as data: the tiles (strongest first, a change against the
 // held gun) and the Now / New / Change comparison wording.
+import '../core/testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { gunPower, type Held, type OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';

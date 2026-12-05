@@ -202,7 +202,11 @@ for (const [name, width, height, touch] of SHAPES) {
       // The result sheet scrolls on a phone: the tile is read where the player scrolls to it.
       await tile.scrollIntoViewIfNeeded();
       for (const forced of [false, true]) {
-        if (forced) await stress(page);
+        if (forced) {
+          await stress(page);
+          // The wider fonts make the sheet taller (the timed result has the most lines): read the tile where it scrolls to.
+          await tile.scrollIntoViewIfNeeded();
+        }
         const sel = '.hud-result .debrief-guns .gun-chip-lost';
         const chip = await page.evaluate(measure, [sel, '.hud-result']);
         expect(chip.text, 'the tile says what it paid').toMatch(WORDS);

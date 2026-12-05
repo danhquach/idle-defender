@@ -1,5 +1,6 @@
 // ID-265: the Research Center's HP ramp (SQUAD_RESEARCH_HP) scales the fight only. Hordes up to
 // its start, and Recommended Power everywhere, are the numbers they were before it.
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { CARD, SQUAD_RESEARCH_HP, TECH_IDS } from './data.ts';
 import { hordeKindHp, researchHp, squadHpScale, startSquadHorde } from './hordeonly.ts';

@@ -75,15 +75,25 @@ function tally(s: HordeState, mid?: (s: HordeState) => void): Set<number> {
   return seen;
 }
 
-describe('dark: flag off (ID-336)', () => {
-  it('is off by default and a fight has no timed state, no boss arrival time', () => {
-    expect(TIMED_HORDES).toBe(false);
-    expect(timedHordes()).toBe(false);
+describe('the flag (ID-336, ID-343)', () => {
+  it('is on by default (the shipping state) and a fight has timed state and boss arrival times', () => {
+    expect(TIMED_HORDES).toBe(true);
+    expect(timedHordes()).toBe(true);
+    for (const n of [1, 5, 10]) {
+      const s = startSquadHorde(squadAt(n, 1), 3, 0, n);
+      expect(s.timed).toBeDefined();
+      expect(s.bosses.every((b) => b.at !== undefined)).toBe(true);
+    }
+  });
+
+  it('off (the fallback until #683) gives no timed state and no boss arrival time', () => {
+    setTimedHordes(false);
     for (const n of [1, 5, 10]) {
       const s = startSquadHorde(squadAt(n, 1), 3, 0, n);
       expect('timed' in s).toBe(false);
       expect(s.bosses.some((b) => 'at' in b)).toBe(false);
     }
+    setTimedHordes(TIMED_HORDES);
   });
 
   it('the switch makes the next squad fight timed, and only that', () => {
@@ -93,6 +103,7 @@ describe('dark: flag off (ID-336)', () => {
     expect(s.bosses.every((b) => b.at !== undefined)).toBe(true);
     setTimedHordes(false);
     expect(startSquadHorde(squadAt(5, 1), 3, 0, 5).timed).toBeUndefined();
+    setTimedHordes(TIMED_HORDES);
   });
 });
 

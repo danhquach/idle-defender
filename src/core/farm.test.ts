@@ -1,5 +1,6 @@
 // ID-098: farming beaten hordes. Replays, first-clear and replay drops, the bad-luck
 // guarantee, gun levels, a replay's and a loss's XP, and Squad Power.
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import {
   dropCanBeat,

@@ -287,7 +287,7 @@ describe('debug mode on (ID-197)', () => {
     );
   });
 
-  it('Timed hordes: on for the next fight, jump to 0:00 and win through the panel, off after a reload (ID-336)', async () => {
+  it('Timed hordes: on by default, a press changes nothing, jump to 0:00 and win through the panel, still on after a reload (ID-336, ID-343)', async () => {
     const { type, press, panel, resultUp, resultTitle } = boot('?debug=1');
     const lastFight = (t = tick) => vi.mocked(t).mock.lastCall![0];
     type('Squad size', '3');
@@ -296,9 +296,12 @@ describe('debug mode on (ID-197)', () => {
       [...panel()!.querySelectorAll('button')].find((b) =>
         b.textContent!.startsWith('Timed hordes'),
       )!;
-    expect(timedButton().textContent).toBe('Timed hordes: off');
-    press('Clock', 'Timed hordes: off');
     expect(timedButton().textContent).toBe('Timed hordes: on');
+    expect(timedButton().getAttribute('aria-pressed')).toBe('true');
+    // A press is a no-op: the label and aria-pressed stay on, and the next fight is still timed.
+    press('Clock', 'Timed hordes: on');
+    expect(timedButton().textContent).toBe('Timed hordes: on');
+    expect(timedButton().getAttribute('aria-pressed')).toBe('true');
     type('Horde', '5');
     press('Horde', 'Start');
     step();
@@ -319,7 +322,7 @@ describe('debug mode on (ID-197)', () => {
     for (const key of [SAVE_KEY, DEBUG_SAVE_KEY]) {
       expect(localStorage.getItem(key) ?? '').not.toMatch(/timed/i);
     }
-    // A reload: modules load again, the switch reads off and the next fight is a wave fight.
+    // A reload: modules load again, the switch is still on and the next fight is a timed fight.
     vi.resetModules();
     const fresh = await import('./app.ts');
     const freshHorde = await import('../core/horde.ts');
@@ -327,11 +330,12 @@ describe('debug mode on (ID-197)', () => {
     const btn = [...again.panel()!.querySelectorAll('button')].find((b) =>
       b.textContent!.startsWith('Timed hordes'),
     )!;
-    expect(btn.textContent).toBe('Timed hordes: off');
+    expect(btn.textContent).toBe('Timed hordes: on');
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
     again.type('Horde', '5');
     again.press('Horde', 'Start');
     step();
-    expect(vi.mocked(freshHorde.tick).mock.lastCall![0].timed).toBeUndefined();
+    expect(vi.mocked(freshHorde.tick).mock.lastCall![0].timed?.total).toBe(84);
   });
 
   it('shows what each camp field holds now while it is empty', () => {

@@ -1,4 +1,5 @@
 // Balance: the horde-only build, Hordes 1–10 (see shared.ts).
+import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SQUAD_CAP } from '../data.ts';
 import { newGame } from '../game.ts';

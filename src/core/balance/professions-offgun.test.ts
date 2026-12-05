@@ -1,6 +1,7 @@
 // Balance: a fighting job off its guns (ID-149, split out of professions.test.ts by ID-323 so
 // each runs in its own CI job). A fighting job holding a gun that is not theirs is never
 // below a plain survivor holding that gun, on the same seeds. Setup: professions-shared.ts.
+import './off.ts';
 import { describe, expect, it } from 'vitest';
 import { JOB_IDS, JOBS, type Job } from '../data.ts';
 import { cacheFor } from './cache.ts';

@@ -1,5 +1,5 @@
 // Timed twin of core/balance/cards-under-power.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/balance/cards-under-power.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/balance/cards-under-power.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // Balance: no single card carries a squad well under Recommended Power (ID-124; see
 // shared.ts). A squad at 70% of Hordes 10 and 15's Recommended Power holds one card at max
 // from the start and takes no other, using its skills as the scripted player does: it must

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // ID-164: the empty field runs fast. While nothing is in reach the frame runs at least
 // SKIP_SPEED× the core's fixed steps; the fight itself is unchanged.
+import '../core/testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../core/game.ts';
 import { mortars } from '../core/hordethrow.ts';

@@ -5,6 +5,7 @@
 // few seeds, so each scene plays twice the usual seeds. A canary: the fights are seeded, so
 // it is not flaky, but any retune of a throwable, the guns or the hordes can flip a 2-seed
 // lead; re-measure the scenes then (the table is in each failure) and move them with a note.
+import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { recruit } from '../camp.ts';
 import { chooseCard } from '../cards.ts';

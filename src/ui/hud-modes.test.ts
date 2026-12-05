@@ -2,6 +2,7 @@
 // ID-218 The mode switch on the start and result screens: shown once Nightmare is unlocked,
 // locked modes say what unlocks them, the goal chip names the mode's best, and the picker
 // lists the mode's own hordes. Text reaches the page only through textContent.
+import '../core/testing-waves.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import { newGame, type GameState } from '../core/game.ts';

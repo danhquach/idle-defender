@@ -2,6 +2,7 @@
 // ID-098 Farming, UI half: the horde picker on the start and result screens, Squad Power
 // against Recommended Power, the drop tile's kind, gun level wherever the gun shows, and
 // the replay and loss result screens. Text reaches the page only through textContent.
+import '../core/testing-waves.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { type OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';

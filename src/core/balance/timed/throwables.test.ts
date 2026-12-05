@@ -1,5 +1,5 @@
 // Timed twin of core/balance/throwables.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/balance/throwables.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/balance/throwables.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // Balance: the throwable slot (ID-139; see shared.ts). Frag Grenades, Flashbang and Molotov
 // share one slot, so each must be the best pick somewhere and not everywhere: a real
 // horde-only fight is played on every seed with one throwable picked at the start, no other

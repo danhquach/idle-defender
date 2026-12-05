@@ -8,6 +8,7 @@
 // start, against the same fights without it: at max each card leaves fewer survivors injured
 // and wins at least as many. Horde 15 is a themed horde (ID-238; Crawl for a seed-0 save): this
 // measures the cards, not a theme, so it plays the plain Horde 15 as before.
+import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { chooseCard } from '../cards.ts';
 import type { GameState } from '../game.ts';

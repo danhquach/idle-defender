@@ -5734,12 +5734,44 @@ firing-line, guns, heavy-rounds, horror, lead — stay untwinned, only `startSqu
     `hell`: Hell 30 at 130% won 3 of 5, not 4; `squad-power`: Horde 10 at 70% won 2 of 5, not 1; `squad8`: the floor is 0.2
     of the seeds, not 0.3, and the 0.95 cap is gone, as the squad of 8 won 20 of 20 at Horde 30).
 
+**The switch (ID-343, #684), as built.** `TIMED_HORDES` is now **on**: the shipping build plays every horde on the clock. Off is the
+fallback until T7 (#683) removes the wave path, and `TIMED_HORDES` is read only by `core/timedhorde.ts` (the in-memory switch's default),
+so "switch off" is the same as "constant false". The wave path stays held: `golden-normal.test.ts` and `rec-wave-golden.test.ts` force
+the flag off in a `beforeAll` with their digests unchanged (the proof that flipping back restores the old fight); `golden-timed.test.ts`
+reads the shipping default; the 19 horde-only wave balance files and `cache.test.ts` import `balance/off.ts` first (the twins' `on.ts`
+mirrored), and the unit tests about wave behaviour import `core/testing-waves.ts`; #683 deletes both fixtures with the wave tests. The
+debug "Timed hordes" button is a no-op that stays "on" (the e2e setups press it). The timed-only knobs the pass moved, after one combined
+probe of all of them: `TIMED.earlyHp` Horde 1 0.7 to 0.65 and Horde 8 1.15 to 1.1; `POWER.rec.timed.early` Horde 9 1.75 to 1.65 (moves no
+fight); `TIMED.modeHp.nightmare` 1.3 to 1.4. No wave text reaches a horde-only player (`ui/no-wave-text.test.ts`, and a browser check in
+`e2e/timed-hud.spec.ts` that never presses the debug switch); `statusText` reads the clock on a timed fight. `hudresult.ts`'s "in wave n of m" is
+the full game's `resultScreen`, which the horde-only build never calls (`app.ts` picks `squadScreen`).
+
+- **Known cost of the shipping default.** Hours to Normal 50 are **2.06 times slower** than on waves (scripted campaigns, fight seconds plus a
+  fixed between-horde time): pay per horde is unchanged and a clock fight lasts about a minute and a half whatever the horde (`TIMED.scrap`
+  was never added). The pay-by-horde follow-up is ID-363 (#729); the campaign pace is ID-364 (#730).
+- **Open ID-341 and ID-343 MISSED rows** (each a re-pin or `it.todo` in its twin; follow-ups: overtime and pressure ID-359 (#725), Recommended steps and the earned floor ID-360 (#726), Fling cost ID-361 (#727), Crawl and the throwable scenes ID-362 (#728), farming pay ID-363 (#729), campaign pace ID-364 (#730); none is passed):
+  - *ID-343, new:* worst overtime at Normal 40 and 50 is 47 s and 46 s against 45 (moving `bossAt` 50 to 48 with `rush` 2.25 got 33 and 38 s
+    but cost Normal 20 at Recommended 16 (20 to 11 of 20) and moved every boss horde); gun parity: the LMG wins 5 of 20 at Nightmare 9 and Hell 1
+    against 6 (Nightmare 1.38 / 1.4 / 1.42 gave 4 / 5 / 7; `POWER.gun.lmg` is shared with the waves); an all-Heavy squad loses no wins to
+    traits, 20 of 20 either way (ceiling), against at least 3; Speed Loaders Lv 3 wins 3 fewer than Lv 2 (12 / 15 / 12 of 20, 30 / 45 / 42 of 60
+    seeds); Barbed Wire Lv 2 under Lv 1 by 2 (8 / 6 / 19 of 20, 22 / 22 / 55 of 60: the order holds over 60); farming near the wall pays 6% less
+    XP a minute than far below it (2,248 against 2,393) and 31% less Squad Power (87.8 against 126.6), against more.
+  - *Who owns the ID-343 rows:* overtime goes with ID-359 (#725); both farming gaps (XP and Squad Power a minute) with ID-363 (#729);
+    Speed Loaders Lv 3 gets its own card follow-up (drafted, waiting for the PM to file); the LMG parity floor and the all-Heavy traits
+    ceiling are final re-pins the reviewers accepted, with no follow-up.
+  - *ID-341, still open:* the overtime median at Normal 20, 40 and 50; pressure at 1.5 times Recommended at Normal 40 and 50; Recommended Power's step
+    between hordes; Fling's cost at Normal 40 and 50; Crawl at Normal 25; the throwables' lone and full-line scenes; farming's seeds (4 of 10);
+    and the re-pins listed above (cards, late-hordes, epic-cards, hell, squad-power, squad8).
+  - *Closed by this pass* (re-enabled and passing): the 12 tests skipped in ID-357 (Hordes 1–3 sure wins, the starting survivor, Hordes 5–8's step,
+    Recommended wins about half, Normal 40 and 50 overtime (re-pinned), Hell 1 parity (re-pinned), Nightmare 1 at the hold level, the all-Heavy squad
+    (re-pinned), Barbed Wire and Speed Loaders level order (re-pinned), farming (re-pinned)).
+
 #### 8. The split (filed: T1–T7 are #677–#683, the switch is #684)
 
 In dependency order, one at a time: T1–T6, then the **switch** (#684), then T7. T1–T6 land **dark**
 behind one flag: the shipping build keeps waves until the switch turns the flag on.
 
-- **The flag.** One constant, `TIMED_HORDES` in `core/data.ts`, **default OFF**, is the only thing
+- **The flag.** One constant, `TIMED_HORDES` in `core/data.ts`, **default OFF** until the switch (ID-343 turned it ON), is the only thing
   that sends a fight down the new path (`HordeSetup.timed` reads it); the debug switch flips it in
   memory only. No ticket before the switch changes its default, and while the old path exists,
   turning it back off is a one-line change.

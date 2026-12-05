@@ -1,5 +1,5 @@
 // Timed twin of core/balance/themes.test.ts (ID-341): the same test with the timed flag on (`./on.ts`), pinned to the
-// clock path's numbers. Taken from core/balance/themes.test.ts on main 5b4ec38; the original stays flag off, untouched.
+// clock path's numbers. Taken from core/balance/themes.test.ts on main 5b4ec38; the original is pinned flag off (../off.ts) since ID-343.
 // Balance: themed hordes (ID-238, design §9). Every mode's Horde 15, 25, 35, ... is built around
 // one enemy kind at the plain horde's total HP and XP, so the squad that holds the plain horde
 // should hold a themed one too: only the lopsided squads (one gun type) pay for it.

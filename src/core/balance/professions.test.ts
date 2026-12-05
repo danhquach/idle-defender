@@ -6,6 +6,7 @@
 // over the average (too weak is printed, not failed). The cap was 10 before ID-178 (PM): carried
 // throws moved the Police to 10.9 over, under a seed of 60. The off-gun check moved to
 // professions-offgun.test.ts (ID-323); the setup both share is in professions-shared.ts.
+import './off.ts';
 import { describe, expect, it } from 'vitest';
 import { JOB_IDS, JOBS, type Job, type JobId } from '../data.ts';
 import { recommendedPower, squadPower } from '../squadpower.ts';

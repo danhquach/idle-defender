@@ -1,5 +1,6 @@
 // ID-099: harder hordes in the horde-only build. Late HP growth, swarm waves, boss skills
 // (Roar, Slab throw, Armour plates, a growing Brood), several bosses and mini-bosses.
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import {
   BOSS_SKILL,

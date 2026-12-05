@@ -1,17 +1,17 @@
 // ID-341: the timed twin of golden-normal.test.ts. Digests of a fresh timed horde, a played one, its
 // finish and result and the recommended power, recorded after the balance pass's last data.ts edit
-// (Node 25 on arm64; Node 22's values are taken from CI where they differ). With the timed flag on
-// (set here, in memory) any change to the clock path's numbers fails here. golden-normal.test.ts
-// stays flag off and untouched.
+// (Node 25 on arm64; Node 22's values are taken from CI where they differ). It runs on the shipping
+// default (the flag is on since ID-343, asserted below), so any change to the clock path's numbers fails
+// here. golden-normal.test.ts forces the flag off and its digests are unchanged.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { finishSquadHorde, squadResult, startSquadHorde } from './hordeonly.ts';
 import { playSquadHorde } from './sim.ts';
 import { hordeHp, recommendedPower, squadPower } from './squadpower.ts';
-import { setTimedHordes, timedHordes } from './timedhorde.ts';
+import { timedHordes } from './timedhorde.ts';
 import { squadAt } from './balance/shared.ts';
 
+// ID-343: the shipping default, not a forced flag.
 beforeAll(() => {
-  setTimedHordes(true);
   expect(timedHordes()).toBe(true);
 });
 
@@ -42,7 +42,7 @@ const CASES: [number, number][] = [
 ];
 
 const GOLDEN: Record<string, string> = {
-  'h1-L1-won': '855c15a:12053',
+  'h1-L1-won': '2eb7094e:12025',
   'h10-L9-won': 'f6ccc56c:20066',
   'h20-L18-lost': '9532e9f4:37117',
   'h20-L40-won': '36a6a833:20451',
@@ -59,7 +59,8 @@ const GOLDEN: Record<string, string> = {
 /**
  * CI's runtime (Node 22 on x64): the digests that differ there, taken from the branch on CI.
  * ID-357: every case re-recorded on Node 25 after the card rework (ID-350 – ID-356) merged with the
- * timed path; the Node 22 entries taken from this branch on CI.
+ * timed path; the Node 22 entries taken from this branch on CI. ID-343: only h1 changed (TIMED.earlyHp[0]); its
+ * Node 22 value, if it differs from Node 25's, comes from CI in a follow-up commit.
  */
 const NODE_22: Record<string, string> = {
   'h20-L18-lost': '1f6630ca:37120',

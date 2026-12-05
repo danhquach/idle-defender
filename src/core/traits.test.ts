@@ -1,3 +1,4 @@
+import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import {
   ENEMIES,

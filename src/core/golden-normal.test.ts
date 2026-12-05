@@ -1,11 +1,19 @@
 // ID-218: Normal must stay a no-op. Digests of a fresh horde, a played horde, its finish and
 // result and the recommended power, recorded on main before difficulty modes landed, for a
 // spread of Normal hordes plus a replay. Any change to Normal's numbers fails here.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { finishSquadHorde, squadResult, startSquadHorde } from './hordeonly.ts';
 import { playSquadHorde } from './sim.ts';
 import { hordeHp, recommendedPower, squadPower } from './squadpower.ts';
+import { setTimedHordes, timedHordes } from './timedhorde.ts';
 import { squadAt } from './balance/shared.ts';
+
+// ID-343: the clock ships on; these digests are the wave path's, so the flag is forced off here. They
+// staying unchanged is the proof that switching the flag off restores the old fight.
+beforeAll(() => {
+  setTimedHordes(false);
+  expect(timedHordes()).toBe(false);
+});
 
 /** FNV-1a over the JSON text: enough to tell any change in the numbers. */
 function digest(value: unknown): string {

@@ -453,7 +453,7 @@ export const POWER = {
     timed: {
       k: 3,
       early: [
-        0.3, 0.6, 2, 2.1, 1.9, 1.7, 1.25, 1.1, 1.75, 1.25, 1.25, 1.25, 1.25, 1.25, 1.4,
+        0.3, 0.6, 2, 2.1, 1.9, 1.7, 1.25, 1.1, 1.65, 1.25, 1.25, 1.25, 1.25, 1.25, 1.4,
       ] as number[],
       late: 0.96,
       /** `late` compounds by this a horde past the last `early` horde (1 = flat, as the wave path's): the clock's difficulty rises faster than its HP does. */
@@ -1206,9 +1206,9 @@ export const SWARM = { from: 5, share: 0.25, growth: 0.01, cap: 0.5, size: 2, ru
  * Timed hordes (ID-335, design "Timed hordes"; ID-336): the one switch. Off, every fight is
  * wave-shaped as before; on, a horde-only fight starts on a clock (`HordeSetup.timed`).
  * `core/timedhorde.ts` holds the in-memory flag the debug panel flips; this is its default
- * and stays off until the switch ticket.
+ * and has been on since the switch ticket (ID-343); off is the fallback until #683 removes the wave path.
  */
-export const TIMED_HORDES: boolean = false;
+export const TIMED_HORDES: boolean = true;
 
 /**
  * A timed horde's numbers (design "Timed hordes" parts 1-2, starting values for the balance
@@ -1281,8 +1281,8 @@ export const TIMED = {
    * boss's HP (`BOSSES.hp`; a mini-boss keeps its own); `rush`, a speed factor on every
    * enemy once the clock is out (design part 3).
    */
-  earlyHp: [0.7, 1, 1, 1, 1.5, 1.3, 1.2, 1.15, 1.05, 1, 1] as readonly number[],
-  modeHp: { normal: 1, nightmare: 1.3, hell: 2 } as Readonly<Record<'normal' | HigherMode, number>>,
+  earlyHp: [0.65, 1, 1, 1, 1.5, 1.3, 1.2, 1.1, 1.05, 1, 1] as readonly number[],
+  modeHp: { normal: 1, nightmare: 1.4, hell: 2 } as Readonly<Record<'normal' | HigherMode, number>>,
   recBoss: { normal: 1, nightmare: 1, hell: 1 } as Readonly<Record<'normal' | HigherMode, number>>,
   bigHp: 2,
   researchHp: 3,

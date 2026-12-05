@@ -8,6 +8,7 @@
 // mix beats the Light squad. Nightmare Horde 9 is measured the same way and logged, not
 // asserted. Medium alone is not asserted: it saturates, and the guns do not match at equal
 // Squad Power (follow-up ID-247, #501).
+import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GameState } from '../game.ts';
 import type { GunBase } from '../data.ts';

@@ -116,7 +116,7 @@ export interface HordeSetup {
   harder?: boolean;
   /**
    * A timed horde (ID-336, design "Timed hordes"): a clock and one spawn curve in place of
-   * waves. Read from `TIMED_HORDES` by `startSquadHorde`; the wave path when absent.
+   * waves. Read from the in-memory timed switch (`timedHordes()`, default `TIMED_HORDES`) by `startSquadHorde`; the wave path when absent.
    */
   timed?: boolean;
   /**

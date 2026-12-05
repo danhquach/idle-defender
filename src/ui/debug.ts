@@ -49,7 +49,7 @@ export interface DebugView {
   /** The debug speed on, or null for the player's. */
   speed: DebugSpeed | null;
   held: boolean;
-  /** The "Timed hordes" switch (ID-336): the next fight started runs on the clock. */
+  /** The "Timed hordes" label's state (ID-336); a no-op since ID-343, on by default. */
   timed: boolean;
 }
 
@@ -66,7 +66,7 @@ export interface DebugActions {
   offer(id: UpgradeId): string | null;
   grant(id: UpgradeId): string | null;
   speed(x: DebugSpeed | null): void;
-  /** Turns the "Timed hordes" switch (ID-336); held in memory, for the next fight. */
+  /** A press on the "Timed hordes" button (ID-336); the app ignores it since ID-343. */
   timed(on: boolean): void;
   pause(): void;
   win(): string | null;
@@ -235,11 +235,12 @@ export function createDebugPanel(root: HTMLElement, act: DebugActions): DebugPan
   const win = button('Win', () => said(act.win(), 'Win forced'));
   const lose = button('Lose', () => said(act.lose(), 'Loss forced'));
   const jump = button('Jump to 0:00', () => said(act.jump(), 'Clock at 0:00'));
-  // Never disabled: it is read when the next fight starts. Off on every load.
-  const timed = button('Timed hordes: off', () =>
+  // Never disabled. Since ID-343 the clock is the shipping default and a press changes nothing (the
+  // view keeps it on); the button stays so the specs that press it still pass, and #683 removes it.
+  const timed = button('Timed hordes: on', () =>
     act.timed(timed.getAttribute('aria-pressed') !== 'true'),
   );
-  timed.setAttribute('aria-pressed', 'false');
+  timed.setAttribute('aria-pressed', 'true');
 
   // Each heading says when its controls work, so a greyed one never looks broken.
   const section = (title: string, when: string, ...rows: HTMLElement[]): HTMLElement => {

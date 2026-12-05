@@ -8,6 +8,7 @@
 // squad's Hell 1 start is asserted in `traits.test.ts`. ID-265: every squad plays with the
 // Research Center nodes the reference player owns at that horde (`withRef`, 65% of the Scrap
 // earned), against the research HP ramp; Hell 1's 15–80% window (cap 70% before ID-284: 16 of 20 at gun level 108) is the known knife-edge.
+import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GameState } from '../game.ts';
 import { finishSquadHorde } from '../hordeonly.ts';
