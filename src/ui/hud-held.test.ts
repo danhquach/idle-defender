@@ -103,12 +103,12 @@ describe('heldCards (ID-113)', () => {
 
   it('spells out each card’s effect at the level held, with its numbers', () => {
     const [sharp, loaders, patch] = heldCards(
-      holding({ sharpshooter: 3, 'speed-loaders': 2, 'patch-up': 1 }),
+      holding({ sharpshooter: 3, 'speed-loaders': 2, 'repair-crew': 1 }),
     );
     expect(sharp!.effect).toBe('+30% damage');
-    expect(loaders!.effect).toBe('Reload and throw delay −20%');
+    expect(loaders!.effect).toBe('Reload/throw −20%, 1st shot +35% dmg');
     // A card with no number that changes keeps its words.
-    expect(patch!.effect).toBe('Repair every wall segment by 30% of its max HP');
+    expect(patch!.effect).toBe('Wall +40%, survivors +25% HP');
     expect(sharp!.kind).toBe('Common stat');
   });
 
@@ -373,10 +373,10 @@ describe('the fight frame under the held cards strip (ID-113)', () => {
   });
 });
 
-describe('Field Repairs’ fire-rate cost on the strip (ID-137)', () => {
-  /** Holding Field Repairs (and Sharpshooter), its cost running until `until`, at fight time `time`. */
+describe('Field Repairs’ fire-rate cost on the Repair Crew chip (ID-137, ID-352)', () => {
+  /** Holding Repair Crew (and Sharpshooter), its cost running until `until`, at fight time `time`. */
   const repairing = (time: number, until: number): HordeState => ({
-    ...holding({ sharpshooter: 1, 'field-repairs': 1 }),
+    ...holding({ sharpshooter: 1, 'repair-crew': 1 }),
     time,
     repairsUntil: until,
   });
@@ -389,9 +389,9 @@ describe('Field Repairs’ fire-rate cost on the strip (ID-137)', () => {
     expect(heldCards(repairing(13.5, 14.2))[1]!.badge).toBe('1s');
   });
 
-  it('goes back to a plain unique chip the moment it ends', () => {
+  it('goes back to a plain chip the moment it ends', () => {
     const [sharp, repairs] = heldCards(repairing(14.2, 14.2));
-    expect(repairs!.badge).toBe('');
+    expect(repairs!.badge).toBe('×1');
     expect(repairs!.cost).toBeUndefined();
     expect(sharp!.cost).toBeUndefined();
   });
@@ -409,7 +409,8 @@ describe('Field Repairs’ fire-rate cost on the strip (ID-137)', () => {
     // The open tip follows the countdown.
     expect(tip.querySelector('.hud-held-tip-cost')!.textContent).toBe('Fire rate −25%, 4 s left');
     hud.update(repairing(15, 15));
-    expect(badge()).toBeNull();
+    expect(badge()!.textContent).toBe('×1');
+    expect(badge()!.classList.contains('hud-held-badge-cost')).toBe(false);
     expect(tip.querySelector('.hud-held-tip-cost')).toBeNull();
     // Sharpshooter's own badge never takes the warning style.
     expect(chips()[0]!.querySelector('.hud-held-badge-cost')).toBeNull();
@@ -429,7 +430,7 @@ describe('Momentum’s kill count on the strip (ID-245)', () => {
     expect(m!.badge).toBe(String(CARD.momentum.kills));
     expect(m!.live!.text).toBe(`Next reload in ${CARD.momentum.kills} kills`);
     expect(m!.spoken).toContain(`Next reload in ${CARD.momentum.kills} kills.`);
-    expect(heldCards(streak(24))[1]!.badge).toBe('1');
+    expect(heldCards(streak(CARD.momentum.kills - 1))[1]!.badge).toBe('1');
     expect(momentumLeft({ streak: 0 })).toBe(CARD.momentum.kills);
   });
 
@@ -489,6 +490,13 @@ describe('Adrenaline on the strip (ID-245)', () => {
     const [, over] = heldCards(boosted(13));
     expect(over!.live).toBeUndefined();
     expect(over!.badge).toBe('');
+  });
+
+  it('says +10% for a wall-hit boost and the larger rate when both run (ID-356)', () => {
+    const wall = { ...boosted(10.5), rush: { at: 10, by: 'a', until: 10, wallUntil: 13 } };
+    expect(heldCards(wall)[1]!.live).toEqual({ text: 'Fire rate +10%, 3 s left' });
+    const both = { ...wall, rush: { ...wall.rush, until: 12 } };
+    expect(heldCards(both)[1]!.live).toEqual({ text: 'Fire rate +20%, 2 s left' });
   });
 
   it('lights its chip (amber, red-orange when heavy), its tip counting down, rebuilt once a second', () => {

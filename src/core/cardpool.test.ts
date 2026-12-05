@@ -13,6 +13,7 @@ import {
 import {
   BANK_CAP,
   CARD,
+  CARD_MAX_LEVEL,
   ENEMIES,
   MAX_CONDITION,
   SEGMENT_HEIGHT,
@@ -85,9 +86,18 @@ describe('card data', () => {
     for (const id of ['sharpshooter', 'rapid-fire', 'long-sight'] as const) {
       expect(UPGRADES[id]).toMatchObject({ category: 'stat', rarity: 'common', levels: null });
     }
-    for (const id of ['patch-up', 'reinforce'] as const) {
-      expect(UPGRADES[id]).toMatchObject({ category: 'barrier', rarity: 'common', levels: null });
-    }
+    // Patch Up and Field Repairs became one rare, repeatable card (ID-352).
+    expect(UPGRADES['repair-crew']).toMatchObject({
+      category: 'barrier',
+      rarity: 'rare',
+      levels: null,
+    });
+    // Reinforce and Sandbags became one rare, levelled card (ID-351).
+    expect(UPGRADES.bulwark).toMatchObject({
+      category: 'barrier',
+      rarity: 'rare',
+      levels: CARD_MAX_LEVEL,
+    });
   });
 });
 
@@ -141,10 +151,12 @@ describe('rarity', () => {
       'barbed-wire',
       'aim-for-the-head',
       'hollow-point-rounds',
-      'sandbags',
+      'bulwark',
       'scavenged-ammo',
     );
-    // No turret, so Power Surge (rare) is out too: down to common.
+    // Both slots have their add-on (ID-350), so no slot card (rare) is offered; no turret, so Power
+    // Surge (rare) is out too: down to common.
+    s.addOn = { ammo: 'shock-rounds', throw: 'molotov' };
     expect(upgrades(rollOffer(top, s)).map((id) => UPGRADES[id].rarity)).toEqual([
       'common',
       'common',
@@ -171,7 +183,7 @@ describe('offers', () => {
     s.offer = [
       { kind: 'upgrade', id: 'sharpshooter' },
       { kind: 'upgrade', id: 'speed-loaders' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     s = chooseCard(s, 0);
     expect(s.taken).toEqual(['frag-grenades', 'sharpshooter']);
@@ -198,10 +210,10 @@ describe('offers', () => {
   });
 
   it('never runs the pool dry: at least 3 repeatable cards need no turret', () => {
-    // Patch Up is left out while the wall is whole (ID-097), so it doesn't count.
+    // Repair Crew is left out while the wall is whole and everyone fit (ID-097, ID-352), so it doesn't count.
     const always = UPGRADE_IDS.filter(
       (id) =>
-        UPGRADES[id].levels === null && UPGRADES[id].category !== 'power' && id !== 'patch-up',
+        UPGRADES[id].levels === null && UPGRADES[id].category !== 'power' && id !== 'repair-crew',
     );
     expect(always.length).toBeGreaterThanOrEqual(3);
     expect(always.every((id) => UPGRADES[id].rarity === 'common')).toBe(true);
@@ -367,7 +379,7 @@ describe('behaviour cards', () => {
     s.offer = [
       { kind: 'upgrade', id: 'frag-grenades' },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     s = chooseCard(s, 0);
     const group = [-30, 0, 30].map((dy) => enemy(s, { ...tough, ...still, x: 900, y: ROW4 + dy }));
@@ -411,7 +423,7 @@ describe('behaviour cards', () => {
     s.offer = [
       { kind: 'upgrade', id: 'frag-grenades' },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     s = chooseCard(s, 0);
     const e = enemy(s, { ...tough, x: 420 + CARD.frag.range + 40, y: ROW4 });
@@ -468,24 +480,41 @@ describe('barrier cards', () => {
       return chooseCard(s, 0).barrierAt;
     };
     for (const id of UPGRADE_IDS) {
-      // Field Repairs glows when it is used, not picked (ID-231).
-      const pulses = UPGRADES[id].category === 'barrier' && id !== 'field-repairs';
+      // Repair Crew pulses only when it repairs a segment (the next test), and the wall is whole here.
+      const pulses = UPGRADES[id].category === 'barrier' && id !== 'repair-crew';
       expect(pick(id), id).toBe(pulses ? 12.5 : undefined);
     }
   });
 
+  it('Repair Crew pulses the wall only when it repaired a segment, not for a heal alone (ID-352)', () => {
+    const pick = (hurtWall: boolean) => {
+      const s = quiet();
+      s.time = 12.5;
+      s.defenders[0]!.hp = s.defenders[0]!.maxHp / 2;
+      if (hurtWall) s.layers[0]!.segments[1]!.hp = 1;
+      s.offer = [{ kind: 'upgrade', id: 'repair-crew' }];
+      return chooseCard(s, 0);
+    };
+    expect(pick(true).barrierAt).toBe(12.5);
+    const healed = pick(false);
+    expect(healed.barrierAt).toBeUndefined();
+    expect(healed.defenders[0]!.hp).toBeGreaterThan(healed.defenders[0]!.maxHp / 2);
+  });
+
   it('a repair card marks only the segments it heals (ID-075)', () => {
-    for (const id of ['patch-up', 'field-repairs'] as const) {
+    // Repair Crew's pick and, with Field Repairs unlocked, its skill's use (ID-231, ID-352).
+    for (const id of ['repair-crew', 'field-repairs-skill'] as const) {
       const s = quiet();
       s.time = 7;
       const segs = s.layers[0]!.segments;
       segs[1]!.hp = segs[1]!.maxHp / 2;
       segs[2]!.hp = 0;
-      s.offer = [{ kind: 'upgrade', id }];
+      s.research = [...s.research, 'field-repairs'];
+      s.offer = [{ kind: 'upgrade', id: 'repair-crew' }];
       const picked = chooseCard(s, 0);
-      // Field Repairs heals when it is used (ID-231).
+      // The skill heals when it is used (ID-231); the pick alone marks the 40% it healed.
       const used =
-        id === 'field-repairs' ? useRepairs(picked) : { ok: true as const, state: picked };
+        id === 'field-repairs-skill' ? useRepairs(picked) : { ok: true as const, state: picked };
       const t = (used.ok ? used.state : picked).layers[0]!.segments;
       expect(t[1]!.repairAt, id).toBe(7);
       expect(t[2]!.repairAt, id).toBe(7);
@@ -677,7 +706,7 @@ describe('barrier cards', () => {
   });
 
   it('Barbed Wire: an enemy in a working row bleeds its level’s share of this wave’s Shambler HP a second (ID-236)', () => {
-    expect(CARD.wire.bleed).toEqual([0.004, 0.008, 0.012]);
+    expect(CARD.wire.bleed).toEqual([0.003, 0.007, 0.018]);
     for (let lv = 1; lv <= 3; lv++) {
       const s = quiet('barbed-wire');
       s.cardLevels['barbed-wire'] = lv;
@@ -749,7 +778,7 @@ describe('power cards', () => {
     s.offer = [
       { kind: 'upgrade', id: 'recharge' },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     expect(chooseCard(s, 0).energy).toBe(100 + CARD.recharge * BANK_CAP);
     s.energy = BANK_CAP - 1;
@@ -765,7 +794,7 @@ describe('power cards', () => {
     s.offer = [
       { kind: 'upgrade', id: 'power-surge' },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     s = chooseCard(s, 0);
     expect(turretState(s, s.turrets[0]!)).toBe('lit');

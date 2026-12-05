@@ -103,13 +103,14 @@ import { breach, place, radiusOf, segmentAt, wallFront } from './hordefield.ts';
 import {
   atLevel,
   cardArmour,
-  cardFirstAid,
+  cardMedkit,
   cardLevel,
   due,
   EPS,
   hasTech,
   magazineOf,
   perkFactor,
+  rushEnd,
   took,
   wallTechShare,
 } from './hordelookup.ts';
@@ -437,7 +438,7 @@ export function tickInPlace(s: HordeState, dt: number): HordeState {
 /**
  * The base after a fight: each built segment keeps the fight's HP, rounded up (a
  * sliver left standing stays standing) and capped at the base's max HP (so an
- * in-fight Reinforce never sticks); under Fortify, scaled back by its factor first.
+ * in-fight Bulwark never sticks); under Fortify, scaled back by its factor first.
  * Returns a new base.
  */
 export function baseAfter(base: Base, horde: HordeState): Base {
@@ -571,7 +572,6 @@ function step(s: HordeState, rng: Rng): void {
   feed(s);
   fortify(s);
   heal(s);
-  treat(s);
   repairTurrets(s);
   springTraps(s);
   toxicBursts(s);
@@ -785,7 +785,6 @@ function poison(s: HordeState): void {
       (f) => Math.hypot(d.x - f.x, d.y - f.y) <= BOSS_SKILL.toxic.radius + EPS,
     );
     if (!inside && !gassed) continue;
-    d.hitBy = 'horror';
     const before = d.hp;
     // In a cloud and a pool at once, the stronger rate only (ID-338).
     const rate = gassed
@@ -793,7 +792,15 @@ function poison(s: HordeState): void {
       : BOSS_SKILL.poison.rate;
     d.hp = Math.max(0, d.hp - rate * d.maxHp * STEP * factor);
     // Adrenaline (ID-245): a Poison tick is always the light boost.
-    if (d.hp < before) startRush(s, d, false);
+    if (d.hp < before) {
+      d.hitBy = 'horror';
+      startRush(s, d, false);
+      medkit(s, d);
+    }
+    // Gas Masks (ID-356): a survivor standing in a Poison pool (not a cloud alone) heals.
+    if (inside && took(s, 'gas-masks')) {
+      d.hp = Math.min(d.maxHp, d.hp + CARD.gasMasks.heal * d.maxHp * STEP);
+    }
   }
 }
 
@@ -990,7 +997,7 @@ export function fortify(s: Pick<HordeState, 'defenders' | 'layers'>): void {
 
 /**
  * Momentum (ID-245): a counted kill (every enemy `removeDead` pays for). A boss or mini-boss
- * gives each survivor a throw back; every `CARD.momentum.kills` kills reload every gun.
+ * refills every survivor's throws (ID-356); every `CARD.momentum.kills` kills reload every gun.
  */
 function streakKill(s: HordeState, e: Enemy): void {
   if (e.horror) throwBack(s);
@@ -1253,7 +1260,7 @@ function move(s: HordeState): Moves {
       STEP *
       (slowed ? 1 - wireSlow : 1) *
       (s.slicks.length > 0 && slicksUnder(s, e).length > 0 ? 1 - CARD.oil.slow : 1) *
-      // Tar Moat (ID-264): the strip along the wall's face.
+      // Tar Moat (ID-264, ID-353): the strip in the wire band.
       (s.moat !== undefined && moatSlows(s, e) ? 1 - CARD.moat.slow : 1) *
       // Molotov's cost (ID-139): the flames drive enemies on.
       (s.fires.length > 0 && inFire(s, e) ? 1 + CARD.molotov.panic : 1) *
@@ -1485,22 +1492,39 @@ export const HIT_MARK_GAP = 0.4;
 /** Takes `damage` off a standing segment; only the damage it actually takes wears its turret. */
 function hitSegment(s: HordeState, layer: Layer, segment: Segment, hit: number): void {
   if (segment.hp <= 0) return;
-  // Sandbags (ID-132): the outermost built layer takes less of every hit.
-  const damage = sandbagged(s, layer) ? hit * (1 - atLevel(s, 'sandbags', CARD.sandbags)) : hit;
+  // Bulwark (ID-351, Sandbags' effect, ID-132): the outermost built layer takes less of every hit.
+  const damage = sandbagged(s, layer)
+    ? hit * (1 - atLevel(s, 'bulwark', CARD.bulwark.shield))
+    : hit;
   // What it lost (ID-082), on its camp-side face, away from the enemies striking it.
   const y = (segment.index + 0.5) * SEGMENT_HEIGHT;
   const lost = Math.min(damage, segment.hp);
   addPop(s, layer.x, y, lost, false, 'wall', `w${layer.column}:${segment.index}`);
   wearMounted(s, layer.column, segment.index, Math.min(damage, segment.hp));
   segment.hp = Math.max(0, segment.hp - damage);
+  if (damage > 0) startWallRush(s);
   // A crowd hitting one segment starts a new flash at most every HIT_MARK_GAP s, so it
   // never stays washed out over the damage it shows (ID-072).
   if (damage > 0 && !(s.time - (segment.hitAt ?? -Infinity) < HIT_MARK_GAP)) segment.hitAt = s.time;
 }
 
-/** Whether Sandbags (ID-132) shields `layer`: held, and `layer` is the outermost built one. */
+/** Whether Bulwark (ID-351) shields `layer` (and bags stand in front of it): held, and `layer` is the outermost built one. */
 export const sandbagged = (s: Pick<HordeState, 'taken' | 'layers'>, layer: Layer): boolean =>
-  took(s, 'sandbags') && layer.x + WALL.depth >= wallFront(s) - EPS;
+  took(s, 'bulwark') && layer.x + WALL.depth >= wallFront(s) - EPS;
+
+/**
+ * Bulwark's cover (ID-351): the share of each hit a survivor on the line doesn't take, 0 unless it is held
+ * and the outermost built layer has no broken segment (a built one at 0 HP).
+ */
+export const coverOf = (s: Pick<HordeState, 'taken' | 'layers' | 'cardLevels'>): number =>
+  took(s, 'bulwark') &&
+  !s.layers.some(
+    (l) =>
+      l.x + WALL.depth >= wallFront(s) - EPS &&
+      l.segments.some((g) => g.kind !== null && g.hp <= 0),
+  )
+    ? atLevel(s, 'bulwark', CARD.bulwark.cover)
+    : 0;
 
 /** Design §9: a Swollen's blast on segment `row` of `layer`, and on its standing neighbours. */
 function blast(s: HordeState, layer: Layer, row: number, scale = 1): void {
@@ -1551,12 +1575,12 @@ function spit(s: HordeState, e: Enemy, rng: Rng): boolean {
 
 /**
  * A hit of `damage` on defender `d` (design §6): a shield's share and the level's,
- * the profession's and Kevlar Vests' armour (ID-131) off. A hit that would drop a Paramedic
+ * the profession's and Vests & Medkits' armour (ID-131, ID-354) off, then the auto medkit. A hit that would drop a Paramedic
  * above 1 HP to 0 may leave them at 1 HP instead (`dodgeChance`, ID-149); rolled only then.
  */
 function hurt(s: HordeState, d: Defender, damage: number, rng: Rng): void {
   const before = d.hp;
-  const hit = damageTaken(d, damage, cardArmour(s));
+  const hit = damageTaken(d, damage * (1 - coverOf(s)), cardArmour(s));
   const hp = before - hit;
   if (hp > 0) {
     d.hp = hp;
@@ -1567,17 +1591,31 @@ function hurt(s: HordeState, d: Defender, damage: number, rng: Rng): void {
   // Adrenaline (ID-245): heavy is judged on the hit (after armour, before the clamp and a
   // Paramedic's dodge), and the survivor must really have lost HP.
   if (d.hp < before) startRush(s, d, hit >= CARD.rush.heavy * d.maxHp);
+  medkit(s, d);
 }
 
 /**
  * Adrenaline (ID-245): a survivor lost HP, so the squad fires faster for `CARD.rush.seconds`.
  * A running boost is only refreshed (its start, speaker and size stay; a heavy hit renews the
  * heavy window, a light one never extends it); otherwise a new one starts at `at`.
+ * A hit on the wall (`wall`, ID-356) has a window of its own, `wallUntil`: it never touches
+ * the survivor windows, and a wall-only boost starts with `until` already over (`wall` set).
  */
-function startRush(s: HordeState, d: Defender, heavy: boolean): void {
+function startRush(s: HordeState, d: Defender, heavy: boolean, wall = false): void {
   if (!took(s, 'adrenaline-rush')) return;
   const until = s.time + CARD.rush.seconds;
   const r = s.rush;
+  if (wall) {
+    if (r !== undefined && !due(s.time, rushEnd(r))) {
+      r.wallUntil = until;
+      return;
+    }
+    // A wall-only start: `wall` tells the view it is no survivor's hit (no chatter line).
+    s.rush = { at: s.time, by: d.id, wall: true, until: s.time, wallUntil: until };
+    return;
+  }
+  // A survivor hit tests the survivor window only: a wall-only boost running doesn't swallow
+  // its start (cues, speaker, size), and the wall window is carried over.
   if (r !== undefined && !due(s.time, r.until)) {
     r.until = until;
     if (heavy) r.heavyUntil = until;
@@ -1588,14 +1626,30 @@ function startRush(s: HordeState, d: Defender, heavy: boolean): void {
     by: d.id,
     ...(heavy ? { heavy: true as const, heavyUntil: until } : {}),
     until,
+    ...(r?.wallUntil !== undefined && !due(s.time, r.wallUntil) ? { wallUntil: r.wallUntil } : {}),
   };
 }
 
-/** First Aid Kits (ID-131): each survivor on the line recovers its share of max HP a second, up to max. */
-function treat(s: HordeState): void {
-  const rate = cardFirstAid(s);
-  if (rate === 0) return;
-  for (const d of s.defenders) d.hp = Math.min(d.maxHp, d.hp + rate * d.maxHp * STEP);
+/** Adrenaline (ID-356): the wall took damage; the first survivor standing is the one who calls it. */
+function startWallRush(s: HordeState): void {
+  if (!took(s, 'adrenaline-rush')) return;
+  const d = s.defenders.find((x) => x.hp > 0);
+  if (d) startRush(s, d, false, true);
+}
+
+/**
+ * The auto medkit of Vests & Medkits (ID-354): a hit left `d` standing under `CARD.vests.below` of
+ * their max HP, and they have not used theirs this fight (tracked by id, so a survivor swapped in
+ * has their own): they heal the level's share of max HP at once, up to max. A survivor already
+ * under the line when the card is picked uses it on their next hit that leaves them under it.
+ */
+function medkit(s: HordeState, d: Defender): void {
+  const share = cardMedkit(s);
+  if (share === 0 || d.hp <= 0 || d.hp >= d.maxHp * CARD.vests.below) return;
+  const used = (s.medkitUsed ??= []);
+  if (used.includes(d.id)) return;
+  used.push(d.id);
+  d.hp = Math.min(d.maxHp, d.hp + share * d.maxHp);
 }
 
 /** Design §7: a hit on a segment wears the turret on its wall mount by `hitWear` per point. */

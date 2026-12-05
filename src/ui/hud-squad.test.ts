@@ -211,7 +211,8 @@ describe('the horde-only screens (ID-066)', () => {
     expect(a.debrief!.chips.map((c) => c.text).join(' ')).not.toMatch(/Radio/);
     const at20 = squadGame(SQUAD_CAP, 20);
     const b = squadScreen(at20, ended(at20, 'won'));
-    expect(b.debrief!.notes![0]).toBe('Boss horde beaten. New card unlocked: Field Repairs.');
+    expect(b.debrief!.notes![0]).toBe('Boss horde beaten. Repair Crew now gives Field Repairs.');
+    expect(b.debrief!.chips.some((c) => c.text === 'Repair Crew: Field Repairs')).toBe(true);
     // No other horde finds a part.
     const at11 = squadGame(SQUAD_CAP, 11);
     const c = squadScreen(at11, ended(at11, 'won'));

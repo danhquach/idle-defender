@@ -921,7 +921,7 @@ export function explosions(
       continue;
     }
     const flash = b.skill === 'flashbang';
-    const r = flash ? (b.radius ?? CARD.flashbang.radius) : SKILLS.airstrike.radius;
+    const r = b.radius ?? (flash ? CARD.flashbang.radius : SKILLS.airstrike.radius);
     add(flash ? 'white' : 'fire', b.x, b.y, r, FIREBALL_WIDTH.airstrike, u, b.at);
   }
   for (const g of scene.grenades) {

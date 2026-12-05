@@ -2,7 +2,7 @@
 // ID-334: Card Block's picker, in the Research window's Logistics tab. Layout goal at desktop 16:10, 16:9,
 // 21:9, iPad and phone sizes, also under wider (Linux, CI) fonts, which a second pass forces (Verdana,
 // 0.03em letter-spacing): the node sits on the Ban row's third column, the Choose cards button and the
-// picker (heading with its count, Done, the rule lines and all 36 chips of the largest pool) are whole, inside
+// picker (heading with its count, Done, the rule lines and all 34 chips of the largest pool) are whole, inside
 // the window and the screen, clear of each other; the grid scrolls inside the picker so every chip can be
 // reached; a chip's words stay inside it; on a touch screen chips, Done and Choose cards are at least 44 px
 // tall and chips at least 8 px apart. Real Chromium, muted, from a seeded save. No scrollHeight checks
@@ -31,7 +31,7 @@ const SHAPES: readonly [string, number, number, boolean][] = [
 
 const NOW = 1_800_000_000_000;
 /** The largest pool: Hell played with every mode and boss card open and all three Tier 4 cards researched. */
-const LARGEST = 36;
+const LARGEST = 33;
 /**
  * Six cards blocked (a repeatable one, the starting card and four more: the longest set of lines), the
  * largest pool, the node researched; every node researched so the three Tier 4 cards are in the pool.

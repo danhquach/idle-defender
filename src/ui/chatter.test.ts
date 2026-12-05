@@ -212,6 +212,15 @@ describe('what a survivor speaks up about (ID-085)', () => {
       expect(events(c)).toEqual([['d1', 'adrenaline']]);
     });
 
+    it('a wall-hit boost start is silent: no survivor was hurt (ID-356)', () => {
+      const s = fight(2);
+      const first = later(s, (x) => {
+        x.rush = { at: 1, by: 'a', wall: true, until: 1, wallUntil: 4 };
+      });
+      const c = chatter(begun(s), s, first, 1, 'full');
+      expect(c.bubbles.filter((b) => b.event === 'adrenaline')).toEqual([]);
+    });
+
     it('never says the same line twice in a row', () => {
       const s = fight();
       let c = begun(s);

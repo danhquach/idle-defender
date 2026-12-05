@@ -41,6 +41,17 @@ export function boost(
 export const took = (state: Pick<HordeState, 'taken'>, id: UpgradeId): boolean =>
   state.taken.includes(id);
 
+/**
+ * Whether card `id` is the add-on its slot took this horde (ID-350). An add-on acts beside the held
+ * card but is never in `taken`, so no Mk (`mkOf`) and no card level reach it.
+ */
+export const addedOn = (state: Pick<HordeState, 'addOn'>, id: UpgradeId): boolean =>
+  state.addOn?.ammo === id || state.addOn?.throw === id;
+
+/** Whether card `id` is held, or is its slot's add-on (ID-350). */
+export const holds = (state: Pick<HordeState, 'taken' | 'addOn'>, id: UpgradeId): boolean =>
+  took(state, id) || addedOn(state, id);
+
 /** Whether Research Center node `id` is researched for this fight (ID-263); false with none. */
 export const hasTech = (state: Pick<HordeState, 'tech'>, id: TechId): boolean =>
   state.tech?.includes(id) === true;
@@ -177,55 +188,84 @@ export const reloadIn = (
 export const repairsLeft = (s: Pick<HordeState, 'time' | 'repairsUntil'>): number =>
   s.repairsUntil !== undefined && !due(s.time, s.repairsUntil) ? s.repairsUntil - s.time : 0;
 
+/** When Adrenaline's boost is over, whichever trigger runs longest (ID-356). */
+export const rushEnd = (r: NonNullable<HordeState['rush']>): number =>
+  Math.max(r.until, r.wallUntil ?? -Infinity);
+
 /**
- * Adrenaline's fire-rate factor now (ID-245): `1 + heavyRate` while a heavy boost runs, else
- * `1 + rate` while any runs, else 1.
+ * Adrenaline's window in force now (ID-245, ID-356): the largest of the windows running, never
+ * their sum: `heavyRate` for a heavy survivor hit, `rate` for a survivor hit, `wallRate` for a
+ * wall hit, with the end of that window; null when none runs.
  */
-export const rushFactor = (s: Pick<HordeState, 'time' | 'rush'>): number =>
-  s.rush === undefined
-    ? 1
-    : s.rush.heavyUntil !== undefined && !due(s.time, s.rush.heavyUntil)
-      ? 1 + CARD.rush.heavyRate
-      : !due(s.time, s.rush.until)
-        ? 1 + CARD.rush.rate
-        : 1;
+export const rushWindow = (
+  s: Pick<HordeState, 'time' | 'rush'>,
+): { rate: number; end: number; heavy: boolean } | null => {
+  const r = s.rush;
+  if (r === undefined) return null;
+  if (r.heavyUntil !== undefined && !due(s.time, r.heavyUntil))
+    return { rate: CARD.rush.heavyRate, end: r.heavyUntil, heavy: true };
+  if (!due(s.time, r.until)) return { rate: CARD.rush.rate, end: r.until, heavy: false };
+  return r.wallUntil !== undefined && !due(s.time, r.wallUntil)
+    ? { rate: CARD.rush.wallRate, end: r.wallUntil, heavy: false }
+    : null;
+};
+
+/** The rate of `rushWindow`, 0 when none runs. */
+export const rushRate = (s: Pick<HordeState, 'time' | 'rush'>): number => rushWindow(s)?.rate ?? 0;
+
+/** Adrenaline's fire-rate factor now: `1 + rushRate`. */
+export const rushFactor = (s: Pick<HordeState, 'time' | 'rush'>): number => 1 + rushRate(s);
 
 /**
  * The squad's fire-rate factor from the epic cards' costs (ID-137): Concussion Rounds while
- * held, and Field Repairs for a few seconds after its pick; Adrenaline's boost (ID-245)
+ * held, and Field Repairs for a few seconds after its use; Adrenaline's boost (ID-245)
  * while it runs. They multiply.
  */
 export const cardFireRate = (
   s: Pick<HordeState, 'taken' | 'time' | 'repairsUntil' | 'rush'>,
 ): number =>
   (took(s, 'concussion-rounds') ? CARD.concussion.fireRate : 1) *
-  (repairsLeft(s) > 0 ? CARD.fieldRepairs.fireRate : 1) *
+  (repairsLeft(s) > 0 ? CARD.repairCrew.fireRate : 1) *
   rushFactor(s);
 
 /** Aim for the Head (ID-130): squad crit chance it adds in this fight, 0 when not held. */
 export const cardCrit = (s: Parameters<typeof cardLevel>[0]): number =>
   took(s, 'aim-for-the-head') ? atLevel(s, 'aim-for-the-head', CARD.crit) : 0;
 
+/**
+ * Long Sight's far crit (ID-355): crit chance it adds to a gun shot at an enemy `dist` px away
+ * when the gun reaches `range` px (this card's range counted in): `CARD.sight.farCrit` a pick,
+ * capped, only past `CARD.sight.far` of the range; 0 when not held.
+ */
+export const farCrit = (s: Parameters<typeof cardLevel>[0], dist: number, range: number): number =>
+  took(s, 'long-sight') && dist > CARD.sight.far * range
+    ? Math.min(CARD.sight.farCrit * cardLevel(s, 'long-sight'), CARD.sight.farCritCap)
+    : 0;
+
+/** Speed Loaders (ID-355): damage added to the first shot after a reload at the level held, 0 when not held. */
+export const loadersFirst = (s: Parameters<typeof cardLevel>[0]): number =>
+  took(s, 'speed-loaders') ? atLevel(s, 'speed-loaders', CARD.loadersFirst) : 0;
+
 /** Hollow Points (ID-130): squad crit damage it adds to the ×2 in this fight, 0 when not held. */
 export const cardCritDamage = (s: Parameters<typeof cardLevel>[0]): number =>
   took(s, 'hollow-point-rounds') ? atLevel(s, 'hollow-point-rounds', CARD.critDamage) : 0;
 
-/** Kevlar Vests (ID-131): armour it adds to each survivor on the line, 0 when not held. */
+/** Vests & Medkits (ID-354, the vests): armour it adds to each survivor on the line, 0 when not held. */
 export const cardArmour = (s: Parameters<typeof cardLevel>[0]): number =>
-  took(s, 'kevlar-vests') ? atLevel(s, 'kevlar-vests', CARD.armour) : 0;
+  took(s, 'vests-medkits') ? atLevel(s, 'vests-medkits', CARD.vests.armour) : 0;
 
-/** First Aid Kits (ID-131): share of max HP each survivor on the line recovers a second, 0 when not held. */
-export const cardFirstAid = (s: Parameters<typeof cardLevel>[0]): number =>
-  took(s, 'first-aid-kits') ? atLevel(s, 'first-aid-kits', CARD.firstAid) : 0;
+/** Vests & Medkits (ID-354, the medkit): share of max HP it heals at once at the level held, 0 when not held. */
+export const cardMedkit = (s: Parameters<typeof cardLevel>[0]): number =>
+  took(s, 'vests-medkits') ? atLevel(s, 'vests-medkits', CARD.vests.heal) : 0;
 
 /**
- * Whether any survivor on the field can crit (ID-130): Aim for the Head held, or a weapon
+ * Whether any survivor on the field can crit (ID-130): Aim for the Head or Long Sight (ID-355) held, or a weapon
  * with crit chance from the level, the Gunner's handling or the gun itself.
  */
 export function squadCanCrit(
   s: Pick<HordeState, 'defenders'> & Parameters<typeof cardLevel>[0],
 ): boolean {
-  if (cardCrit(s) > 0) return true;
+  if (cardCrit(s) > 0 || took(s, 'long-sight')) return true;
   return s.defenders.some((d) =>
     (['primary', 'secondary'] as const).some((slot) => {
       const id = d.loadout[slot];

@@ -113,7 +113,7 @@ describe('picking a card (ID-103)', () => {
     motion(false);
     const onChoose = vi.fn();
     const { hud, panel, cards } = mount(onChoose);
-    hud.update(withOffer(offer('sharpshooter', 'ricochet', 'reinforce')));
+    hud.update(withOffer(offer('sharpshooter', 'ricochet', 'bulwark')));
     cards()[1]!.click();
     expect(onChoose).toHaveBeenCalledExactlyOnceWith(1);
     expect(panel.hidden).toBe(false);
@@ -139,7 +139,7 @@ describe('picking a card (ID-103)', () => {
     motion(true);
     const onChoose = vi.fn();
     const { hud, panel } = mount(onChoose);
-    hud.update(withOffer(offer('sharpshooter', 'ricochet', 'reinforce')));
+    hud.update(withOffer(offer('sharpshooter', 'ricochet', 'bulwark')));
     press('2');
     expect(onChoose).toHaveBeenCalledExactlyOnceWith(1);
     expect(panel.hidden).toBe(true);
@@ -151,9 +151,9 @@ describe('picking a card (ID-103)', () => {
     motion(false);
     const onChoose = vi.fn();
     const { hud, panel, cards } = mount(onChoose);
-    hud.update(withOffer(offer('sharpshooter', 'ricochet', 'reinforce')));
+    hud.update(withOffer(offer('sharpshooter', 'ricochet', 'bulwark')));
     press('1');
-    const next = ['long-sight', 'rapid-fire', 'patch-up'] as const;
+    const next = ['long-sight', 'rapid-fire', 'repair-crew'] as const;
     hud.update(withOffer(offer(...next)));
     expect(panel.hidden).toBe(false);
     expect(panel.classList.contains('hud-cards-picking')).toBe(false);
@@ -172,10 +172,10 @@ describe('picking a card (ID-103)', () => {
     motion(false);
     const onChoose = vi.fn();
     const { hud, panel } = mount(onChoose);
-    const same = offer('sharpshooter', 'ricochet', 'reinforce');
+    const same = offer('sharpshooter', 'ricochet', 'bulwark');
     hud.update(withOffer(same));
     press('1');
-    hud.update(withOffer(offer('sharpshooter', 'ricochet', 'reinforce')));
+    hud.update(withOffer(offer('sharpshooter', 'ricochet', 'bulwark')));
     vi.advanceTimersByTime(PICK_MS);
     expect(panel.hidden).toBe(false);
     press('3');
@@ -189,7 +189,7 @@ describe('picking a card (ID-103)', () => {
     const { hud, panel } = mount(noop, onReroll);
     // Second Look gives the offer a reroll button.
     const s = {
-      ...withOffer(offer('sharpshooter', 'ricochet', 'reinforce')),
+      ...withOffer(offer('sharpshooter', 'ricochet', 'bulwark')),
       perks: ['second-look'],
     };
     hud.update(s as HordeState);
@@ -206,7 +206,7 @@ describe('picking a card (ID-103)', () => {
     motion(true);
     const onChoose = vi.fn();
     const { hud, cards } = mount(onChoose);
-    hud.update(withOffer(offer('sharpshooter', 'ricochet', 'reinforce')));
+    hud.update(withOffer(offer('sharpshooter', 'ricochet', 'bulwark')));
     for (const c of cards()) {
       expect(c.tagName).toBe('BUTTON');
       expect(c.type).toBe('button');
@@ -224,7 +224,7 @@ describe('an offer on the tick the fight ends (ID-196)', () => {
   it('is never shown: a won or lost fight keeps the cards panel hidden', () => {
     for (const outcome of ['won', 'lost'] as const) {
       const { hud, panel, cards } = mount();
-      hud.update({ ...withOffer(offer('hollow-points', 'field-repairs')), outcome });
+      hud.update({ ...withOffer(offer('hollow-points', 'frag-grenades')), outcome });
       expect(panel.hidden).toBe(true);
       expect(cards()).toHaveLength(0);
     }
@@ -232,7 +232,7 @@ describe('an offer on the tick the fight ends (ID-196)', () => {
 
   it('an open offer goes away when the fight ends under it, and shows while it is on', () => {
     const { hud, panel, cards } = mount();
-    const on = withOffer(offer('hollow-points', 'field-repairs'));
+    const on = withOffer(offer('hollow-points', 'frag-grenades'));
     hud.update(on);
     expect(panel.hidden).toBe(false);
     expect(cards()).toHaveLength(2);

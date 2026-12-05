@@ -26,7 +26,7 @@ const HORDE = 15;
 const GUN_LEVEL = 19;
 /** How many sets of `SEEDS` fights each case is played over (ID-132). */
 const RUNS = 3;
-const CARDS = ['kevlar-vests', 'first-aid-kits'] as const satisfies readonly UpgradeId[];
+const CARDS = ['vests-medkits'] as const satisfies readonly UpgradeId[];
 
 /** Wins and survivors injured over every seed, with `card` at `level` held from the start. */
 function play(

@@ -1,9 +1,14 @@
 // The words and the strip of the cards: a card pick's text, an effect line, and the held cards' chips.
-import { UPGRADES } from '../core/cards.ts';
+import { addOnFor, slotOf, UPGRADES } from '../core/cards.ts';
 import { CARD } from '../core/data.ts';
-import { cardLevel, repairsLeft } from '../core/hordelookup.ts';
+import { cardLevel, repairsLeft, rushWindow } from '../core/hordelookup.ts';
 import type { Card, HordeState, UpgradeId } from '../core/hordetypes.ts';
 import {
+  addOnHeld,
+  addOnLine,
+  addOnName,
+  addOnPitch,
+  addOnTitle,
   effectAt,
   type CardPitch,
   cardPitch,
@@ -41,6 +46,27 @@ export function cardText(
     };
   }
   const u = UPGRADES[card.id];
+  // An add-on (ID-350) names the card it is for; its words are its own and it swaps nothing.
+  const held = card.addOn ? addOnFor(state, card.id) : null;
+  if (held) {
+    const p = addOnPitch(card.id);
+    const kind = `${capital(u.rarity)} ${u.category}`;
+    const synergy = synergyText(state, card.id);
+    return {
+      // One line for the name (every offer card is one size, ID-310): the held card goes under it.
+      title: addOnName(card.id),
+      body: p.text,
+      kind: addOnHeld(held),
+      ...(synergy ? { synergy: `Synergy — ${synergy}` } : {}),
+      pitch: p,
+      spoken: [
+        addOnTitle(card.id, held),
+        p.text,
+        kind,
+        ...(synergy ? [`Synergy: ${synergy}`] : []),
+      ].join('. '),
+    };
+  }
   const synergy = synergyText(state, card.id);
   const p = cardPitch(state, card.id);
   const e = p.effect;
@@ -102,21 +128,25 @@ export interface HeldCard {
    * "Fire rate +20%, 2 s left" (`heavy` for 35%); absent when idle.
    */
   live?: { text: string; heavy?: true };
+  /** The slot's add-on (ID-350), shown as a small second icon on the chip: its id and its tip line. */
+  addOn?: { id: UpgradeId; line: string };
 }
 
 /** Kills left until Momentum's next reload (ID-245). */
 export const momentumLeft = (s: Pick<HordeState, 'streak'>): number =>
   CARD.momentum.kills - (s.streak ?? 0);
 
-/** Adrenaline's boost now (ID-245): its size and the whole seconds left, or null with none running. */
+/**
+ * Adrenaline's boost now (ID-245, ID-356): its size (`rate`, the one in force), whether it is the
+ * heavy one, and the whole seconds left of the window that gives it; null with none running.
+ */
 export function rushLive(
   s: Partial<Pick<HordeState, 'time' | 'rush'>>,
-): { heavy: boolean; secs: number } | null {
+): { heavy: boolean; rate: number; secs: number } | null {
   const r = s.rush;
   if (!r || s.time === undefined) return null;
-  const heavy = r.heavyUntil !== undefined && s.time < r.heavyUntil;
-  const left = (heavy ? r.heavyUntil! : r.until) - s.time;
-  return left > 0 ? { heavy, secs: Math.ceil(left) } : null;
+  const w = rushWindow({ time: s.time, rush: r });
+  return w ? { heavy: w.heavy, rate: w.rate, secs: Math.ceil(w.end - s.time) } : null;
 }
 
 /** Screen px kept clear under the held cards' strip (ID-113), past its chips' level badges. */
@@ -125,7 +155,7 @@ export const HELD_GAP = 8;
 /** The upgrade cards held this horde, in pick order (ID-113); a replaced ammo card is gone. */
 export function heldCards(
   s: Pick<HordeState, 'taken' | 'cardLevels'> &
-    Partial<Pick<HordeState, 'time' | 'repairsUntil' | 'streak' | 'rush' | 'tech'>>,
+    Partial<Pick<HordeState, 'time' | 'repairsUntil' | 'streak' | 'rush' | 'tech' | 'addOn'>>,
 ): HeldCard[] {
   // Field Repairs' fire-rate cost while it runs (ID-137): its seconds left on the chip.
   const left =
@@ -146,9 +176,9 @@ export function heldCards(
         : u.levels === null
           ? `taken ${n} times`
           : `level ${max ? 'max' : n}`;
-    const secs = id === 'field-repairs' && left > 0 ? Math.ceil(left) : 0;
+    const secs = id === 'repair-crew' && left > 0 ? Math.ceil(left) : 0;
     const cost = secs
-      ? `Fire rate −${Math.round((1 - CARD.fieldRepairs.fireRate) * 100)}%, ${secs} s left`
+      ? `Fire rate −${Math.round((1 - CARD.repairCrew.fireRate) * 100)}%, ${secs} s left`
       : undefined;
     // Momentum's kills to the next reload, Adrenaline's running boost (ID-245).
     const rush = id === 'adrenaline-rush' ? rushLive(s) : null;
@@ -157,10 +187,13 @@ export function heldCards(
         ? { text: `Next reload in ${momentumLeft(s)} kills` }
         : rush
           ? {
-              text: `Fire rate +${Math.round((rush.heavy ? CARD.rush.heavyRate : CARD.rush.rate) * 100)}%, ${rush.secs} s left`,
+              text: `Fire rate +${Math.round(rush.rate * 100)}%, ${rush.secs} s left`,
               ...(rush.heavy ? { heavy: true as const } : {}),
             }
           : undefined;
+    const slot = slotOf(id);
+    const addOnId = slot ? s.addOn?.[slot] : undefined;
+    const addOn = addOnId === undefined ? undefined : { id: addOnId, line: addOnLine(addOnId) };
     return {
       id,
       badge: secs
@@ -173,7 +206,8 @@ export function heldCards(
       title: `${CARD_NAME[id]} · ${level}`,
       effect,
       kind,
-      spoken: `${CARD_NAME[id]}, ${spokenLevel}. ${effect.replaceAll('×', 'times ')}. ${cost ? `${cost.replace('−', 'minus ')}. ` : ''}${live ? `${live.text}. ` : ''}${kind}`,
+      spoken: `${CARD_NAME[id]}, ${spokenLevel}. ${effect.replaceAll('×', 'times ')}. ${cost ? `${cost.replace('−', 'minus ')}. ` : ''}${live ? `${live.text}. ` : ''}${addOn ? `${addOn.line}. ` : ''}${kind}`,
+      ...(addOn ? { addOn } : {}),
       ...(cost ? { cost } : {}),
       ...(live ? { live } : {}),
     };

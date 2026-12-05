@@ -1251,7 +1251,7 @@ keep, part of the same job budget.
   whole squad is worn down on the line, mostly with the wall still standing,
   so survival bonuses at the starting points barely moved a fight. The
   Construction worker got more HP and armour plus a little wall, the
-  Paramedic a squad heal (always under First Aid Kits' first level, 0.5%/s),
+  Paramedic a squad heal (always under 0.5%/s, the first level of the First Aid Kits card, which ID-354 merged into Vests & Medkits),
   the Soldier and Security guard were trimmed to 1.0 cap a specialty, and
   the Student levels twice as fast at the cap. Every gun is covered by at least one fighting job (the
   Machine Pistol by two).
@@ -1908,12 +1908,12 @@ Incendiary Rounds, Shock Rounds and Toxin Rounds (ID-285) are real-world special
 spacing real hordes have (see the ID-077 note below).
 
 - **Stat cards:** +damage, +fire rate, +range, bigger magazines, faster
-  reloads, +crit chance, +crit damage (ID-130), survivor armour and HP
-  recovery (ID-131), scavenged ammo (ID-132).
+  reloads, +crit chance, +crit damage (ID-130), Vests & Medkits (ID-354: survivor
+  armour and an auto medkit), scavenged ammo (ID-132).
 - **Behaviour cards:** pierce, ricochet, incendiary rounds, shock rounds,
   concussion rounds, frag grenades, oil bombs from wall mortars (ID-132).
-- **Barrier cards:** +layer HP, repairs, barbed wire out
-  in the field, sandbags in front of the outer layer (ID-132).
+- **Barrier cards:** repairs, barbed wire out
+  in the field, and Bulwark (ID-351), one card for more wall HP, a harder outer wall and cover for the line.
 - **Power cards:** refill some battery charge, turrets free to run for one
   wave.
 - **Synergies:** some cards upgrade when paired (e.g. ricochet + piercing
@@ -1932,7 +1932,7 @@ spacing real hordes have (see the ID-077 note below).
 
   | Card | Kind | Rarity | Lv 1 | Lv 2 | Lv 3 (max) |
   |---|---|---|---|---|---|
-  | Speed Loaders | stat | common | Every squad gun's reload time **−10%** (it reloads in 90% of the time), and the squad's throw gap (1.5 s) by the same share (ID-320) | −20% | −30% |
+  | Speed Loaders | stat | common | Every squad gun's reload time **−10%** (it reloads in 90% of the time), and the squad's throw gap (1.5 s) by the same share (ID-320). The first shot a gun fires after each reload completes (never the opening magazine, never a gun that does not reload) deals **+20%** damage, all pellets of a shotgun shot alike (ID-355). A shell-loaded gun's reload counts as complete only once a full magazine's worth of shells has gone in since its last shot (the Hand-loads rule, ID-284), so a one-shell top-up never gives it. A Momentum refill (ID-245) doesn't count either | −20%, first shot +35% | −30%, first shot +50% |
   | Extended Mags | stat | rare | Every squad gun's magazine holds **×1.33** the rounds (rounded), from its next reload (a survivor who joins mid-fight, too: they come with a standard magazine loaded) | ×1.67 | ×2 |
   | Piercing Rounds | behaviour | rare | Each squad shot has a **25%** chance of +1 pierce, rolled on the fight's seeded RNG as it's fired (every pellet of a shot alike). Research Mk II and Mk III (ID-296, §11) raise the chance; at Mk III every squad bullet hit also makes the enemy bleed | 50% | 75% (ID-124; was 35%, 70%, always) |
   | Ricochet | behaviour | rare | A bullet's first hit bounces one new bullet to the nearest other enemy within 150 px, at **10%** damage; a bounce never bounces | 18% | 25% |
@@ -1942,12 +1942,11 @@ spacing real hordes have (see the ID-077 note below).
   | Flashbang (ID-139; a skill before) | behaviour | rare | Throwable slot. Each survivor on the line carries **3** and gets one back every **10 s**, up to 3 (ID-178); the squad throws at most one every **1.5 s**, aimed as Frag Grenades is (within **600 px**, the most others within **100 px**, landing **0.6 s** later). It stuns (no moving, no attacking) every enemy within **100 px** for **3 s**. An enemy can't be stunned again until **3 s** after its stun ends, and isn't aimed at till then, so a group or a boss is never held for good. **Cost:** the squad's guns reach **15%** less while it is held (the glare). Its throws take no one's hands | 4 s | 5 s |
   | Molotov (ID-139; a skill before) | behaviour | rare | Throwable slot. Each survivor on the line carries **3** and gets one back every **12 s**, up to 3 (ID-178); the squad throws at most one every **1.5 s**, aimed as Frag Grenades is (within **600 px**, the most others within **50 px**, landing **0.6 s** later). It leaves a fire of **50 px** burning **4 s**, each second **10%** of this wave's Shambler HP to every enemy inside (`fireDps`). A fire overlapping an unlit Oil Bomb slick lights it (ID-181), and one overlapping a Toxin Canister cloud sets it off (ID-286). **Cost:** enemies inside a fire move **30%** faster. Its throws take no one's hands | 6 s | 8 s |
   | Toxin Canister (ID-286) | behaviour | rare | Throwable slot. Each survivor on the line carries **3** and gets one back every **12 s**, up to 3 (ID-178); the squad throws at most one every **1.5 s**, aimed as Frag Grenades is (within **600 px**, the most others within **70 px**, landing **0.6 s** later). It leaves a toxin cloud of radius **70 px** (the soft puffs reach the hit circle's edge; no ring round it, ID-300) lasting **8 s**: every enemy inside loses **4%** of this wave's Shambler HP a second (armour ignored, a steady loss with no white flash); clouds never stack, so an enemy in two loses the stronger once. **Fire sets it off once:** an Incendiary Rounds hit on an enemy inside it, a Molotov fire, a lit Oil Bomb slick (a Napalm Mortar slick lands lit) or a lit Tar Moat overlapping it. It then bursts for **30%** of this wave's Shambler HP on every living enemy within 70 px, in the camp or out, armour ignored like Frag Grenades, and is used up (no chain: an explosion lights no other cloud, slick or moat; a Toxin Rounds burst or a Frag blast lights nothing). **Cost (haze):** squad bullets deal **10%** less to an enemy inside a cloud (a turret's and the wall gun's are untouched); an explosion ends the haze. Its throws take no one's hands | 10 s; 33% | 12 s; 36% |
-  | Barbed Wire | barrier | rare | Coils strung across the field in the band **250–400 px** in front of the outermost layer, where most kills happen; enemies inside move **15%** slower and bleed **0.4%** of this wave's Shambler HP a second (ID-236); each row has **10** HP, more in a big wave, heals **0.3%** of its max a second, works again at **25%** once broken, and is rebuilt at each level-up (more below) | 25%; 0.8%; 20 HP; heals 0.6% | 35%; 1.2%; 30 HP; heals 1% |
+  | Barbed Wire | barrier | rare | Coils strung across the field in the band **250–400 px** in front of the outermost layer, where most kills happen; enemies inside move **20%** slower (15% before ID-353, 25% in it; ID-357 tuned it down so the card stays within the damage cards' wins, ID-236) and bleed **0.3%** (0.4% before ID-353, 0.6% in it) of this wave's Shambler HP a second (ID-236); each row has **10** HP, more in a big wave, heals **0.3%** of its max a second, works again at **25%** once broken, and is rebuilt at each level-up (more below) | 30%; 0.7%; 20 HP; heals 0.6% | 45%; 1.8%; 30 HP; heals 1% |
   | Aim for the Head (ID-130) | stat | rare | Every squad hit, any weapon, has **+5%** crit chance, added to the gun's own (the Rifle's trait, crit affixes), the level's and the Gunner's | +10% | +15% |
   | Hollow Points (ID-130; id `hollow-point-rounds`, as `hollow-points` is Heavy Rounds) | stat | rare | Every squad crit deals **+25%** of the hit more, added to the ×2 (and to a crit damage affix's share): ×2.25 with nothing else | +50% (×2.5) | +75% (×2.75) |
-  | Kevlar Vests (ID-131) | stat | common | Every hit on a survivor on the line takes **1 HP** off, added to the level's armour; a hit still keeps half its damage (a Shambler's 5 is never under 2.5) | 2 HP | 3 HP |
-  | First Aid Kits (ID-131) | stat | common | Every survivor on the line recovers **0.5%** of their max HP a second, up to max | 1% | 1.5% |
-  | Sandbags (ID-132) | barrier | rare | The outermost built layer takes **10%** less of every hit (an enemy's blow, a Swollen's blast, a slab), shown as a low layer of bags on the ground in front of each standing segment of it | 20% | 30% |
+  | Vests & Medkits (ID-354; replaces Kevlar Vests and First Aid Kits, id `vests-medkits`) | stat | common | Two effects, both growing with the level. **Vests:** every hit on a survivor on the line takes **2 HP** off, added to the level's armour; a hit still keeps half its damage (a Shambler's 5 is never under 2.5). **Auto medkit:** the first time a hit or a Poison tick leaves a survivor on the line standing under **40%** of their max HP, they heal **30%** of their max HP at once (up to max), once per survivor per fight (tracked by survivor id in `HordeState.medkitUsed`); the level held when it fires counts. A survivor already under 40% when the card is picked uses theirs on their next hit that leaves them under 40%; a survivor swapped in (ID-148) has a medkit of their own; a survivor downed (0 HP) gets none. The old First Aid Kits regen (0.5% of max HP a second) is gone. Offered from the start of a fight (no gate: the vests work from the first hit) | 4 HP; 40% | 6 HP; 50% |
+  | Bulwark (ID-351; replaces Reinforce and Sandbags, id `bulwark`) | barrier | rare | Three effects, all growing with the level. **Wall HP:** every built segment's max HP is **+15%** of what it started the horde with and gains the same HP (it never sticks to the base after the fight, and the Fortify perk and the research wall nodes multiply the start). **Hard outer wall (Sandbags' old effect):** the outermost built layer takes **10%** less of every hit (an enemy's blow, a Swollen's blast, a slab), shown as a low layer of bags on the ground in front of each standing segment of it. **Cover:** a survivor on the line takes **5%** less of every hit, while the outermost built layer has no broken segment (a built segment at 0 HP); the cut comes off the hit before armour, and returns when the segment is repaired. Shown as Reinforce's steel brace on every segment plus the bags. Offered from the start of a fight (no gate: HP and cover work from the first wave) | +30% HP; −20%; −10% | +45% HP; −30%; −15% |
   | Scavenged Ammo (ID-132) | stat | rare | Each squad gun shot has a **20%** chance not to use a round, rolled on the fight's seeded RNG (a whole shot: every pellet of a shotgun's) | 30% | 40% |
 
   Research Center (ID-263, §11) strengthens three of these cards: Razor Wire, Thick Coils and Electric Wire change Barbed Wire; Quick Mortars, Wide Slick and Napalm Mortar change Oil Bomb; Armour-piercing acts while Heavy Rounds, Incendiary, Shock, Toxin, Piercing Rounds or Scavenged Ammo is held (Hand-loads made the first five of those 10% stronger before ID-284; it now makes the first round of every magazine a crit, §11). A researched card is also offered a little more often. The ammo and throwable slot cards can also be unlocked as a starting pick and upgraded (Mk II, Mk III) in the Research Center (ID-284, §11).
@@ -1960,13 +1959,12 @@ spacing real hordes have (see the ID-077 note below).
   |---|---|---|---|
   | Concussion Rounds | behaviour | epic | A squad bullet hit that leaves its enemy standing knocks it back **0.5 px per point of damage** dealt (after armour; about 3 px a pistol hit); half that for a Brute, Swollen or Horror. Never a Crawler on the wall, an enemy inside the camp, or past the spawn edge. After a push the enemy can't be pushed again for **0.5 s** (hits in that window still deal their damage), so steady fire pushes it at most twice a second, and each enemy is pushed at most **100 px** in all (ID-124), so steady fire can't hold it in place. Each hit that could push it (outside the 0.5 s gap, even once its push is used up) also **dazes** it for **1 s**: the squad's bullets deal it **+30%** (ID-137). The bullet that dazes deals its plain damage and any landing after it gains, the rest of a shotgun's pellets in the same volley too (with the daze starting a step later, the farming balance test fell off its knife edge); each such hit renews it, so steady fire keeps an enemy dazed. Turret bullets neither daze nor gain, and burns and blasts don't gain. **Cost (ID-137):** the squad's fire rate **−10%** while held (a blade or tool swings slower too) |
   | Frag Grenades | behaviour | epic | Each survivor on the line carries **3** and gets one back every **8 s**, up to 3 (ID-178); the squad throws at most one every **1.5 s** (ID-178; one every 8 s ÷ the survivors on the line before), as soon as an enemy outside the camp is within **600 px** of a survivor on the line. The target is the enemy with the most others within **70 px** (ties → nearest the wall, then lowest id), thrown by the survivor nearest it and aimed where it will be when the grenade lands **0.6 s** later. It bursts for **25%** of this wave's Shambler HP (ID-137; 35% before, ID-124; a flat 20 before that; armour doesn't reduce it) on every enemy within 70 px. The first throw comes as soon as the card is picked and an enemy is in reach. **Cost (ID-137):** a throw takes its thrower's hands for **1.5 s**: no shot before then, and the shot that was due waits that long too |
-  | Field Repairs (research) | barrier | epic | **A skill (ID-231):** the pick adds a Field Repairs button to the skill bar, after the Airstrike and its Auto pill, and does nothing else (no repair, no cost, no wall glow). Using it (tap, click or key **F**, any time in a fight, with an offer or replacement open too; the fight held or not) sets every built wall segment to full HP, broken ones too, and glows the ones it healed. **One use per pick**; unused it stays across waves and never carries to the next horde. It is refused on a full wall (unbuilt slots don't count) and once the horde is over. **Cost (ID-137):** the squad's fire rate **−25%** for **5 s** of fight time after the use (the clock stops while an offer is open); it multiplies with Concussion Rounds'. The held cards strip counts it down on the card's chip, in the warning colour, and the chip goes back to plain when it ends |
   | Oil Bomb (ID-132) | behaviour | epic | Two mortars stand just behind the outermost built layer, one at each end of the wall (**36 px** back, **22 px** in from each end). Every **20 s** the one nearer the target fires a tar bomb at the enemy outside the camp with the most others within **90 px** (as Frag Grenades picks, within **600 px** of a mortar), aimed where it will be when the bomb lands **1.5 s** later. It leaves a tar slick of radius **90 px** for **10 s**: every enemy inside moves **60%** slower (multiplying with Barbed Wire, traps and the rest). **Synergy:** an Incendiary Rounds hit on an enemy in an unlit slick lights it, and so does a Molotov's fire overlapping it, whichever landed first (ID-181): it burns everyone inside for **20%** of this wave's Shambler HP a second, and burns out **3 s** later (gone, no slow). The first bomb comes as soon as the card is picked and an enemy is in reach. **Cost:** the slow shell and the long wait between bombs, and a lit slick burns out (PM, ID-132). Survivors don't fire it, so it is not a throwable and takes no one's hands |
   | Wall Machine Gun (ID-264, research) | behaviour | epic | In the pool only once Wall Machine Gun is researched (Tier 4, §11); no eligibility gate. One gun stands mid-wall on the outermost built layer. Every **2 s** it fires a burst of **6** rounds, spread **0**, pierce 0, at the nearest enemy outside the camp (by distance; the player's focus does not steer it), anywhere on the field up to the spawn edge. It deals `CARD.wallGun.share` (**27%**) of the horde's demand a second, `hordeHp ÷ hordeSeconds` for that horde, mode, squad size and theme (the sum of `hordeKindHp` over `hordeSeconds`), fixed when the fight starts (`gunDps`, no RNG): about 0.37 Shambler HP a second at Horde 4, 1.76 at Horde 9, 2.1 at Horde 15 and 2.4 at Horde 20, so it is a share of the squad's kill rate at every horde (measured: 19% of the horde's HP at Horde 4 and 16% at Horde 9 for the expected squad, the rest lost to overkill and armour). Its bullets always ignore `TECH_FX.pierce` (20%) of armour (its Armour-piercing parent, whether or not an ammo card is held); they carry a `turret:` owner, so no card effect, crit or gun class applies. **Cost:** the Scrap research price (§8 above; no cost in the fight, a flat buff, and the pick spends the epic slot). Survivors don't fire it, so it takes no one's hands |
-  | Shock Net (ID-264, research) | behaviour | epic | In the pool only once Shock Net is researched; no eligibility gate; works without Barbed Wire. Every **6 s** (`CARD.net.every`), each enemy outside the camp in the wire band **250–400 px** in front of the outermost layer that the Flashbang's `flashable` test allows and that is past its own `nettedUntil` is stunned **2 s** (`stunnedUntil`). It reads the Flashbang's immunity but never writes it, and never writes `dazedUntil`, so the Flashbang's aim is unchanged except while the enemy is already stunned; Electric Wire is unchanged. `nettedUntil` is a timestamp on the enemy, absent until netted. **Dead in comfortable wins:** the expected squad's enemies are almost never in the band (0% of Horde 4 enemy-time, 4.5% at Horde 9), so it acts only when the squad is under pressure, as Barbed Wire does. **Cost:** the Scrap research price |
-  | Tar Moat (ID-264, research) | barrier | epic | In the pool only once Tar Moat is researched; no eligibility gate. One flat strip **60 px** deep along the outermost wall face; every enemy inside moves **40%** slower (multiplying with the rest). A full moat lights itself **2 s** after the first enemy steps in, or at once when a lit Oil Bomb slick or a Molotov fire overlaps it, or an Incendiary Rounds hit lands on an enemy inside. A lit moat overlapping a Toxin Canister cloud sets it off (ID-286). Lit, it burns every enemy inside for `CARD.moat.burn` (**10%**) of this wave's Shambler HP a second for **3 s** (`CARD.oil.burnFor`), then is gone and refills after `CARD.moat.refill` (**10 s**). **Dead in comfortable wins:** nothing reaches the wall's front when the squad wins easily (0.1% of Horde 9 enemy-time within 150 px), so it acts only under pressure. **Cost:** the Scrap research price |
+  | Shock Net (ID-264, research) | behaviour | epic | In the pool only once Shock Net is researched; no eligibility gate; works without Barbed Wire. Every **4 s** (`CARD.net.every`, was 6 s, ID-353), each enemy outside the camp in the wire band **250–400 px** in front of the outermost layer that the Flashbang's `flashable` test allows and that is past its own `nettedUntil` is stunned **2 s** (`stunnedUntil`). It reads the Flashbang's immunity but never writes it, and never writes `dazedUntil`, so the Flashbang's aim is unchanged except while the enemy is already stunned; Electric Wire is unchanged. `nettedUntil` is a timestamp on the enemy, absent until netted. **Dead in comfortable wins:** the expected squad's enemies are almost never in the band (0% of Horde 4 enemy-time, 4.5% at Horde 9), so it acts only when the squad is under pressure, as Barbed Wire does. **Cost:** the Scrap research price |
+  | Tar Moat (ID-264, research) | barrier | epic | In the pool only once Tar Moat is researched; no eligibility gate. One flat strip **150 px** deep that lies where Barbed Wire's band does, **250–400 px** in front of the outermost layer (`barbedWire`'s `from` and `to`, ID-353; before, along the wall's face): it lies there with or without Barbed Wire held, and a Bulwark's bags no longer touch it. Every enemy inside moves **50%** slower (was 40%; multiplying with the rest). A full moat lights itself **2 s** after the first enemy steps in, or at once when a lit Oil Bomb slick or a Molotov fire overlaps it, or an Incendiary Rounds hit lands on an enemy inside. A lit moat overlapping a Toxin Canister cloud sets it off (ID-286). Lit, it burns every enemy inside for `CARD.moat.burn` (**10%**) of this wave's Shambler HP a second for **3 s** (`CARD.oil.burnFor`), then is gone and refills after `CARD.moat.refill` (**10 s**). **Dead in comfortable wins (ID-264, measured with the strip at the wall's face):** nothing reached the wall's front when the squad won easily (0.1% of Horde 9 enemy-time within 150 px); the band (ID-353) is where most kills happen, yet the expected squad's enemies spend 0% of Horde 4 and 4.5% of Horde 9 enemy-time in it (Shock Net's measurement of the same band, above), so it still acts only under pressure; ID-357's balance pass kept its numbers. **Cost:** the Scrap research price |
 
-  *(ID-335, horde-only build: "this wave's Shambler HP" becomes this horde's Shambler HP for every card above; Field Repairs unused stays for the rest of the horde; Barbed Wire rows are sized by the enemies due in the next 15 s; see §11 Timed hordes.)*
+  *(ID-335, horde-only build: "this wave's Shambler HP" becomes this horde's Shambler HP for every card above; Repair Crew's Field Repairs charge unused stays for the rest of the horde; Barbed Wire rows are sized by the enemies due in the next 15 s; see §11 Timed hordes.)*
 
   **Steady across hordes (ID-124).** Frag Grenades' burst and Incendiary
   Rounds' burn were flat (20 damage; 1, 2, 3 DPS), more than a whole
@@ -1995,7 +1993,7 @@ spacing real hordes have (see the ID-077 note below).
   with each other and with the level's crit and the Rifle (Sharp Mind before
   ID-146).
   Hollow Points is offered only while some survivor on the field can crit
-  (`squadCanCrit`: Aim for the Head held, a level past 1, the Gunner, or a gun
+  (`squadCanCrit`: Aim for the Head held, Long Sight held (its far crit, ID-355), a level past 1, the Gunner, or a gun
   with crit), as a power card needs a turret: a fresh squad of pistols
   never crits, so the card would do nothing. Measured: in the Horde 4 card
   test (20 seeds, none wins 2) Aim for the Head wins 10, 14 and 20 at levels
@@ -2006,7 +2004,8 @@ spacing real hordes have (see the ID-077 note below).
   the balance test now applies Sharpshooter's +50% damage, which it held
   without its damage before).
 
-  **Survivor cards (ID-131).** Kevlar Vests and First Aid Kits act only on
+  **Survivor cards (ID-131; merged into Vests & Medkits, ID-354).** Kevlar Vests and First Aid Kits (the
+  measurements below are of the two cards as they were; ID-354's numbers, kept in ID-357's balance pass) act only on
   survivors on the field (the bench neither heals nor is hit). Survivors are
   hit only by an enemy in the camp and by a Spewer's spit, so in a fight the
   squad wins cleanly they take nothing: measured once when the cards were
@@ -2024,7 +2023,7 @@ spacing real hordes have (see the ID-077 note below).
   Hordes 10 and 15 on most seeds. The balance test
   `balance/survivor-cards.test.ts` checks the Horde 15 fight.
 
-  **Offered only when the line is in trouble.** As commons that do nothing
+  **Offered only when the line is in trouble (dropped by ID-354: Vests & Medkits is offered from the start, and ID-357's balance pass kept its numbers, `survivor-cards.test.ts` passing).** As commons that do nothing
   until enemies reach the survivors, the pair would crowd the cards a
   fight needs out of the offers: offered always, the horde-only build fell
   under its targets (Horde 8 won 55%, Horde 15 at Recommended Power 10%);
@@ -2038,7 +2037,7 @@ spacing real hordes have (see the ID-077 note below).
   stay on offer even with the line back at full HP. The cost: a player
   can't take Kevlar Vests ahead of trouble.
 
-  **Wall and ammo cards (ID-132).** Sandbags, Scavenged Ammo and Oil Bomb
+  **Wall and ammo cards (ID-132).** Sandbags (merged into Bulwark, ID-351), Scavenged Ammo and Oil Bomb
   bring the horde pool from 20 to 23 cards. Oil Bomb was first a survivor's
   thrown tar bomb (Oil Slick); the PM made it a pair of wall mortars, so it
   stays out of the throwable cards and slows enemies much more than Barbed
@@ -2048,14 +2047,16 @@ spacing real hordes have (see the ID-077 note below).
   Taking each card out in turn showed Oil Bomb alone did it (65% without
   it), and ranking it low or not at all still left 40–45%: as an epic it
   takes offer rolls from Frag Grenades, not because it plays badly. So
-  **Sandbags and Oil Bomb are offered only once enemies have reached the
+  **Sandbags and Oil Bomb were offered only once enemies had reached the
   outer wall** (`outerWallHit`: a built segment of the outermost built
   layer below its max HP or broken), as Patch Up waits for a damaged
   segment: before that neither does anything. With the gate: 100, 100, 90,
   70, 70, 75 and 75%. Scavenged Ammo, a rare that works in every fight, is
   always on offer. The scripted player ranks Scavenged Ammo after Speed
   Loaders (ranked after Extended Mags, it was taken over better picks), and
-  Oil Bomb and Sandbags after Barbed Wire.
+  Oil Bomb and Sandbags after Barbed Wire. Bulwark (ID-351) drops that gate: it is offered from the
+  start (Oil Bomb keeps it), and the pool is one card smaller (Reinforce and Sandbags became one),
+  so the other offers come up a little more often; ID-357's balance pass kept the numbers.
 
   A half offer weight for Scavenged Ammo was tried and dropped: over 40
   seeds the horde-only squad won Horde 8 at the first try 55% with it at full
@@ -2069,14 +2070,14 @@ spacing real hordes have (see the ID-077 note below).
   farming test compares Squad Power a minute over its three seeds together,
   as one lucky gun drop decides a seed.
 
-  Field Repairs (a campaign research card) stays epic and unique (it is a
-  skill the player uses when they choose, ID-231), and
+  Field Repairs is no longer a card (ID-352): it is a skill the player uses when they choose (ID-231), given by
+  Repair Crew once Horde 20's boss is beaten (below), and
   Heavy Rounds (research) stays once per horde with no levels.
 
   **Every epic card has a cost (ID-137)**, except the research-gated Tier 4 epics (ID-264: Wall Machine Gun, Shock Net, Tar Moat), whose cost is the Scrap research price. Each epic card names its gain
   and its cost on the card, and no two share a cost: Heavy Rounds' reload
   time (ID-136), Concussion Rounds' fire rate while held, Frag Grenades'
-  thrower pause, and Field Repairs' 5 s fire-rate dip (the table above).
+  thrower pause, and Field Repairs' 5 s fire-rate dip (Repair Crew's skill, below).
   Before ID-137 Concussion Rounds, Frag Grenades and Field Repairs had no
   cost, Concussion Rounds had no daze, and Frag Grenades burst for 35%.
   Measured (wins of 20, one card picked and no other; `balance/epic-cards.test.ts`):
@@ -2113,7 +2114,7 @@ spacing real hordes have (see the ID-077 note below).
   Loaders and the survivor's own reload; the Pistol, 1.875 s, still
   reloads faster than any other gun, with or without it). The card reads
   "+38% damage, +25% reload time". It is **epic** and unique, like the
-  other one-pick cards (Concussion Rounds, Frag Grenades, Field Repairs).
+  other one-pick cards (Concussion Rounds, Frag Grenades).
   Before ID-136 it was rare, ×1.4 with no cost: four Sharpshooter picks,
   multiplying on top of any held, so it beat every other damage pick.
   Measured (a lone survivor, one Common gun, 90 s of fire at held
@@ -2123,6 +2124,8 @@ spacing real hordes have (see the ID-077 note below).
   Sharpshooters beat it with the shotgun and sniper rifle, whose reloads
   are the biggest share of their fire. The steps still multiply with it
   (below). It is still unlocked by Horde 10's boss.
+
+  *(ID-350: offers no longer swap a slot's card: while a slot holds a card, the slot's other cards come as add-ons; see "Add-ons" below. The swap rules in the next two paragraphs now apply only to a card placed outside an offer.)*
 
   **One ammo slot (ID-097, ID-285):** the squad holds at most one of Incendiary
   Rounds, Shock Rounds and Toxin Rounds; all three stay in the pool all horde (Toxin Rounds is
@@ -2153,6 +2156,27 @@ spacing real hordes have (see the ID-077 note below).
   as an enemy is in reach. The pick skips the offer's own gates (Flashbang
   and Molotov need 12 enemies on the field to be offered; a starting pick
   does not).
+
+  **Add-ons (ID-350; numbers kept in ID-357's balance pass).** While a slot (ammo; throwable) holds a card, that
+  slot's other cards are offered as **add-ons** to the held card, never as swaps. Taking one never removes
+  the held card or its levels.
+  - **Rules.** A slot has **one add-on, one level** (`HordeState.addOn`, `{ ammo?, throw? }`, the add-on's id is the other card's id; absent until one is taken). Once a slot has its add-on, none of that slot's other cards is offered again; the held card still levels up as before. An empty slot offers its cards as full cards, as before. The starting pick (ID-284) counts as held, so a fight that starts with Incendiary Rounds offers Shock Rounds, Toxin Rounds, and only those two, as add-ons. Research Mk upgrades (§11) apply to the held card only, never to an add-on. An add-on offer is gated like any card (banned, Card Block, the fight's pool, rarity of the add-on's own card), but not by the crowd gate (`CARD.crowd`): it works whenever the held throwable does. The slot's cards are the same ones as before: ammo = Incendiary, Shock, Toxin; throwable = Frag Grenades, Flashbang, Molotov, Toxin Canister (Piercing Rounds is not an ammo-slot card).
+  - **Offer card.** It carries `addOn: true` (a flag on the upgrade offer: the id is still the card's own, so Ban, Reroll, the pool and the rarity treat it as the card it is). Its tag says "Add-on", its name line reads "Shock add-on" (an offer card is one size with a one-line name, ID-310, so a name as long as the screen reader's "Add-on: Shock for your Incendiary" cannot fit), the line under it, where other cards say their rarity, names the held card ("For your Incendiary"), its effect line is the add-on's own words (48 characters at most); it has no swap warning. The held card's chip shows a small second icon of the add-on, and its tip adds a line like "Add-on: Shock. Hits paralyse for 0.1 s". The Cards index lists each add-on under its parent card's Description ("Add-on:" lead); the 33-card count is unchanged, add-ons are not new cards.
+  - **Numbers** (`CARD.addOn`, one table; about a third of the full card's level 1 (Shock and Toxin: half, as the ticket sets), rounded):
+
+    | Add-on (slot) | Effect, applied beside the held card's own | Full card, Lv 1 |
+    |---|---|---|
+    | Incendiary (ammo) | A bullet hit burns the enemy **1%** of this wave's Shambler HP a second for **3 s** (a restart, never a stack) | 3% |
+    | Shock (ammo) | A hit paralyses for **0.1 s** (half for a Brute, Swollen or Horror); the 1 s re-paralysis immunity applies | 0.2 s |
+    | Toxin (ammo) | A hit poisons **1%** a second for **4 s**, armour ignored, **no burst** on death (it never chains either) | 2%, bursts 15% |
+    | Frag (throwable) | The held throw also bursts where it lands for **8%** of this wave's Shambler HP within **70 px** (armour ignored) | 25% |
+    | Flashbang (throwable) | The held throw also stuns **1 s** every enemy it can stun within **100 px** (the Flashbang immunity rules apply; the squad glare is the held Flashbang's cost, so an add-on has none) | 3 s |
+    | Molotov (throwable) | The held throw also leaves a small fire: **⅓** of a Molotov fire's burn (**3.3%** a second) for **2 s**; enemies in it move 30% faster, as in any Molotov fire | 10%/s, 4 s |
+    | Canister (throwable) | The held throw also leaves a small cloud: **1.33%** a second for **3 s**, bursting for **10%** when fire sets it off; squad bullets deal 10% less inside it, as in any cloud | 4%, 8 s, 30% |
+
+    "Small" is the strength and the life, not the size: an add-on fire and cloud keep the full radius (**50 px**, **70 px**), because the radius is the one hit circle every fire, slick and cloud check shares. An add-on's numbers are fixed at the throw or the hit and use no Mk, no card level and no extra RNG draw (the Incendiary Mk III burst roll is the held card's only).
+  - **Fire is fire.** An Incendiary add-on's burn lights an unlit Oil Bomb slick, a Toxin Canister cloud and a full Tar Moat under the enemy exactly as the full card's hit does (the same `ignite`); a Molotov add-on's fire lights them as a Molotov fire does (it is a fire on `HordeState.fires`). A Toxin or Shock add-on lights nothing. The Oil Bomb's and Molotov's synergy lines count an add-on as held.
+  - **Scripted player** (`squadPick`, ID-097): an add-on offer ranks as the card it adds ranks in `SQUAD_PICKS`; it is never the "replaces" last-place rank. ID-357's balance pass re-ran every balance test with this ranking.
 
   **Throws are carried, not endless (ID-178):** each survivor carries up
   to **3** throws (`CARD.throws.carry`); a throw uses one, and one comes
@@ -2191,9 +2215,11 @@ spacing real hordes have (see the ID-077 note below).
 
   **Repeatable cards (uncapped):** Sharpshooter (**+10%** damage a pick),
   Rapid Fire (**+7.5%** fire rate; +8% before ID-125), Long Sight (**+6%** range, and
-  **−2%** spread a pick, its own bonus capped at **−20%**, ID-320) and Reinforce
-  (**+10%** of each segment's max HP at the start of the horde; the segment
-  gains the same HP) are common and can be picked any number of times. The
+  **−2%** spread a pick, its own bonus capped at **−20%**, ID-320; and **+3%** crit chance a pick
+  against an enemy further from the shooter than **60%** of that gun's range, with this card's range
+  counted in, capped at **+30%** like the spread (ten picks), ID-355; it stacks with Aim for the Head and the
+  Hand-loads first-round crit, on guns only) are common and
+  can be picked any number of times (Reinforce, **+10%** wall max HP a pick, left this list for Bulwark, ID-351). The
   steps add (five Sharpshooters are +50%), then multiply once with other
   sources (Heavy Rounds, shop buffs, perks). They were ×1.2, ×1.15, ×1.15
   and +25% of the current max each, compounding (ID-022): five Sharpshooters
@@ -2235,7 +2261,7 @@ spacing real hordes have (see the ID-077 note below).
   so a level 3 row broken to 0 is back in 25 s and a level 1 row in about 83 s.
   The rows are still not rebuilt at a wave break; a pick of the card still
   rebuilds every row at the new level's full, working. Every enemy standing
-  in a working row's band bleeds its level's **0.4% / 0.8% / 1.2%** of this wave's
+  in a working row's band bleeds its level's **0.3% / 0.7% / 1.8%** (ID-357; ID-353 had 0.6 / 1.2 / 1.8, 50% more than the 0.4 / 0.8 / 1.2 of ID-236) of this wave's
   Shambler HP a second (`CARD.wire.bleed`), so the cut keeps up with the
   hordes as the other share-of-Shambler cards do; the loss is steady, so
   it doesn't flash the enemy white (as a burn). Before ID-236 a broken row
@@ -2248,7 +2274,7 @@ spacing real hordes have (see the ID-077 note below).
   row whole at Hordes 5–15, so levels meant nothing; the bleed decides the
   close fight (heal alone left 9/11/12 wins, a 1–2% bleed already won 20 at
   level 3, and the wins swing ±2 between nearby bleeds). Chosen (PM): heal
-  0.3/0.6/1%, bleed 0.4/0.8/1.2%.
+  0.3/0.6/1%, bleed 0.4/0.8/1.2%. (ID-353 raised the bleed 50% to 0.6/1.2/1.8% and the slow to 25/35/45%; ID-357 set them to bleed 0.3/0.7/1.8% and slow 20/30/45%, as level 1 and 2 won more Horde 4 card fights than the best damage card at that level, 16 and 20 of 20 against 10 and 17; now 9 and 15.)
 
   | | Lv 1 | Lv 2 | Lv 3 |
   |---|---|---|---|
@@ -2349,12 +2375,21 @@ spacing real hordes have (see the ID-077 note below).
   below; and level 1 under 50% of the last wave there. The Horde 4 card
   test passes unchanged.
 
-  **Patch Up** (common, repeatable, uncapped)
-  repairs every built segment by 30% of its max HP, a broken one included. It's
-  offered only while some built segment is below its max HP (broken
-  counts): with the whole wall at full HP that slot rolls another card, and
-  the four other repeatable commons still keep a slot from coming up empty.
-  Its card shows what it would restore ("Repairs 140 HP across 3 segments").
+  **Repair Crew** (ID-352; replaces Patch Up and Field Repairs, id `repair-crew`; **rare**, repeatable, uncapped,
+  no levels) is one card with two jobs, numbers kept in ID-357's balance pass. Each pick repairs every built segment by
+  **40%** of its max HP (a broken one included; Patch Up was 30%) **and** heals every survivor on the line by
+  **25%** of their max HP (up to max; a downed survivor is not healed). It's offered only while some built segment is
+  below its max HP (broken counts) **or** a survivor on the line is below their max HP (`repairGain` in
+  `core/cards.ts`): with the wall whole and everyone fit that slot rolls another card, and the three
+  other repeatable commons (Sharpshooter, Rapid Fire, Long Sight) still keep a slot from coming up empty.
+  Its card shows what it would restore ("Repairs 140 HP across 3 segments; heals 2 survivors").
+  **The skill (ID-231, ID-352):** once Horde 20's boss is first cleared (`BOSS_UNLOCKS`; a save that lists the
+  `field-repairs` unlock loads unchanged and now means this), each Repair Crew pick also gives one use of the
+  Field Repairs skill: its button (`repairsState` / `useRepairs`, key **F**) sets every built wall segment to full
+  HP, broken ones too, and the squad's fire rate is **−25%** for **5 s** of fight time after the use (it multiplies
+  with Concussion Rounds'; the held cards strip counts it down on the Repair Crew chip). One charge at a time: a pick while
+  a charge is unused adds nothing; a pick after the use gives a new one. Unused it stays across waves and never
+  carries to the next horde; refused on a full wall and once the horde is over. Before the unlock the card only repairs and heals.
   Spiked Walls (3 damage to an enemy per blow on the wall) is gone (ID-097):
   enemies rarely reached the wall, so it almost never did anything; Shock
   Rounds takes its place. (ID-263's Research Center brings a different Spiked Wall back, a
@@ -2436,14 +2471,15 @@ spacing real hordes have (see the ID-077 note below).
 
 - **As built (ID-066): horde-only cards.** Stat, behaviour and barrier
   cards only: no power cards (there are no turrets) and no recruit cards.
-  Research cards never come (nothing is researched). Five repeatable cards
-  always stay in the pool (Patch Up only while the wall is damaged), so an
+  Research cards never come (nothing is researched). Four repeatable cards
+  (Sharpshooter, Rapid Fire, Long Sight, Repair Crew; ID-351 made Reinforce part of the levelled
+  Bulwark; ID-352 merged Patch Up and Field Repairs into Repair Crew) always stay in the pool (Repair Crew only while the wall is damaged or a survivor is hurt), so an
   offer never runs dry, unless the player blocks them (Card Block, ID-334).
 
 - **Card index (ID-346).** Menu → **Cards ›** (the last pill of the tab strip) lists every upgrade card the shipping
-  game can offer, once (36: the 27 squad cards, the 6 mode cards, the 3 Tier 4 cards; recruit and power cards are
+  game can offer, once (33: the 24 squad cards, the 6 mode cards, the 3 Tier 4 cards; recruit and power cards are
   not upgrade cards and are not listed), grouped Stat, Behaviour, Barrier in a fixed order with the unlocked cards
-  first in each group. One row at the top holds Back, the heading with the count ("Cards · 25/36 unlocked") and the
+  first in each group. One row at the top holds Back, the heading with the count ("Cards · 23/33 unlocked") and the
   filter All / Unlocked / Locked (the shown one filled in the accent colour with dark text); it wraps when narrow.
   List and details (ID-348): the left side lists every card as a tile of one size: since ID-349 its border in its rarity's colour (common grey, rare blue, epic purple), the card's icon
   (so a card is known at a glance) and its name centred under it, 96 px tall (88 px on a phone, 4 or 3 tiles a
@@ -2453,7 +2489,7 @@ spacing real hordes have (see the ID-077 note below).
   first card shown is picked on opening; a filter keeps the pick while it shows it, else picks the first card
   shown): the picture (grey with a padlock while locked), the name, rarity and category, then a **Description**
   block with the effect (a levelled card every level, with "Lv 1:", "Lv 2:", "Lv Max:" in a muted semibold lead,
-  as its offer card spells it, with the Research Center's Mk numbers; a locked card shows its effect too) and an
+  as its offer card spells it, with the Research Center's Mk numbers; a locked card shows its effect too; an ammo or throwable card adds one more line led "Add-on:" with what it does as an add-on, ID-350) and an
   **Unlock** block: "Unlocked" or "Locked", then how. An unlocked card says how it was unlocked: "In every card
   pool from the start", "Unlocked by beating Horde 10", "Unlocked by beating Horde 20 on Nightmare", "Unlocked by
   researching Wall Machine Gun". A locked card gives the condition in plain words, one rule for every line (no
@@ -3268,8 +3304,8 @@ patrols above (no plazas, car, orders or deaths). Numbers are starting points, t
   - Cards (join the offer pool once researched): **Heavy Rounds** 25,
     45 min (epic, once: +38% damage, +25% reload time, §8; before ID-136
     it was rare, +40% damage with no cost); **Field Repairs** 80, 1 h 30 min
-    (Lab 2; epic, once: every wall segment to full HP, −25% fire rate for
-    5 s, §8; before ID-137 with no cost). In the horde-only
+    (Lab 2; since ID-352 not a card: it makes Repair Crew give the Field Repairs skill, every wall segment to full HP, −25% fire rate for
+    5 s, §8). In the horde-only
     build they come from the boss hordes instead (ID-127, Start and pacing).
   - Camp: **More cars** 150, 2 h (Lab 2): a second car.
   - Perk levels share the queue (§5). The whole tree, levels included,
@@ -3629,15 +3665,15 @@ As built (ID-066), the horde-only build:
   - One line names the next goal *(ID-217, `nextGoalLine`)* on the start
     screen and a win's result, worked out from the horde number (a replay
     names the goal ahead, not the horde replayed): "Next: Horde 20 boss ·
-    radio part 2/3 · new card Field Repairs" (the card only when the boss
-    unlocks one), or "Next: Horde 30 · call the evacuation" for the finale.
+    radio part 2/3 · new card Heavy Rounds" for Horde 10 (the card only when the boss
+    unlocks one; Horde 20's unlock, Field Repairs, is a skill on Repair Crew and is worded "Repair Crew gains Field Repairs"), or "Next: Horde 30 · call the evacuation" for the finale.
     None on a loss, on the ending screen or in Endless.
   - A boss horde's first clear adds a "New card: …" chip to its result
     screen when it unlocks one (below), and the line "Boss horde beaten."
     to the result's details; this replaces Horde 10's old soft ending.
   - Each boss's first clear also unlocks a card for good: **Heavy Rounds**
     joins the card pool from Horde 10's, **Field Repairs** from Horde 20's
-    (in every fight after, replays included). These are the full game's
+    (in every fight after, replays included; since ID-352 it is no card but the skill Repair Crew then gives). These are the full game's
     research cards; the horde-only build has no research, so the bosses
     unlock them instead.
   - Horde 30's first clear is the ending screen (title "The evacuation is
@@ -3959,8 +3995,8 @@ and comes back stronger.
       the squad of 6 to 7 of 20 (Hordes 41–50 90% → 69%); ×1.065 left the
       buyer at 17 of 20 and the 6 at 8. Only a squad-size term separates them.
     - Held by `balance/squad8.test.ts`: a squad of 6 and of 8, each at its
-      own Recommended Power, win at Hordes 30, 40 and 50 on 30–90% of 20
-      seeds (the upper cap 95% since ID-284: Horde 40, squad of 8 won 19 of 20); the squad of 8 trails the 6 by at most 30 points and, since ID-284, leads it by at most 40 (Horde 50: 6 won 9, 8 won 17 of 20); at 130% both win at least 8
+      own Recommended Power, win at Hordes 30, 40 and 50 on at least 30% of 20
+      seeds (the upper cap, 95% from ID-284, was dropped in ID-357: after the card rework the squad of 8 won 20 of 20 at Horde 40, and a strong squad is fine); the squad of 8 trails the 6 by at most 30 points and, since ID-284, leads it by at most 40 (Horde 50: 6 won 9, 8 won 17 of 20); at 130% both win at least 8
       of 10. The ticket's "expected squad of 8 wins Horde 50 on 30–70% at the
       first try" is the campaign's 13 of 20 above, measured once (about 15
       CPU-minutes) and not regression-tested; a fixed squad at the campaign's Squad Power is no stand-in
@@ -4133,10 +4169,10 @@ After Horde 50 the game does not end: it opens **Nightmare**, then **Hell**.
   | --- | --- | --- |
   | Suppressing Fire | An enemy a squad bullet hits is under fire for 1 s; hits under fire don't extend it, and once it ends that enemy can't be put under fire again for 2 s (at most 1 s in every 3 s; it never stacks with itself): it moves 15% slower (a boss or mini-boss 5%), multiplying with Barbed Wire, Oil and the other slows. A boss under fire runs its skill clocks 30% slower and a wind-up 50% slower; the stretched tell stays lit and is measured against its new length. A faint pale ring marks anyone under fire; a boss bar shows an "Under fire" tag (ID-235; before, one 2 s push of a wind-up in progress) | any fight |
   | Cauterise | A squad bullet's hit scorches an enemy for 3 s (a boss with Regen 5 s): a scorched enemy takes 10% more damage from every source (bullets, turrets, throws, fire, wire, traps, strikes), applied after armour and Shield, so a dazed, scorched target takes 1.3 × 1.1; a scorched Regen boss can't heal at all. A scorched enemy is also knocked back a little further by Concussion Rounds (their push scales with the damage dealt). A scorch is applied by squad bullets only (not blades, turrets, throws or fire) and never stacks: a hit on a scorched enemy only renews the 3 s or 5 s. A scorched boss keeps the orange tint and its bar shows a "Scorched" tag; any other scorched enemy gets a faint dashed deep-orange ring (wider than, and unlike, Suppressing Fire's solid pale ring; all rings in a frame are one stroke) | any fight |
-  | Momentum | Every 25 kills (every enemy the fight pays for, whatever killed it: bullets, blades, throws, fire, wire, turrets, traps; a Swollen's own blast is not paid) reloads every gun at once; a boss or mini-boss kill also gives each survivor a throw back. The count carries across waves (not saved, starts at 0 each fight); the held-cards row shows the kills left on the card, and a reload flashes it | any fight |
-  | Adrenaline | When a survivor loses HP the whole squad fires 20% faster for 3 s; a hit of 10% or more of that survivor's max HP gives 35% instead. A hit during a boost refreshes the 3 s and never stacks; a light hit never extends a 35% boost, so chip hits can't hold it. "A hit" is the damage after shield and armour, before the clamp at 0 HP and before a Paramedic's dodge to 1 HP, and the survivor must really lose HP (a max-HP change, such as a Chef's food ending, never starts one); the hit that downs a survivor still starts it. A Poison pool tick is always the 20% boost, never 35%. It multiplies with Rapid Fire, Concussion Rounds' cost, Overdrive and the Engineer; turrets are unaffected. Every survivor on the line gets a pulsing glow at their feet (amber at 20%, bigger and red-orange at 35%) and three speed lines at the gun, fading over the last 0.5 s; the held-cards row shows the boost and its seconds left. A start plays a synthesized heartbeat thump (two for 35%, muted with everything else), at most once in 8 real seconds (a 35% start may cut through a recent 20% one), and the survivor hit says an Adrenaline line, one for the whole squad per 10 s. The glow shows on every start | any fight |
-  | Gas Masks | Poison pools hurt survivors 60% less | Poison pool |
-  | Breaching Rounds | Squad bullets take back half of what Armour plates and Shield cut | Shield or Armour plates |
+  | Momentum | Every 15 kills (every enemy the fight pays for, whatever killed it: bullets, blades, throws, fire, wire, turrets, traps; a Swollen's own blast is not paid) reloads every gun at once; a boss or mini-boss kill also refills every survivor's throwable to full (all its throws back, its recharge timer cleared; ID-356). Momentum's reload never arms Speed Loaders' first-shot boost. The count carries across waves (not saved, starts at 0 each fight); the held-cards row shows the kills left on the card, and a reload flashes it | any fight |
+  | Adrenaline | When a survivor loses HP the whole squad fires 20% faster for 3 s; a hit of 10% or more of that survivor's max HP gives 35% instead. A hit during a boost refreshes the 3 s and never stacks; a light hit never extends a 35% boost, so chip hits can't hold it. "A hit" is the damage after shield and armour, before the clamp at 0 HP and before a Paramedic's dodge to 1 HP, and the survivor must really lose HP (a max-HP change, such as a Chef's food ending, never starts one); the hit that downs a survivor still starts it. A Poison pool tick is always the 20% boost, never 35%. A hit on the wall (any damage taken by a wall segment: enemy strikes, a boss's slab or fling, a Swollen's blast; ID-356) also starts or refreshes a 3 s boost of 10% (the wall boost; its start plays the thump but says no survivor line, and a survivor hit during it starts a boost of its own, keeping the wall window). The wall boost has its own 3 s window next to the survivor one: while both run the larger rate applies (20% or 35% over 10%, never added), and a wall hit never shortens or extends a survivor boost. It multiplies with Rapid Fire, Concussion Rounds' cost, Overdrive and the Engineer; turrets are unaffected. Every survivor on the line gets a pulsing glow at their feet (amber at 20%, bigger and red-orange at 35%) and three speed lines at the gun, fading over the last 0.5 s; the held-cards row shows the boost and its seconds left. A start plays a synthesized heartbeat thump (two for 35%, muted with everything else), at most once in 8 real seconds (a 35% start may cut through a recent 20% one), and the survivor hit says an Adrenaline line, one for the whole squad per 10 s. The glow shows on every start | any fight |
+  | Gas Masks | Survivors take no damage from Poison pools (and none from a Toxic Bomb's cloud), and a survivor standing in a Poison pool heals 1% of max HP a second, never past max; a downed survivor doesn't heal, and a cloud alone doesn't heal (ID-356) | Poison pool |
+  | Breaching Rounds | Squad bullets ignore all of what Armour plates and Shield cut, and deal +10% damage to bosses (every enemy with a boss clock: bosses and mini-bosses, the ones Shield and Armour plates belong to; ID-356). The bonus applies to every squad bullet on such an enemy, Armour-piercing and Sniper crits included, before plates, Shield and flat armour; never to a turret's bullet | Shield or Armour plates |
 
   Adrenaline shares its name with the full game's shop buff (+25% damage); the two
   never appear in the same build, since the shop is hidden in the horde-only build and
@@ -4202,8 +4238,8 @@ golden digest are untouched).
   gun's bullet carries a class (set at the shot, so every pellet and a Ricochet bounce do);
   turrets, blades, fire, grenades, traps, Barbed Wire, skills and the Airstrike never do.
 - **Order.** Bullet damage × the gun's trait × Concussion's daze × **class factor**, then the
-  boss's Armour plates ×0.5 and the Shield ×0.6 (Breaching Rounds taking half of those cuts
-  back), then the flat Brute −3 / Horror −2 (at least 1) — so the flat cut comes after the class
+  boss's Armour plates ×0.5 and the Shield ×0.6 (Breaching Rounds taking both cuts
+  back entirely, and adding +10% to the bullet first, on a boss or mini-boss), then the flat Brute −3 / Horror −2 (at least 1) — so the flat cut comes after the class
   factor — then Cauterise ×1.1. A Sniper crit skips the plates, Shield and flat cut and keeps the
   class factor. A resisted Light bullet on a plated, shielded Hell Horror is 0.5 × 0.5 × 0.6 before
   the flat cut (accepted; the Fit pill and the Horror's chip say so).
@@ -4289,7 +4325,7 @@ and 50 are byte for byte what they were; only `h45-L40-lost` (Horde 45 is themed
 | Stampede | Runner | 70% | SMG, LMG | Fast and many. Bring fast-firing guns, slows and knockback. |
 | Iron Wall | Brute | 40% | Sniper rifle, Hand Cannon | Few, armoured, very tough. Bring heavy guns and armour piercing. |
 | Crawl | Crawler | 25% | Pump Shotgun, Drum Shotgun | Low and hard to hit; they climb the wall. Bring spread or light guns. |
-| Bloat Tide | Swollen | 40% | Carbine, Sniper rifle | Their blasts break the wall. Long-range guns kill them far out; take Sandbags. |
+| Bloat Tide | Swollen | 40% | Carbine, Sniper rifle | Their blasts break the wall. Long-range guns kill them far out; take Bulwark. |
 
 Shamblers take the rest of each wave. Elites and bosses of the horde are as ever.
 *(ID-335, horde-only build: "a wave" below reads as the timed horde's spawns, and a swarm wave as a surge; total HP, XP and time still match the plain horde; see Timed hordes.)*
@@ -4420,7 +4456,7 @@ is unrelated: this feature is `tech` in the code.)
   A Tier 4 node's branch is its first (same-row) parent's row, so Wall Machine Gun sits in the Ammo row (its Armour-piercing parent first, then Spiked Wall); `needs` is a list and every parent is needed (`techState`, `techRefusal`, which names the first parent missing in `needs` order, and `cleanTech`, which drops a combo when either parent goes). A combo's locked face reads "Needs X + Y", its detail lists ✓/○ for each parent, and its confirm repeats the card's effect text. A combo has no effect of its own: researching it only puts its card in the pool. Offer weight is unchanged (Tier 4 is skipped in `offerWeights`).
 
 - **How it looks (ID-270).** The highest Wall node shows on every standing segment in light
-  galvanised steel, on the edges so the middle of the top stays free for Reinforce's dark brace:
+  galvanised steel, on the edges so the middle of the top stays free for Bulwark's dark brace:
   Reinforced Wall a riveted strip on the top's enemy-side edge and a steel angle along the front's
   foot; Steel Plating a riveted frame round the top and plates on the lower part of the front;
   Spiked Wall adds a row of spikes jutting toward the field, drawn over the sandbags. A broken
@@ -4430,7 +4466,7 @@ is unrelated: this feature is `tech` in the code.)
   Mortars add nothing new to see.
 - **How each acts.** The wall nodes scale every built segment's HP and max HP at the start of each
   fight, as Fortify does (`hp *= f; maxHp *= f`, no rounding, so a damaged wall is not healed), alongside
-  Fortify (both multiply); Construction and the Reinforce card stack on top. Spiked Wall hurts Crawlers only
+  Fortify (both multiply); Construction and the Bulwark card stack on top. Spiked Wall hurts Crawlers only
   while they climb (`climbUntil` set), once a step like a bleed, and gives the XP of a kill. Electric
   Wire writes the Flashbang's `dazedUntil` and asks its `flashable` test, so a Flashbang inside the
   3 s window skips the enemy and a stunned enemy is no Flashbang target for 3 s. Hand-loads (ID-284) makes
@@ -4439,7 +4475,7 @@ is unrelated: this feature is `tech` in the code.)
   Heavy Rounds +41.8%, Incendiary 3.3/6.6/9.9%, Shock 0.22/0.33/0.44 s, Piercing 27.5/55/82.5%,
   Scavenged 22/33/44%; `TECH_FX.ammo` and `ammoBoost` are gone). Armour-piercing takes 20% off flat armour (Brute 3 becomes 2.4) and 20% of the
   cut back from boss plates (x0.5 becomes x0.6) and the Shield (x0.6 becomes x0.68), multiplying with
-  Breaching Rounds (plates then x0.8); never for a turret's bullet. Napalm Mortar sets `litAt` at
+  Breaching Rounds (which ignores the whole cut, so plates then x1); never for a turret's bullet. Napalm Mortar sets `litAt` at
   landing without shortening `until` (`lightSlick` would cut the life to 3 s). Oil Bomb and
   Incendiary Rounds do not exclude each other; with Napalm Mortar a slick lands lit, so Incendiary's
   light adds nothing there. Card texts show the researched numbers (`effectAt`, `cardPitch` in `ui/text/cards.ts`).
@@ -4461,7 +4497,7 @@ is unrelated: this feature is `tech` in the code.)
   "Balance pass (ID-265)" below: a reference player who owns the nodes 65% of the Scrap earned buys, and a
   research HP ramp from Horde 30 (`SQUAD_RESEARCH_HP`, ×1.08 at Horde 40 on, Nightmare and Hell included)
   that puts this player where today's unresearched player stands.
-- **Tier 4 cards (ID-264).** Rules in the epic card table (§8): Wall Machine Gun is a share (`CARD.wallGun.share`) of the horde's demand rate delivered from the wall, Shock Net and Tar Moat are dead in comfortable wins and pay only under pressure; the PM kept the ticket's placement (net in the 250-400 px band, moat on the wall's front). Byte identity: a game without the cards has none of `nextGunAt`, `nextNetAt`, `moat`, `gunDps` or `nettedUntil` on its state or enemies; `tier4-identity.test.ts` pins the digests. The probe is below.
+- **Tier 4 cards (ID-264).** Rules in the epic card table (§8): Wall Machine Gun is a share (`CARD.wallGun.share`) of the horde's demand rate delivered from the wall, Shock Net and Tar Moat are dead in comfortable wins and pay only under pressure; the PM kept the ticket's placement (net in the 250-400 px band, moat on the wall's front); ID-353 moved the moat into the same band as the wire (the net was already there). Byte identity: a game without the cards has none of `nextGunAt`, `nextNetAt`, `moat`, `gunDps` or `nettedUntil` on its state or enemies; `tier4-identity.test.ts` pins the digests. The probe is below.
 - **The wall gun's look (ID-271).** Its rounds draw as survivor tracers but in their own mint-teal (`COLOR.wallGunTracer`), a hue no gun, crit, burn, shock or poison effect uses. Its pedestal stands still while the gun turns about its mount to face its newest round's line, at most 10 rad/s and within about 55° of level, and holds that aim between bursts. The muzzle flash and the rounds start at the barrel tip. Draw only: the simulation, damage and save are unchanged.
 - **The wall gun's muzzle flash (ID-280).** A heavy mounted gun's: a hot orange star bigger than the LMG's (`FLASH_STYLE.wallGun`, `ui/rendershots.ts`), in place of the turrets' cold blue cross its `turret:` owner id used to give it.
 - **Tier 4 probe (ID-264, scratch script, 20 seeds, `squadAt(n, n)`; the pressured arm is Horde 9 with common rifles at level 4, 0/20 won bare).** Wins, mean fight s, the gun's HP share of the horde's whole HP:
@@ -5039,13 +5075,13 @@ Unresearched games stay byte for byte what they were. Every number is a starting
     appended last to `TECH_IDS`, after III, so `cleanTech` reads prerequisites to a fixed point instead of
     in list order. Picture: the existing struck-out ring (`icon-ban`) for all three, as Bulk Upgrade reuses
     `icon-xp`. The cap is `capOf(tech)`: the highest tier owned.
-  - **Which cards.** Any upgrade card a horde-only fight's pool can hold: `SQUAD_CARDS` (27), the mode cards
-    (6) and the three Tier 4 cards, 36 in all (`BLOCK_POOL`). The repeatable cards (the 5 with no levels) are
+  - **Which cards.** Any upgrade card a horde-only fight's pool can hold: `SQUAD_CARDS` (24 since ID-352), the mode cards
+    (6) and the three Tier 4 cards, 33 in all (`BLOCK_POOL`). The repeatable cards (the 4 with no levels) are
     included, as Ban does. Recruit cards and power cards can't be blocked because they are not in that pool
     at all.
   - **What the picker lists.** The cards the next fight's pool holds (`poolCards(game)`: `SQUAD_CARDS` +
     `modeCards(game)` + `techCards(game)`, the one builder `startSquadHorde` also reads) less a boss card not
-    yet unlocked, in pool order (up to 36). A card already blocked that is not in that pool now (a Hell card
+    yet unlocked, in pool order (up to 33). A card already blocked that is not in that pool now (a Hell card
     while playing Normal) is still listed, marked "not in the next fight", so it can be unblocked; it still takes
     one of the 6.
   - **Where.** Research, Logistics, Card Block I to III. The highest tier owned shows "n/cap blocked" on its
@@ -5077,7 +5113,7 @@ Unresearched games stay byte for byte what they were. Every number is a starting
     left, so they shift a little with blocks; that is meant. A blocked starting card is still held at Lv 1
     (`grantCard` does not read the pool); its later levels are not offered.
   - **Bans and the short pool.** A blocked card is never shown, so it can't be banned and costs no Ban. With 6
-    blocks and 3 Bans on the smallest pool (Horde 1, wave 1: 16 cards, 12 once the repeatables are blocked,
+    blocks and 3 Bans on the smallest pool (Horde 1, wave 1: 17 cards, 14 once the repeatables are blocked,
     pinned in `cardblock.test.ts`) the offer still shows three distinct cards. **Blocking the repeatable cards
     can dry late offers:** once the levelled cards are maxed nothing is left, and a level-up then opens the §8
     short pick: fewer cards, or "No cards left to offer" with Skip (+1 reroll) closing it. Nothing crashes or
@@ -5286,7 +5322,7 @@ Unresearched games stay byte for byte what they were. Every number is a starting
   - *Built (ID-317):* the second tool, Bulk Upgrade (`bulk-upgrade`, 400 Scrap, Tools slot 2, tier 2 so its column is the second, open from the start; "Logistics · n/30", 126,100 Scrap in all, the Tools group 1,000). Picture: the existing rank chevrons (`icon-xp`). **Upgrade squad** is `planUpgradeSquad` (`core/bulkupgrade.ts`): the primary of each `squadOf` survivor that is an owned gun (the free pistol, a secondary, the bench and the stash are never looked at), one step each through `upgradeGun`, so the price and the step are the single Upgrade's; a gun at +5 is left and counted. Short of Scrap the steps are taken cheapest first (ties in squad order) until the next does not fit; with 100 Scrap, three steps of 30 beat one of 100. One function for the button's greyed state, the confirm and the commit; the confirm is worked out again after the answer and nothing happens ("That changed while you were deciding") unless its words and the guns with their prices are the same, so a Scrap or squad change in between commits nothing. The words are the design's, with the typographic apostrophe the game uses ("2 don’t fit"); a squad of the free pistol only is greyed with "No squad gun to upgrade" (not "at +5"), which the design did not cover. The button sits in the squad heading before the key's ⓘ; on the phone shell the heading wraps and the button takes a full 44 px row under it (the squad column is 160 px at 862 and 915 wide). Between hordes only, greyed in a fight with "Upgrade the squad between hordes, on the start or result screen." (the single Upgrade still works in a fight). No save change.
   - *Built (ID-318):* the fourth tool, Auto Salvage (`auto-salvage`, 800 Scrap, Tools slot 4, tier 4 so its column is the fourth, open from the start; "Logistics · n/31", 126,900 Scrap in all, the Tools group 1,800). Picture: the existing pistol (`weapon-pistol`; the scrap pile is Scrap Haul's). The setting is `GameState.autoSalvage` (`'rusty'` / `'common'` / `'military'`, absent is Off), read through `autoSalvageOf` (Off without the node) by one filter, `splitSalvage` (`core/autosalvage.ts`): a gun of the setting's rarity or lower that is no squad upgrade (`squadGain` of 0 or less). It runs after every roll in `squadDrop` (the drop and bonus guns: `SquadDrop.salvaged`, out of `dropGuns` and `thrown`) and in `patrolReport` (`MapReport.salvaged`, in its `salvage`), so no draw, uid, bad-luck count or "upgrade" result moves (tested on the same seeds with the setting on and off); the theme's first-clear gun and a gun already in the stash never go through it. `finishHorde` and `squadScrap` pay `salvageOf(thrown) + salvageOf(salvaged)`, so the result screen, the finish and the Scrap line agree; a gun is paid once. On the result screen a salvaged gun's tile is greyed and says "Salvaged · +10 Scrap" (`DropGun.salvaged`); in a patrol report it is a greyed line with the same words. The setting is a select (Off, Rusty, Common and lower, Military and lower) with the note under it, under the stash heading (44 px tall on touch), saved at once, allowed any time (it sweeps nothing and reads from the next win or report). The drop tile's note also reads "Auto Salvage: n for X Scrap" (a player-visible extra, not in the spec). The Research chart: the fourth tier column makes every Logistics node a quarter narrower, the dialog stays 960 px, and a face too long for its node (a "Needs …" line) ends in an ellipsis with the whole line in the node's tooltip; the chart's pistol and shotgun pictures are brightened (chart only); on a phone the select is at most 220 px wide. Save v30: `autoSalvage` written only while set, an exact-text allow-list (`asAutoSalvage`), off when its node is not in the cleaned `tech`, never a refusal for a bad value; a save marked v29 or older that carries the key is refused.
   - *Built (ID-319):* the first tool, Auto Best Gun (`auto-best-gun`, 300 Scrap, Tools slot 1, tier 1 so its column is the first, open from the start; "Logistics · n/32", 127,200 Scrap in all, the Tools group 2,100). Picture: the existing rifle (`weapon-rifle`, on the SMG's light plate in the chart and the panel). The switch is `GameState.autoBestGun` (exactly `true`, absent is off), read through `autoBestGunOf` (off without the node). `finishHorde` runs `handOutGuns(game, local)` on a win only (first clear or replay), after the win's guns are in the stash (Auto Salvage's filter has run) and `autoSquad` has settled who fights, with the horde the picker shows (a replay's own, else the next new one). `handOutGuns` (`core/hordeonly.ts`) is the button's own function, moved out of `handOutBestGuns` in `ui/app.ts`: `bestGuns`, then, only when the player has "Auto" best squad on, `autoSquad` (guns change Squad Power, so a bench survivor who gained one can outrank a fighter), and again for the squad it picked, 3 rounds at most, then a last hand-out; so a run on its own result moves nobody and no gun, and a tap on the button afterwards moves nothing (tested, with a camp where one hand-out is not enough). Auto Best Gun itself never picks the squad: any squad change comes from the player's own "Auto" best squad setting, and with that off `bestGuns` alone runs. It never runs after a loss, a patrol report, a craft, a combine or an accepted joiner (each tested to leave every gun where it was while the button would have moved one); `bestGuns` never changes the squad, never grows the stash and leaves a survivor out on patrol with their gun. The moves (each survivor's first gun to their last, marked "(bench)" by where each ends) are `SquadResult.autoGuns`; the result screen says them under the squad in the button's own words ("Auto Best gun · Equipped: Mara → Military SMG · Sam → Common Shotgun", the button's four-names cap and "n more (k on the bench)"), nothing when nothing moved. The "Auto" switch (a checkbox with its label) sits after "Best gun for everyone" in the result and start screens' Squad heading (a 44 px square on the phone shell, the word under the box) and in the Roster's header (there, on the phone shell, the button reads "Best gun" while the switch shows, to make room, and a divider sits between the Best squad / Auto pair and the Best gun / Auto pair); every Auto label is a 44 px target on a touch screen, it is greyed in a fight like the button, saved at once, and shows only once the node is researched. Switching it on moves no gun. Save v31: `autoBestGun` written only while on, exactly `true`, off when its node is not in the cleaned `tech`, never a refusal for a bad value; a save marked v30 or older that carries the key is refused. The Weapons window has no switch (the design names the Roster and the two screens).
-  - *Built (ID-334):* Card Block (`card-block`, 1,000 Scrap, the Ban row's slot 3, tier 3 as its chart slot, open from the start; "Logistics · n/33", 128,200 Scrap in all, Card pick 6,100; 72 ids, save cap 144). Picture: the existing struck-out ring (`icon-ban`, Extra Ban's). `GameState.cardBlock` is an array of card ids in `BLOCK_POOL` order (up to 6, the top tier's cap in `CARD_BLOCK.tiers`), read through `blocksOf` (empty without the node); `startSquadHorde` hands the fight `fightCards(game)` (`poolCards` less the blocks), so `eligible` refuses a blocked card in the offer, a Reroll's and a Ban's refill and a Skip's pick with no change to `cards.ts`, and with nothing blocked the fight is exactly the plain game's (a test compares state and offers). 20 seeded fights with six blocks and every Reroll and Ban used never show a blocked card; the same seed, list and choices deal the same cards, and a fight with a card blocked deals what a pool lacking it deals (no draw added). The smallest pool (Horde 1, wave 1) holds 16 cards, 12 once the five repeatable cards are blocked; with 6 blocks and 3 Bans the offer still shows three distinct cards. A dry pool (levelled cards maxed, repeatables blocked) gives a shorter offer, then an empty pick that Skip closes (+1 Reroll, as `skipOffer` does), tested through a whole scripted fight. The picker lists the next fight's pool (36 at most: 27 squad, 6 mode, 3 Tier 4), a boss card not yet unlocked left out, a blocked card the pool lacks (a Hell card on Normal, a boss card still locked, a Tier 4 card without its node) marked "not in the next fight". The rule line is the standing one (Blocked cards are never offered, changes count from the next horde, joining survivors can't be blocked); the conditional warnings take a line of their own in the full text colour; only the chip grid scrolls, so the heading, rules and Done stay in view on every screen (a phone's rules and warnings take two lines at most); every chip's picture sits on the light art plate The warning "With repeatable cards blocked, late picks can come up empty." shows for any blocked repeatable card (the five with no levels). The Research panel names a slot node's group ("Tools" for the four tools, "Card pick" for Card Block) in place of "Tier n · Branch". Save v32: `cardBlock` written only while non-empty, an allow-list over `BLOCK_POOL` (exact strings, first 6 in pool order), none for a non-array, a payload longer than twice the pool (checked before any entry is read) or a missing node, never a refusal; a save marked v31 or older that carries the key is refused. Done sits beside the heading at every size, in place of the phone sheet's own close (one Done everywhere). No balance file (strong is accepted; levers in the Card Block paragraph).
+  - *Built (ID-334):* Card Block (`card-block`, 1,000 Scrap, the Ban row's slot 3, tier 3 as its chart slot, open from the start; "Logistics · n/33", 128,200 Scrap in all, Card pick 6,100; 72 ids, save cap 144). Picture: the existing struck-out ring (`icon-ban`, Extra Ban's). `GameState.cardBlock` is an array of card ids in `BLOCK_POOL` order (up to 6, the top tier's cap in `CARD_BLOCK.tiers`), read through `blocksOf` (empty without the node); `startSquadHorde` hands the fight `fightCards(game)` (`poolCards` less the blocks), so `eligible` refuses a blocked card in the offer, a Reroll's and a Ban's refill and a Skip's pick with no change to `cards.ts`, and with nothing blocked the fight is exactly the plain game's (a test compares state and offers). 20 seeded fights with six blocks and every Reroll and Ban used never show a blocked card; the same seed, list and choices deal the same cards, and a fight with a card blocked deals what a pool lacking it deals (no draw added). The smallest pool (Horde 1, wave 1) holds 16 cards, 12 once the five repeatable cards are blocked (as built; since ID-351 four repeatable cards remain); with 6 blocks and 3 Bans the offer still shows three distinct cards. A dry pool (levelled cards maxed, repeatables blocked) gives a shorter offer, then an empty pick that Skip closes (+1 Reroll, as `skipOffer` does), tested through a whole scripted fight. The picker lists the next fight's pool (35 at most since ID-351: 26 squad, 6 mode, 3 Tier 4), a boss card not yet unlocked left out, a blocked card the pool lacks (a Hell card on Normal, a boss card still locked, a Tier 4 card without its node) marked "not in the next fight". The rule line is the standing one (Blocked cards are never offered, changes count from the next horde, joining survivors can't be blocked); the conditional warnings take a line of their own in the full text colour; only the chip grid scrolls, so the heading, rules and Done stay in view on every screen (a phone's rules and warnings take two lines at most); every chip's picture sits on the light art plate The warning "With repeatable cards blocked, late picks can come up empty." shows for any blocked repeatable card (the four with no levels since ID-351). The Research panel names a slot node's group ("Tools" for the four tools, "Card pick" for Card Block) in place of "Tier n · Branch". Save v32: `cardBlock` written only while non-empty, an allow-list over `BLOCK_POOL` (exact strings, first 6 in pool order), none for a non-array, a payload longer than twice the pool (checked before any entry is read) or a missing node, never a refusal; a save marked v31 or older that carries the key is refused. Done sits beside the heading at every size, in place of the phone sheet's own close (one Done everywhere). No balance file (strong is accepted; levers in the Card Block paragraph).
   - *Built (ID-345):* Card Block in three tiers on a Block row of its own (`card-block-1` 500, `card-block-2` 1,500, `card-block` 3,000 Scrap; "Logistics · n/35", 132,200 Scrap in all, Card pick 10,100; 74 ids, save cap 148; twelve rows in all). The cap is the highest tier owned (`capOf`, 2 / 4 / 6); the picker heading reads "Blocked cards · n/cap", a block over the cap says which tier to research ("2 cards blocked. Research Card Block II to block more.", refusal `block-full` now carries `next`), and **Choose cards** is on every owned tier's panel. The Ban row's slot 3 is empty again; `isSlotNode` is tools only. Save v33: `readTech` drops Card Block I and II from a v32 or older save and gives a v32 owner of `card-block` all three tiers; `cleanBlocks` cuts a list longer than the owned cap to it in pool order; `cleanTech` reads prerequisites to a fixed point because III keeps its first ticket's id and sits before its prerequisites in `TECH_IDS`. The Logistics groups collapse (see "Where they show"): `readLogisticsFolds` / `writeLogisticsFolds` (`storage/settings.ts`, key `idle-defender.logistics-collapsed`, a JSON object of group id to boolean, 200 characters at most), the layout in `ui/logisticsgroups.ts` (`groupRows`: a grid track per row, a short `--logi-head` track for a folded group), one connector layer per expanded group (the rows differ in height, so one layer over the whole chart could not keep its lines on the nodes' centres). Desktop rows are 52 px (`--logi-row`); in a window 800 px tall or less (1024x768, 1280x800) and on an iPad portrait they are 50 px (also with a group folded), the nodes 48 px tall with a 1 px margin (vertical padding gone, a two-line name at line-height 1.15) in the short window, so the twelve rows fit the body with no scroll; 54 px once a group is folded in a tall window; a folded group's head row is 36 px; on the phone the rows and the head are 52 px (the group buttons 44 px tall), 72 px in a sheet up to 700 px. Picture: the existing `icon-ban`. A game without the nodes is exactly what it was (no `tech` entry, no `cardBlock`).
   - *Field Training probe (ID-315):* the scripted player's campaign (`playSquadCampaign`'s loop, nothing
     bought but the three nodes, seeds 1000, 2000, 3000 to Horde 51) reached 51 with and without III. Mean
@@ -5552,7 +5588,7 @@ number in the code today, named beside it.
 | Tell | Arm raised with a leaking drum; the target ring is drawn on the line from the wind-up's start (as Poison pool's) | Head thrown back; a ring pulses out to the 600 px range | Lifts the grabbed enemy overhead; that enemy is outlined |
 | Boss bar | "Toxic Bomb!" | "Howl!" | "Fling!" |
 | After | Survivors in the cloud show the poison tint; the cloud is drawn until it ends | Stunned survivors show a daze mark and a greyed reload pie | A dust burst on the segment |
-| Counter | **Break the throw:** dealing **3%** of the boss's max HP during the wind-up makes it drop the drum at its own feet (the cloud hurts nobody). Gas Masks cut the cloud 60% too | **Keep it out of range:** it walks about 470 px before a howl reaches the line (31 s at Horde 10, 21 s at the speed cap), and a howl with nobody in range is wasted. Stuns and Suppressing Fire delay it | **Kill what it holds:** the grabbed enemy dying in the wind-up cancels the throw and restarts the clock; with no plain enemy in reach there is no wind-up: the skill holds ready and winds up on the first step a plain enemy is within 120 px |
+| Counter | **Break the throw:** dealing **3%** of the boss's max HP during the wind-up makes it drop the drum at its own feet (the cloud hurts nobody). Gas Masks make the cloud harmless too (no damage, ID-356) | **Keep it out of range:** it walks about 470 px before a howl reaches the line (31 s at Horde 10, 21 s at the speed cap), and a howl with nobody in range is wasted. Stuns and Suppressing Fire delay it | **Kill what it holds:** the grabbed enemy dying in the wind-up cancels the throw and restarts the clock; with no plain enemy in reach there is no wind-up: the skill holds ready and winds up on the first step a plain enemy is within 120 px |
 
   - With Poison pool, a survivor in a cloud and a pool loses the stronger rate only. Gas Masks'
     offer rule becomes "Poison pool or Toxic Bomb". Adrenaline reads a cloud tick as a pool tick.
@@ -5586,7 +5622,7 @@ the last stage. A stage is never shown; it only keeps today's per-wave numbers w
 | A loss's Scrap | Horde-only pays none on a loss, unchanged. Full game (`HORDE_PAYOUT.lossShare` × wave reached): kept with its waves |
 | Recommended Power: `hordeHp` ÷ `hordeSeconds` (`squadpower.ts`) | `POWER.rec` × `speedScale(n)` × (the horde's enemies × mean HP, a surge's weighted `rec.swarm`, plus bosses and elites) ÷ the clock. Same shape, refitted (section 7). `hordeSeconds(n)` returns the clock, so the Wall Machine Gun's demand follows |
 | `hordeKindHp`, the Fit pill, Best squad (ID-237) | Read the timed budget by kind; no rule change |
-| Field Repairs "unused it stays across waves" (ID-231) | Stays for the rest of the horde, overtime included; still one use a pick, refused on a full wall and once the horde is over |
+| Repair Crew's Field Repairs charge "unused it stays across waves" (ID-231, ID-352) | Stays for the rest of the horde, overtime included; still one use a pick (one charge at a time), refused on a full wall and once the horde is over |
 | Barbed Wire: a row's full × the wave's enemies ÷ 30, resized at a wave break, `row.hit` reset (ID-123, ID-133) | × the enemies standing plus those due in the next **15 s** (`CARD.wire.window`) ÷ 30, resized at each stage change and at a pick, wear kept; `row.hit` resets at each stage change, as it does at a wave break today |
 | Momentum's count "carries across waves" | Carries through the horde (no change in play) |
 | Themed hordes: "its share of a wave", `themeScale(theme, n, swarm)` | Its share of the horde's spawns. `count` multiplies the budget and `hp` each enemy, so total HP, XP and time match the plain horde as today; a surge keeps the theme's mix |
@@ -6655,10 +6691,10 @@ original outline.
   never reads as a hit. The pulse and the repair glow below last 0.9 s of
   real time at any game speed (fight time times the speed, so 3× never cuts
   them short, and pause holds them). (Spiked Walls' stakes and their bites
-  went with the card, ID-097.) **Reinforce** lays a steel X brace over
+  went with the card, ID-097.) **Bulwark** (ID-351; Reinforce's look, plus Sandbags' bags in front of the outer layer) lays a steel X brace over
   each segment's top and front at 40%, under the ID-072 damage, so every
   damage stage still reads; it looks the same however often it's taken.
-  **Patch Up** (when picked) and **Field Repairs** (when used, ID-231) glow each segment they actually heal
+  **Repair Crew** (when picked, ID-352; Patch Up before) and **Field Repairs** (when used, ID-231) glow each segment they actually heal
   green (45%, fading over 0.9 s) under three small green crosses that float
   6 units up (they stay put with Reduce motion on); a segment already whole
   shows nothing. **Barbed Wire** (ID-077, replacing the Slow Field's tar

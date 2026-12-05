@@ -179,11 +179,11 @@ describe('the squad in a horde (ID-066)', () => {
     expect(at(20)).toEqual(['hollow-points']);
     expect(at(21)).toEqual(['hollow-points', 'field-repairs']);
     expect(at(40)).toEqual(['hollow-points', 'field-repairs']);
-    // Both are cards the squad's pool can offer, once unlocked.
+    // Heavy Rounds is a card the squad's pool can offer once unlocked; Field Repairs (ID-352) is the skill Repair Crew then gives.
     const s = startSquadHorde(squadGame(1, 21), 7, NOW);
     expect(eligible(s, 'hollow-points')).toBe(true);
     expect(eligible({ ...s, research: [] }, 'hollow-points')).toBe(false);
-    expect(eligible(s, 'field-repairs')).toBe(true);
+    expect(s.research).toContain('field-repairs');
   });
 
   it('a survivor carries only their primary and their profession, no loadout profession; a non-gun primary becomes the pistol', () => {

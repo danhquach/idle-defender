@@ -69,9 +69,9 @@ function wins(game: GameState, card: UpgradeId | null, wall = 1, seeds = SEEDS):
         s.offer = null;
         // Field Repairs is a skill now (ID-231): used at once, pick + use is the old pick.
         // A full wall refuses the use, so its cost starts as the old pick's did.
-        if (pending === 'field-repairs') {
+        if (pending === 'repair-crew') {
           const used = useRepairs(s);
-          s = used.ok ? used.state : { ...s, repairsUntil: s.time + CARD.fieldRepairs.seconds };
+          s = used.ok ? used.state : { ...s, repairsUntil: s.time + CARD.repairCrew.seconds };
         }
         pending = null;
       }
@@ -109,12 +109,12 @@ describe('the epic cards after their costs are fair picks (ID-137)', () => {
         id,
         keep(`lone ${id}`, () => wins(one, id, 1, 2 * SEEDS)),
       );
-    for (const id of ['field-repairs', 'frag-grenades', 'patch-up', 'incendiary-rounds'] as const)
+    for (const id of ['repair-crew', 'frag-grenades', 'incendiary-rounds'] as const)
       broken.set(
         id,
         keep(`broken ${id}`, () => wins(three, id, 0.3)),
       );
-    for (const id of ['field-repairs', 'frag-grenades'] as const)
+    for (const id of ['repair-crew', 'frag-grenades'] as const)
       worn.set(
         id,
         keep(`worn ${id}`, () => wins(three, id, 0.6)),
@@ -139,13 +139,13 @@ describe('the epic cards after their costs are fair picks (ID-137)', () => {
   // Measured: Field Repairs 20, Frag 20, Incendiary Rounds 13, Patch Up 12.
   it('Field Repairs is the best pick once a wall segment is down to 30%', () => {
     for (const [id, n] of broken) {
-      expect(broken.get('field-repairs'), `${id} ${table(broken)}`).toBeGreaterThanOrEqual(n);
+      expect(broken.get('repair-crew'), `${id} ${table(broken)}`).toBeGreaterThanOrEqual(n);
     }
   });
 
   // Measured: Frag 20, Field Repairs 13 (Incendiary Rounds 17).
   it('Field Repairs is not the best pick with the weakest segment still at 60%', () => {
-    expect(worn.get('frag-grenades'), table(worn)).toBeGreaterThan(worn.get('field-repairs')!);
+    expect(worn.get('frag-grenades'), table(worn)).toBeGreaterThan(worn.get('repair-crew')!);
   });
 
   it('Concussion Rounds is a fair pick: at least 10 more wins than none, but not the best', () => {

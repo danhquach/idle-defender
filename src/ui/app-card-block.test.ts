@@ -211,8 +211,8 @@ describe('Card Block through the app (ID-334)', () => {
       'sharpshooter',
       'rapid-fire',
       'long-sight',
-      'reinforce',
-      'patch-up',
+      'bulwark',
+      'repair-crew',
     ] as const;
     const m = cbCamp(undefined, [...six]);
     m.openNode();
@@ -283,7 +283,7 @@ describe('Card Block through the app (ID-334)', () => {
     m.openNode('card-block-2');
     m.choose()!.click();
     expect(document.querySelector('.research-block-head')!.textContent).toBe('Blocked cards · 4/4');
-    m.chip('reinforce').click();
+    m.chip('bulwark').click();
     expect(m.status()).toBe('4 cards blocked. Research Card Block III to block more.');
     expect([...m.saved().cardBlock!].sort()).toEqual([...four].sort());
   });
@@ -302,8 +302,8 @@ describe('Card Block through the app (ID-334)', () => {
       'sharpshooter',
       'rapid-fire',
       'long-sight',
-      'reinforce',
-      'patch-up',
+      'bulwark',
+      'repair-crew',
     ] as const;
     const m = cbCamp(undefined, [...six], (j) => {
       j.v = 32;

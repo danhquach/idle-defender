@@ -144,8 +144,6 @@ export const ART_IDS = [
   'card-aim-for-the-head',
   'card-hollow-point-rounds',
   'card-kevlar-vests',
-  'card-first-aid-kits',
-  'card-sandbags',
   'card-scavenged-ammo',
   'card-oil-bomb',
   'card-recharge',
@@ -506,14 +504,14 @@ export const SHOP_ICON: Readonly<Record<ShopItem, ArtId>> = {
 export const CARD_ICON: Readonly<Record<UpgradeId, ArtId>> = {
   'incendiary-rounds': 'card-incendiary-rounds',
   sharpshooter: 'card-sharpshooter',
-  reinforce: 'card-reinforce',
+  bulwark: 'card-reinforce',
   'shock-rounds': 'card-shock-rounds',
   'toxin-rounds': 'card-toxin-rounds',
   'piercing-rounds': 'card-piercing-rounds',
   ricochet: 'card-ricochet',
   'rapid-fire': 'card-rapid-fire',
   'long-sight': 'card-long-sight',
-  'patch-up': 'card-patch-up',
+  'repair-crew': 'card-patch-up',
   'speed-loaders': 'card-speed-loaders',
   'extended-mags': 'card-extended-mags',
   'concussion-rounds': 'card-concussion-rounds',
@@ -525,15 +523,12 @@ export const CARD_ICON: Readonly<Record<UpgradeId, ArtId>> = {
   'barbed-wire': 'card-barbed-wire',
   'aim-for-the-head': 'card-aim-for-the-head',
   'hollow-point-rounds': 'card-hollow-point-rounds',
-  'kevlar-vests': 'card-kevlar-vests',
-  'first-aid-kits': 'card-first-aid-kits',
-  sandbags: 'card-sandbags',
+  'vests-medkits': 'card-kevlar-vests',
   'scavenged-ammo': 'card-scavenged-ammo',
   'oil-bomb': 'card-oil-bomb',
   recharge: 'card-recharge',
   'power-surge': 'card-power-surge',
   'hollow-points': 'card-hollow-points',
-  'field-repairs': 'card-field-repairs',
   'suppressing-fire': 'card-suppressing-fire',
   cauterise: 'card-cauterise',
   momentum: 'card-momentum',
@@ -545,6 +540,8 @@ export const CARD_ICON: Readonly<Record<UpgradeId, ArtId>> = {
   'shock-net': 'shock-net',
   'tar-moat': 'tar-moat',
 };
+/** Field Repairs' button icon (ID-231): the toolbox art made for its card, which Repair Crew replaced (ID-352). */
+export const REPAIRS_ICON: ArtId = 'card-field-repairs';
 /** Each skill's icon on its button (design §15, ID-041). */
 export const SKILL_ICON: Readonly<Record<SkillId, ArtId>> = {
   airstrike: 'icon-airstrike',

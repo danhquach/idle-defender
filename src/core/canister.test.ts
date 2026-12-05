@@ -262,8 +262,8 @@ describe('fire sets it off (ID-286)', () => {
       [false, 1],
     ] as const) {
       const s = held(canister(), 'tar-moat');
-      s.clouds = [cloudAt(FRONT + 100, 300)];
-      still(s, FRONT + 110, 300);
+      s.clouds = [cloudAt(FRONT + 300, 300)];
+      still(s, FRONT + 310, 300);
       if (lit) s.moat = { litAt: 0 };
       expect(tick(s, STEP).clouds, String(lit)).toHaveLength(left);
     }

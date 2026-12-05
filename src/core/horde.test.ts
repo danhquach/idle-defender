@@ -742,7 +742,7 @@ describe('baseAfter', () => {
   it('rounds up and caps at the base max HP', () => {
     const s = stillOn(newBase());
     s.layers[0]!.segments[0]!.hp = 0.4;
-    s.layers[0]!.segments[1]!.maxHp = 250; // Reinforce, then patched to full
+    s.layers[0]!.segments[1]!.maxHp = 250; // Bulwark, then patched to full
     s.layers[0]!.segments[1]!.hp = 250;
     s.layers[0]!.segments[3]!.hp = 0;
     const base = baseAfter(newBase(), s);
@@ -995,7 +995,7 @@ describe('dropping off a broken wall', () => {
     after.offer = [
       { kind: 'recruit', defender: { id: 'b', name: 'B', loadout: loadoutFrom('pistol') } },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     const back = chooseCard(after, 0);
     expect(back.defenders.map((d) => d.id)).toEqual(['a', 'b']);
@@ -1100,7 +1100,7 @@ describe('dropping off a broken wall', () => {
     after.offer = [
       { kind: 'recruit', defender: { id: 'b', name: 'B', loadout: loadoutFrom('pistol') } },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     const back = chooseCard(after, 0);
     expect(back.posts.findIndex((p) => p.defenderId === 'b')).toBe(postId(s, 'wall-walk', 1));

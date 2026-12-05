@@ -1233,8 +1233,8 @@ describe('Card Block (ID-334)', () => {
     'sharpshooter',
     'rapid-fire',
     'long-sight',
-    'reinforce',
-    'patch-up',
+    'speed-loaders',
+    'repair-crew',
   ];
   function open(
     blocks: UpgradeId[] = [],
@@ -1312,7 +1312,7 @@ describe('Card Block (ID-334)', () => {
     expect(m.q('#camp-panel-logistics').dataset.picker).toBe('true');
     const chips = [...document.querySelectorAll<HTMLElement>('.research-block-chip')];
     // The next fight's pool on Normal at Horde 1: the squad cards less the boss cards not yet unlocked.
-    expect(chips.length).toBe(25);
+    expect(chips.length).toBe(23);
     expect(new Set(chips.map((c) => c.dataset.card)).size).toBe(chips.length);
     for (const c of chips) expect(BLOCK_POOL).toContain(c.dataset.card);
     expect(m.chip('ricochet').getAttribute('aria-pressed')).toBe('true');
@@ -1368,8 +1368,8 @@ describe('Card Block (ID-334)', () => {
       return document.querySelector('.research-block-warn')?.textContent ?? null;
     };
     expect(rule(['ricochet'])).toBeNull();
-    // Each of the five repeatable cards trips it, one at a time.
-    for (const id of ['sharpshooter', 'reinforce', 'rapid-fire', 'long-sight', 'patch-up'] as const)
+    // Each of the four repeatable cards trips it, one at a time.
+    for (const id of ['sharpshooter', 'rapid-fire', 'long-sight', 'repair-crew'] as const)
       expect(rule([id]), id).toBe(BLOCK_REPEAT_WARN);
     expect(BLOCK_REPEAT_WARN).toBe('With repeatable cards blocked, late picks can come up empty.');
   });

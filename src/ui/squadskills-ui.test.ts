@@ -175,7 +175,7 @@ describe('Help explains each squad skill and its counter (ID-340)', () => {
     expect(SQUAD_SKILL_HELP.map((h) => h.look)).toEqual(['toxic', 'howl', 'fling']);
     const text = Object.fromEntries(SQUAD_SKILL_HELP.map((h) => [h.look, h.text]));
     expect(text.toxic).toMatch(
-      /Break the throw.*3% of its max HP.*drops the drum.*Gas Masks cut the cloud by 60%/,
+      /Break the throw.*3% of its max HP.*drops the drum.*Gas Masks cut the cloud by 100%/,
     );
     expect(text.howl).toMatch(/600 px.*stunned for 2 s.*Flashbang or any stun delays the howl/);
     expect(text.fling).toMatch(/120 px.*Kill the held enemy during the wind-up.*cancelled/);

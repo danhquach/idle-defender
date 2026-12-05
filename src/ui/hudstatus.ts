@@ -243,7 +243,7 @@ export function skillButtons(
 export const REPAIRS_KEY = 'F';
 
 /**
- * Field Repairs' button (ID-231), a dry run of `useRepairs`: hidden until the card is held,
+ * Field Repairs' button (ID-231), a dry run of `useRepairs`: hidden until a Repair Crew pick leaves a charge,
  * "Field Repairs 5s" while its fire-rate cost runs, "Field Repairs · used" once spent, and a
  * full wall or a held-over horde shows disabled with the reason. Never armed or aimed.
  */
@@ -254,7 +254,7 @@ export function repairsButton(
   const lock = repairsLock(s);
   const left = repairsLeft(s);
   const spent = state === 'spent';
-  const reason = `Repair every wall segment to full, −${Math.round((1 - CARD.fieldRepairs.fireRate) * 100)}% fire rate for ${CARD.fieldRepairs.seconds} s (key ${REPAIRS_KEY})`;
+  const reason = `Repair every wall segment to full, −${Math.round((1 - CARD.repairCrew.fireRate) * 100)}% fire rate for ${CARD.repairCrew.seconds} s (key ${REPAIRS_KEY})`;
   return {
     label:
       left > 0

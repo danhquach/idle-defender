@@ -327,16 +327,16 @@ describe('a fight', () => {
 });
 
 describe('Bans and the short pool', () => {
-  it('pins the smallest pool (Horde 1, wave 1): 16 cards, 5 of them repeatable, and what blocking the repeatables leaves', () => {
+  it('pins the smallest pool (Horde 1, wave 1): 17 cards, 4 of them repeatable, and what blocking the repeatables leaves', () => {
     const s = startSquadHorde(camp([CB], REPEATABLE.slice(0, 5)), 1, NOW);
     const open = UPGRADE_IDS.filter((id) => eligible(s, id));
     const plain = UPGRADE_IDS.filter((id) => eligible(startSquadHorde(camp(), 1, NOW), id));
     expect({ plain: plain.length, blocked: open.length, repeatable: REPEATABLE.length }).toEqual({
-      plain: 16,
-      blocked: 12,
-      repeatable: 5,
+      plain: 17,
+      blocked: 14,
+      repeatable: 4,
     });
-    // Five blocks (the repeatables) and three Bans still leave more than the offer's three cards.
+    // Four blocks (the repeatables) and three Bans still leave more than the offer's three cards.
     expect(open.length - 3).toBeGreaterThanOrEqual(3);
   });
 
@@ -445,15 +445,15 @@ describe('blockChoices', () => {
     expect(fightCards(camp([CB], [tier4]))).toEqual(poolCards(camp([CB])));
   });
 
-  it('pins the real sizes: the whole pool (27 squad, 6 mode, 3 Tier 4) and the picker’s longest list, 36', () => {
+  it('pins the real sizes: the whole pool (24 squad, 6 mode, 3 Tier 4) and the picker’s longest list, 33', () => {
     expect({
       pool: BLOCK_POOL.length,
       squad: SQUAD_CARDS.length,
       repeatable: REPEATABLE.length,
     }).toEqual({
-      pool: 36,
-      squad: 27,
-      repeatable: 5,
+      pool: 33,
+      squad: 24,
+      repeatable: 4,
     });
     // Every mode and boss card open and all three Tier 4 nodes researched: every card is listed.
     const full: GameState = {
@@ -461,7 +461,7 @@ describe('blockChoices', () => {
       modes: { nightmare: 51, hell: 51 },
       mode: 'hell',
     };
-    expect(blockChoices(full)).toHaveLength(36);
+    expect(blockChoices(full)).toHaveLength(33);
     expect(blockChoices(full).map((r) => r.card)).toEqual([...BLOCK_POOL]);
   });
 });

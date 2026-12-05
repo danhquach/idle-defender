@@ -55,7 +55,7 @@ describe('card index: the list (ID-346)', () => {
     expect([...ids(rows)].sort()).toEqual(
       UPGRADE_IDS.filter((id) => UPGRADES[id].category !== 'power').sort(),
     );
-    expect(rows.length).toBe(36);
+    expect(rows.length).toBe(33);
   });
 
   it('holds every card any fight pool can hold, in any mode and with every node', () => {
@@ -82,6 +82,12 @@ describe('card index: the list (ID-346)', () => {
   });
 });
 
+/** The boss unlocks that are cards: Horde 20's `field-repairs` is a skill on Repair Crew (ID-352). */
+const bossCards = () =>
+  Object.entries(BOSS_UNLOCKS).filter(
+    (e): e is [string, Exclude<(typeof e)[1], 'field-repairs'>] => e[1] !== 'field-repairs',
+  );
+
 describe('card index: what unlocks each card (ID-346)', () => {
   it('the cards with a condition are exactly the boss, mode, Tier 4, ammo and throwable cards', () => {
     const expected = BLOCK_POOL.filter(
@@ -99,7 +105,7 @@ describe('card index: what unlocks each card (ID-346)', () => {
 
   it('every gated source card has the kind of condition its source implies', () => {
     const rows = cardIndex(FRESH);
-    for (const card of Object.values(BOSS_UNLOCKS))
+    for (const card of bossCards().map(([, c]) => c))
       expect(row(rows, card).unlock?.kind, card).toBe('boss');
     for (const card of MODE_CARDS) expect(row(rows, card).unlock?.kind, card).toBe('mode');
     for (const card of Object.values(TECH_CARD))
@@ -111,19 +117,21 @@ describe('card index: what unlocks each card (ID-346)', () => {
   it('a free card is open from the start; the rest follow the rules', () => {
     const rows = cardIndex(FRESH);
     const free = rows.filter((r) => r.unlock === null);
-    expect(free.length).toBe(36 - GATED_CARDS.length);
+    expect(free.length).toBe(33 - GATED_CARDS.length);
     expect(free.every((r) => r.unlocked)).toBe(true);
     expect(rows.filter((r) => r.unlocked).length).toBe(free.length + 7);
   });
 
   it('boss cards name their Horde', () => {
-    for (const [n, card] of Object.entries(BOSS_UNLOCKS)) {
+    for (const [n, card] of bossCards()) {
       expect(row(cardIndex(FRESH), card).unlock).toEqual({ kind: 'boss', horde: Number(n) });
       expect(row(cardIndex(FRESH), card).unlocked).toBe(false);
     }
     expect(row(cardIndex(camp({ hordeNumber: 11 })), 'hollow-points').unlocked).toBe(true);
-    expect(row(cardIndex(camp({ hordeNumber: 11 })), 'field-repairs').unlocked).toBe(false);
-    expect(row(cardIndex(camp({ hordeNumber: 21 })), 'field-repairs').unlocked).toBe(true);
+    // Field Repairs (ID-352) is the skill Repair Crew gives, not a card: no row, and Repair Crew is free.
+    expect(cardIndex(FRESH).map((r) => r.card as string)).not.toContain('field-repairs');
+    expect(cardIndex(FRESH).map((r) => r.card as string)).not.toContain('patch-up');
+    expect(row(cardIndex(FRESH), 'repair-crew')).toMatchObject({ unlocked: true, unlock: null });
   });
 
   it('mode cards name their mode and Horde, and whether the mode is open', () => {
@@ -188,7 +196,7 @@ describe('card index: unlocked agrees with the rules (ID-346)', () => {
 
   it.each(SAVES)('boss cards follow the Horde (%s)', (_n, g) => {
     const rows = cardIndex(g);
-    for (const [n, card] of Object.entries(BOSS_UNLOCKS)) {
+    for (const [n, card] of bossCards()) {
       expect(row(rows, card).unlocked).toBe(Number(n) <= g.hordeNumber - 1);
     }
   });
@@ -212,11 +220,11 @@ describe('card index: unlocked agrees with the rules (ID-346)', () => {
     },
   );
 
-  it('counts: 25 of 36 unlocked on a fresh save, 36 on a late one', () => {
-    expect(cardIndex(FRESH).filter((r) => r.unlocked).length).toBe(25);
+  it('counts: 23 of 33 unlocked on a fresh save, 33 on a late one', () => {
+    expect(cardIndex(FRESH).filter((r) => r.unlocked).length).toBe(23);
     expect(cardIndex(LATE).every((r) => r.unlocked)).toBe(true);
-    // Mid: 25 + both boss cards + Nightmare 10 + Wall Machine Gun.
-    expect(cardIndex(MID).filter((r) => r.unlocked).length).toBe(25 + 2 + 1 + 1);
+    // Mid: 23 + Heavy Rounds (Field Repairs is no card, ID-352) + Nightmare 10 + Wall Machine Gun.
+    expect(cardIndex(MID).filter((r) => r.unlocked).length).toBe(23 + 1 + 1 + 1);
   });
 
   it('every free card is in the plain pool and the pool never lists a card the index lacks', () => {

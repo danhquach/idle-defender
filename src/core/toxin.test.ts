@@ -156,7 +156,7 @@ describe('the poison (ID-285)', () => {
       ['incendiary-rounds', true],
     ] as const) {
       const s = held(held(quiet(), 'tar-moat'), id);
-      const e = still(s, 550, 300);
+      const e = still(s, 820, 300);
       const t = hit(s, e);
       expect(t.moat?.litAt !== undefined, `moat ${id}`).toBe(lights);
     }

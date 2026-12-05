@@ -704,9 +704,9 @@ describe('pause and game speed in the game (app.ts, ID-062)', () => {
     const text = (b: HTMLElement, sel: string) => b.querySelector(sel)?.textContent;
     const [wire, shock, sharp] = cards as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
     expect(text(wire, '.hud-card-tag')).toBe('Lv 1 → 2');
-    expect(text(wire, '.hud-card-body')).toBe('Wire slows 15% → 25% and cuts; heals slowly');
+    expect(text(wire, '.hud-card-body')).toBe('Wire slows 20% → 30% and cuts harder; heals slowly');
     // The number that changes is highlighted.
-    expect(text(wire, '.hud-card-change')).toBe('15% → 25%');
+    expect(text(wire, '.hud-card-change')).toBe('20% → 30%');
     expect(wire.querySelector('.hud-card-change')!.tagName).toBe('STRONG');
     expect(text(shock, '.hud-card-tag')).toBe('New');
     expect(text(shock, '.hud-card-warning')).toBe('Replaces Incendiary (levels lost)');
@@ -728,7 +728,7 @@ describe('pause and game speed in the game (app.ts, ID-062)', () => {
     expect(text(sharp, '.hud-card-body')).toBe('+30% → +40% damage');
     // Screen readers hear the level or stack, both values and the warning, in words.
     expect(wire.getAttribute('aria-label')).toContain('Level 1 to 2');
-    expect(wire.getAttribute('aria-label')).toContain('15% to 25%');
+    expect(wire.getAttribute('aria-label')).toContain('20% to 30%');
     expect(shock.getAttribute('aria-label')).toContain('Replaces Incendiary (levels lost)');
     expect(sharp.getAttribute('aria-label')).toContain('Stack 3 to 4');
     // Text only: no markup from the card's words.

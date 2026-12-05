@@ -18,7 +18,8 @@ import {
 } from './data.ts';
 import type { GameState } from './game.ts';
 import { hitDamage } from './hordeshots.ts';
-import { cardFireRate, magazineOf, rushFactor } from './hordelookup.ts';
+import { cardFireRate, magazineOf, rushFactor, rushRate, rushWindow } from './hordelookup.ts';
+import { carried } from './hordethrow.ts';
 import { newHorde, tick } from './horde.ts';
 import { scorched, underFire } from './hordeeffects.ts';
 import { windingUp } from './hordeboss.ts';
@@ -683,10 +684,17 @@ describe('Momentum (ID-245)', () => {
     expect(full(t)).toBe(false);
   });
 
-  it('a boss or mini-boss kill gives each survivor a throw back; a shambler does not', () => {
+  it('a boss or mini-boss kill refills every survivor’s throws to full; a shambler does not (ID-356)', () => {
     for (const first of ['boss', 'mini-boss'] as const) {
-      const t = tick(fallen(['momentum'], 1, first), STEP);
-      for (const d of t.defenders) expect(d.throws, first).toBe(2);
+      const s = fallen(['momentum'], 1, first);
+      s.defenders[0]!.throws = 0;
+      s.defenders[0]!.throwBackAt = 1e9;
+      const t = tick(s, STEP);
+      for (const d of t.defenders) {
+        expect(carried(d), first).toBe(CARD.throws.carry);
+        expect(d.throws, first).toBeUndefined();
+        expect(d.throwBackAt, first).toBeUndefined();
+      }
       expect(t.streak, first).toBe(1);
     }
     const t = tick(fallen(['momentum'], 1), STEP);
@@ -781,20 +789,43 @@ describe('Breaching Rounds', () => {
       ...extra,
     }) as unknown as Enemy;
 
-  it('takes back half of Armour plates’ cut and half of Shield’s', () => {
+  it('ignores all of Armour plates’ cut and all of Shield’s (ID-356)', () => {
+    const boost = 1 + CARD.breach.boss;
     expect(hitDamage(plated(), 10)).toBeCloseTo(10 * BOSS_SKILL.plates.factor, 9);
-    expect(hitDamage(plated(), 10, false, true)).toBeCloseTo(
-      10 * (1 - (1 - BOSS_SKILL.plates.factor) * (1 - CARD.breach.share)),
-      9,
-    );
-    const shield = { kind: 'shambler', shielded: true } as unknown as Enemy;
-    expect(hitDamage(shield, 10, false, true)).toBeCloseTo(
-      10 * (1 - (1 - BOSS_SKILL.shield.factor) * (1 - CARD.breach.share)),
-      9,
-    );
+    // The whole cut back, and the boss bonus on top.
+    expect(hitDamage(plated(), 10, false, true)).toBeCloseTo(10 * boost, 9);
+    const shield = {
+      kind: 'shambler',
+      shielded: true,
+      horror: { skills: ['shield'] },
+    } as unknown as Enemy;
+    expect(hitDamage(shield, 10)).toBeCloseTo(10 * BOSS_SKILL.shield.factor, 9);
+    expect(hitDamage(shield, 10, false, true)).toBeCloseTo(10 * boost, 9);
+    // Plates and Shield together, still the whole cut back.
+    const both = plated({ shielded: true });
+    expect(hitDamage(both, 10, false, true)).toBeCloseTo(10 * boost, 9);
+    // Armour-piercing on top changes nothing: there is no cut left to take back.
+    expect(hitDamage(both, 10, false, true, 0.2)).toBeCloseTo(10 * boost, 9);
+    // A plain shielded enemy (no boss clock): the cut ignored, no +10%.
+    const plain = { kind: 'shambler', shielded: true } as unknown as Enemy;
+    expect(hitDamage(plain, 10)).toBeCloseTo(10 * BOSS_SKILL.shield.factor, 9);
+    expect(hitDamage(plain, 10, false, true)).toBeCloseTo(10, 9);
     // Not a cut it was never making, and flat armour stays.
     expect(hitDamage({ kind: 'shambler' } as Enemy, 10, false, true)).toBe(10);
     expect(hitDamage({ kind: 'horror' } as Enemy, 10, false, true)).toBe(8);
+  });
+
+  it('adds 10% to a boss or mini-boss, and to nothing else (ID-356)', () => {
+    const boss = { kind: 'horror', horror: { skills: ['roar'] } } as unknown as Enemy;
+    const mini = { kind: 'horror', elite: true, horror: { skills: ['roar'] } } as unknown as Enemy;
+    for (const e of [boss, mini]) {
+      expect(hitDamage(e, 10, false, true)).toBeCloseTo(11 - 2, 9);
+      expect(hitDamage(e, 10)).toBe(8);
+      // An armour-piercing round gets the bonus too.
+      expect(hitDamage(e, 10, true, true)).toBeCloseTo(11, 9);
+    }
+    expect(hitDamage({ kind: 'shambler' } as Enemy, 10, false, true)).toBe(10);
+    expect(hitDamage({ kind: 'brute' } as Enemy, 10, false, true)).toBe(7);
   });
 
   it('works on the squad’s bullets in a fight', () => {
@@ -1027,6 +1058,185 @@ describe('Adrenaline (ID-245)', () => {
     expect(gap(false) / gap(true)).toBeCloseTo(1 + CARD.rush.rate, 1);
   });
 });
+describe('Gas Masks (ID-356)', () => {
+  /** Horde 1, survivor a alone at 50% HP, a Poison pool on them, the card held when `masks`. */
+  function pooled(masks: boolean, cloud = false): HordeState {
+    const s = newHorde(1, setup());
+    s.toSpawn = 0;
+    s.taken = masks ? ['gas-masks'] : [];
+    s.defenders = s.defenders.slice(0, 1);
+    const a = s.defenders[0]!;
+    a.nextShotAt = 1e9;
+    a.hp = a.maxHp / 2;
+    const spot = { x: a.x, y: a.y, at: 0, until: 1e6 };
+    if (cloud) s.fumes = [spot];
+    else s.pools = [spot];
+    return s;
+  }
+  const run = (s: HordeState, secs: number): HordeState => {
+    let t = s;
+    for (let i = 0; i < secs / STEP; i++) t = tick(t, STEP);
+    return t;
+  };
+
+  it('a Poison pool hurts without the card and not at all with it', () => {
+    const hurt = run(pooled(false), 2).defenders[0]!;
+    expect(hurt.hp).toBeLessThan(hurt.maxHp / 2);
+    expect(hurt.hitBy).toBe('horror');
+    const safe = run(pooled(true), 2).defenders[0]!;
+    expect(safe.hp).toBeGreaterThanOrEqual(safe.maxHp / 2);
+  });
+
+  it('a survivor in a pool heals 1% of max HP a second, never past max', () => {
+    const s = pooled(true);
+    const a = s.defenders[0]!;
+    const t = run(s, 5);
+    expect(t.defenders[0]!.hp - a.maxHp / 2).toBeCloseTo(CARD.gasMasks.heal * a.maxHp * 5, 6);
+    const near = pooled(true);
+    near.defenders[0]!.hp = near.defenders[0]!.maxHp * 0.995;
+    const full = run(near, 3).defenders[0]!;
+    expect(full.hp).toBe(full.maxHp);
+    // Not in a pool, no heal.
+    const out = pooled(true);
+    out.pools = [{ x: 9999, y: 9999, at: 0, until: 1e6 }];
+    expect(run(out, 5).defenders[0]!.hp).toBe(out.defenders[0]!.maxHp / 2);
+  });
+
+  it('a downed survivor does not heal, and a cloud alone neither hurts nor heals', () => {
+    const down = pooled(true);
+    down.defenders[0]!.hp = 0;
+    expect(run(down, 3).defenders.every((d) => d.hp <= 0)).toBe(true);
+    const cloud = pooled(true, true);
+    expect(run(cloud, 3).defenders[0]!.hp).toBe(cloud.defenders[0]!.maxHp / 2);
+  });
+
+  it('starts no Adrenaline boost: a pool takes nothing off', () => {
+    const s = pooled(true);
+    s.taken = ['gas-masks', 'adrenaline-rush'];
+    expect(run(s, 2).rush).toBeUndefined();
+  });
+});
+
+describe('Adrenaline on a wall hit (ID-356)', () => {
+  const ON = ['adrenaline-rush'] as UpgradeId[];
+  /** Horde 1 with a brute at the wall about to strike a segment; survivors never shoot. */
+  function struck(taken: UpgradeId[]): HordeState {
+    const s = newHorde(1, setup());
+    s.toSpawn = 0;
+    s.taken = taken;
+    for (const d of s.defenders) d.nextShotAt = 1e9;
+    enemy(s, {
+      kind: 'brute',
+      x: 520,
+      y: 4.5 * SEGMENT_HEIGHT,
+      hp: 1e9,
+      maxHp: 1e9,
+      nextAttackAt: 0,
+    });
+    return s;
+  }
+  const wallHp = (s: HordeState): number =>
+    s.layers.reduce((n, l) => n + l.segments.reduce((m, g) => m + g.hp, 0), 0);
+  /** Ticks, every enemy ready to strike, until the wall has lost HP (at most 5 steps). */
+  function strike(s: HordeState): HordeState {
+    const before = wallHp(s);
+    let t = s;
+    for (let i = 0; i < 5 && wallHp(t) >= before; i++) {
+      for (const e of t.enemies) e.nextAttackAt = 0;
+      t = tick(t, STEP);
+    }
+    expect(wallHp(t)).toBeLessThan(before);
+    return t;
+  }
+
+  it(`a wall hit gives +${CARD.rush.wallRate * 100}% fire rate for ${CARD.rush.seconds} s`, () => {
+    const t = strike(struck(ON));
+    expect(t.defenders.every((d) => d.hp === d.maxHp)).toBe(true);
+    expect(t.rush).toMatchObject({ by: t.defenders[0]!.id });
+    expect(t.rush!.at).toBeLessThanOrEqual(t.time);
+    expect(t.rush!.heavy).toBeUndefined();
+    expect(t.rush!.wallUntil! - t.rush!.at).toBeCloseTo(CARD.rush.seconds, 9);
+    expect(rushRate(t)).toBeCloseTo(CARD.rush.wallRate, 9);
+    expect(rushFactor(t)).toBeCloseTo(1 + CARD.rush.wallRate, 9);
+    expect(rushFactor({ time: t.rush!.wallUntil!, rush: t.rush })).toBe(1);
+  });
+
+  it('nothing without the card, and no wall hit means no boost', () => {
+    expect(strike(struck([])).rush).toBeUndefined();
+    const s = struck(ON);
+    s.enemies = [];
+    expect(tick(s, STEP).rush).toBeUndefined();
+  });
+
+  it('the larger bonus applies when both run, never the sum', () => {
+    const rush = { at: 0, by: 'a', until: 3, wallUntil: 3 };
+    expect(rushRate({ time: 1, rush })).toBe(CARD.rush.rate);
+    expect(rushRate({ time: 1, rush: { ...rush, heavyUntil: 3 } })).toBe(CARD.rush.heavyRate);
+    // The survivor window over, the wall one still running: 10%.
+    expect(rushRate({ time: 4, rush: { ...rush, until: 3, wallUntil: 6 } })).toBe(
+      CARD.rush.wallRate,
+    );
+    expect(rushRate({ time: 6, rush: { ...rush, until: 3, wallUntil: 6 } })).toBe(0);
+  });
+
+  it('a wall hit never shortens or lengthens a survivor boost, and a survivor hit keeps its size', () => {
+    const s = struck(ON);
+    s.rush = { at: 0, by: 'a', until: 2.5, heavyUntil: 2.5, heavy: true };
+    s.time = 1;
+    const t = strike(s);
+    expect(t.rush!.until).toBe(2.5);
+    expect(t.rush!.heavyUntil).toBe(2.5);
+    expect(t.rush!.at).toBe(0);
+    expect(t.rush!.wallUntil).toBeGreaterThan(2.5);
+    expect(rushRate(t)).toBe(CARD.rush.heavyRate);
+  });
+
+  it('a survivor hit during a wall-only boost starts its own: new start, speaker and size, wall window kept', () => {
+    let t = strike(struck(ON));
+    expect(t.rush!.wall).toBe(true);
+    const wallStart = t.rush!.at;
+    const wallUntil = t.rush!.wallUntil!;
+    t = tick(t, STEP);
+    t.enemies = [];
+    const a = t.defenders[t.defenders.length - 1]!;
+    enemy(t, { kind: 'brute', x: a.x, y: a.y, hp: 1e9, maxHp: 1e9, inCamp: true, nextAttackAt: 0 });
+    a.maxHp = ENEMIES.brute.damage * 5;
+    a.hp = a.maxHp;
+    t = tick(t, STEP);
+    expect(t.rush!.at).toBeGreaterThan(wallStart);
+    expect(t.rush!.by).toBe(a.id);
+    expect(t.rush!.heavy).toBe(true);
+    expect(t.rush!.wall).toBeUndefined();
+    expect(t.rush!.wallUntil).toBe(wallUntil);
+    expect(rushRate(t)).toBe(CARD.rush.heavyRate);
+  });
+
+  it('with wallRate equal to rate the window still follows the trigger, not the number', () => {
+    const rush = { at: 0, by: 'a', until: 1, wallUntil: 5 };
+    const keep = CARD.rush.wallRate;
+    (CARD.rush as { wallRate: number }).wallRate = CARD.rush.rate;
+    try {
+      expect(rushWindow({ time: 0.5, rush })).toEqual({
+        rate: CARD.rush.rate,
+        end: 1,
+        heavy: false,
+      });
+      expect(rushWindow({ time: 2, rush })).toEqual({ rate: CARD.rush.rate, end: 5, heavy: false });
+      expect(rushWindow({ time: 5, rush })).toBeNull();
+    } finally {
+      (CARD.rush as { wallRate: number }).wallRate = keep;
+    }
+  });
+
+  it('a running wall boost is only refreshed: its start and speaker stay', () => {
+    let t = strike(struck(ON));
+    const first = t.rush!.at;
+    const until = t.rush!.wallUntil!;
+    t = strike(tick(t, 1));
+    expect(t.rush!.at).toBe(first);
+    expect(t.rush!.wallUntil).toBeGreaterThan(until);
+  });
+});
 describe('the scripted player (ID-222)', () => {
   const offer = (...ids: UpgradeId[]) => ({
     offer: ids.map((id) => ({ kind: 'upgrade' as const, id })),
@@ -1035,7 +1245,7 @@ describe('the scripted player (ID-222)', () => {
 
   it('takes a mode card over a utility card, but not over the damage core', () => {
     for (const id of MODE_CARDS) {
-      expect(squadPick(offer('sandbags', id)), id).toBe(1);
+      expect(squadPick(offer('bulwark', id)), id).toBe(1);
       expect(squadPick(offer(id, 'sharpshooter')), id).toBe(1);
       expect(squadPick(offer(id, 'long-sight')), id).toBe(0);
     }

@@ -24,8 +24,8 @@ export type UpgradeId =
   | 'sharpshooter'
   | 'rapid-fire'
   | 'long-sight'
-  | 'patch-up'
-  | 'reinforce'
+  | 'repair-crew'
+  | 'bulwark'
   | 'piercing-rounds'
   | 'ricochet'
   | 'speed-loaders'
@@ -41,15 +41,12 @@ export type UpgradeId =
   | 'barbed-wire'
   | 'aim-for-the-head'
   | 'hollow-point-rounds'
-  | 'kevlar-vests'
-  | 'first-aid-kits'
-  | 'sandbags'
+  | 'vests-medkits'
   | 'scavenged-ammo'
   | 'oil-bomb'
   | 'recharge'
   | 'power-surge'
   | 'hollow-points'
-  | 'field-repairs'
   | 'wall-machine-gun'
   | 'shock-net'
   | 'tar-moat'
@@ -406,6 +403,17 @@ export interface Defender extends DefenderSpec {
    * and clears at a full magazine's worth. Written only with Hand-loads researched.
    */
   hand?: Partial<Record<Slot, number>>;
+  /**
+   * Speed Loaders (ID-355), per gun slot: set when a reload ends, cleared by the next shot, which
+   * deals the card's extra damage. Written only while the card is held; absent = no boost ready.
+   */
+  fresh?: Partial<Record<Slot, true>>;
+  /**
+   * Speed Loaders (ID-355), per shell-loaded gun slot: shells loaded since its last shot. A full
+   * magazine's worth arms `fresh` (the rule Hand-loads' `rearm` uses); any shot clears it. Written
+   * only while the card is held.
+   */
+  loading?: Partial<Record<Slot, number>>;
   /** Throws they carry for the throwable slot (ID-178); absent = a full `CARD.throws.carry`. */
   throws?: number;
   /** Fight time their next throw comes back (ID-178); absent while they carry a full load. */
@@ -677,6 +685,8 @@ export interface Grenade {
   dmg?: number;
   /** Toxin Canister (ID-286): the explosion's share of a Shambler's HP, level and Mk, fixed at the throw. */
   burstDmg?: number;
+  /** The throwable slot's add-on (ID-350), fixed at the throw: it also lands where this does. */
+  plus?: Throwable;
   by: string;
   fromX: number;
   fromY: number;
@@ -726,7 +736,15 @@ export interface Mods {
   /** Spread cone factor (ID-320, Long Sight); absent until one is picked, so a game without it is unchanged. */
   spread?: number;
 }
-export type Card = { kind: 'upgrade'; id: UpgradeId } | { kind: 'recruit'; defender: DefenderSpec };
+/**
+ * One card of an offer: an upgrade, or a recruit from the bench. `addOn` (ID-350) marks an upgrade
+ * offered as the add-on of its slot's held card; `id` is still the card's own.
+ */
+export type Card =
+  { kind: 'upgrade'; id: UpgradeId; addOn?: true } | { kind: 'recruit'; defender: DefenderSpec };
+
+/** The two slots that take an add-on (ID-350): the squad's ammo card and its throwable. */
+export type AddOnSlot = 'ammo' | 'throw';
 export type Outcome = 'fighting' | 'won' | 'lost';
 export interface HordeState {
   time: number;
@@ -802,6 +820,16 @@ export interface HordeState {
    * ammo card replaces it.
    */
   cardLevels: Partial<Record<UpgradeId, number>>;
+  /**
+   * The add-on each slot took this horde (ID-350): the id is the add-on card's own. Absent until one
+   * is taken; the held card keeps its levels, and a slot with an add-on offers none other.
+   */
+  addOn?: Partial<Record<AddOnSlot, UpgradeId>>;
+  /**
+   * Survivors whose auto medkit (Vests & Medkits, ID-354) has fired this fight, by defender id:
+   * once each, and a survivor swapped in has not used theirs. Absent = none.
+   */
+  medkitUsed?: string[];
   /** When the latest barrier card was picked (ID-075), so the wall can pulse; absent = none this horde. */
   barrierAt?: number;
   /** The only upgrade cards offered (ID-066); every card when absent. */
@@ -888,9 +916,14 @@ export interface HordeState {
   moat?: Moat;
   /**
    * Field Repairs' cost (ID-137): the squad fires slower until this fight time; absent before.
-   * Set when the skill is used (ID-231), so it also marks the use: set = spent.
+   * Set when the skill is used (ID-231), so it also marks the use: set and no charge = spent.
    */
   repairsUntil?: number;
+  /**
+   * An unused Field Repairs charge (ID-352): a Repair Crew pick after Horde 20's boss is beaten
+   * sets it, `useRepairs` clears it. One charge at a time; absent before the first.
+   */
+  repairsReady?: boolean;
   /**
    * Momentum (ID-245): kills counted toward the next reload (`CARD.momentum.kills`); absent
    * until the first counted kill.
@@ -902,9 +935,19 @@ export interface HordeState {
    * Adrenaline (ID-245): the squad's fire-rate boost. `at`, `by` (the survivor hit) and
    * `heavy` are written when a boost starts (none running) and kept after it ends, so a long
    * frame still sees the new `at`; a refresh only moves `until` (and `heavyUntil` on a
-   * heavy hit). Absent until the card is taken and a survivor is hurt.
+   * heavy hit). `until` ends the survivor-hit boost; `wallUntil` (ID-356) ends the wall-hit one,
+   * kept apart so neither lengthens the other (`rushEnd` is the later of the two). Absent until the card is taken and a survivor is hurt.
    */
-  rush?: { at: number; by: string; heavy?: true; until: number; heavyUntil?: number };
+  rush?: {
+    at: number;
+    by: string;
+    heavy?: true;
+    until: number;
+    heavyUntil?: number;
+    wallUntil?: number;
+    /** Started by a wall hit alone (ID-356): no survivor was hurt, so the view says no line. */
+    wall?: true;
+  };
   /**
    * This horde's bosses and mini-boss (design §9, ID-099), fixed by its number; `id` is the
    * enemy's once it has come (with the first spawn of its wave), null before.

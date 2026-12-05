@@ -6,7 +6,7 @@ import {
   chooseCard,
   crowded,
   eligible,
-  patchUpGain,
+  repairGain,
   replaces,
   rollOffer,
   THROWABLE_CARDS,
@@ -80,15 +80,14 @@ describe('levels (ID-097)', () => {
         'aim-for-the-head',
         'barbed-wire',
         'extended-mags',
-        'first-aid-kits',
         'flashbang',
         'hollow-point-rounds',
         'incendiary-rounds',
-        'kevlar-vests',
+        'vests-medkits',
         'molotov',
         'piercing-rounds',
         'ricochet',
-        'sandbags',
+        'bulwark',
         'scavenged-ammo',
         'shock-rounds',
         'speed-loaders',
@@ -100,14 +99,14 @@ describe('levels (ID-097)', () => {
       expect(UPGRADES[id].levels, id).toBe(1);
     }
     expect(UPGRADES['concussion-rounds'].rarity).toBe('epic');
-    expect(UPGRADES['field-repairs']).toMatchObject({ rarity: 'epic', levels: 1 });
+    expect(UPGRADES['repair-crew']).toMatchObject({ rarity: 'rare', levels: null });
   });
 
   it.each(LEVELLED)('%s: each pick raises it by 1; at max it leaves the pool', (id) => {
     let s = quiet();
     // The survivor cards are offered only while the line is in trouble (ID-131).
     s.defenders[0]!.hp = 1;
-    // Sandbags is offered only once enemies have reached the outer wall (ID-132).
+    // Patch Up and Oil Bomb need a hit wall (ID-132).
     s.layers[0]!.segments[0]!.hp -= 1;
     // Flashbang and Molotov only while a crowd stands on the field (ID-139).
     for (let i = 0; i < CARD.crowd; i++) enemy(s, { ...tough, x: 900, y: ROW4 + i * 10 });
@@ -127,7 +126,7 @@ describe('levels (ID-097)', () => {
   });
 
   it('epic cards are taken once, at their one (max) level', () => {
-    for (const id of ['concussion-rounds', 'frag-grenades', 'field-repairs'] as const) {
+    for (const id of ['concussion-rounds', 'frag-grenades'] as const) {
       const s = picked(quiet(), id);
       expect(cardLevel(s, id)).toBe(1);
       expect(eligible(s, id)).toBe(false);
@@ -152,7 +151,7 @@ describe('levels (ID-097)', () => {
     expect(CARD.ricochet.share).toEqual([0.1, 0.18, 0.25]);
     expect(CARD.burn.share).toEqual([0.03, 0.06, 0.09]);
     expect(CARD.shock.seconds).toEqual([0.2, 0.3, 0.4]);
-    expect(CARD.wire.slow).toEqual([0.15, 0.25, 0.35]);
+    expect(CARD.wire.slow).toEqual([0.2, 0.3, 0.45]);
   });
 
   it('Barbed Wire: each level slows enemies in the band by its share', () => {
@@ -451,14 +450,20 @@ describe('repeatable cards (ID-097)', () => {
     expect(reloadIn(s, d, 'pistol')).toBeCloseTo(plain * 0.7 * 1.25, 9);
   });
 
-  it('Reinforce: each pick adds 10% of the segment’s starting max HP, and the same HP', () => {
-    const s = quiet();
-    const seg = s.layers[0]!.segments[0]!;
-    const start = seg.maxHp;
-    seg.hp = start / 2;
-    const r = picked(s, 'reinforce', 4).layers[0]!.segments[0]!;
-    expect(r.maxHp).toBeCloseTo(start * 1.4, 9);
-    expect(r.hp).toBeCloseTo(start / 2 + start * 0.4, 9);
+  it('Bulwark: each level adds to +15%, +30%, +45% of the segment’s starting max HP, and the same HP', () => {
+    for (const [n, share] of [
+      [1, 0.15],
+      [2, 0.3],
+      [3, 0.45],
+    ] as const) {
+      const s = quiet();
+      const seg = s.layers[0]!.segments[0]!;
+      const start = seg.maxHp;
+      seg.hp = start / 2;
+      const r = picked(s, 'bulwark', n).layers[0]!.segments[0]!;
+      expect(r.maxHp).toBeCloseTo(start * (1 + share), 9);
+      expect(r.hp).toBeCloseTo(start / 2 + start * share, 9);
+    }
   });
 
   it('repeatable cards stay in the pool however often taken', () => {
@@ -467,31 +472,71 @@ describe('repeatable cards (ID-097)', () => {
   });
 });
 
-describe('Patch Up (ID-097)', () => {
-  it('is never offered while the whole wall is at full HP', () => {
+describe('Repair Crew (ID-097, ID-352)', () => {
+  it('is never offered while the whole wall is at full HP and every survivor is fit', () => {
     const s = quiet();
     s.bench = [];
-    expect(eligible(s, 'patch-up')).toBe(false);
+    expect(eligible(s, 'repair-crew')).toBe(false);
     for (let seed = 0; seed < 500; seed++) {
       expect(
-        rollOffer(createRng(seed), s).some((c) => c.kind === 'upgrade' && c.id === 'patch-up'),
+        rollOffer(createRng(seed), s).some((c) => c.kind === 'upgrade' && c.id === 'repair-crew'),
       ).toBe(false);
     }
   });
 
-  it('is offered once a segment is damaged or broken, showing what it restores', () => {
+  it('is offered once a segment is damaged or a survivor on the line is hurt, showing what it restores', () => {
     const s = quiet();
     const segs = s.layers[0]!.segments;
     const max = segs[0]!.maxHp;
     segs[0]!.hp = max - 20;
     segs[1]!.hp = 0;
-    expect(eligible(s, 'patch-up')).toBe(true);
-    const gain = patchUpGain(s);
+    expect(eligible(s, 'repair-crew')).toBe(true);
+    const gain = repairGain(s);
     expect(gain.segments).toBe(2);
-    expect(gain.hp).toBeCloseTo(20 + 0.3 * max, 9);
+    expect(gain.hp).toBeCloseTo(20 + 0.4 * max, 9);
+    expect(gain.survivors).toBe(0);
   });
 
-  it('with Patch Up left out, the horde-only offer never comes up empty or repeats a card', () => {
+  it('is offered for a hurt survivor alone, not for a downed one', () => {
+    const s = quiet();
+    expect(eligible(s, 'repair-crew')).toBe(false);
+    const d = s.defenders[0]!;
+    d.hp = d.maxHp - 1;
+    expect(eligible(s, 'repair-crew')).toBe(true);
+    expect(repairGain(s)).toMatchObject({ segments: 0, survivors: 1 });
+    expect(repairGain(s).heal).toBeCloseTo(1, 9);
+    d.hp = 0;
+    expect(eligible(s, 'repair-crew')).toBe(false);
+  });
+
+  it('a pick repairs every segment by 40% and heals every living survivor by 25% of max HP', () => {
+    const s = quiet();
+    const segs = s.layers[0]!.segments;
+    segs[0]!.hp = 0;
+    segs[1]!.hp = segs[1]!.maxHp - 1;
+    const a = s.defenders[0]!;
+    a.hp = a.maxHp * 0.5;
+    const downed = structuredClone(s);
+    downed.defenders[0]!.hp = 0;
+    // A downed survivor is not healed.
+    expect(picked(downed, 'repair-crew').defenders[0]!.hp).toBe(0);
+    const t = picked(s, 'repair-crew');
+    expect(t.layers[0]!.segments[0]!.hp).toBeCloseTo(0.4 * segs[0]!.maxHp, 9);
+    expect(t.layers[0]!.segments[1]!.hp).toBe(segs[1]!.maxHp);
+    expect(t.defenders[0]!.hp).toBeCloseTo(a.maxHp * 0.75, 9);
+    // Repeatable: no level cap, offered again while something is still hurt.
+    expect(UPGRADES['repair-crew'].levels).toBeNull();
+    expect(eligible(t, 'repair-crew')).toBe(true);
+  });
+
+  it('a heal never goes past max HP', () => {
+    const s = quiet();
+    const d = s.defenders[0]!;
+    d.hp = d.maxHp - 1;
+    expect(picked(s, 'repair-crew').defenders[0]!.hp).toBe(d.maxHp);
+  });
+
+  it('with Repair Crew left out, the horde-only offer never comes up empty or repeats a card', () => {
     const s = quiet();
     s.bench = [];
     s.cardPool = [...SQUAD_CARDS];
@@ -511,7 +556,7 @@ describe('Patch Up (ID-097)', () => {
         );
         expect(ids).toHaveLength(3);
         expect(new Set(ids).size).toBe(3);
-        expect(ids).not.toContain('patch-up');
+        expect(ids).not.toContain('repair-crew');
       }
     }
   });

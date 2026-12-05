@@ -6,13 +6,20 @@
 // on the built game, muted, at desktop 16:10, 16:9, 21:9, iPad and the phone sizes.
 import { expect, test, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
-import { UPGRADE_IDS } from '../src/core/cards.ts';
+import { AMMO_CARDS, THROWABLE_CARDS, UPGRADE_IDS } from '../src/core/cards.ts';
 import { CARD_MAX_LEVEL, TECH_IDS } from '../src/core/data.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
 import { newHorde } from '../src/core/horde.ts';
 import type { HordeState } from '../src/core/hordetypes.ts';
 import { setup } from '../src/core/testing.ts';
-import { CARD_NAME, cardPitch, synergyText } from '../src/ui/text/cards.ts';
+import {
+  ADDON_TEXT,
+  addOnHeld,
+  addOnName,
+  CARD_NAME,
+  cardPitch,
+  synergyText,
+} from '../src/ui/text/cards.ts';
 import { encodeSave } from '../src/storage/save.ts';
 import { fmt, inside, openIntro, PAGE_STEP, pauseClock, playUntil, type Box } from './helpers.ts';
 
@@ -53,6 +60,8 @@ interface Words {
   post: string;
   synergy: string | null;
   warning: string | null;
+  /** The rarity line when it is not the card's own (an add-on names the held card there, ID-350). */
+  kind?: string;
 }
 
 /**
@@ -93,6 +102,26 @@ function allWords(): Words[] {
         warning: p.replace?.warning ?? null,
       };
       out.set(JSON.stringify(w), w);
+    }
+  }
+  // ID-350: an add-on's words ("Add-on: Shock for your Incendiary"), with and without Oil Bomb held (its synergy).
+  for (const slot of [AMMO_CARDS, THROWABLE_CARDS]) {
+    for (const heldCard of slot) {
+      for (const id of slot.filter((c) => c !== heldCard)) {
+        for (const taken of [[heldCard], [heldCard, 'oil-bomb' as const]]) {
+          const syn = synergyText({ ...newHorde(1, setup()), taken }, id);
+          const w: Words = {
+            title: addOnName(id),
+            kind: addOnHeld(heldCard),
+            pre: ADDON_TEXT[id]!,
+            change: '',
+            post: '',
+            synergy: syn === null ? null : `Synergy — ${syn}`,
+            warning: null,
+          };
+          out.set(JSON.stringify(w), w);
+        }
+      }
     }
   }
   return [...out.values()];
@@ -178,8 +207,11 @@ async function longestFit(page: Page, size: Box): Promise<void> {
           e.textContent = text;
           return e;
         };
+        const kindLine = card.querySelector('.hud-card-kind')!;
+        const kind0 = kindLine.textContent;
         for (const w of all) {
           card.querySelector('.hud-card-title')!.textContent = w.title;
+          kindLine.textContent = w.kind ?? kind0;
           const body = card.querySelector('.hud-card-body')!;
           body.replaceChildren(
             w.pre,

@@ -6,13 +6,14 @@
 // in view; the list and the detail scroll on their own. The rows and the rules are core's
 // (core/cardindex.ts); the words are ui/text/unlocks.ts. It lives inside the Menu's dialog, so the Menu's
 // pause covers it. Text reaches the page only through textContent.
-import { UPGRADES } from '../core/cards.ts';
+import { slotOf, UPGRADES } from '../core/cards.ts';
 import { CARD_INDEX_CATEGORIES, cardIndex, type CardRow } from '../core/cardindex.ts';
 import type { GameState } from '../core/game.ts';
 import type { UpgradeId } from '../core/hordetypes.ts';
 import { capital, el } from './hudbase.ts';
 import { ART_URLS, CARD_ICON } from './sprites.ts';
 import {
+  ADDON_TEXT,
   CARD_CATEGORY_NAME,
   CARD_FILTER_NAME,
   CARD_INDEX_EMPTY,
@@ -126,6 +127,12 @@ function detail(doc: Document, row: CardRow, game: GameState): HTMLElement[] {
     if (line.level !== null) effect.append(el('span', 'card-index-lv', line.level), ' ');
     effect.append(line.text);
     about.append(effect);
+  }
+  // An ammo or throwable card also says what it does as the other card's add-on (ID-350).
+  if (slotOf(row.card) !== null) {
+    const add = el('p', 'card-index-effect card-index-addon');
+    add.append(el('span', 'card-index-lv', 'Add-on:'), ' ', ADDON_TEXT[row.card] ?? '');
+    about.append(add);
   }
 
   const unlock = el('section', 'card-index-block card-index-unlock-block');

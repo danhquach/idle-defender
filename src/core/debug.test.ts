@@ -218,6 +218,17 @@ describe('fight edits (ID-197)', () => {
     expect(s.taken).not.toContain(id);
   });
 
+  it('a slot card over a held slot comes as its add-on, never a swap; refused once the slot has one (ID-350)', () => {
+    const s = okFight(grantCard(fight(), 'incendiary-rounds'));
+    const offered = okFight(offerCard(s, 'shock-rounds'));
+    expect(offered.offer![0]).toEqual({ kind: 'upgrade', id: 'shock-rounds', addOn: true });
+    const added = okFight(grantCard(s, 'shock-rounds'));
+    expect(added.taken).toEqual(['incendiary-rounds']);
+    expect(added.addOn).toEqual({ ammo: 'shock-rounds' });
+    expect(reason(grantCard(added, 'toxin-rounds'))).toBe('That slot already has its add-on');
+    expect(reason(offerCard(added, 'toxin-rounds'))).toBe('That slot already has its add-on');
+  });
+
   it('refuses a card it can’t offer, and any move while an offer is open', () => {
     const s = fight();
     expect(reason(offerCard(s, 'no-card' as never))).toBe("That card can't come in this fight");

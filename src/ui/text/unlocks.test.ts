@@ -56,7 +56,6 @@ describe('unlock words (ID-346)', () => {
 
   it('the lines, with real numbers and names, and no closing full stop', () => {
     expect(unlockLine(row(FRESH, 'hollow-points'))).toBe('Beat Horde 10 to unlock');
-    expect(unlockLine(row(FRESH, 'field-repairs'))).toBe('Beat Horde 20 to unlock');
     expect(unlockLine(row(OPEN, 'cauterise'))).toBe('Beat Horde 20 on Nightmare to unlock');
     expect(unlockLine(row(FRESH, 'wall-machine-gun'))).toBe('Research Wall Machine Gun to unlock');
     expect(startLine(row(FRESH, 'toxin-rounds'))).toBe(

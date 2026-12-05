@@ -1,4 +1,5 @@
-// Balance: Kevlar Vests and First Aid Kits (ID-131) keep survivors on the line alive (see
+// Balance: Vests & Medkits (ID-354; Kevlar Vests and First Aid Kits, ID-131, in one card; its numbers
+// were kept in ID-357's balance pass) keeps survivors on the line alive (see
 // shared.ts). Survivors take no hits until an enemy is in the camp, so a fight the squad
 // wins cleanly never tests them: Horde 15 with its expected squad (level 19 Military Carbines;
 // level 20 before ID-135, whose Carbine burst made the same squad a little stronger)
@@ -23,7 +24,7 @@ const HORDE = 15;
 const GUN_LEVEL = 19;
 /** How many sets of `SEEDS` fights each case is played over (ID-132). */
 const RUNS = 3;
-const CARDS = ['kevlar-vests', 'first-aid-kits'] as const satisfies readonly UpgradeId[];
+const CARDS = ['vests-medkits'] as const satisfies readonly UpgradeId[];
 
 /** Wins and survivors injured over every seed, with `card` at `level` held from the start. */
 function play(

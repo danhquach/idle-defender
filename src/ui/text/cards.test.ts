@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AMMO_CARDS,
   chooseCard,
-  patchUpGain,
+  repairGain,
   synergyOf,
   THROWABLE_CARDS,
   UPGRADE_IDS,
@@ -106,12 +106,11 @@ describe('Research Center in the card words (ID-263)', () => {
 
 describe('card names and texts (ID-269)', () => {
   it('names the cards as before', () => {
-    expect(CARD_NAME['kevlar-vests']).toBe('Kevlar Vests');
-    expect(CARD_NAME['first-aid-kits']).toBe('First Aid Kits');
+    expect(CARD_NAME['vests-medkits']).toBe('Vests & Medkits');
     expect(CARD_NAME['aim-for-the-head']).toBe('Aim for the Head');
     expect(CARD_NAME['hollow-point-rounds']).toBe('Hollow Points');
     expect(CARD_NAME['hollow-points']).toBe('Heavy Rounds');
-    expect(CARD_NAME.sandbags).toBe('Sandbags');
+    expect(CARD_NAME.bulwark).toBe('Bulwark');
     expect(CARD_NAME['scavenged-ammo']).toBe('Scavenged Ammo');
     expect(CARD_NAME['oil-bomb']).toBe('Oil Bomb');
     expect(CARD_TEXT['hollow-points']).toBe('+38% damage, +25% reload time');
@@ -135,24 +134,43 @@ describe('card names and texts (ID-269)', () => {
     expect(synergyOf(picked(quiet(), 'incendiary-rounds'), 'oil-bomb')).toBe('oil-incendiary');
   });
 
-  it('Patch Up shows what it restores', () => {
+  it('Repair Crew shows what it restores: the wall, the survivors, or both', () => {
     const s = quiet();
     const segs = s.layers[0]!.segments;
     const max = segs[0]!.maxHp;
     segs[0]!.hp = max - 20;
     segs[1]!.hp = 0;
-    expect(patchUpGain(s).segments).toBe(2);
-    expect(cardPitch(s, 'patch-up').text).toBe(
-      `Repairs ${Math.round(20 + 0.3 * max)} HP across 2 segments`,
-    );
-    expect(cardPitch(s, 'patch-up')).toMatchObject({
+    expect(repairGain(s).segments).toBe(2);
+    expect(cardPitch(s, 'repair-crew').text).toBe(`Wall +${Math.round(20 + 0.4 * max)} HP`);
+    expect(cardPitch(s, 'repair-crew')).toMatchObject({
       tag: 'Repeatable',
       effect: {
-        pre: 'Repairs ',
-        to: `${Math.round(20 + 0.3 * max)} HP`,
-        post: ' across 2 segments',
+        pre: 'Wall +',
+        to: `${Math.round(20 + 0.4 * max)} HP`,
+        post: '',
       },
     });
+    // A hurt survivor adds the heal.
+    s.defenders[0]!.hp = s.defenders[0]!.maxHp / 2;
+    expect(cardPitch(s, 'repair-crew').text).toBe(
+      `Wall +${Math.round(20 + 0.4 * max)} HP, survivors +${Math.round(repairGain(s).heal)} HP`,
+    );
+    // A whole wall with a hurt survivor: the heal alone.
+    for (const g of segs) g.hp = g.maxHp;
+    const heal = Math.round(repairGain(s).heal);
+    expect(cardPitch(s, 'repair-crew')).toMatchObject({
+      text: `Survivors +${heal} HP`,
+      effect: { pre: 'Survivors +', to: `${heal} HP`, post: '' },
+    });
+    // With Horde 20's boss beaten the pick names the Field Repairs charge too, and stays short.
+    const unlocked = { ...s, research: [...s.research, 'field-repairs' as const] };
+    expect(cardPitch(unlocked, 'repair-crew').text).toBe(`Survivors +${heal} HP + Field Repairs`);
+    expect(cardPitch(unlocked, 'repair-crew').effect!.post).toBe(' + Field Repairs');
+    for (const g of s.layers[0]!.segments) g.hp = 0;
+    const both = cardPitch(unlocked, 'repair-crew').text;
+    expect(both).toMatch(/^Wall \+\d+ HP, survivors \+\d+ HP \+ Field Repairs$/);
+    expect(both.length).toBeLessThanOrEqual(48);
+    expect(cardPitch(s, 'repair-crew').text).not.toContain('Field Repairs');
   });
 
   it('warns what a pick replaces: a unique card has no level to lose', () => {
@@ -190,17 +208,19 @@ describe('card names and texts (ID-269)', () => {
   });
 
   it('card texts show the exact numbers', () => {
-    expect(effectAt('sandbags', 1)).toEqual({
-      pre: 'The outer wall takes ',
-      value: '−10%',
-      post: ' damage',
+    expect(effectAt('bulwark', 1)).toEqual({
+      pre: 'Wall HP ',
+      value: '+15%',
+      post: ', outer wall −10%, squad −5% till a breach',
     });
-    expect(effectAt('sandbags', 3)!.value).toBe('−30%');
+    expect(effectAt('bulwark', 2)!.post).toContain('−20%, squad −10%');
+    expect(effectAt('bulwark', 3)).toMatchObject({ value: '+45%' });
+    expect(effectAt('bulwark', 3)!.post).toContain('−30%, squad −15%');
     expect(effectAt('scavenged-ammo', 1)!.value).toBe('20%');
     expect(effectAt('scavenged-ammo', 3)!.value).toBe('40%');
-    const lv2 = cardPitch(picked(quiet(), 'sandbags'), 'sandbags');
+    const lv2 = cardPitch(picked(quiet(), 'bulwark'), 'bulwark');
     expect(lv2.tag).toBe('Lv 1 → 2');
-    expect(lv2.effect).toMatchObject({ from: '−10%', to: '−20%' });
+    expect(lv2.effect).toMatchObject({ from: '+15%', to: '+30%' });
     // The epic card names its gain and its cost (ID-137), with the numbers.
     const oil = CARD_TEXT['oil-bomb'];
     for (const part of ['20 s', '60%', 'fire', '20%']) {
@@ -209,30 +229,25 @@ describe('card names and texts (ID-269)', () => {
   });
 
   it('card texts show the exact number at each level', () => {
-    expect([1, 2, 3].map((n) => effectAt('kevlar-vests', n)!.value)).toEqual([
-      '−1 HP',
+    expect([1, 2, 3].map((n) => effectAt('vests-medkits', n)!.value)).toEqual([
       '−2 HP',
-      '−3 HP',
+      '−4 HP',
+      '−6 HP',
     ]);
-    expect(effectAt('kevlar-vests', 1)).toEqual({
-      pre: 'Each hit on a survivor ',
-      value: '−1 HP',
-      post: '',
-    });
-    expect([1, 2, 3].map((n) => effectAt('first-aid-kits', n)!.value)).toEqual([
-      '0.5%',
-      '1%',
-      '1.5%',
+    expect([1, 2, 3].map((n) => effectAt('vests-medkits', n)!.post)).toEqual([
+      '; heal 30% once under 40% HP',
+      '; heal 40% once under 40% HP',
+      '; heal 50% once under 40% HP',
     ]);
-    expect(effectAt('first-aid-kits', 1)).toEqual({
-      pre: 'Survivors recover ',
-      value: '0.5%',
-      post: ' of max HP a second',
+    expect(effectAt('vests-medkits', 1)).toEqual({
+      pre: 'Survivor hits ',
+      value: '−2 HP',
+      post: '; heal 30% once under 40% HP',
     });
-    const s = picked(newHorde(1, setup()), 'kevlar-vests', 1);
-    expect(cardPitch(s, 'kevlar-vests')).toMatchObject({
+    const s = picked(newHorde(1, setup()), 'vests-medkits', 1);
+    expect(cardPitch(s, 'vests-medkits')).toMatchObject({
       tag: 'Lv 1 → 2',
-      effect: { from: '−1 HP', to: '−2 HP' },
+      effect: { from: '−2 HP', to: '−4 HP' },
     });
   });
 
@@ -272,7 +287,7 @@ describe('card names and texts (ID-269)', () => {
     expect(CARD_TEXT['frag-grenades']).toBe(
       'Hits the biggest group: 25% Shambler HP; thrower waits 1.5 s',
     );
-    expect(CARD_TEXT['field-repairs']).toBe('Skill: fully repair the wall; −25% fire rate for 5 s');
+    expect(CARD_TEXT['repair-crew']).toBe('Wall +40%, survivors +25% HP');
     expect(CARD_TEXT['hollow-points']).toBe('+38% damage, +25% reload time');
     // ID-132: its gain and what lights it; ID-310 left the flight and burn-out to play.
     expect(CARD_TEXT['oil-bomb']).toBe(
@@ -289,7 +304,7 @@ describe('card names and texts (ID-269)', () => {
     expect(costs.every((c) => c.length > 0)).toBe(true);
     expect(new Set(costs).size).toBe(EPIC.length);
     // The two fire-rate costs differ in size and in how long they last.
-    expect(CARD.concussion.fireRate).not.toBe(CARD.fieldRepairs.fireRate);
+    expect(CARD.concussion.fireRate).not.toBe(CARD.repairCrew.fireRate);
   });
 });
 
@@ -297,7 +312,7 @@ describe('the offer spells out each pick (ID-097)', () => {
   it('a card not held shows "New" and its level 1 effect', () => {
     expect(cardPitch(quiet(), 'barbed-wire')).toMatchObject({
       tag: 'New',
-      effect: { from: null, to: '15%', pre: 'Wire slows ' },
+      effect: { from: null, to: '20%', pre: 'Wire slows ' },
     });
   });
 
@@ -305,12 +320,12 @@ describe('the offer spells out each pick (ID-097)', () => {
     expect(cardPitch(at('barbed-wire', 1), 'barbed-wire')).toMatchObject({
       tag: 'Lv 1 → 2',
       tagSpoken: 'Level 1 to 2',
-      effect: { from: '15%', to: '25%' },
+      effect: { from: '20%', to: '30%' },
     });
     expect(cardPitch(at('barbed-wire', 2), 'barbed-wire')).toMatchObject({
       tag: 'Lv 2 → Max',
       tagSpoken: 'Level 2 to max',
-      effect: { from: '25%', to: '35%' },
+      effect: { from: '30%', to: '45%' },
     });
     expect(cardPitch(at('extended-mags', 1), 'extended-mags').effect).toMatchObject({
       from: '×1.33',
@@ -451,5 +466,37 @@ describe('replace warnings (ID-161)', () => {
     const s = picked(at('concussion-rounds', 1), 'frag-grenades');
     expect(s.taken).toEqual(expect.arrayContaining(['concussion-rounds', 'frag-grenades']));
     expect(cardPitch(at('concussion-rounds', 1), 'frag-grenades').replace).toBeUndefined();
+  });
+});
+
+describe('offer-card effect length (ID-355)', () => {
+  // CI's Linux fonts make e2e/offer-size fail on iPad past about 48 characters of effect text.
+  const MAX = 48;
+  const line = (id: UpgradeId, picks: number): string => {
+    const s = newHorde(1, setup());
+    if (picks > 0) {
+      s.taken = [id];
+      s.cardLevels = { [id]: picks };
+    }
+    const p = cardPitch(s, id);
+    const e = p.effect;
+    if (e === null) return p.text;
+    return `${e.pre}${e.from === null ? '' : `${e.from} → `}${e.to}${e.post}`;
+  };
+
+  it('Speed Loaders fits at every level, new or upgrading', () => {
+    for (const held of [0, 1, 2, 3])
+      expect(line('speed-loaders', held).length).toBeLessThanOrEqual(MAX);
+    expect(line('speed-loaders', 1)).toBe('Reload/throw −10% → −20%, 1st shot +35% dmg');
+  });
+
+  it('the four mode cards fit, new or held (ID-356)', () => {
+    for (const id of ['momentum', 'gas-masks', 'breaching-rounds', 'adrenaline-rush'] as const)
+      for (const held of [0, 1])
+        expect(line(id, held).length, `${id} ${held}`).toBeLessThanOrEqual(MAX);
+  });
+
+  it('Long Sight fits at every stack up to 100 picks', () => {
+    for (let n = 0; n <= 100; n++) expect(line('long-sight', n).length).toBeLessThanOrEqual(MAX);
   });
 });

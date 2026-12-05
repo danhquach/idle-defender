@@ -1,7 +1,7 @@
 // The upgrade cards in words (ID-269): names, plain texts, each card's effect with its number
 // at a level, and what a pick would give (`cardPitch`). Core holds the cards' numbers (CARD,
 // UPGRADES' levels) and which synergy is on (`synergyOf`); the words live here.
-import { patchUpGain, replaces, synergyOf, UPGRADES, type Synergy } from '../../core/cards.ts';
+import { repairGain, replaces, synergyOf, UPGRADES, type Synergy } from '../../core/cards.ts';
 import { CARD, CARD_MAX_LEVEL, TECH_FX, type TechId } from '../../core/data.ts';
 import { cardLevel, type MkCard, took } from '../../core/hordelookup.ts';
 import type { HordeState, UpgradeId } from '../../core/hordetypes.ts';
@@ -46,8 +46,8 @@ export const CARD_NAME: Readonly<Record<UpgradeId, string>> = {
   sharpshooter: 'Sharpshooter',
   'rapid-fire': 'Rapid Fire',
   'long-sight': 'Long Sight',
-  'patch-up': 'Patch Up',
-  reinforce: 'Reinforce',
+  'repair-crew': 'Repair Crew',
+  bulwark: 'Bulwark',
   'piercing-rounds': 'Piercing Rounds',
   ricochet: 'Ricochet',
   'speed-loaders': 'Speed Loaders',
@@ -63,15 +63,12 @@ export const CARD_NAME: Readonly<Record<UpgradeId, string>> = {
   'barbed-wire': 'Barbed Wire',
   'aim-for-the-head': 'Aim for the Head',
   'hollow-point-rounds': 'Hollow Points',
-  'kevlar-vests': 'Kevlar Vests',
-  'first-aid-kits': 'First Aid Kits',
-  sandbags: 'Sandbags',
+  'vests-medkits': 'Vests & Medkits',
   'scavenged-ammo': 'Scavenged Ammo',
   'oil-bomb': 'Oil Bomb',
   recharge: 'Recharge',
   'power-surge': 'Power Surge',
   'hollow-points': 'Heavy Rounds',
-  'field-repairs': 'Field Repairs',
   'suppressing-fire': 'Suppressing Fire',
   cauterise: 'Cauterise',
   momentum: 'Momentum',
@@ -87,12 +84,12 @@ export const CARD_NAME: Readonly<Record<UpgradeId, string>> = {
 export const CARD_TEXT: Readonly<Record<UpgradeId, string>> = {
   sharpshooter: 'More damage',
   'rapid-fire': 'Faster fire',
-  'long-sight': 'More range and accuracy',
-  'patch-up': 'Repair every wall segment by 30% of its max HP',
-  reinforce: 'More wall max HP',
+  'long-sight': 'More range, accuracy and far crits',
+  'repair-crew': `Wall +${Math.round(CARD.repairCrew.wall * 100)}%, survivors +${Math.round(CARD.repairCrew.heal * 100)}% HP`,
+  bulwark: 'More wall HP, a harder outer wall, cover for survivors',
   'piercing-rounds': 'Squad bullets go through 1 more enemy',
   ricochet: 'A bullet’s first hit bounces to the nearest other enemy',
-  'speed-loaders': 'Guns reload and throws come faster',
+  'speed-loaders': 'Faster reloads; the first shot after hits harder',
   'extended-mags': 'Gun magazines hold more rounds',
   'incendiary-rounds': 'Bullets set the enemy they hit on fire for 3 s',
   'shock-rounds': 'Bullet hits briefly paralyse the enemy',
@@ -104,30 +101,28 @@ export const CARD_TEXT: Readonly<Record<UpgradeId, string>> = {
   flashbang: `Stuns within ${CARD.flashbang.radius} px for ${CARD.flashbang.seconds[0]} s; ${glareText}`,
   'toxin-canister': canisterText(CARD.canister.seconds[0]!, CARD.canister.share),
   molotov: `Fire, ${CARD.molotov.seconds[0]} s: ${Math.round(CARD.molotov.burn * 100)}% Shambler HP/s; enemies ${Math.round(CARD.molotov.panic * 100)}% faster in it`,
-  'barbed-wire': 'Wire strung out in the field slows and cuts enemies crossing it; heals slowly',
+  'barbed-wire':
+    'Wire strung out in the field slows enemies crossing it and cuts them harder; heals slowly',
   'aim-for-the-head': 'Squad hits crit more often',
   'hollow-point-rounds': 'Squad crits hit harder',
-  'kevlar-vests': 'Survivors on the line take less damage from each hit',
-  'first-aid-kits': 'Survivors on the line recover HP over time',
-  sandbags: 'The outer wall takes less damage from each hit',
+  'vests-medkits': 'Survivors take less from each hit and get one auto medkit',
   'scavenged-ammo': 'Each gun shot has a chance not to use a round',
   // The gain and its cost (ID-137); the shell's flight and burn-out left to play (ID-310).
   'oil-bomb': oilText([]),
   // The Tier 4 cards (ID-264): no cost, and the pick spends an epic slot (the cost is that).
   'wall-machine-gun': `${CARD.wallGun.burst}-round burst every ${CARD.wallGun.every} s; stronger vs big hordes; ignores ${Math.round(TECH_FX.pierce * 100)}% armour`,
   'shock-net': `Every ${CARD.net.every} s, enemies near the wire are stunned for ${CARD.net.seconds} s`,
-  'tar-moat': `Wall tar: ${Math.round(CARD.moat.slow * 100)}% slower; lit by fire or contact (${Math.round(CARD.moat.burn * 100)}% Shambler HP/s)`,
+  'tar-moat': `Field tar: ${Math.round(CARD.moat.slow * 100)}% slower; lit by fire or contact (${Math.round(CARD.moat.burn * 100)}% Shambler HP/s)`,
   recharge: 'Add 25% of the bank’s cap to the battery bank',
   'power-surge': 'Turrets draw no charge until this wave ends',
   // The gain and its cost (ID-136): "+38% damage, +25% reload time".
   'hollow-points': `+${Math.round((CARD.heavyRounds.damage - 1) * 100)}% damage, +${Math.round((CARD.heavyRounds.reload - 1) * 100)}% reload time`,
-  'field-repairs': `Skill: fully repair the wall; −${Math.round((1 - CARD.fieldRepairs.fireRate) * 100)}% fire rate for ${CARD.fieldRepairs.seconds} s`,
   'suppressing-fire': `Hit enemies ${Math.round(CARD.suppress.slow * 100)}% slower; hit bosses use skills ${Math.round(CARD.suppress.recharge * 100)}% slower`,
   cauterise: `Scorch: +${Math.round(CARD.cauterise.taken * 100)}% damage taken for ${CARD.cauterise.seconds} s; scorched bosses can’t heal`,
-  momentum: `Every ${CARD.momentum.kills} kills: guns reload. Boss kills: +1 throw each`,
-  'gas-masks': `Survivors take ${Math.round(CARD.gasMasks.cut * 100)}% less from Poison pools`,
-  'breaching-rounds': `Bullets take back ${Math.round(CARD.breach.share * 100)}% of what Shield and Armour plates cut`,
-  'adrenaline-rush': `Survivor hurt: +${Math.round(CARD.rush.rate * 100)}% fire rate for ${CARD.rush.seconds} s (${Math.round(CARD.rush.heavyRate * 100)}% on big hits)`,
+  momentum: `${CARD.momentum.kills} kills: guns reload. Boss kill: throws refill`,
+  'gas-masks': `Poison and gas can’t hurt; heal ${Math.round(CARD.gasMasks.heal * 100)}%/s in a pool`,
+  'breaching-rounds': `Ignore Shield/plates cut; +${Math.round(CARD.breach.boss * 100)}% dmg to bosses`,
+  'adrenaline-rush': `Hurt: +${Math.round(CARD.rush.rate * 100)}% fire ${CARD.rush.seconds} s (${Math.round(CARD.rush.heavyRate * 100)}% big hit); wall hit +${Math.round(CARD.rush.wallRate * 100)}%`,
 };
 
 /** Each synergy as a line for its card. */
@@ -163,6 +158,54 @@ const fragText = (tech: readonly TechId[]): string =>
 
 /** A share as a percent, to one decimal when not whole: 25%, 7.5%. */
 const pct = (x: number): string => `${Number((x * 100).toFixed(1))}%`;
+
+/** The add-on cards in one word (ID-350), for "Add-on: Shock for your Incendiary". */
+export const ADDON_NAME: Readonly<Partial<Record<UpgradeId, string>>> = {
+  'incendiary-rounds': 'Incendiary',
+  'shock-rounds': 'Shock',
+  'toxin-rounds': 'Toxin',
+  'frag-grenades': 'Frag',
+  flashbang: 'Flashbang',
+  molotov: 'Molotov',
+  'toxin-canister': 'Canister',
+};
+
+/** What each card does as its slot's add-on (ID-350), from `CARD.addOn`; 48 characters at most. */
+export const ADDON_TEXT: Readonly<Partial<Record<UpgradeId, string>>> = {
+  'incendiary-rounds': `Burns ${pct(CARD.addOn.burn)} Shambler HP/s for ${CARD.burn.seconds} s`,
+  'shock-rounds': `Hits paralyse for ${CARD.addOn.shock} s`,
+  'toxin-rounds': `Poisons ${pct(CARD.addOn.toxin)} Shambler HP/s for ${CARD.toxin.seconds} s; no burst`,
+  'frag-grenades': `Throw also bursts: ${pct(CARD.addOn.frag)} Shambler HP`,
+  flashbang: `Throw also stuns ${CARD.addOn.flash} s within ${CARD.flashbang.radius} px`,
+  molotov: `Throw also leaves a fire: ${pct(CARD.addOn.fire.burn)} HP/s for ${CARD.addOn.fire.seconds} s`,
+  'toxin-canister': `Throw also leaves a cloud: ${pct(CARD.addOn.cloud.share)} HP/s for ${CARD.addOn.cloud.seconds} s`,
+};
+
+/**
+ * An add-on card's name in full (ID-350): "Add-on: Shock for your Incendiary", as a screen reader hears it.
+ * The offer card is one size with a one-line name (ID-310), so it splits this: `addOnName` and `addOnHeld`.
+ */
+export const addOnTitle = (id: UpgradeId, held: UpgradeId): string =>
+  `Add-on: ${ADDON_NAME[id] ?? CARD_NAME[id]} for your ${ADDON_NAME[held] ?? CARD_NAME[held]}`;
+
+/** The name line of an add-on offer card (ID-350): "Shock add-on". */
+export const addOnName = (id: UpgradeId): string => `${ADDON_NAME[id] ?? CARD_NAME[id]} add-on`;
+
+/** The line under it, where a card says its rarity (ID-350): "For your Incendiary". */
+export const addOnHeld = (held: UpgradeId): string =>
+  `For your ${ADDON_NAME[held] ?? CARD_NAME[held]}`;
+
+/** What picking `id` as an add-on gives (ID-350), as its offer card spells it. */
+export const addOnPitch = (id: UpgradeId): CardPitch => ({
+  tag: 'Add-on',
+  tagSpoken: 'Add-on',
+  effect: null,
+  text: ADDON_TEXT[id] ?? CARD_TEXT[id],
+});
+
+/** A held card's add-on line for its chip's tip (ID-350): "Add-on: Shock. Hits paralyse for 0.1 s". */
+export const addOnLine = (id: UpgradeId): string =>
+  `Add-on: ${ADDON_NAME[id] ?? CARD_NAME[id]}. ${ADDON_TEXT[id] ?? CARD_TEXT[id]}`;
 /** A factor with at most 2 decimals and no trailing zeros: 1.33, 1.67, 2. */
 const factor = (x: number): string => String(Number(x.toFixed(2)));
 
@@ -186,12 +229,20 @@ export function effectAt(
       return {
         pre: '',
         value: `+${pct(CARD.step.range * n)}`,
-        post: ` range, −${pct(Math.min(CARD.sight.spread * n, CARD.sight.spreadCap))} spread`,
+        post: ` range, −${pct(Math.min(CARD.sight.spread * n, CARD.sight.spreadCap))} spread, +${pct(Math.min(CARD.sight.farCrit * n, CARD.sight.farCritCap))} far crit`,
       };
-    case 'reinforce':
-      return { pre: '', value: `+${pct(CARD.step.reinforce * n)}`, post: ' wall max HP' };
+    case 'bulwark':
+      return {
+        pre: 'Wall HP ',
+        value: `+${pct(lv(CARD.bulwark.hp))}`,
+        post: `, outer wall −${pct(lv(CARD.bulwark.shield))}, squad −${pct(lv(CARD.bulwark.cover))} till a breach`,
+      };
     case 'speed-loaders':
-      return { pre: 'Reload and throw delay ', value: `−${pct(1 - lv(CARD.loaders))}`, post: '' };
+      return {
+        pre: 'Reload/throw ',
+        value: `−${pct(1 - lv(CARD.loaders))}`,
+        post: `, 1st shot +${pct(lv(CARD.loadersFirst))} dmg`,
+      };
     case 'extended-mags':
       return { pre: 'Magazines hold ', value: `×${factor(lv(CARD.mags))}`, post: ' the rounds' };
     case 'aim-for-the-head':
@@ -202,16 +253,12 @@ export function effectAt(
         value: `+${pct(lv(CARD.critDamage))}`,
         post: ', added to the ×2',
       };
-    case 'kevlar-vests':
-      return { pre: 'Each hit on a survivor ', value: `−${lv(CARD.armour)} HP`, post: '' };
-    case 'first-aid-kits':
+    case 'vests-medkits':
       return {
-        pre: 'Survivors recover ',
-        value: pct(lv(CARD.firstAid)),
-        post: ' of max HP a second',
+        pre: 'Survivor hits ',
+        value: `−${lv(CARD.vests.armour)} HP`,
+        post: `; heal ${pct(lv(CARD.vests.heal))} once under ${pct(CARD.vests.below)} HP`,
       };
-    case 'sandbags':
-      return { pre: 'The outer wall takes ', value: `−${pct(lv(CARD.sandbags))}`, post: ' damage' };
     case 'scavenged-ammo':
       return {
         pre: 'Each gun shot has a ',
@@ -286,7 +333,7 @@ export function effectAt(
       return {
         pre: 'Wire slows ',
         value: pct(lv(CARD.wire.slow)),
-        post: ' and cuts; heals slowly',
+        post: ' and cuts harder; heals slowly',
       };
     default:
       return null;
@@ -329,12 +376,22 @@ export function cardPitch(state: HordeState, id: UpgradeId): CardPitch {
     ? { pre: at.pre, from: was ? was.value : null, to: at.value, post: at.post }
     : null;
   let text = CARD_TEXT[id];
-  if (id === 'patch-up') {
-    // What it would restore, the HP in bold like any card's number.
-    const { hp, segments } = patchUpGain(state);
-    const across = ` across ${segments} segment${segments === 1 ? '' : 's'}`;
-    effect = { pre: 'Repairs ', from: null, to: `${Math.round(hp)} HP`, post: across };
-    text = `Repairs ${Math.round(hp)} HP${across}`;
+  if (id === 'repair-crew') {
+    // What it would restore, the HP in bold like any card's number: the wall's, then the survivors'.
+    const { hp, segments, heal, survivors } = repairGain(state);
+    // Once Horde 20's boss is beaten the pick also gives a Field Repairs use (ID-352).
+    const skill = state.research.includes('field-repairs') ? ' + Field Repairs' : '';
+    // Short, so the longest case fits the one-size card on Linux fonts too (ID-310).
+    if (segments > 0) {
+      const post = `${survivors > 0 ? `, survivors +${Math.round(heal)} HP` : ''}${skill}`;
+      effect = { pre: 'Wall +', from: null, to: `${Math.round(hp)} HP`, post };
+      text = `Wall +${Math.round(hp)} HP${post}`;
+    } else if (survivors > 0) {
+      effect = { pre: 'Survivors +', from: null, to: `${Math.round(heal)} HP`, post: skill };
+      text = `Survivors +${Math.round(heal)} HP${skill}`;
+    } else if (skill) {
+      text = `${text}${skill}`;
+    }
   }
   // Research Center (ID-263, ID-284): the constant texts are the unresearched numbers.
   if (id === 'frag-grenades') text = fragText(tech);
@@ -357,6 +414,7 @@ export function cardPitch(state: HordeState, id: UpgradeId): CardPitch {
     tag = `Lv ${held} → ${to}`;
     tagSpoken = `Level ${held} to ${to === 'Max' ? 'max' : to}`;
   }
+  // Only a card shown as a plain upgrade over a held slot swaps (ID-350: an offer never does).
   const other = replaces(state, id);
   const out: CardPitch = { tag, tagSpoken, effect, text };
   if (other) {

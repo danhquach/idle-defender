@@ -31,7 +31,7 @@ function mount(onOffer: (act: OfferAct) => void = noop, onChoose: (i: number) =>
 const offer = (): Card[] => [
   { kind: 'upgrade', id: 'sharpshooter' },
   { kind: 'upgrade', id: 'ricochet' },
-  { kind: 'upgrade', id: 'reinforce' },
+  { kind: 'upgrade', id: 'bulwark' },
 ];
 const withOffer = (extra: Partial<HordeState> = {}, o: Card[] | null = offer()): HordeState => ({
   ...newHorde(1, setup()),

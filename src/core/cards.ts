@@ -19,10 +19,10 @@ import {
   type TechBranch,
   type TechId,
 } from './data.ts';
-import { cardLevel, perkFactor, perkScale, squadCanCrit, took } from './hordelookup.ts';
+import { cardLevel, holds, perkFactor, perkScale, squadCanCrit, took } from './hordelookup.ts';
 import { rebuildWire, resizeWire, standing } from './horde.ts';
 import { wallFront } from './hordefield.ts';
-import type { Card, HordeState, Layer, Post, UpgradeId } from './hordetypes.ts';
+import type { AddOnSlot, Card, HordeState, Layer, Post, UpgradeId } from './hordetypes.ts';
 import type { Refusal } from './refusal.ts';
 import { chance, pick, rngFrom, type Rng } from './rng.ts';
 
@@ -84,15 +84,15 @@ export const UPGRADES: Readonly<
     rarity: 'common',
     levels: null,
   },
-  'patch-up': {
+  'repair-crew': {
     category: 'barrier',
-    rarity: 'common',
+    rarity: 'rare',
     levels: null,
   },
-  reinforce: {
+  bulwark: {
     category: 'barrier',
-    rarity: 'common',
-    levels: null,
+    rarity: 'rare',
+    levels: CARD_MAX_LEVEL,
   },
   'piercing-rounds': {
     category: 'behaviour',
@@ -161,19 +161,9 @@ export const UPGRADES: Readonly<
     rarity: 'rare',
     levels: CARD_MAX_LEVEL,
   },
-  'kevlar-vests': {
+  'vests-medkits': {
     category: 'stat',
     rarity: 'common',
-    levels: CARD_MAX_LEVEL,
-  },
-  'first-aid-kits': {
-    category: 'stat',
-    rarity: 'common',
-    levels: CARD_MAX_LEVEL,
-  },
-  sandbags: {
-    category: 'barrier',
-    rarity: 'rare',
     levels: CARD_MAX_LEVEL,
   },
   'scavenged-ammo': {
@@ -199,11 +189,6 @@ export const UPGRADES: Readonly<
   // Research cards (ID-035): only in the pool once researched.
   'hollow-points': {
     category: 'stat',
-    rarity: 'epic',
-    levels: 1,
-  },
-  'field-repairs': {
-    category: 'barrier',
     rarity: 'epic',
     levels: 1,
   },
@@ -285,12 +270,31 @@ export const THROWABLE_CARDS: readonly UpgradeId[] = [
   'toxin-canister',
 ];
 const SLOTS = [AMMO_CARDS, THROWABLE_CARDS] as const;
+const SLOT_NAMES = ['ammo', 'throw'] as const satisfies readonly AddOnSlot[];
+
+/** The add-on slot (ID-350) card `id` belongs to, or null for a card outside both slots. */
+export const slotOf = (id: UpgradeId): AddOnSlot | null =>
+  SLOT_NAMES[SLOTS.findIndex((cards) => cards.includes(id))] ?? null;
 
 /** The other card of `id`'s slot held while `id` isn't (picking `id` would replace it), or null. */
 export function replaces(state: Pick<HordeState, 'taken'>, id: UpgradeId): UpgradeId | null {
   const slot = SLOTS.find((cards) => cards.includes(id));
   if (!slot || took(state, id)) return null;
   return slot.find((other) => other !== id && took(state, other)) ?? null;
+}
+
+/**
+ * The held card of `id`'s slot that `id` would be the add-on of (ID-350), or null: `id` is not
+ * held, the slot holds another card, and the slot has no add-on yet. Every offer of such a card is
+ * an add-on, never a swap.
+ */
+export function addOnFor(
+  state: Pick<HordeState, 'taken' | 'addOn'>,
+  id: UpgradeId,
+): UpgradeId | null {
+  const held = replaces(state, id);
+  const slot = slotOf(id);
+  return held && slot && state.addOn?.[slot] === undefined ? held : null;
 }
 
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];
@@ -347,15 +351,18 @@ export function rarityOdds(wave: number): Record<CardRarity, number> {
 /**
  * Whether `id` may show in an offer now: not banned this horde (ID-210); in the fight's
  * card pool, if it has one; a card
- * with levels not yet at its max (ID-097); Patch Up only while some built segment is below
- * its max HP; Hollow Points only while the squad can crit (ID-130); Kevlar Vests and
- * First Aid Kits only once the line is in trouble (`survivorHurt`, ID-131); power only with
+ * with levels not yet at its max (ID-097); Repair Crew only while some built segment is below
+ * its max HP or a survivor on the line is hurt (ID-352); Hollow Points only while the squad can crit (ID-130); power only with
  * a turret; a research card only once researched.
  */
 export function eligible(state: HordeState, id: UpgradeId): boolean {
   const u = UPGRADES[id];
   if (state.banned.includes(id)) return false;
   if (state.cardPool && !state.cardPool.includes(id)) return false;
+  // A slot that holds another card offers this one only as its add-on (ID-350), never as a swap:
+  // once the slot has its add-on nothing of it is offered. It works whenever the held card does,
+  // so the crowd gate below does not apply.
+  if (replaces(state, id)) return addOnFor(state, id) !== null;
   // A mode card (ID-222) comes only through a fight's card pool (never the full game's),
   // and only when the fight has what it answers.
   if (isModeCard(id) && (!state.cardPool || !modeCardRelevant(state, id))) return false;
@@ -363,15 +370,16 @@ export function eligible(state: HordeState, id: UpgradeId): boolean {
   if (isTechCard(id) && !state.cardPool) return false;
   if (u.levels !== null && cardLevel(state, id) >= u.levels) return false;
   if (isResearchCard(id) && !state.research.includes(id)) return false;
-  if (id === 'patch-up' && patchUpGain(state).segments === 0) return false;
+  if (id === 'repair-crew') {
+    const gain = repairGain(state);
+    if (gain.segments === 0 && gain.survivors === 0) return false;
+  }
   // Hollow Points does nothing for a squad that never crits (ID-130).
   if (id === 'hollow-point-rounds' && !squadCanCrit(state)) return false;
-  // Survivors are hit only once enemies reach them (ID-131): until then these do nothing,
-  // and as commons they would crowd the offers the squad needs.
-  if ((id === 'kevlar-vests' || id === 'first-aid-kits') && !survivorHurt(state)) return false;
-  // Sandbags guard the outer wall, and Oil Bomb holds enemies off it (ID-132): offered once
-  // enemies have reached it; before, they would crowd the offers the squad needs.
-  if ((id === 'sandbags' || id === 'oil-bomb') && !outerWallHit(state)) return false;
+  // Vests & Medkits has no gate (ID-354; Kevlar Vests and First Aid Kits waited for a hurt survivor).
+  // Oil Bomb holds enemies off the outer wall (ID-132): offered once enemies have reached it;
+  // before, it would crowd the offers the squad needs. Bulwark has no gate (ID-351).
+  if (id === 'oil-bomb' && !outerWallHit(state)) return false;
   // Flashbang, Molotov and Toxin Canister work on groups (ID-139, ID-286): offered while one
   // stands on the field.
   if ((id === 'flashbang' || id === 'molotov' || id === 'toxin-canister') && !crowded(state)) {
@@ -379,14 +387,6 @@ export function eligible(state: HordeState, id: UpgradeId): boolean {
   }
   return u.category !== 'power' || state.turrets.length > 0;
 }
-
-/**
- * Whether the line is in trouble this fight (ID-131): a survivor on it below half their max
- * HP, or one injured. Any scratch was tried first; it offered the cards so often that the
- * horde-only build fell under its Horde 9 target.
- */
-export const survivorHurt = (s: Pick<HordeState, 'defenders' | 'injured'>): boolean =>
-  s.injured.length > 0 || s.defenders.some((d) => d.hp < d.maxHp / 2);
 
 /**
  * Whether a group stands on the field (ID-139): at least `CARD.crowd` enemies outside the
@@ -397,7 +397,7 @@ export const crowded = (s: Pick<HordeState, 'enemies'>): boolean =>
 
 /**
  * Whether enemies have reached the outer wall this fight (ID-132): a built segment of the
- * outermost built layer below its max HP, or broken. Until then Sandbags does nothing.
+ * outermost built layer below its max HP, or broken. Until then Oil Bomb is not offered.
  */
 export const outerWallHit = (s: Pick<HordeState, 'layers'>): boolean =>
   s.layers.some(
@@ -407,22 +407,36 @@ export const outerWallHit = (s: Pick<HordeState, 'layers'>): boolean =>
   );
 
 /**
- * What a Patch Up would restore now (ID-097): the HP it adds across the built segments
- * below their max HP (a broken one included), and how many segments that is.
+ * What a Repair Crew pick would restore now (ID-097, ID-352): the HP it adds across the built segments
+ * below their max HP (a broken one included) and how many segments that is; the HP it heals across
+ * the survivors on the line below their max HP (a downed one is not healed) and how many survivors.
  */
-export function patchUpGain(state: Pick<HordeState, 'layers'>): { hp: number; segments: number } {
+export function repairGain(state: Pick<HordeState, 'layers' | 'defenders'>): {
+  hp: number;
+  segments: number;
+  heal: number;
+  survivors: number;
+} {
   let hp = 0;
   let segments = 0;
   for (const seg of state.layers.flatMap((l) => l.segments)) {
-    const gain = Math.min(seg.maxHp, seg.hp + CARD.patchUp * seg.maxHp) - seg.hp;
+    const gain = Math.min(seg.maxHp, seg.hp + CARD.repairCrew.wall * seg.maxHp) - seg.hp;
     if (seg.maxHp <= 0 || gain <= EPS) continue;
     hp += gain;
     segments += 1;
   }
-  return { hp, segments };
+  let heal = 0;
+  let survivors = 0;
+  for (const d of state.defenders) {
+    const gain = Math.min(d.maxHp, d.hp + CARD.repairCrew.heal * d.maxHp) - d.hp;
+    if (d.hp <= 0 || gain <= EPS) continue;
+    heal += gain;
+    survivors += 1;
+  }
+  return { hp, segments, heal, survivors };
 }
 
-export const isResearchCard = (id: UpgradeId): id is ResearchCard =>
+export const isResearchCard = (id: string): id is ResearchCard =>
   (RESEARCH_CARDS as readonly string[]).includes(id);
 
 /** A synergy a card turns on with another held card (ID-132, ID-181); the UI words it. */
@@ -440,17 +454,13 @@ export function synergyOf(state: HordeState, id: UpgradeId): Synergy | null {
   if (id === 'ricochet' && state.taken.includes('piercing-rounds')) return 'ricochet-pierce';
   if (id === 'piercing-rounds' && state.taken.includes('ricochet')) return 'pierce-ricochet';
   // Both of Oil Bomb's pairings held (ID-181): one line names both.
-  if (
-    id === 'oil-bomb' &&
-    state.taken.includes('incendiary-rounds') &&
-    state.taken.includes('molotov')
-  )
+  if (id === 'oil-bomb' && holds(state, 'incendiary-rounds') && holds(state, 'molotov'))
     return 'oil-both';
   // Oil Bomb + Incendiary Rounds (ID-132): its text names the pairing; the line says it is on.
-  if (id === 'oil-bomb' && state.taken.includes('incendiary-rounds')) return 'oil-incendiary';
+  if (id === 'oil-bomb' && holds(state, 'incendiary-rounds')) return 'oil-incendiary';
   if (id === 'incendiary-rounds' && state.taken.includes('oil-bomb')) return 'incendiary-oil';
   // Oil Bomb + Molotov (ID-181): a fire overlapping the slick lights it.
-  if (id === 'oil-bomb' && state.taken.includes('molotov')) return 'oil-molotov';
+  if (id === 'oil-bomb' && holds(state, 'molotov')) return 'oil-molotov';
   if (id === 'molotov' && state.taken.includes('oil-bomb')) return 'molotov-oil';
   return null;
 }
@@ -565,13 +575,14 @@ function rollCard(rng: Rng, state: HordeState, shown: readonly Card[]): Card | n
   }
   const showing = new Set(shown.flatMap((c) => (c.kind === 'upgrade' ? [c.id] : [])));
   const left = UPGRADE_IDS.filter((id) => !showing.has(id) && eligible(state, id));
-  // Five repeatable cards are always eligible, so 3 slots run dry only when bans, blocks (Card Block,
+  // Three repeatable cards are always eligible (a fourth, Repair Crew, while the wall is damaged or a survivor hurt), so 3 slots run dry only when bans, blocks (Card Block,
   // ID-334) or a small card pool take them (ID-210).
   if (left.length === 0) return null;
   const tech = state.tech ?? [];
   const w = tech.length === 0 ? [] : offerWeights(left, tech);
   const weights = tech.length === 0 ? undefined : new Map(left.map((id, i) => [id, w[i]!]));
-  return { kind: 'upgrade', id: rollUpgrade(rng, left, state.wave, weights) };
+  const id = rollUpgrade(rng, left, state.wave, weights);
+  return addOnFor(state, id) ? { kind: 'upgrade', id, addOn: true } : { kind: 'upgrade', id };
 }
 
 /**
@@ -702,13 +713,25 @@ export function chooseCard(state: HordeState, index: number): HordeState {
     if (!s.tookPart.includes(spec!.id)) s.tookPart.push(spec!.id);
     post.defenderId = spec!.id;
   } else {
-    applyUpgrade(s, card.id);
+    if (card.addOn) takeAddOn(s, card.id);
+    else applyUpgrade(s, card.id);
     // A timed horde's wire follows the crowd at a pick too, wear kept (ID-336); Barbed Wire rebuilds.
     if (s.timed && card.id !== 'barbed-wire') resizeWire(s);
   }
   s.offer = null;
   levelUp(s, rngFrom(s.rng));
   return s;
+}
+
+/**
+ * Takes card `id` as its slot's add-on (ID-350): the held card, its levels and its Mk stay as they
+ * are; the slot has no other add-on afterwards. Throws when `id` is not an add-on now. Mutates `s`.
+ */
+function takeAddOn(s: HordeState, id: UpgradeId): void {
+  const slot = slotOf(id);
+  if (!slot || addOnFor(s, id) === null)
+    throw new RangeError(`chooseCard: no add-on slot for ${id}`);
+  (s.addOn ??= {})[slot] = id;
 }
 
 /** How often repeatable card `id` was picked this horde (ID-097). */
@@ -726,7 +749,8 @@ export function grantCard(s: HordeState, id: UpgradeId): void {
 function applyUpgrade(s: HordeState, id: UpgradeId): void {
   const segments = s.layers.flatMap((l) => l.segments);
   // The one ammo slot (ID-097), and the throwable slot (ID-139): the other card of the
-  // slot and its levels are gone. What it already threw lands as it was.
+  // slot and its levels are gone. What it already threw lands as it was. Since ID-350 no offer
+  // swaps (a held slot offers add-ons), so this runs only for a card placed outside an offer.
   const other = replaces(s, id);
   if (other) {
     s.taken = s.taken.filter((t) => t !== other);
@@ -736,13 +760,16 @@ function applyUpgrade(s: HordeState, id: UpgradeId): void {
   if (THROWABLE_CARDS.includes(id)) s.nextThrowAt ??= s.time;
   if (!s.taken.includes(id)) s.taken.push(id);
   s.cardLevels[id] = stack(s, id) + 1;
-  // Field Repairs glows when it is used (ID-231), not when it is picked.
-  if (UPGRADES[id].category === 'barrier' && id !== 'field-repairs') s.barrierAt = s.time;
+  // Repair Crew pulses the wall only when it repaired a segment (below), so a heal alone doesn't.
+  if (UPGRADES[id].category === 'barrier' && id !== 'repair-crew') s.barrierAt = s.time;
   // A repair card marks only the segments it actually heals (ID-075).
   const repair = (heal: (seg: (typeof segments)[number]) => number): void => {
     for (const seg of segments) {
       const hp = heal(seg);
-      if (hp > seg.hp) seg.repairAt = s.time;
+      if (hp > seg.hp) {
+        seg.repairAt = s.time;
+        if (id === 'repair-crew') s.barrierAt = s.time;
+      }
       seg.hp = hp;
     }
   };
@@ -763,14 +790,22 @@ function applyUpgrade(s: HordeState, id: UpgradeId): void {
       s.mods.spread =
         1 - Math.min(CARD.sight.spread * stack(s, 'long-sight'), CARD.sight.spreadCap);
       break;
-    case 'patch-up':
-      repair((seg) => Math.min(seg.maxHp, seg.hp + CARD.patchUp * seg.maxHp));
+    case 'repair-crew':
+      repair((seg) => Math.min(seg.maxHp, seg.hp + CARD.repairCrew.wall * seg.maxHp));
+      for (const d of s.defenders) {
+        if (d.hp > 0) d.hp = Math.min(d.maxHp, d.hp + CARD.repairCrew.heal * d.maxHp);
+      }
+      // Once Horde 20's boss is beaten (ID-352) a pick also gives one Field Repairs use (ID-231):
+      // one charge at a time, the skill itself heals the wall and costs the fire rate.
+      if (s.research.includes('field-repairs')) s.repairsReady = true;
       break;
-    case 'reinforce': {
-      // Each pick adds a step of the max HP the segment started the horde with.
-      const before = 1 + CARD.step.reinforce * (stack(s, 'reinforce') - 1);
+    case 'bulwark': {
+      // Each level adds a step of the max HP the segment started the horde with (ID-351).
+      const n = stack(s, 'bulwark');
+      const hp = CARD.bulwark.hp;
+      const before = 1 + (hp[n - 2] ?? 0);
       for (const seg of segments) {
-        const gain = (seg.maxHp / before) * CARD.step.reinforce;
+        const gain = (seg.maxHp / before) * (hp[n - 1]! - (hp[n - 2] ?? 0));
         seg.maxHp += gain;
         seg.hp += gain;
       }
@@ -778,9 +813,6 @@ function applyUpgrade(s: HordeState, id: UpgradeId): void {
     }
     case 'recharge':
       s.energy = Math.min(s.bankCap, s.energy + CARD.recharge * s.bankCap);
-      break;
-    case 'field-repairs':
-      // A skill (ID-231): the pick only gives the button; `useRepairs` heals and costs.
       break;
     case 'power-surge':
       s.freeWave = s.wave;

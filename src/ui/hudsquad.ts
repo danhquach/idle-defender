@@ -1,6 +1,14 @@
 // The squad screen: the squad cards, the drop tiles and lines, the bench and rest notes, the best-guns line, the start line and the screen itself.
 import { gunLevel, gunPower, type Held, type OwnedWeapon } from '../core/armoury.ts';
-import { BOSS_UNLOCKS, FINALE_HORDE, RADIO_HORDES, THEMES, type WeaponId } from '../core/data.ts';
+import {
+  BOSS_UNLOCKS,
+  FINALE_HORDE,
+  RADIO_HORDES,
+  THEMES,
+  type ModeCard,
+  type ResearchCard,
+  type WeaponId,
+} from '../core/data.ts';
 import { levelGains, onMapPatrol, type GameState, type RosterDefender } from '../core/game.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import {
@@ -419,7 +427,7 @@ export function nextGoalLine(game: ModeProgress): string | null {
   if (n === FINALE_HORDE) return `Next: ${hordeName(mode, n)} · call the evacuation`;
   const card = BOSS_UNLOCKS[n];
   const part = `radio part ${RADIO_HORDES.indexOf(n) + 1}/${RADIO_HORDES.length}`;
-  return `Next: ${hordeName(mode, n)} boss · ${part}${card ? ` · new card ${CARD_NAME[card]}` : ''}`;
+  return `Next: ${hordeName(mode, n)} boss · ${part}${card ? ` · ${unlockWords(card).line}` : ''}`;
 }
 
 /**
@@ -484,6 +492,31 @@ export const lossXpText = (xp: number, timed = false): string =>
 export const EVACUATION_TITLE = 'The evacuation is called';
 
 /**
+ * A boss unlock in words (ID-352): a card is "new card X"; Field Repairs is the skill Repair Crew
+ * then gives, no card, so it says that. `line` for the next-goal line, `note` for the result's
+ * details (with its leading space), `chip` for the result's chip.
+ */
+function unlockWords(unlock: ModeCard | ResearchCard): {
+  line: string;
+  note: string;
+  chip: string;
+} {
+  if (unlock === 'field-repairs') {
+    return {
+      line: 'Repair Crew gains Field Repairs',
+      note: ' Repair Crew now gives Field Repairs.',
+      chip: 'Repair Crew: Field Repairs',
+    };
+  }
+  const name = CARD_NAME[unlock];
+  return {
+    line: `new card ${name}`,
+    note: ` New card unlocked: ${name}.`,
+    chip: `New card: ${name}`,
+  };
+}
+
+/**
  * What a boss horde's first clear says (ID-127, no word of the radio since ID-196): the card it
  * unlocked, or, for the finale, the ending and Endless after it.
  */
@@ -491,7 +524,7 @@ export function bossRewardNote(reward: NonNullable<ReturnType<typeof bossReward>
   if (reward.finale) {
     return 'You held the camp and the evacuation is called. Play on in Endless for a best horde.';
   }
-  const unlock = reward.unlock ? ` New card unlocked: ${CARD_NAME[reward.unlock]}.` : '';
+  const unlock = reward.unlock ? unlockWords(reward.unlock).note : '';
   return `Boss horde beaten.${unlock}`;
 }
 
@@ -634,7 +667,7 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
           ...(reward?.unlock
             ? [
                 {
-                  text: `New card: ${CARD_NAME[reward.unlock]}`,
+                  text: unlockWords(reward.unlock).chip,
                   tone: 'warn' as const,
                   details: true as const,
                 },

@@ -21,9 +21,12 @@ import type { GameState } from './game.ts';
 /** The categories in the order the index lists them. */
 export const CARD_INDEX_CATEGORIES: readonly CardCategory[] = ['stat', 'behaviour', 'barrier'];
 
+/** A card a boss clear unlocks: the unlock `field-repairs` (ID-352) is a skill on Repair Crew, no card. */
+type BossCard = Exclude<ResearchCard, 'field-repairs'>;
+
 /** The cards that have an unlock condition: a boss card, a mode card, a Tier 4 card, an ammo or a throwable. */
 export type GatedCard =
-  | ResearchCard
+  | BossCard
   | ModeCard
   | keyof typeof TECH_CARD
   | 'incendiary-rounds'
@@ -39,7 +42,7 @@ export type GatedCard =
  * ammo and throwable slots). A test checks the typed `GatedCard` (and the words keyed by it) covers all of them.
  */
 export const GATED_CARDS: readonly GatedCard[] = [
-  ...Object.values(BOSS_UNLOCKS),
+  ...Object.values(BOSS_UNLOCKS).filter((c): c is BossCard => c !== 'field-repairs'),
   ...MODE_CARDS,
   ...Object.values(TECH_CARD),
   ...(AMMO_CARDS as readonly GatedCard[]),

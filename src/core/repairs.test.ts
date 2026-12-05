@@ -1,5 +1,6 @@
-// ID-231: Field Repairs is a skill the player uses when they choose: picking the card gives
-// the button, using it mends the wall and starts the fire-rate cost, once per pick.
+// ID-231, ID-352: Field Repairs is a skill the player uses when they choose: a Repair Crew pick
+// (after Horde 20's boss is beaten) gives one use, using it mends the wall and starts the fire-rate
+// cost, once per pick.
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
 import { CARD, STEP } from './data.ts';
@@ -16,7 +17,7 @@ function fight(): HordeState {
   s.research = ['hollow-points', 'field-repairs'];
   return s;
 }
-const picked = (s: HordeState, id: UpgradeId = 'field-repairs'): HordeState => {
+const picked = (s: HordeState, id: UpgradeId = 'repair-crew'): HordeState => {
   const t = chooseCard({ ...s, offer: [{ kind: 'upgrade', id }] }, 0);
   t.offer = null;
   return t;
@@ -37,19 +38,38 @@ const used = (s: HordeState): HordeState => {
   return r.state;
 };
 
-describe('Field Repairs as a skill (ID-231)', () => {
-  it('the pick leaves the wall, the fire rate and the wall pulse alone', () => {
+describe('Field Repairs as a skill (ID-231, ID-352)', () => {
+  it('the pick repairs the wall by 40% and starts no fire-rate cost; the skill waits to be used', () => {
     const s = fight();
     const b = built(s);
     b[0]!.hp = 10;
-    const hps = segs(s).map((g) => g.hp);
+    const max = b[0]!.maxHp;
     const t = picked(s);
-    expect(segs(t).map((g) => g.hp)).toEqual(hps);
-    expect(segs(t).every((g) => g.repairAt === undefined)).toBe(true);
-    expect(t.barrierAt).toBeUndefined();
+    expect(built(t)[0]!.hp).toBeCloseTo(10 + CARD.repairCrew.wall * max, 9);
     expect(t.repairsUntil).toBeUndefined();
     expect(cardFireRate(t)).toBe(1);
     expect(repairsState(t)).toBe('ready');
+  });
+
+  it('without Horde 20 beaten (Field Repairs not unlocked) a pick gives no use', () => {
+    const s = fight();
+    s.research = ['hollow-points'];
+    expect(repairsState(picked(s))).toBe('none');
+  });
+
+  it('one charge at a time: a pick with a charge unused adds nothing; a pick after the use gives a new one', () => {
+    let s = hurt();
+    s = picked(s);
+    expect(repairsState(s)).toBe('ready');
+    s = used(s);
+    expect(repairsState(s)).toBe('spent');
+    expect(repairsLock(s)).toEqual({ ok: false, code: 'repairs-used' });
+    s = picked(s);
+    expect(repairsState(s)).toBe('ready');
+    built(s)[0]!.hp = 1;
+    s = used(s);
+    expect(repairsState(s)).toBe('spent');
+    expect(useRepairs(s)).toEqual({ ok: false, code: 'repairs-used' });
   });
 
   it('is none until the card is held, and a new horde starts none', () => {
@@ -77,7 +97,7 @@ describe('Field Repairs as a skill (ID-231)', () => {
     let s = hurt();
     s.time = 4;
     s = used(s);
-    expect(s.repairsUntil).toBeCloseTo(4 + CARD.fieldRepairs.seconds, 9);
+    expect(s.repairsUntil).toBeCloseTo(4 + CARD.repairCrew.seconds, 9);
     expect(repairsLeft(s)).toBeCloseTo(5, 9);
     expect(cardFireRate(s)).toBeCloseTo(0.75, 9);
     built(s)[0]!.hp = 1;
@@ -132,7 +152,7 @@ describe('Field Repairs as a skill (ID-231)', () => {
     before.time = 3;
     const now = used(picked(before));
     for (const g of built(now)) expect(g.hp).toBe(g.maxHp);
-    expect(now.repairsUntil).toBeCloseTo(3 + CARD.fieldRepairs.seconds, 9);
+    expect(now.repairsUntil).toBeCloseTo(3 + CARD.repairCrew.seconds, 9);
     expect(built(now)[0]!.repairAt).toBe(3);
   });
 });

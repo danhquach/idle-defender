@@ -1607,18 +1607,24 @@ export const CARD = {
   heavyRounds: { damage: 1.38, reload: 1.25 },
   /**
    * The repeatable cards' step a pick (ID-097), added up then multiplied once with the
-   * rest: Sharpshooter's damage, Rapid Fire's fire rate, Long Sight's range, and
-   * Reinforce's share of each segment's max HP at the start of the horde.
+   * rest: Sharpshooter's damage, Rapid Fire's fire rate and Long Sight's range.
    */
-  step: { damage: 0.1, fireRate: 0.075, range: 0.06, reinforce: 0.1 },
+  step: { damage: 0.1, fireRate: 0.075, range: 0.06 },
   /**
    * Long Sight's accuracy (ID-320): share off every gun's spread cone per pick, its own
    * bonus (multiplied after the level and profession bonus in `spreadOf`), capped so a
-   * run that stacks the card can never narrow the cone to nothing.
+   * run that stacks the card can never narrow the cone to nothing. Its far crit (ID-355): `farCrit`
+   * crit chance per pick against an enemy further than `far` of the gun's range, capped at
+   * `farCritCap` (the spread cap's ten picks).
    */
-  sight: { spread: 0.02, spreadCap: 0.2 },
-  /** Patch Up: share of each segment's max HP it repairs. */
-  patchUp: 0.3,
+  sight: { spread: 0.02, spreadCap: 0.2, farCrit: 0.03, farCritCap: 0.3, far: 0.6 },
+  /**
+   * Repair Crew (ID-352; numbers kept in ID-357's balance pass): a pick repairs every wall segment by `wall` of its max HP
+   * and heals every survivor on the line by `heal` of theirs. Its Field Repairs skill (ID-231), given
+   * once Horde 20's boss is beaten, costs (ID-137) the squad's fire rate × `fireRate` for `seconds`
+   * of fight time after the use.
+   */
+  repairCrew: { wall: 0.4, heal: 0.25, fireRate: 0.75, seconds: 5 },
   ricochet: { range: 150, share: [0.1, 0.18, 0.25] },
   /** Piercing Rounds: chance a squad shot gets +1 pierce, per level (ID-124: 75% at max). */
   pierce: [0.25, 0.5, 0.75],
@@ -1656,6 +1662,8 @@ export const CARD = {
   toxin: { share: [0.02, 0.03, 0.04], seconds: 4, burst: 0.15, radius: 50 },
   /** Speed Loaders: squad reload time factor, per level; the same factor shortens the throw gap (ID-320). */
   loaders: [0.9, 0.8, 0.7],
+  /** Speed Loaders (ID-355): damage added to the first shot after each reload, per level. */
+  loadersFirst: [0.2, 0.35, 0.5],
   /** Extended Mags: squad magazine size factor, per level. */
   mags: [4 / 3, 5 / 3, 2],
   /** Aim for the Head (ID-130): squad crit chance added, per level, on top of guns and levels. */
@@ -1666,14 +1674,19 @@ export const CARD = {
    */
   critDamage: [0.25, 0.5, 0.75],
   /**
-   * Kevlar Vests (ID-131): flat damage off each hit a survivor on the line takes, per level,
-   * added to the level's armour; a hit still keeps `ARMOUR_FLOOR` of its damage.
+   * Vests & Medkits (ID-354, Kevlar Vests and First Aid Kits in one), per level: `armour` flat damage
+   * off each hit a survivor on the line takes, added to the level's armour (a hit still keeps
+   * `ARMOUR_FLOOR` of its damage); `heal` the share of max HP the auto medkit gives at once, the first
+   * time a hit or a Poison tick leaves a survivor standing under `below` of their max HP (once per survivor per fight).
    */
-  armour: [1, 2, 3],
-  /** First Aid Kits (ID-131): share of max HP a survivor on the line recovers a second, per level. */
-  firstAid: [0.005, 0.01, 0.015],
-  /** Sandbags (ID-132): share of each hit the outermost built layer doesn't take, per level. */
-  sandbags: [0.1, 0.2, 0.3],
+  vests: { armour: [2, 4, 6], below: 0.4, heal: [0.3, 0.4, 0.5] },
+  /**
+   * Bulwark (ID-351, Reinforce and Sandbags in one), per level: `hp` the total share of each segment's
+   * starting max HP added; `shield` the share of each hit the outermost built layer doesn't take
+   * (Sandbags' ID-132 effect); `cover` the share of each hit a survivor on the line doesn't take while
+   * the outermost built layer has no broken segment.
+   */
+  bulwark: { hp: [0.15, 0.3, 0.45], shield: [0.1, 0.2, 0.3], cover: [0.05, 0.1, 0.15] },
   /** Scavenged Ammo (ID-132): chance a squad gun's shot uses no round, per level. */
   scavenge: [0.2, 0.3, 0.4],
   /**
@@ -1708,15 +1721,15 @@ export const CARD = {
    * `from`–`to`) that a Flashbang could stun, and not netted in the last `seconds`, is stunned
    * `seconds` s. It never writes the Flashbang's daze clock.
    */
-  net: { every: 6, seconds: 2 },
+  net: { every: 4, seconds: 2 },
   /**
-   * Tar Moat (ID-264, research): a strip `depth` px deep along the outermost wall face; enemies
+   * Tar Moat (ID-264, research): a strip along the wire band (`CARD.wire`'s `from`–`to`, ID-353); enemies
    * inside move `slow` slower. A full moat lights `fuse` s after the first enemy steps in, or
    * at once from a lit slick, a Molotov fire or an Incendiary hit inside. Lit, it burns everyone
    * inside for `burn` of this wave's Shambler HP a second for `CARD.oil.burnFor` s, then is gone
    * and refills `refill` s later.
    */
-  moat: { depth: 60, slow: 0.4, fuse: 2, burn: 0.1, refill: 10 },
+  moat: { slow: 0.5, fuse: 2, burn: 0.1, refill: 10 },
   /**
    * Concussion Rounds (was Stopping Power): px of knock-back per point of damage dealt;
    * `heavy` of it for the big kinds; none again until `gap` s after the last push, and at
@@ -1757,18 +1770,20 @@ export const CARD = {
    * squad bullet's hit scorches an enemy for `seconds` (a Regen boss `bossSeconds`): it takes
    * `taken` more damage from every source, and a scorched Regen boss can't heal. A scorch
    * doesn't stack. Momentum (ID-245): every `kills` kills reload every gun, and a boss's or
-   * mini-boss's death returns one throw each. Gas Masks: Poison pools hurt survivors `cut`
-   * less. Breaching Rounds: squad bullets take back `share` of Armour plates' and Shield's
-   * cut. Adrenaline (`rush`, ID-245): when a survivor loses HP the squad fires `rate` faster
-   * for `seconds`; a hit of `heavy` of that survivor's max HP gives `heavyRate`; the view
+   * mini-boss's death refills every survivor's throws (ID-356). Gas Masks: Poison pools hurt survivors `cut`
+   * less (1 = not at all) and a survivor in one heals `heal` of max HP a second. Breaching Rounds:
+   * squad bullets take back `share` of Armour plates' and Shield's cut (1 = all) and deal `boss` more
+   * to a boss or mini-boss (ID-356). Adrenaline (`rush`, ID-245): when a survivor loses HP the squad fires `rate` faster
+   * for `seconds`; a hit of `heavy` of that survivor's max HP gives `heavyRate`; a hit on the
+   * wall gives `wallRate` for `seconds` (ID-356; the larger rate applies, never the sum); the view
    * fades the glow over the last `fade` s.
    */
   suppress: { seconds: 1, cooldown: 2, slow: 0.15, bossSlow: 0.05, recharge: 0.3, windUp: 0.5 },
   cauterise: { seconds: 3, bossSeconds: 5, taken: 0.1 },
-  momentum: { kills: 25 },
-  rush: { seconds: 3, rate: 0.2, heavyRate: 0.35, heavy: 0.1, fade: 0.5 },
-  gasMasks: { cut: 0.6 },
-  breach: { share: 0.5 },
+  momentum: { kills: 15 },
+  rush: { seconds: 3, rate: 0.2, heavyRate: 0.35, wallRate: 0.1, heavy: 0.1, fade: 0.5 },
+  gasMasks: { cut: 1, heal: 0.01 },
+  breach: { share: 1, boss: 0.1 },
   /** Enemies on the field before Flashbang and Molotov are offered (ID-139: a group to throw at). */
   crowd: 12,
   /**
@@ -1825,10 +1840,24 @@ export const CARD = {
     haze: 0.9,
   },
   /**
-   * Field Repairs (a research card): every wall segment to full. Its cost (ID-137): the
-   * squad's fire rate × `fireRate` for `seconds` of fight time after the pick.
+   * Add-ons (ID-350; numbers kept in ID-357's balance pass): while an ammo or throwable slot holds a card,
+   * its other cards are offered as one add-on of about a third of their level 1 effect, fixed at the
+   * hit or the throw, with no card level and no Mk. Ammo: `burn` and `toxin` are shares of
+   * Shambler HP a second (for the cards' own `seconds`; Toxin has no burst), `shock` is the
+   * paralysis in s. Throwables: `frag` is the burst's share of Shambler HP (card radius), `flash` the
+   * stun in s (card radius), `fire` a small Molotov fire (`burn` a second for `seconds`) and `cloud`
+   * a small Toxin Canister cloud (`share` a second for `seconds`, `burst` once when fire sets it off);
+   * a fire and a cloud keep the full radius.
    */
-  fieldRepairs: { fireRate: 0.75, seconds: 5 },
+  addOn: {
+    burn: 0.01,
+    shock: 0.1,
+    toxin: 0.01,
+    frag: 0.08,
+    flash: 1,
+    fire: { burn: 0.033, seconds: 2 },
+    cloud: { share: 0.0133, seconds: 3, burst: 0.1 },
+  },
   /**
    * Barbed Wire: the band `from`–`to` px in front of the outermost layer, and how much it
    * slows per level. Each row of it (one per segment) has HP (`durability`) per level (ID-104),
@@ -1842,14 +1871,14 @@ export const CARD = {
   wire: {
     from: 250,
     to: 400,
-    slow: [0.15, 0.25, 0.35],
+    slow: [0.2, 0.3, 0.45],
     durability: [10, 20, 30],
     perWave: 30,
     /** A timed horde's wire sizes to the enemies standing plus those due in this many seconds (ID-336). */
     window: 15,
     heal: [0.003, 0.006, 0.01],
     back: 0.25,
-    bleed: [0.004, 0.008, 0.012],
+    bleed: [0.003, 0.007, 0.018],
     wear: {
       shambler: 1,
       runner: 1,
@@ -1981,7 +2010,7 @@ export const JOBS = {
     kind: 'self',
     bonus: { hp: 70, armour: 2.5, wallHp: 0.1 },
   },
-  // The heal stays under First Aid Kits' first level (`CARD.firstAid`) at any level.
+  // The heal stays under 0.5% a second (the old First Aid Kits' first level, ID-131) at any level.
   // `patchUp` is the level's part of their points toward the downed skipping rest
   // (`PATCH_UP`, ID-155): `PATCH_UP.base` more on top, from level 1.
   paramedic: {
@@ -2118,7 +2147,11 @@ export const RESEARCH_IDS = Object.keys(RESEARCH) as ResearchId[];
 /** Chemical trap kits, each unlocked by its own node and crafted at the workbench (ID-034). */
 export type ChemicalTrap =
   'glue-traps' | 'incendiary-traps' | 'corrosive-traps' | 'paralyzing-traps';
-/** Upgrade cards that join the offer pool once researched (design §8, ID-035). */
+/**
+ * What a research node or boss clear unlocks (design §8, ID-035): the Heavy Rounds card, and, since
+ * ID-352, `field-repairs`, which is no card but the skill Repair Crew then gives (the id stays so a
+ * save listing it loads unchanged).
+ */
 export type ResearchCard = 'hollow-points' | 'field-repairs';
 export const RESEARCH_CARDS: readonly ResearchCard[] = ['hollow-points', 'field-repairs'];
 /** Battery nodes: the battery each lets the workbench craft (ID-034), and the bank cap each adds. */

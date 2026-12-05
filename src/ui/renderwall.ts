@@ -885,21 +885,18 @@ export const WALL_GUN_ART_CUT = {
 export const WALL_GUN_AIM = { speed: 10, max: 0.96 } as const;
 
 /**
- * Tar Moat (ID-264): the tar band's art (`MOAT_ART`) tiled along the outermost wall face, flat on
- * the ground and squashed by the tilt as the camera sees it, `MOAT_LOOK.tiles` tiles of equal
- * length, every other one mirrored along the strip so the seams meet. With Sandbags held the bags
- * stand in the first px of it: the tar starts past them. Lit, its flames are sprites; gone, it is
- * only a faint scorch until it refills.
+ * Tar Moat (ID-264): the tar band's art (`MOAT_ART`) tiled along the wire band out in the field
+ * (ID-353; the bags of a Bulwark stand at the wall, nowhere near it), flat on the ground and
+ * squashed by the tilt as the camera sees it, `MOAT_LOOK.tiles` tiles of equal length, every other
+ * one mirrored along the strip so the seams meet. Lit, its flames are sprites; gone, it is only a
+ * faint scorch until it refills.
  */
 export function drawMoat(ctx: CanvasRenderingContext2D, art: Art, scene: Scene, cam: Camera): void {
   const strip = scene.moat ? moatStrip({ layers: scene.layers, moat: scene.moat }) : null;
   if (!strip || !scene.moat) return;
   const img = art[MOAT_ART];
   const gone = moatPhase(scene.moat) === 'gone';
-  const sand = took({ taken: scene.taken ?? [] }, 'sandbags')
-    ? WALL_CARD.sandbags.gap + WALL_CARD.sandbags.depth
-    : 0;
-  const x0 = strip.from + sand;
+  const x0 = strip.from;
   const depth = Math.max(MOAT_LOOK.minDepth, strip.to - x0);
   const length = FIELD.height / MOAT_LOOK.tiles;
   const o = project({ x: x0, y: 0 }, cam);

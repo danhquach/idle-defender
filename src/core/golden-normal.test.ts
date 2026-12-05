@@ -43,17 +43,17 @@ const CASES: [number, number][] = [
  * the balance cache is keyed on Node's version too), so CI's Node 22 has its own entries below.
  */
 const GOLDEN: Record<string, string> = {
-  'h1-L1-won': '2dfa836f:11997',
-  'h10-L9-won': 'b2bb81ae:19821',
-  'h20-L18-lost': 'e2111dac:20805',
-  'h20-L40-won': 'e0c20e18:20222',
-  'h30-L27-lost': 'cf71801:45749',
-  'h30-L70-won': '1dea920d:20208',
-  'h4-L4-won': '9bc20f7b:17048',
-  'h45-L40-lost': '37bef95a:73280',
-  'h5-L5-won': '5d25ba68:18678',
-  'h50-L150-won': 'c38f9bab:20103',
-  'h50-L45-lost': '5f958457:48460',
+  'h1-L1-won': '53e4512d:11925',
+  'h10-L9-won': '97e61734:19988',
+  'h20-L18-lost': 'b014621:40796',
+  'h20-L40-won': 'b1487f6:19854',
+  'h30-L27-lost': '9fd4f989:48696',
+  'h30-L70-won': 'e28e35e2:19936',
+  'h4-L4-won': '7eeecccf:16940',
+  'h45-L40-lost': 'ff99cd49:67750',
+  'h5-L5-won': 'c79d4477:18782',
+  'h50-L150-won': '504df428:20023',
+  'h50-L45-lost': '3332dd47:49168',
   // ID-286: every entry re-recorded locally (Node 25): Toxin Canister joins every fight's offer pool (the
   // pool is in the state's text; a played fight also reshuffles). With it left out of `SQUAD_CARDS` the
   // ID-285 values below reproduce exactly (4ee18ea1:11963 for h1, 4ce48d19:13596 for the replay), so the
@@ -66,7 +66,19 @@ const GOLDEN: Record<string, string> = {
   // ID-320: h20-L40, h30-L27, h30-L70 and h50-L45 re-recorded locally (Node 25): Long Sight also
   // tightens spread and Speed Loaders shorten the throw gap, so long fights that pick them play
   // out differently. With those two effects backed out, the values above reproduce exactly.
-  'replay-won': 'e7b492dd:13613',
+  // ID-351: every entry re-recorded locally (Node 25): Reinforce and Sandbags became Bulwark, one card offered
+  // from the start, so the offers (and the RNG) shift. NODE_22 holds CI's Node 22 values.
+  // ID-354: every entry re-recorded locally (Node 25): Kevlar Vests and First Aid Kits became Vests & Medkits,
+  // one card offered from the start (no hurt-survivor gate), so the offers (and the RNG) shift.
+  // ID-352: every entry re-recorded locally (Node 25): Patch Up and Field Repairs became Repair Crew (rare,
+  // offered for a hurt survivor too, and it heals), so the offers (and the RNG) shift.
+  // ID-350: h4-L4, h5-L5, h50-L150, h50-L45 and replay re-recorded locally (Node 25): a slot that holds a card
+  // offers its other cards as add-ons, never as swaps, so the offers (and the RNG) shift. The other entries and
+  // NODE_22's two (h20-L18, h20-L40) are unchanged.
+  // ID-355: h20-L40, h30-L27, h5-L5 and h50-L45 re-recorded locally (Node 25): their plays pick Long Sight or
+  // Speed Loaders, whose far crit and first-shot bonus change those fights. With both bonuses set to 0 every
+  // entry above reproduces exactly. NODE_22's h20-L40 entry is dropped until CI's Node 22 value is filled in.
+  'replay-won': '4fcde605:13729',
 };
 
 /**
@@ -74,10 +86,10 @@ const GOLDEN: Record<string, string> = {
  * (re-taken in ID-236), the same code path that matches main above byte for byte on Node 25.
  */
 const NODE_22: Record<string, string> = {
-  // ID-286: taken from the branch on CI after the pool change (the ID-285 entries were stale).
-  'h20-L18-lost': '54af7d36:20809',
-  // ID-320: taken from the branch on CI after the re-record above (its ID-286 value went stale).
-  'h20-L40-won': 'ded6e2cc:20226',
+  // ID-352: taken from the branch on CI after the re-record above (the old entries went stale).
+  'h20-L18-lost': 'b39c88b5:40803',
+  // ID-355: h20-L40-won taken from CI after its Node 25 value changed.
+  'h20-L40-won': '71066596:19858',
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

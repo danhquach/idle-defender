@@ -990,10 +990,28 @@ describe('drawScene with art', () => {
       expect(moat({}).alphas.slice(0, 4)).toEqual([1, 1, 1, 1]);
     });
 
-    it('with Sandbags held the tar starts past the bags', () => {
+    it('the tar is drawn under the wire coils that share its band (ID-353)', () => {
+      const r = recorder();
+      const order: string[] = [];
+      Object.assign(r.ctx, {
+        drawImage: (img: { id?: ArtId }) => {
+          order.push(img.id === 'tar-moat' ? 'tar' : img.id === undefined ? 'wire' : 'other');
+        },
+        stroke: () => order.push('wire'),
+      });
+      const scene = { ...wall, taken: ['tar-moat', 'barbed-wire'], moat: {} } as unknown as Scene;
+      drawScene(r.ctx, r.art, scene, CAM, VIEW);
+      const lastTar = order.lastIndexOf('tar');
+      const firstWire = order.indexOf('wire');
+      expect(lastTar).toBeGreaterThanOrEqual(0);
+      expect(firstWire).toBeGreaterThan(lastTar);
+    });
+
+    it('the tar lies in the wire band whatever else is held, Bulwark included (ID-353)', () => {
       const x = (taken: string[]) =>
         placed({ ...wall, taken, moat: {} } as unknown as Scene).transforms[0]![4]!;
-      expect(x(['tar-moat', 'sandbags'])).toBeGreaterThan(x(['tar-moat']));
+      expect(x(['tar-moat', 'bulwark'])).toBe(x(['tar-moat']));
+      expect(x(['tar-moat', 'barbed-wire'])).toBe(x(['tar-moat']));
     });
   });
 

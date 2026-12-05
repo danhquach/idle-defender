@@ -55,7 +55,7 @@ describe('cards', () => {
     s.offer = [
       { kind: 'recruit', defender: b },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     const after = chooseCard(s, 0);
     expect(after.posts[1]?.defenderId).toBe('b');
@@ -64,20 +64,20 @@ describe('cards', () => {
     expect(after.offer).toBeNull();
   });
 
-  it('Patch Up and Reinforce leave an unbuilt slot open', () => {
+  it('Repair Crew and Bulwark leave an unbuilt slot open', () => {
     const base = newBase();
     base.layers[0]!.slots[4] = null;
     const s = newHorde(1, { ...setup(), base });
     s.offer = [
-      { kind: 'upgrade', id: 'reinforce' },
-      { kind: 'upgrade', id: 'patch-up' },
+      { kind: 'upgrade', id: 'bulwark' },
+      { kind: 'upgrade', id: 'repair-crew' },
       { kind: 'upgrade', id: 'sharpshooter' },
     ];
     let after = chooseCard(s, 0);
     after.offer = s.offer;
     after = chooseCard(after, 1);
     expect(after.layers[0]!.segments[4]).toMatchObject({ kind: null, hp: 0, maxHp: 0 });
-    expect(after.layers[0]!.segments[0]).toMatchObject({ hp: 220, maxHp: 220 });
+    expect(after.layers[0]!.segments[0]).toMatchObject({ hp: 230, maxHp: 230 });
   });
 
   it('recruit takes the free post furthest forward', () => {
@@ -97,7 +97,7 @@ describe('cards', () => {
     s.offer = [
       { kind: 'recruit', defender: s.bench[0]! },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     expect(chooseCard(s, 0).posts[3]?.defenderId).toBe('b');
   });
@@ -115,7 +115,7 @@ describe('cards', () => {
     s.offer = [
       { kind: 'recruit', defender: s.bench[0]! },
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
+      { kind: 'upgrade', id: 'bulwark' },
     ];
     expect(chooseCard(s, 0).posts[walk]?.defenderId).toBe('b');
   });
@@ -130,13 +130,13 @@ describe('cards', () => {
     expect(pickUpgrade({ kind: 'upgrade', id: 'sharpshooter' }).mods.damage).toBeCloseTo(1.1, 9);
     expect(pickUpgrade({ kind: 'upgrade', id: 'rapid-fire' }).mods.fireRate).toBeCloseTo(1.075, 9);
     expect(pickUpgrade({ kind: 'upgrade', id: 'long-sight' }).mods.range).toBeCloseTo(1.06, 9);
-    const patched = pickUpgrade({ kind: 'upgrade', id: 'patch-up' }, (s) => {
+    const patched = pickUpgrade({ kind: 'upgrade', id: 'repair-crew' }, (s) => {
       s.layers[0]!.segments[0]!.hp = 0;
     });
-    expect(patched.layers[0]?.segments[0]?.hp).toBe(60);
+    expect(patched.layers[0]?.segments[0]?.hp).toBe(80);
     expect(patched.layers[0]?.segments[1]?.hp).toBe(200);
-    const reinforced = pickUpgrade({ kind: 'upgrade', id: 'reinforce' });
-    expect(reinforced.layers[0]?.segments[0]).toMatchObject({ maxHp: 220, hp: 220 });
+    const reinforced = pickUpgrade({ kind: 'upgrade', id: 'bulwark' });
+    expect(reinforced.layers[0]?.segments[0]).toMatchObject({ maxHp: 230, hp: 230 });
   });
 
   it('queues a second level-up', () => {
@@ -158,8 +158,8 @@ describe('cards', () => {
     const s = newHorde(1, setup());
     s.offer = [
       { kind: 'upgrade', id: 'sharpshooter' },
-      { kind: 'upgrade', id: 'reinforce' },
-      { kind: 'upgrade', id: 'patch-up' },
+      { kind: 'upgrade', id: 'bulwark' },
+      { kind: 'upgrade', id: 'repair-crew' },
     ];
     const before = structuredClone(s);
     expect(() => chooseCard(s, index)).toThrow(RangeError);
@@ -175,8 +175,8 @@ describe('cards', () => {
     s.posts[1]!.defenderId = 'c';
     s.offer = [
       { kind: 'recruit', defender: s.bench[0]! },
-      { kind: 'upgrade', id: 'reinforce' },
-      { kind: 'upgrade', id: 'patch-up' },
+      { kind: 'upgrade', id: 'bulwark' },
+      { kind: 'upgrade', id: 'repair-crew' },
     ];
     const before = structuredClone(s);
     expect(() => chooseCard(s, 0)).toThrow(RangeError);

@@ -55,6 +55,7 @@ import {
   taken,
   toxBurstOf,
   toxDpsOf,
+  wireBand,
 } from './hordeeffects.ts';
 import { hasWall, radiusOf, wallFront } from './hordefield.ts';
 import {
@@ -66,7 +67,10 @@ import {
   cardLevel,
   due,
   EPS,
+  farCrit,
   hasTech,
+  holds,
+  loadersFirst,
   magazineOf,
   mkOf,
   mkTimes,
@@ -76,6 +80,7 @@ import {
   type PerkView,
   reloadIn,
   scavengeOf,
+  shamblerHp,
   took,
 } from './hordelookup.ts';
 import { popOn } from './hordepops.ts';
@@ -206,6 +211,7 @@ function reload(s: HordeState, d: Defender): void {
       if (d.ammo[slot] < magazineOf(s, id, d)) {
         d.ammo[slot] += 1;
         rearm(s, d, slot, id, 1);
+        countShell(s, d, slot, id);
         // From now at the latest, so a long-stale time (Extended Mags picked mid-fight on a
         // partly empty gun) can't load a shell every step.
         d.reloadedAt[slot] = Math.max(d.reloadedAt[slot], s.time - STEP) + shellIn(s, d, id);
@@ -213,8 +219,38 @@ function reload(s: HordeState, d: Defender): void {
     } else if (d.ammo[slot] === 0) {
       d.ammo[slot] = magazineOf(s, id, d);
       rearm(s, d, slot, id, d.ammo[slot]);
+      armOpener(s, d, slot);
     }
   }
+}
+
+/** Speed Loaders (ID-355): a reload of `slot` just ended, so its next shot is the boosted one (only while held). */
+function armOpener(s: HordeState, d: Defender, slot: Slot): void {
+  if (took(s, 'speed-loaders')) (d.fresh ??= {})[slot] = true;
+}
+
+/**
+ * Speed Loaders (ID-355): a shell went into shell-loaded gun `id` in `slot`. Once a full magazine's
+ * worth has gone in since its last shot the reload counts as ended (as Hand-loads' `rearm` does), so
+ * a one-shell top-up never arms the boost. Does nothing while the card is not held.
+ */
+function countShell(s: HordeState, d: Defender, slot: Slot, id: Held): void {
+  if (!took(s, 'speed-loaders')) return;
+  const n = (d.loading?.[slot] ?? 0) + 1;
+  if (n < magazineOf(s, id, d)) {
+    (d.loading ??= {})[slot] = n;
+    return;
+  }
+  forget(d, 'loading', slot);
+  armOpener(s, d, slot);
+}
+
+/** Drops `slot`'s Speed Loaders mark `key` from `d`, and the record with it once empty. */
+function forget(d: Defender, key: 'fresh' | 'loading', slot: Slot): void {
+  const rec = d[key];
+  if (!rec) return;
+  delete rec[slot];
+  if (Object.keys(rec).length === 0) delete d[key];
 }
 
 /**
@@ -447,9 +483,11 @@ export function hitDamage(
   ignore = 0,
   armour = 1,
 ): number {
+  // Breaching Rounds (`breach`, ID-356): a boss or mini-boss (the enemies with a boss clock) takes more.
+  if (breach && e.horror !== undefined) damage *= 1 + CARD.breach.boss;
   if (ap) return damage;
   // A Hell boss's Shield (ID-222) cuts a bullet like plates do; Breaching Rounds (`breach`)
-  // takes half of either cut back, and Armour-piercing (`ignore`) takes its share back too.
+  // takes its `share` of either cut back, and Armour-piercing (`ignore`) takes its share back too.
   const cut = (factor: number): number =>
     breach || ignore > 0
       ? 1 - (1 - factor) * (breach ? 1 - CARD.breach.share : 1) * (1 - ignore)
@@ -626,21 +664,24 @@ function cardHit(
   ignore: number,
   rng: Rng,
 ): void {
-  if (took(s, 'incendiary-rounds')) {
+  // An add-on (ID-350) acts beside the held card, but Mk III's burst and chain are the held card's.
+  if (holds(s, 'incendiary-rounds')) {
     ignite(s, e);
     // Incendiary Mk III (ID-295): the roll is drawn only here, so no other fight's RNG moves.
     if (mkOf(s, 'incendiary-rounds') === 2 && chance(rng, CARD.burn.burst.chance)) {
       igniteBurst(s, b, e);
     }
   }
-  if (took(s, 'shock-rounds')) shock(s, e);
+  if (holds(s, 'shock-rounds')) shock(s, e);
   if (mkOf(s, 'shock-rounds') === 2) chain(s, b, e, dealt, ignore);
   // Toxin Rounds (ID-285): a hit on an enemy still standing restarts its poison at the card's
   // numbers now; it never stacks. No slick or moat lights (the poison is not fire).
-  if (took(s, 'toxin-rounds') && e.hp > 0) {
+  // A Toxin add-on (ID-350) poisons at its own rate and carries no burst.
+  if (holds(s, 'toxin-rounds') && e.hp > 0) {
+    const card = took(s, 'toxin-rounds');
     e.toxUntil = s.time + CARD.toxin.seconds;
-    e.toxDps = toxDpsOf(s);
-    e.toxBurst = toxBurstOf(s);
+    e.toxDps = card ? toxDpsOf(s) : CARD.addOn.toxin * shamblerHp(s);
+    e.toxBurst = card ? toxBurstOf(s) : undefined;
   }
   // Piercing Rounds Mk III (ID-296): a hit on an enemy still standing adds a bleed stack, each
   // enemy a bullet goes through too; at the cap the oldest stack goes. No RNG.
@@ -786,9 +827,11 @@ function shock(s: HordeState, e: Enemy): void {
   if (e.hp <= 0 || stunned(s, e)) return;
   if (e.shockUntil !== undefined && s.time < e.shockUntil + CARD.shock.immune - EPS) return;
   const heavy = CARD.shock.heavyKinds.includes(e.kind);
-  const secs =
-    mkTimes(s, 'shock-rounds', TECH_FX.mk.shock, atLevel(s, 'shock-rounds', CARD.shock.seconds)) *
-    (heavy ? CARD.shock.heavy : 1);
+  // A Shock add-on (ID-350) paralyses for its own time: no level, no Mk.
+  const base = took(s, 'shock-rounds')
+    ? mkTimes(s, 'shock-rounds', TECH_FX.mk.shock, atLevel(s, 'shock-rounds', CARD.shock.seconds))
+    : CARD.addOn.shock;
+  const secs = base * (heavy ? CARD.shock.heavy : 1);
   e.shockUntil = s.time + secs;
   e.stunnedUntil = Math.max(e.stunnedUntil, e.shockUntil);
 }
@@ -847,12 +890,8 @@ export function fireWallGun(s: HordeState): void {
   s.nextGunAt = nextShot(s.time, s.nextGunAt, every);
 }
 
-/** Shock Net's band (ID-264): the wire band's reach in front of the wall's face; null with no wall. */
-export function netBand(s: Pick<HordeState, 'layers'>): { from: number; to: number } | null {
-  if (!hasWall(s)) return null;
-  const front = wallFront(s);
-  return { from: front + CARD.wire.from, to: front + CARD.wire.to };
-}
+/** Shock Net's band (ID-264): the wire band (`wireBand`, ID-353); null with no wall. */
+export const netBand = wireBand;
 
 /**
  * Shock Net (ID-264): when due, every enemy in the band that a Flashbang could stun and that
@@ -934,7 +973,10 @@ export function fire(s: HordeState, rng: Rng): void {
     // A gun adds its own crit (ID-101, ID-135): its trait (the Assault Rifle's, the LMG's, the
     // Sniper rifle's), a crit or crit damage affix.
     // Aim for the Head and Hollow Points (ID-130) add theirs on any weapon.
-    const crit = critChance(defender, gun, id) + (gun ? gunCrit(id) : 0) + cardCrit(s);
+    // Long Sight (ID-355) adds its far crit on a gun's shot at an enemy past 60% of the gun's reach.
+    const reach = gun ? gunRange(s, defender.walking ? { kind: 'ground' } : post, id) : 0;
+    const far = gun ? farCrit(s, Math.hypot(target.x - use.x, target.y - use.y), reach) : 0;
+    const crit = critChance(defender, gun, id) + (gun ? gunCrit(id) : 0) + cardCrit(s) + far;
     const critHit = crit > 0 && chance(rng, crit);
     const ownCrit =
       CRIT_DAMAGE + gunCritDamage(id) + cardCritDamage(s) + critDamageOf(defender, id);
@@ -942,7 +984,13 @@ export function fire(s: HordeState, rng: Rng): void {
     // A near-ceiling crit's number is orange (ID-262).
     // A hair under, so a sum that is exactly the line in decimals never misses it by rounding.
     const top = critHit && critTimes >= TOP_CRIT - 1e-9;
-    const plain = weapon.damage * s.mods.damage * boost(s, 'damage') * damageFactor(defender, id);
+    // Speed Loaders (ID-355): the first shot after a reload (every pellet of it) hits harder.
+    const ready = gun && defender.fresh?.[slot] === true;
+    const opener = ready ? 1 + loadersFirst(s) : 1;
+    if (ready) forget(defender, 'fresh', slot);
+    if (gun) forget(defender, 'loading', slot);
+    const plain =
+      weapon.damage * s.mods.damage * boost(s, 'damage') * damageFactor(defender, id) * opener;
     const hit = plain * critTimes;
     // Hand-loads (ID-284): the first round of a magazine always crits, at `TOP_CRIT` or the
     // survivor's own crit multiplier when higher. The roll above is drawn as ever; a pellet-0
@@ -959,7 +1007,7 @@ export function fire(s: HordeState, rng: Rng): void {
         target,
         speed: gunOf(id).speed,
         spread: spreadOf(defender, id) * (s.mods.spread ?? 1),
-        range: gunRange(s, defender.walking ? { kind: 'ground' } : post, id),
+        range: reach,
         damage: hit,
         pierce: pierceOf(id) + extraPierce(s, rng) + sniperPierce(id, rng),
         pellets: gunOf(id).pellets,
@@ -1090,8 +1138,7 @@ function hunger(s: HordeState, d: Defender, kills: number): void {
 
 /**
  * A Paramedic on the field (ID-149): each survivor on the field recovers the highest-level
- * one's share of max HP a second, up to max (two never stack; always under First Aid Kits'
- * first level).
+ * one's share of max HP a second, up to max (two never stack; always under 0.5% a second).
  */
 export function heal(s: HordeState): void {
   const rate = fieldBonus(s.defenders, 'squadHeal');

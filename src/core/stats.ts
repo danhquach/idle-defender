@@ -189,7 +189,7 @@ export function maxHpOf(d: Statted): number {
 
 /**
  * HP a hit of `damage` takes off `d`: a shield's share off, then the level's and the
- * profession's armour plus `extra` (Kevlar Vests, ID-131), never under `ARMOUR_FLOOR` of it.
+ * profession's armour plus `extra` (Vests & Medkits, ID-131, ID-354), never under `ARMOUR_FLOOR` of it.
  */
 export function damageTaken(d: Statted, damage: number, extra = 0): number {
   const shielded = damage * (d.loadout.item === 'shield' ? 1 - SHIELD.damageTaken : 1);
