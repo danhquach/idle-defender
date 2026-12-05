@@ -18,7 +18,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GameState } from '../game.ts';
 import { playSquadCampaign, playSquadHorde } from '../sim.ts';
-import { THEME_IDS, THEMES, type ThemeId } from '../data.ts';
+import { THEME_IDS, THEMES, TIMED, type ThemeId } from '../data.ts';
 import { effHorde, type HigherMode, type Mode } from '../modes.ts';
 import { recommendedPower, squadPower } from '../squadpower.ts';
 import { themeAt } from '../themes.ts';
@@ -144,8 +144,10 @@ describe('themed hordes (ID-238)', () => {
     const rec = recommendedPower(effHorde('nightmare', 15), 'nightmare', SIZE);
     const themed = (g: GameState): GameState =>
       withTheme(inHorde(g, 'nightmare', 15), 'nightmare', 15, 'ironwall');
-    const mix = themed(squadAt((l) => mixedSquad(51, l), rec, 1));
-    const lmg = themed(squadAt((l) => gunSquad(51, l, ['lmg']), rec, 1));
+    // ID-360: `TIMED.recPlain` lifts Nightmare 15's Recommended, so the share divides it out: the squads are those of 1.0x the old number.
+    const share = 1 / TIMED.recPlain.nightmare;
+    const mix = themed(squadAt((l) => mixedSquad(51, l), rec, share));
+    const lmg = themed(squadAt((l) => gunSquad(51, l, ['lmg']), rec, share));
     const r = keep('b3', () => ({ mix: winsOf(mix, 15, false), lmg: winsOf(lmg, 15, false) }));
     console.log(`themes B3 Nightmare 15 Iron Wall (of ${SEEDS}): ${JSON.stringify(r)}`);
     expect(r.lmg, JSON.stringify(r)).toBeLessThanOrEqual(r.mix - 3);
@@ -153,7 +155,8 @@ describe('themed hordes (ID-238)', () => {
 
   it('B4: Hell Horde 15, each theme: the mix at 1.3x wins at least the plain horde’s wins less 4, and 10 of 20', () => {
     const rec = recommendedPower(effHorde('hell', 15), 'hell', SIZE);
-    const mix = squadAt((l) => mixedSquad(51, l), rec, 1.3);
+    // ID-360: 1.3x the old Recommended (`TIMED.recPlain.hell` divided out), the same squad as before the factor.
+    const mix = squadAt((l) => mixedSquad(51, l), rec, 1.3 / TIMED.recPlain.hell);
     const r = keep('b4 with plain', () => {
       const out: Record<string, number> = { plain: winsOf(inHorde(mix, 'hell', 15), 15, true) };
       for (const id of THEME_IDS) {

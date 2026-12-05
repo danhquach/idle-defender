@@ -364,8 +364,8 @@ describe('a fight on a mode (ID-218)', () => {
       const ratio =
         recommendedPower(effHorde('hell', 1), 'hell', size) /
         recommendedPower(effHorde('nightmare', 50), 'nightmare', size);
-      // ID-364 MISSED (owner #726): 0.817 (0.9 before); `modeHp` is fitted to Hell 1's first-try window, not to Recommended's step.
-      expect(ratio, `squad of ${size}`).toBeGreaterThan(0.8);
+      // ID-360 (#726): 0.939 with `TIMED.recPlain` (0.817 before it).
+      expect(ratio, `squad of ${size}`).toBeGreaterThan(0.9);
       expect(ratio, `squad of ${size}`).toBeLessThan(1.2);
     }
   });

@@ -5707,7 +5707,7 @@ firing-line, guns, heavy-rounds, horror, lead — stay untwinned, only `startSqu
   21–26 s), `TIMED.ramp.peakAt` 0.8 and `TIMED.bossAt` 50 (fix round: a Horror arriving at 50 s, not 30 s, puts
   the boss's push in the clock's last 15 s); `POWER.rec.timed` (the five numbers of `POWER.rec`, refitted: `k` 3,
   `early` by horde to Horde 15, `late` 0.96, `boss` 1.8 (refitted after `bossAt` 50: 1.6 left a squad at Recommended winning 5 of 20 at Normal 40 and 50; 1.8 gives 9 and 9; 2.0 gives 17), `swarm` 2, `rise` 1). `TIMED.recBoss` and `TIMED.bossHp`
-  stay 1, so T1's "boss and elite HP equal today's" test holds. Not added, as not needed: `TIMED.scrap` (hours to
+  stay 1 (ID-360 adds `TIMED.recPlain`, below), so T1's "boss and elite HP equal today's" test holds. Not added, as not needed: `TIMED.scrap` (hours to
   Normal 50 on the clock were 1.9 times the wave path's, not faster) and `TIMED.toxicBreak` (the focus rule below).
 - **The scripted player focuses a boss in its Toxic Bomb wind-up** (`focusToxicBoss`, `sim.ts`, timed fights only).
   Before it, 14 of 62 throws were broken at Normal 20 (11 of 58 at 40); with it, 45 of 55 and 48 of 48 (final numbers: 50 of 53 at 40, 41 of 59 at 50).
@@ -5762,30 +5762,32 @@ the full game's `resultScreen`, which the horde-only build never calls (`app.ts`
   probe, one at a time):* `POWER.rec.timed.boss` 1.7 to 1.5 (the expected squad at Recommended wins 13 / 15 / 9 / 11 of 20 at Normal
   20 / 30 / 40 / 50; 1.4 gives 8 / 11 / 4 / 4 and the squads are discrete) and `TIMED.modeHp` Nightmare 1.4 to 0.9 and Hell 2 to 0.82 (the
   squad that holds Normal 50, now a level 60 gun, wins Nightmare 1 on 10 of 20 and Hell 1 on 12 of 20 seeds; 1.4 / 2 gave 0 and 2). *As built:*
-  44.9 h over 5 seeds (1,040 fights), the median seed 14 tries at Horde 40 and 3 at Horde 50, every seed won Horde 50 in 149 to 255 fights.
+  44.9 h over 5 seeds at average luck (1,040 fights), the median seed 14 tries at Horde 40 and 3 at Horde 50, every seed won Horde 50 in 149 to 255 fights (#734; this stays the design's pace figure). ID-360 plays the same seeds at the worst luck: 50.7 h (258 / 250 / 186 / 214 / 259 fights), 1.13x the average, so `pace.test.ts` (now the worst-luck set) asserts 32.4 to 55 h, the old window's 48.6 h top x 1.13, rounded.
   *Measured, ID-364:* squads of 6 and 8 win 16 / 19, 13 / 14 and 17 / 19 of 20 at Hordes 30 / 40 / 50 (8 a bit easier); Nightmare 30's median
   overtime at Recommended 15 s; gun parity at Nightmare 9 and Hell 1 (LMG 7 and 9); a 2x squad is stopped by Nightmare 20 on 20 of 20 seeds,
   and by Hell 30 on 20 of 20. *Hours parity and earned-floor parity cannot both hold:* at equal hours a clock campaign has 2.3 times the
   fights (153 s against 357 s with the fixed minute), and every extra fight is a paid replay, so the floors stay 1.6 to 3.1 (waves 1.0 to
   1.3). *Handed on:* #726 (the floors as first tries lost at Hordes 30 / 40 / 50, `REF_EARNED_FLOOR`, Hell's boss steps, and Recommended's
   fall at a mode's first horde: 0.79 into Nightmare 1 and 0.82 into Hell 1, from `modeHp` fitted to the first-try windows), #729 (the pay
-  shape), #725 (overtime and pressure, re-measured on the new Recommended; the worst overtime at Recommended is now 49 s at Normal 20 and 51 s at
+  shape), #735 (overtime and pressure, re-measured on the new Recommended; the worst overtime at Recommended is now 49 s at Normal 20 and 51 s at
   Normal 50, pinned in `pressure.test.ts`, while Nightmare 30's median fell to 15 s).
-- **Open ID-341 and ID-343 MISSED rows** (each a re-pin or `it.todo` in its twin; follow-ups: overtime and pressure ID-359 (#725), Recommended steps and the earned floor ID-360 (#726), Fling cost ID-361 (#727), Crawl and the throwable scenes ID-362 (#728), farming pay ID-363 (#729), campaign pace ID-364 (#730); none is passed):
+- **Open ID-341 and ID-343 MISSED rows** (each a re-pin or `it.todo` in its twin; follow-ups: overtime and pressure ID-359 (#735), Recommended steps and the earned floor ID-360 (#726), Fling cost ID-361 (#735), Crawl and the throwable scenes ID-362 (#735), farming pay ID-363 (#729), campaign pace ID-364 (#730); none is passed):
   - *ID-343, new:* worst overtime at Normal 40 and 50 is 47 s and 46 s against 45 (moving `bossAt` 50 to 48 with `rush` 2.25 got 33 and 38 s
     but cost Normal 20 at Recommended 16 (20 to 11 of 20) and moved every boss horde); gun parity: the LMG wins 5 of 20 at Nightmare 9 and Hell 1
     against 6 (Nightmare 1.38 / 1.4 / 1.42 gave 4 / 5 / 7; `POWER.gun.lmg` is shared with the waves); an all-Heavy squad loses no wins to
     traits, 20 of 20 either way (ceiling), against at least 3; Speed Loaders Lv 3 wins 3 fewer than Lv 2 (12 / 15 / 12 of 20, 30 / 45 / 42 of 60
     seeds); Barbed Wire Lv 2 under Lv 1 by 2 (8 / 6 / 19 of 20, 22 / 22 / 55 of 60: the order holds over 60); farming near the wall pays 6% less
-    XP a minute than far below it (2,248 against 2,393) and 31% less Squad Power (87.8 against 126.6), against more.
-  - *Who owns the ID-343 rows:* overtime goes with ID-359 (#725), (Nightmare 30's median overtime, 21 s after ID-360's boss 1.7, is closed by ID-364: 15 s); both farming gaps (XP and Squad Power a minute) with ID-363 (#729);
+    XP a minute than far below it (2,248 against 2,393) and 31% less Squad Power (87.8 against 126.6), against more (both closed by ID-363: a fixture artefact, see below).
+  - *Who owns the ID-343 rows:* overtime goes with ID-359 (#735), (Nightmare 30's median overtime, 21 s after ID-360's boss 1.7, is closed by ID-364: 15 s); both farming gaps (XP and Squad Power a minute) were closed by ID-363 (#729, below);
     Speed Loaders Lv 3 gets its own card follow-up (drafted, waiting for the PM to file); the LMG parity floor and the all-Heavy traits
     ceiling are final re-pins the reviewers accepted, with no follow-up.
-  - *ID-364 MISSED (new):* worst overtime at Recommended 49 s at Normal 20 and 51 s at Normal 50 against 45 and 47 (owner #725, pinned in `pressure.test.ts`);
-    the Hell 1 / Nightmare 50 Recommended ratio is 0.817 against 0.9 (owner #726; `modes.test.ts`, `hud-modes.test.ts` bound 0.8); the step into a mode's first horde
-    has a floor of 0.75 in `harder.test.ts`, measured 0.791 into Nightmare 1 and 0.817 into Hell 1 (owner #726).
+  - *ID-364 MISSED (new):* worst overtime at Recommended 49 s at Normal 20 and 51 s at Normal 50 against 45 and 47 (owner #735, pinned in `pressure.test.ts`).
+    The ID-364 MISSED rows owned by #726 are closed by ID-360: the Hell 1 / Nightmare 50 ratio is 0.939 (bound 0.9 in `modes.test.ts`, `hud-modes.test.ts`), the step into a
+    mode's first horde is at least 0.9 in `harder.test.ts` (0.909 into Nightmare 1, 0.939 into Hell 1), and Hell's Hordes 30 / 50 step 1.753, so no mode has an over-2x step. ID-363 (#729) closes both farming gaps (below).
+  - *Still open after ID-360 / ID-363, to be filed (one follow-up):* Nightmare 15 and 35 still under-ask (a squad at Recommended wins 3 and 7 of 20); Hell's boss hordes over-ask
+    (18 to 20 of 20 won at Recommended); Normal Hordes 16 to 19 look under-asked (camps at 1.4 to 1.6x win about half their replays); farming walls 40 to 50 are measured, not asserted (1.60x XP a minute near, near ahead on 24 of 33 camps).
   - *ID-341, still open:* the overtime median at Normal 20, 40 and 50; pressure at 1.5 times Recommended at Normal 40 and 50; Recommended Power's step
-    between hordes (Hordes 1–8 and the boss factor refitted by ID-360, below; ID-364 closed Horde 30's exception, 1.784 now, and Hell's over-2× boss hordes are only 30 and 50, 2.016 each, open in #726); Fling's cost at Normal 40 and 50; Crawl at Normal 25; the throwables' lone and full-line scenes; farming's seeds (4 of 10);
+    between hordes (Hordes 1–8 and the boss factor refitted by ID-360, below; ID-364 closed Horde 30's exception, 1.784 now, and Hell's over-2× boss hordes (30 and 50, 2.016) closed by ID-360's `TIMED.recPlain`: 1.753); Fling's cost at Normal 40 and 50; Crawl at Normal 25; the throwables' lone and full-line scenes; farming's seeds (closed by ID-363: the twin now plays real camps);
     and the re-pins listed above (cards, late-hordes, epic-cards, hell, squad-power, squad8).
   - *Closed by this pass* (re-enabled and passing): the 12 tests skipped in ID-357 (Hordes 1–3 sure wins, the starting survivor, Hordes 5–8's step,
     Recommended wins about half, Normal 40 and 50 overtime (re-pinned), Hell 1 parity (re-pinned), Nightmare 1 at the hold level, the all-Heavy squad
@@ -5812,22 +5814,43 @@ digests did not change, only their `rec`).
 - **Horde 30 is the one named exception (closed by ID-364: with boss 1.5 and `bossHp` 0.4 its step is 1.784 and no Normal step is over 2×; Hell's over-2× hordes are now 30 and 50)** (Normal 2.246×, capped at 2.25 in the test): the rate step (2.1 to 2.3) and the third surge land on
   a boss horde, so its HP alone steps 1.96×, and only boss 1.5 would bring it to 2× (squads at Recommended then win 3–6 of 20). Moving the
   rate and surge steps to Horde 31 was measured and refused: Normal 30 at Recommended 8 of 20, and worst-luck campaigns took 23–95 tries at
-  Horde 40. Hell's boss hordes (10, 20, 30, 40, 50) also step over 2× (2.34 to 2.62) through Hell's own boss factors; the test pins them by
-  number with a 2.65 cap. Nightmare has none.
+  Horde 40. Hell's boss hordes (10, 20, 30, 40, 50) also stepped over 2× (2.34 to 2.62) through Hell's own boss factors; ID-360's `TIMED.recPlain` (below) took Hell's largest step to 1.753, and the test caps every mode at 2. Nightmare has none.
 - **Patrols follow Recommended Power** (`scout.ts` `dangerNeed` reads `recommendedPower(best)`), so what a patrol asks changed with the refit: ×3.0 at
   best horde 1, ×1.43 at 2, ×0.61 at 3, ×0.57 at 4, ×0.43 at 5, ×0.85 at 6, ×1.08 at 7, ×1.36 at 8, and ×0.944 at a boss horde. Deliberate,
   no patrol table of its own; `scout.test.ts` pins a team's ratio at best horde 1, 5 and 8.
-- **Earned floors, the still-open half of #726.** The lowest of 5 worst-luck scripted campaigns' Scrap stock over start stock plus first clears,
-  measured on the timed path at Normal 20 / 30 / 40 / 50: **1.50 / 1.79 / 2.75 / 4.04** (the wave path measured 1.00 / 1.34 / 1.31 / 1.32;
-  `REF_EARNED_FLOOR` stays pinned at 1.06 / 1.30 / 1.37 / 1.43, which under-credits the player and so keeps the `withRef` fixtures
-  conservative). The factor counts paid farm replays (each lost first try buys 3): a squad arrives at a boss horde at 0.58–0.70× its
-  Recommended, because the boss step is about 2× against the 1.2–1.36× the squad gains, and farming closes the gap at about 0.006 a try
-  (Horde 40: 0.65 to 0.83 in 30 tries). No timed knob fixed it: `TIMED.researchHp` 3 to 1 gives 2.59 / 3.56 at 40 / 50, `TIMED.bossHp` 0.5 gives
-  1.69 / 2.59, `TIMED.bossAt` 30 gives 2.67 / 3.64, and `TIMED.surge.boss` 0 gives 3.16 / 4.53 (and each moves every boss fight). It is the
-  same wall as the campaign pace (ID-364, #730), whose boss-wall and pay fix is the same lever; the target there should be stated as
-  tries at Hordes 30 / 40 / 50, not as a factor. #726 stays open for it.
+- **Earned floors (ID-360, #726, the floors half), restated.** The lowest of 5 worst-luck scripted campaigns' Scrap stock over start stock plus first clears
+  at Normal 20 / 30 / 40 / 50 (`pace.test.ts`):
+
+  | | Horde 20 | 30 | 40 | 50 |
+  |---|---|---|---|---|
+  | waves | 1.00 | 1.34 | 1.31 | 1.32 |
+  | before #734 (clock) | 1.50 | 1.79 | 2.75 | 4.04 |
+  | now | 1.76 | 1.69 | 1.81 | 2.43 |
+  | `REF_EARNED_FLOOR` (enforced lower bound) | 1.06 | 1.30 | 1.37 | 1.43 |
+
+  The ID-364 text above said "hours parity and earned-floor parity cannot both hold" and that the target "should be stated as tries at Hordes
+  30 / 40 / 50, not as a factor". That is what this is. The factor is 1 plus paid replays over first clears: the waves had about 82 fights
+  a seed (32 paid replays), and the pace window needs about 150 a seed, so a factor near 1.3 would need about 17.7 h for the five seeds, far under the
+  window. The only knobs that cut the factor without cutting fights (replay Scrap pay, `SQUAD_FARM.replays`) make a stuck player poorer. A high
+  factor now means "paid for the tries", not "stuck". So the floor is asserted as: the median seed's tries at Hordes 20 / 30 / 40 / 50 at most
+  6 / 6 / 25 / 15 (measured 2 / 3 / 12 / 6), every seed winning Horde 50 within 70% of the fight cap (measured at most 259 of 500), the five
+  seeds' hours between 32.4 and 55 h (measured 50.7 h at the worst luck, 44.9 h at average), and the measured factor at or above `REF_EARNED_FLOOR`,
+  which keeps its numbers as a proven lower bound (raising it would give every `withRef` fixture more research and move the `TIMED.modeHp` fit). The
+  old worst-luck guarantee test (seeds 1000 and 2000 to Horde 13, at most 45 replays at a horde) is folded in: those are two of these five campaigns.
+- **Recommended Power in the higher modes (ID-360, #726): `TIMED.recPlain`** { normal 1, nightmare 1.15, hell 1.15 }, a factor on a non-boss horde's Recommended
+  Power (`recommendedPower`, `squadpower.ts`), the Recommended layer only: no fight moves. Measured, an expected squad at Recommended won only 1 to 6 of
+  20 on a mode's first ten plain hordes (Nightmare 1 3, Hell 1 1), while Nightmare's boss hordes fit (mean 11.6 of 20) and Hell's over-asked (18 to 20).
+  The "fall" at a mode's first horde (0.791 and 0.817) is a boss-to-plain step (a mode's last horde is a boss horde): a plain horde after a boss horde asks 0.749 to 0.765 of it in Normal (Horde 11's 1.462
+  is the one exception), 0.854 to 0.898 in Nightmare and 0.641 to 0.687 in Hell now (Nightmare 0.74 to 0.78 and Hell 0.56 to 0.60 before), plus those under-asked plain
+  hordes. With `recPlain` the entry steps are 0.909 into Nightmare 1 and 0.939 into Hell 1, so the bound is restated as at least 0.9, the milder end of Nightmare's own boss-to-plain steps (not "no fall": a
+  boss horde followed by a plain one cannot rise much), at squads of 1 / 4 / 6 / 8; Hell's largest step is 1.753 (was 2.016) and Nightmare's 1.316.
+  `TIMED.recBoss.hell` stays 1. Known residue: the factor is flat, so late plain hordes over-ask a little more; see the follow-up row above.
+- **Farming near against far (ID-363, #729).** `FARM` is unchanged. The old twin stood a made-up squad at a wall (`stuckAt`) that won 5 of 60 near replays, so
+  it compared losing with winning. It now plays real camps (5 campaigns, each camp at the first replay under a new horde: after a loss (17 camps: near wins 0.91, XP 2.61x, Squad Power 2.78x) or during a rest wait (21 camps: 0.75, 2.16x, 2.57x), both kept, as the campaign meets them; walls 7 to 19; walls 40 to 50 are
+  measured, not asserted): near wins 0.82 of replays, near pays 2.41x the XP a minute (37 of 38 camps ahead) and 2.68x the Squad Power a minute
+  (35 of 38). Asserted: win rate at least 0.6, at least 30 camps, XP at least 1.5x and Squad Power at least 0.9x. Walls 40 to 50: 1.60x XP, near ahead on 24 of 33 camps.
 - **Nightmare 30's overtime.** With boss 1.7 a squad at Recommended is 5.6% weaker on a boss horde, and Nightmare 30's median overtime at
-  Recommended measured 21 s against 20: pinned at 21 as `ID-360 MISSED`, owned by ID-359 (#725), which also gets the 1.5× pressure rows
+  Recommended measured 21 s against 20: pinned at 21 as `ID-360 MISSED`, owned by ID-359 (#735), which also gets the 1.5× pressure rows
   measured with boss 1.7 (Normal 40 / 50 at 16 and 11 of 20).
 - **Horde 7 to 8's first tries** are untouched (the fights did not move): +4 lost (Horde 7 won 19 of 20, Horde 8 15), so the original bound of 4 holds again, with no margin.
 
