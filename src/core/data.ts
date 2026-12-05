@@ -1261,7 +1261,7 @@ export const TIMED = {
    * The balance pass's timed-only levers (ID-341), each on the clock
    * path only, because the constant it adjusts also feeds the wave path (a change there would move
    * every wave digest): `earlyHp`, a factor on enemy HP by horde (the last holds), in place of
-   * `SQUAD_EARLY_HP`'s; `modeHp`, a factor on a mode's `hpScale`; `recBoss`, on its `recBoss`;
+   * `SQUAD_EARLY_HP`'s; `modeHp`, a factor on a mode's `hpScale`; `recBoss`, on its `recBoss`; `recPlain`, a factor on a non-boss horde's Recommended Power in a mode (ID-360: Nightmare's and Hell's plain hordes asked less than the squad needs, 1 to 6 of 20 won at Recommended on the first ten);
    * `bigHp`, the exponent on the bigger squad's HP factor (`SQUAD_BIG_HP`; 2 on the clock);
    * `researchHp`, the same on the research ramp (`SQUAD_RESEARCH_HP`); `bossHp`, a factor on a
    * boss's HP (`BOSSES.hp`; a mini-boss keeps its own); `rush`, a speed factor on every
@@ -1272,6 +1272,10 @@ export const TIMED = {
     Record<'normal' | HigherMode, number>
   >,
   recBoss: { normal: 1, nightmare: 1, hell: 1 } as Readonly<Record<'normal' | HigherMode, number>>,
+  /** ID-360: on a non-boss horde's Recommended Power (Recommended only; no fight moves). */
+  recPlain: { normal: 1, nightmare: 1.15, hell: 1.15 } as Readonly<
+    Record<'normal' | HigherMode, number>
+  >,
   bigHp: 2,
   researchHp: 3,
   bossHp: 0.4,

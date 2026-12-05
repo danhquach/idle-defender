@@ -27,6 +27,10 @@ export const REF_SHARE_LOW = 0.4;
  * 9,580 to 12,135 against 6,675). Linear between the points, held at 1.06 below Horde 20 and at
  * 1.43 above 50 (Nightmare and Hell): extrapolated there, and conservative, as Nightmare's
  * replays pay x1.5 and Hell's x2.
+ * ID-360 (#726): these are the wave-era values, kept as a conservative lower bound. The clock's worst-luck campaigns
+ * measure 1.76 / 1.69 / 1.81 / 2.43 (ID-364 pace), and `pace.test.ts` enforces that they stay at or above these. Raising
+ * them to the measured values would give the reference player more research in every `withRef` fixture and move the
+ * hold levels `TIMED.modeHp` was fitted on, so they stay.
  */
 export const REF_EARNED_FLOOR: readonly (readonly [number, number])[] = [
   [20, 1.06],

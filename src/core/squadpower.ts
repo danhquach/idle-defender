@@ -50,7 +50,9 @@ export function squadFit(
  * `hordeHp` over the clock's seconds, × `POWER.rec.timed` (more for a boss horde), fitted so a squad at
  * it wins about half the time with the scripted player's cards and skills, an average build
  * (ID-128; with no cards before; the balance test shows it). `n` is the horde's strength; in a
- * higher `mode` (ID-218) it is the effective horde, with that mode's bosses and HP factor.
+ * higher `mode` (ID-218) it is the effective horde, with that mode's bosses and HP factor. ID-360: a
+ * higher mode's plain horde is asked `TIMED.recPlain` times more (its first ten won 1 to 6 of 20 at
+ * the old Recommended); a boss horde's `recBoss` is unchanged. This moves the number only, no fight.
  * `size` is the squad that fights it (`squadSize`): above `SQUAD_CAP` it asks more (ID-224).
  */
 export function recommendedPower(
@@ -61,10 +63,12 @@ export function recommendedPower(
   const isBoss = modeBosses(mode, n - MODES[mode].offset).some((b) => !b.elite);
   // The clock's own fit (ID-341, `POWER.rec.timed`): HP over the clock, walking faster by horde.
   const rec = POWER.rec.timed;
-  const bossFactor = isBoss ? rec.boss * MODES[mode].recBoss * TIMED.recBoss[mode] : 1;
+  const modeFactor = isBoss
+    ? rec.boss * MODES[mode].recBoss * TIMED.recBoss[mode]
+    : TIMED.recPlain[mode];
   const stage = rec.early[n - 1] ?? rec.late * rec.rise ** (n - rec.early.length);
   return Math.round(
-    (stage * bossFactor * rec.k * speedScale(n) * hordeHp(n, mode, size)) / timedSeconds(isBoss),
+    (stage * modeFactor * rec.k * speedScale(n) * hordeHp(n, mode, size)) / timedSeconds(isBoss),
   );
 }
 

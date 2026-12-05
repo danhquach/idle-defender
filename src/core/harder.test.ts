@@ -8,6 +8,7 @@ import {
   ELITE,
   ENEMIES,
   HORROR,
+  POWER,
   SQUAD_HP_GROWTH,
   STEP,
   SWARM,
@@ -24,9 +25,9 @@ import { newHorde, tick, wavesCleared } from './horde.ts';
 import { radiusOf } from './hordefield.ts';
 import type { HordeState } from './hordetypes.ts';
 import { squadHpScale, startSquadHorde, timedTune } from './hordeonly.ts';
-import { MODE_IDS, MODES } from './modes.ts';
+import { MODE_IDS, MODES, modeBosses, type Mode } from './modes.ts';
 import { hordeHp, recommendedPower } from './squadpower.ts';
-import { timedBudget, timedHp } from './timedhorde.ts';
+import { speedScale, timedBudget, timedHp, timedSeconds } from './timedhorde.ts';
 import { enemy, horror, setup } from './testing.ts';
 import { enemyHp, hordeBosses, kindFor, swarmWave, waveCount, waveMix, waveSize } from './waves.ts';
 
@@ -89,10 +90,10 @@ describe('late HP growth (ID-099)', () => {
 describe('Recommended Power steps (ID-360)', () => {
   it('no step from one horde to the next asks more than twice, bar the named exceptions', () => {
     // Per mode, over its effective hordes (a mode's horde is past its offset). ID-364: with `TIMED.bossHp` 0.4 and
-    // `rec.timed.boss` 1.5, Normal Horde 30's step is 1.78 (it was 2.25) and no Normal step is over 2, so the exception is gone.
-    // Hell's Hordes 30 and 50 still step 2.016 (2.34 to 2.62 before ID-364); they are pinned by number with the old cap
-    // until #726 refits Hell's boss steps, so a new one fails.
-    const CAP = { normal: 2, nightmare: 2, hell: 2.65 };
+    // `rec.timed.boss` 1.5, Normal Horde 30's step is 1.78 (it was 2.25) and no Normal step is over 2. ID-360 (#726):
+    // `TIMED.recPlain` lifts Nightmare's and Hell's plain hordes, so the boss steps into them shrink: Hell's Hordes 30
+    // and 50 step 1.753 (2.016 before), and no mode has an exception.
+    const CAP = { normal: 2, nightmare: 2, hell: 2 };
     const over: Record<string, number[]> = { normal: [], nightmare: [], hell: [] };
     for (const mode of MODE_IDS) {
       for (let n = MODES[mode].offset + 2; n <= 150; n++) {
@@ -101,23 +102,52 @@ describe('Recommended Power steps (ID-360)', () => {
         if (step > 2) over[mode]!.push(n - MODES[mode].offset);
       }
     }
-    expect(over).toEqual({ normal: [], nightmare: [], hell: [30, 50] });
+    expect(over).toEqual({ normal: [], nightmare: [], hell: [] });
   });
 
-  it('the step into a mode’s first horde is at most twice and falls by no more than a quarter', () => {
-    // ID-364 MISSED (owner #726): the step should not fall. With `modeHp` fitted to the first-try windows (Nightmare 1 and Hell 1
-    // sit mid-band), Recommended falls to 0.791x from Normal 50 into Nightmare 1 and 0.817x from Nightmare 50 into Hell 1
-    // (1.085 and 1.130 before); #726 refits Recommended's steps and tightens this bound.
-    for (const [from, to] of [
-      ['normal', 'nightmare'],
-      ['nightmare', 'hell'],
-    ] as const) {
-      const step =
-        recommendedPower(MODES[to].offset + 1, to) /
-        recommendedPower(MODES[from].offset + 50, from);
-      expect(step, `${from} 50 to ${to} 1`).toBeLessThanOrEqual(2);
-      expect(step, `${from} 50 to ${to} 1`).toBeGreaterThanOrEqual(0.75);
+  it('TIMED.recPlain moves only a higher mode’s plain hordes: Normal, and every boss horde, ask what they did', () => {
+    // The clock's own formula, without the plain factor (`recommendedPower`'s, ID-341).
+    const { k, late, rise, early, boss } = POWER.rec.timed;
+    const asked = (mode: Mode, n: number, size: number): number => {
+      const isBoss = modeBosses(mode, n - MODES[mode].offset).some((b) => !b.elite);
+      const stage = early[n - 1] ?? late * rise ** (n - early.length);
+      const bossFactor = isBoss ? boss * MODES[mode].recBoss * TIMED.recBoss[mode] : 1;
+      return (
+        (stage * bossFactor * k * speedScale(n) * hordeHp(n, mode, size)) / timedSeconds(isBoss)
+      );
+    };
+    expect(TIMED.recPlain.normal).toBe(1);
+    for (const size of [1, 4, 8]) {
+      for (const mode of MODE_IDS) {
+        for (let n = MODES[mode].offset + 1; n <= 150; n++) {
+          const plain = modeBosses(mode, n - MODES[mode].offset).every((b) => b.elite);
+          const factor = plain ? TIMED.recPlain[mode] : 1;
+          expect(
+            Math.abs(recommendedPower(n, mode, size) - asked(mode, n, size) * factor),
+            `${mode} ${n - MODES[mode].offset}, squad of ${size}`,
+          ).toBeLessThanOrEqual(1);
+        }
+      }
     }
+  });
+
+  it('the step into a mode’s first horde is at most twice and falls by no more than a tenth', () => {
+    // ID-360 (#726): a mode's last horde is a boss horde and its first a plain one, and a plain horde after a boss horde
+    // asks less than it, measured per mode: Normal 0.749 to 0.765 (Horde 11's 1.462 is the one exception), Nightmare 0.854 to 0.898, Hell
+    // 0.641 to 0.687 (now; Nightmare 0.74 to 0.78 and Hell 0.56 to 0.60 before). So the entry step is a boss-to-plain step and
+    // cannot rise much; 0.9 is the milder end of Nightmare's own steps, which the entry steps meet. With `TIMED.recPlain` it is 0.909 into
+    // Nightmare 1 and 0.939 into Hell 1 (0.791 and 0.817 before; 1.085 and 1.130 before ID-364's `modeHp`).
+    for (const size of [1, 4, 6, 8])
+      for (const [from, to] of [
+        ['normal', 'nightmare'],
+        ['nightmare', 'hell'],
+      ] as const) {
+        const step =
+          recommendedPower(MODES[to].offset + 1, to, size) /
+          recommendedPower(MODES[from].offset + 50, from, size);
+        expect(step, `${from} 50 to ${to} 1, squad of ${size}`).toBeLessThanOrEqual(2);
+        expect(step, `${from} 50 to ${to} 1, squad of ${size}`).toBeGreaterThanOrEqual(0.9);
+      }
   });
 });
 

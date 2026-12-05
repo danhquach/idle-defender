@@ -28,10 +28,12 @@ const LAST = 150;
 const SIZES = [1, 2, 3, 4, 5, 6, 7, 8];
 const THEMES = [null, ...THEME_IDS];
 
+// ID-360 (#726): `TIMED.recPlain` lifts a higher mode's plain hordes' Recommended Power (x1.15), so the Nightmare and Hell
+// digests moved (Nightmare bc1d7b83:470683, Hell d69d7bc5:237475 before); Normal's did not.
 const RECORDED: Record<string, string> = {
   normal: 'aa5cc91b:686820',
-  nightmare: 'bc1d7b83:470683',
-  hell: 'd69d7bc5:237475',
+  nightmare: '19a73fc3:470723',
+  hell: 'ad297be0:237513',
 };
 
 /** Node 22 on CI (x64), where it differs from the entries above. */

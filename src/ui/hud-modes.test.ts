@@ -200,8 +200,8 @@ describe('a mode’s screens (ID-218)', () => {
     ).toBe('Retry Hell 1');
     expect(first.power.rec).toBe(recommendedPower(effHorde('hell', 1), 'hell'));
     const ratio = first.power.rec / recommendedPower(effHorde('nightmare', 50), 'nightmare');
-    // ID-364 MISSED (owner #726): 0.817 (0.9 before), see modes.test.ts.
-    expect(ratio).toBeGreaterThan(0.8);
+    // ID-360 (#726): 0.939 with `TIMED.recPlain`, see modes.test.ts.
+    expect(ratio).toBeGreaterThan(0.9);
     expect(ratio).toBeLessThan(1.2);
   });
 
