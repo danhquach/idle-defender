@@ -59,12 +59,13 @@ const subsets = (): number[][] =>
 describe('rerollCost (ID-252)', () => {
   it('is half a win at the best horde, rounded up to 5, at least 10', () => {
     const cost = (best: number) => rerollCost(camp(5, best));
-    expect([1, 2, 10, 20, 30, 50].map(cost)).toEqual([10, 10, 30, 55, 80, 130]);
+    expect([1, 2, 10, 20, 30, 50].map(cost)).toEqual([15, 20, 50, 90, 130, 210]);
     expect(MAP_REROLL).toEqual({ share: 0.5, min: 10, round: 5 });
   });
 
   it('is at least the minimum with nothing beaten yet', () => {
-    expect(rerollCost(camp(5, 0))).toBe(MAP_REROLL.min);
+    // ID-366: Horde 1's win pays 24 now, half of it rounded up to 5 is 15, over the 10 minimum.
+    expect(rerollCost(camp(5, 0))).toBe(Math.max(MAP_REROLL.min, 15));
   });
 
   it('reads the best horde on any mode, at Normal strength pay', () => {

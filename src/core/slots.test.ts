@@ -70,7 +70,7 @@ describe('Scrap earned (ID-179)', () => {
     const g = camp(2, 0, 4, 7);
     const next = finishSquadHorde(g, ended(g, 'won'));
     expect(next.stock.scrap).toBe(7 + SQUAD_SCRAP.base + SQUAD_SCRAP.perHorde * 4);
-    expect(winScrap(4)).toBe(30);
+    expect(winScrap(4)).toBe(48);
   });
 
   it('a replay win pays by the replayed horde', () => {

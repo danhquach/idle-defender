@@ -16,6 +16,7 @@ import {
   BASE_RARITY_ORDER,
   SQUAD_BONUS,
   SQUAD_DROP,
+  SQUAD_SCRAP,
   STASH_CAP,
   type BaseRarity,
   type Rarity,
@@ -248,7 +249,7 @@ describe('the worst luck throws bonus guns away too (ID-122, sim)', () => {
     const out = unlucky(g, finishSquadHorde(g, won(g, 10, s)), drop, 10);
     expect(out.armoury).toEqual(g.armoury);
     // Only the win's Scrap: no salvage for guns this path never threw away (ID-179).
-    expect(out.stock.scrap).toBe(g.stock.scrap + 10 + 5 * 10);
+    expect(out.stock.scrap).toBe(g.stock.scrap + SQUAD_SCRAP.base + SQUAD_SCRAP.perHorde * 10);
     expect(out.farm).toEqual({ replays: 1, badLuck: 2 });
   });
 

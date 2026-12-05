@@ -301,13 +301,19 @@ describe('debug mode on (ID-197)', () => {
     type('Horde', '5');
     press('Horde', 'Start');
     step();
-    expect(lastFight().timed?.total).toBe(84);
+    expect(lastFight().timed?.total).toBe(210);
     // Pause holds the clock: no tick runs.
     press('Speed', 'Pause');
     vi.mocked(tick).mockClear();
     step();
     expect(vi.mocked(tick)).not.toHaveBeenCalled();
     press('Speed', 'Resume');
+    // ID-366: a jump to a clock time (here 100 s of the 150 s clock), then to 0:00.
+    type('Clock time', '100');
+    expect(press('Clock', 'Set clock')).toBe('Clock moved');
+    step();
+    expect(lastFight().timed!.skip).toBeGreaterThan(95);
+    expect(lastFight().timed!.skip).toBeLessThan(105);
     expect(press('End', 'Jump to 0:00')).toBe('Clock at 0:00');
     step();
     expect(lastFight().timed!.skip).toBeGreaterThan(0);
@@ -326,7 +332,7 @@ describe('debug mode on (ID-197)', () => {
     again.type('Horde', '5');
     again.press('Horde', 'Start');
     step();
-    expect(vi.mocked(freshHorde.tick).mock.lastCall![0].timed?.total).toBe(84);
+    expect(vi.mocked(freshHorde.tick).mock.lastCall![0].timed?.total).toBe(210);
   });
 
   it('shows what each camp field holds now while it is empty', () => {

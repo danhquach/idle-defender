@@ -263,11 +263,12 @@ describe('a fight', () => {
   it('never offers a blocked card across 20 seeded fights, through every Reroll and Ban', () => {
     // Six cards of the plain pool (all in the fight's pool): four levelled and two repeatable.
     const blocks = [...SIX.slice(0, 4), ...REPEATABLE.slice(0, 2)];
-    // Horde 10, not 6 (ID-342): on the clock two level-1 survivors earn more offers there than at Horde 6.
+    // Horde 3 (ID-366): on the 150 s clock two level-1 survivors fall before their first pick from Horde 5 on (Horde 10, which
+    // ID-342 used, offers none); Horde 3 offers about 25 an eight-card fight.
     const game = camp(
       [CB],
       BLOCK_POOL.filter((id) => blocks.includes(id)),
-      10,
+      3,
     );
     let total = 0;
     for (let seed = 1; seed <= 20; seed++) {
@@ -311,7 +312,7 @@ describe('a fight', () => {
 
   it('holds a blocked starting card at Lv 1 and never offers its Lv 2', () => {
     const start: UpgradeId = 'incendiary-rounds';
-    const base = camp([CB, 'incendiary-rounds'], [start], 10);
+    const base = camp([CB, 'incendiary-rounds'], [start], 3);
     const game = { ...base, kit: { ammo: start } };
     const s0 = startSquadHorde(game, 4, NOW);
     expect(s0.taken).toContain(start);

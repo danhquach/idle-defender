@@ -151,8 +151,11 @@ export const SQUAD_RESEARCH_HP = { from: 30, to: 40, factor: 1.08 } as const;
 export const SQUAD_EARLY_HP: readonly number[] = [
   0.8, 0.9, 1, 1.2, 1, 1, 1, 0.85, 0.75, 0.75, 1.15,
 ];
-/** Survivor XP for a horde-only win, as a multiple of the full game's (`DEFENDER_XP`). */
-export const SQUAD_XP_RATE = 2;
+/**
+ * Survivor XP for a horde-only win, as a multiple of the full game's (`DEFENDER_XP`). ID-366: 2 x 1.6,
+ * a fight on the longer clock costs 1.58 times the seconds and the pay per played minute holds.
+ */
+export const SQUAD_XP_RATE = 3.2;
 /**
  * The share of a fighter's horde XP each bench survivor gets (ID-206), win or loss:
  * 25% of the fighters' average, rounded down. Tune the bench's catch-up here.
@@ -212,10 +215,11 @@ export const BOSS_UNLOCKS: Readonly<Record<number, ResearchCard>> = {
 export const STASH_CAP = 40;
 /**
  * Scrap a horde-only win pays (ID-179), first clear or replay: `base` + `perHorde` × the
- * horde's number. A loss pays nothing. A gun thrown away from a full stash is salvaged for
+ * horde's number. ID-366: 1.6 times the old 10 + 5, as the longer clock costs 1.58 times a
+ * fight's seconds. A loss pays nothing. A gun thrown away from a full stash is salvaged for
  * its rarity's `salvage` Scrap on top.
  */
-export const SQUAD_SCRAP = { base: 10, perHorde: 5 } as const;
+export const SQUAD_SCRAP = { base: 16, perHorde: 8 } as const;
 /**
  * Bought squad slots (ID-179), starting points: the Scrap price of each purchase in turn, so
  * the squad's cap goes `SQUAD_CAP` → +1 → +2 (6 → 7 → 8).
@@ -439,21 +443,21 @@ export const POWER = {
   rec: {
     /**
      * Recommended Power's fit on the clock (ID-341): `k`, the `early` hordes' own factors, `late` after
-     * them, `swarm`, `boss`. Refitted by the balance pass; `boss` is 1.5 with `TIMED.bossAt` 50, `bossHp` 0.4 and the bosses 15 s apart (ID-364).
+     * them, `swarm`, `boss`. Refitted by the balance pass; `boss` is 1.06 with `TIMED.bossAt` 117, `bossHp` 0.4 and the bosses 35 s apart (ID-364). ID-366: the 150 s / 210 s clock, `TIMED.clockHp` and the last surge refit `k` (3 to 6), `boss` (1.5 to 1.06) and `early` Hordes 1-3, 6-10 so the number shown stays today's, within a few percent (Normal 10/30/50: 2,234 / 15,904 / 61,214).
      * ID-360: Hordes 1-8 are refitted so each step of Recommended is at most 2x (the old table jumped 4.6x at
      * Horde 3 and was flat over Hordes 5-8 while squads doubled); no fight moves, only what the HUD, the patrols
-     * and the tests read. ID-364: with boss 1.5 no Normal step is over 2x (Horde 30 is 1.784).
+     * and the tests read. ID-364: with boss 1.5 no Normal step is over 2x (Horde 30 is 1.784). ID-366: the largest Normal step is Horde 4's 1.978 (136 to 271).
      */
     timed: {
-      k: 3,
+      k: 6,
       early: [
-        0.92, 0.87, 1.22, 1.2, 0.82, 1.45, 1.35, 1.5, 1.65, 1.25, 1.25, 1.25, 1.25, 1.25, 1.4,
+        1, 0.72, 0.99, 1.2, 0.82, 1.3, 1.25, 1.35, 1.56, 1.16, 1.25, 1.25, 1.25, 1.25, 1.4,
       ] as number[],
       late: 0.96,
       /** `late` compounds by this a horde past the last `early` horde (1 = flat, as the wave path's): the clock's difficulty rises faster than its HP does. */
       rise: 1,
       swarm: 2,
-      boss: 1.5,
+      boss: 1.06,
     },
   },
   close: 0.15,
@@ -1207,7 +1211,8 @@ export const SWARM = { from: 5, share: 0.25, growth: 0.01, cap: 0.5, size: 2, ru
  * the UI); `elite`, a mini-boss's arrival as a share of the clock (the middle wave's, the
  * last wave's); `bossAt`, the last Horror's arrival in seconds (`bossGap`: the one before each); `liveCap`, the most enemies
  * standing; `picks`, the card picks a fight offers at most (a `horde`'s, a `boss` horde's;
- * `every` seconds is the pace they stand for).
+ * the cap is what the game enforces). `every` (ID-366: 25 s of clock, one pick per 5 s of real time
+ * at 5x) is the design pacing the caps were chosen for; no game code reads it, and a test pins it.
  * Scaling by horde (part 4, ID-337), on the effective horde: `speed`, every kind's walk factor,
  * 1 to Horde `from`, `step` more a horde after, at most `cap`; `speedMax`, px/s no walk
  * passes after every buff (a boss's Charge exempt); `armour`, a Brute's and a Horror's armour
@@ -1218,7 +1223,7 @@ export const SWARM = { from: 5, share: 0.25, growth: 0.01, cap: 0.5, size: 2, ru
  * squad skill on the first boss of boss horde b from `from`, on every boss from `all`.
  */
 export const TIMED = {
-  seconds: { horde: 60, boss: 90 },
+  seconds: { horde: 150, boss: 210 },
   rate: [
     { from: 1, rate: 1.0 },
     { from: 5, rate: 1.4 },
@@ -1247,11 +1252,13 @@ export const TIMED = {
       { from: 30, n: 3 },
     ],
     boss: 1,
+    /** ID-366: the last surge's rate (times the curve), the others keep `rate`. */
+    last: { rate: 3 },
   },
   elite: { mid: 0.4, last: 0.75 },
-  bossAt: 50,
+  bossAt: 117,
   liveCap: 300,
-  picks: { horde: 6, boss: 9, every: 10 },
+  picks: { horde: 6, boss: 9, every: 25 },
   speed: { from: 10, step: 0.0125, cap: 1.5 },
   speedMax: 180,
   armour: { from: 8, step: GUN_LEVEL_DAMAGE },
@@ -1267,22 +1274,30 @@ export const TIMED = {
    * boss's HP (`BOSSES.hp`; a mini-boss keeps its own); `rush`, a speed factor on every
    * enemy once the clock is out (design part 3).
    */
-  earlyHp: [0.65, 1, 1, 1, 1.5, 1.3, 1.2, 1.1, 1.05, 1, 1] as readonly number[],
+  earlyHp: [0.45, 1, 1, 1, 1.5, 1.3, 1.2, 1.1, 1.05, 1, 1] as readonly number[],
   modeHp: { normal: 1, nightmare: 0.9, hell: 0.82 } as Readonly<
     Record<'normal' | HigherMode, number>
   >,
   recBoss: { normal: 1, nightmare: 1, hell: 1 } as Readonly<Record<'normal' | HigherMode, number>>,
   /** ID-360: on a non-boss horde's Recommended Power (Recommended only; no fight moves). */
-  recPlain: { normal: 1, nightmare: 1.15, hell: 1.15 } as Readonly<
+  recPlain: { normal: 1, nightmare: 1.19, hell: 1.19 } as Readonly<
     Record<'normal' | HigherMode, number>
   >,
   bigHp: 2,
   researchHp: 3,
   bossHp: 0.4,
   /** ID-364: seconds between a boss horde's Horror arrivals, the last at `bossAt`; the first comes no sooner than `bossFirst`. */
-  bossGap: 15,
-  bossFirst: 20,
-  rush: 2,
+  bossGap: 35,
+  bossFirst: 47,
+  /** ID-366: once the clock is out every enemy walks 1.5 times as fast (2 before the longer clock). */
+  rush: 1.5,
+  /**
+   * ID-366: a factor on every enemy's HP on the longer clock, by kind of horde (a boss horde's, a
+   * plain one's; an elite-only horde in a higher mode reads as plain). The spawn pace holds, so
+   * 2.5 times the bodies come; each is weaker, or the same squad needs about 35% more damage a
+   * second. Read by the fight's `hpScale` and by Recommended Power alike (`timedTune`).
+   */
+  clockHp: { horde: 0.6, boss: 0.85 },
 } as const;
 
 /**

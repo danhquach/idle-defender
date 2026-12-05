@@ -146,24 +146,24 @@ describe('winPay', () => {
   it('is the win alone with nothing researched, whatever the seed (no tech, no draw)', () => {
     for (const seed of [1, 2, 3, 99])
       expect(winPay({ seed, hordeNumber: 30 })).toEqual({
-        win: 160,
+        win: 256,
         haul: 0,
         find: 0,
-        total: 160,
+        total: 256,
       });
-    expect(winScrap(30)).toBe(160);
+    expect(winScrap(30)).toBe(256);
     expect('tech' in startSquadHorde(camp(), 7, NOW)).toBe(false);
   });
 
   it('Haul adds floor(win x 10 / 20 / 30 / 100), the highest counting, not the sum', () => {
     const at = (tech: TechId[], n = 30, mode?: 'nightmare') =>
       winPay({ seed: 5, hordeNumber: n, mode, tech });
-    expect(at([H1])).toMatchObject({ win: 160, haul: 16, find: 0, total: 176 });
-    expect(at([H1, H2])).toMatchObject({ haul: 32, total: 192 });
-    expect(at([H1, H2, H3])).toMatchObject({ haul: 48, total: 208 });
-    // A win that does not divide: Horde 1 pays 15, 10% is 1.5, rounded down.
-    expect(at([H1], 1)).toMatchObject({ win: 15, haul: 1, total: 16 });
-    expect(at([H1, H2, H3], 1)).toMatchObject({ haul: 4, total: 19 });
+    expect(at([H1])).toMatchObject({ win: 256, haul: 25, find: 0, total: 281 });
+    expect(at([H1, H2])).toMatchObject({ haul: 51, total: 307 });
+    expect(at([H1, H2, H3])).toMatchObject({ haul: 76, total: 332 });
+    // A win that does not divide: Horde 1 pays 24, 10% is 2.4, rounded down.
+    expect(at([H1], 1)).toMatchObject({ win: 24, haul: 2, total: 26 });
+    expect(at([H1, H2, H3], 1)).toMatchObject({ haul: 7, total: 31 });
     // The mode's multiple is already in the win.
     const nm = winScrap(1, 'nightmare');
     expect(at([H1, H2, H3], 1, 'nightmare')).toMatchObject({
@@ -176,12 +176,12 @@ describe('winPay', () => {
     let seed = 1;
     while (winPay({ seed, hordeNumber: 30, tech: [F3] }).find === 0) seed++;
     expect(winPay({ seed, hordeNumber: 30, tech: [F3, H3] })).toEqual({
-      win: 160,
-      haul: 48,
-      find: 80,
-      total: 288,
+      win: 256,
+      haul: 76,
+      find: 128,
+      total: 460,
     });
-    expect(winPay({ seed, hordeNumber: 1, tech: [F3] }).find).toBe(7);
+    expect(winPay({ seed, hordeNumber: 1, tech: [F3] }).find).toBe(12);
   });
 
   it('a Find roll is one draw on its own stream: 10 / 20 / 30% of seeds hit, a hit with I hits with II and III', () => {
@@ -259,8 +259,8 @@ describe('the win and the result screen read the same figure', () => {
     const g = camp(undefined, 30, 0);
     const h = won(g);
     // No haul or find key at all: the result is what it was before (the golden digests read it).
-    expect(squadScrap(g, h)).toEqual({ total: 160, salvage: 0, now: 160 });
-    expect(total(g, h)).toBe(160);
+    expect(squadScrap(g, h)).toEqual({ total: 256, salvage: 0, now: 256 });
+    expect(total(g, h)).toBe(256);
   });
 
   it('a win under the Scrap cap shrinks Find then Haul so the parts never add past the total', () => {

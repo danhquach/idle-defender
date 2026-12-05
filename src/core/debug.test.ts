@@ -12,6 +12,7 @@ import {
   fillStash,
   grantCard,
   grantGun,
+  jumpToClock,
   jumpToZero,
   loseNow,
   offerCard,
@@ -355,5 +356,47 @@ describe('timed fights (ID-336)', () => {
     const done = okFight(winNow(timedFight()));
     expect(reason(jumpToZero(done))).toBe(reason(winNow(done)));
     expect(reason(jumpToZero(done))).not.toBe('ok');
+  });
+
+  it('jumpToClock moves the clock forward to t, owing the enemies the curve owed up to there (ID-366)', () => {
+    const s = timedFight();
+    const before = clockOf(s);
+    const jumped = okFight(jumpToClock(s, 100));
+    expect(clockOf(jumped)).toBeCloseTo(100, 9);
+    expect(clockOut(jumped)).toBe(false);
+    // Fight time and the field are as they were; the curve's enemies up to 100 s are owed, none sent yet.
+    expect(jumped.time).toBe(s.time);
+    expect(jumped.enemies).toEqual(s.enemies);
+    expect(jumped.timed!.owed).toBeGreaterThan(s.timed!.owed + 50);
+    expect(jumped.timed!.owed).toBeLessThanOrEqual(jumped.timed!.total - jumped.timed!.sent);
+    // The next step sends them, and a Horror whose time has passed comes.
+    const next = tick(jumped, 0.1);
+    expect(next.timed!.sent).toBeGreaterThan(s.timed!.sent + 50);
+    expect(clockOf(next)).toBeGreaterThan(before);
+  });
+
+  it('jumpToClock clamps t to 0 .. the clock, and never moves it back', () => {
+    const s = timedFight();
+    const at = clockOf(s);
+    expect(clockOf(okFight(jumpToClock(s, 1e9)))).toBeCloseTo(s.timed!.seconds, 9);
+    expect(clockOut(okFight(jumpToClock(s, 1e9)))).toBe(true);
+    expect(clockOf(okFight(jumpToClock(s, Infinity)))).toBeCloseTo(s.timed!.seconds, 9);
+    expect(clockOf(okFight(jumpToClock(s, -Infinity)))).toBe(at);
+    for (const t of [-5, 0, at - 1, at]) expect(clockOf(okFight(jumpToClock(s, t)))).toBe(at);
+    expect(okFight(jumpToClock(s, -5)).timed!.owed).toBe(s.timed!.owed);
+    // Twice to the same time is the same state as once.
+    const once = okFight(jumpToClock(s, 90));
+    expect(clockOf(okFight(jumpToClock(once, 90)))).toBeCloseTo(90, 9);
+    expect(okFight(jumpToClock(once, 90)).timed!.owed).toBe(once.timed!.owed);
+    // The input is never changed.
+    expect(s.timed!.skip ?? 0).toBe(0);
+  });
+
+  it('jumpToClock is a no-op outside a live timed fight, and refuses a time that is not a number', () => {
+    expect(reason(jumpToClock(waveFight(), 50))).toBe('Timed fights only');
+    const done = okFight(winNow(timedFight()));
+    expect(reason(jumpToClock(done, 50))).toBe(reason(winNow(done)));
+    expect(reason(jumpToClock(done, 50))).not.toBe('ok');
+    expect(reason(jumpToClock(timedFight(), NaN))).toBe('Not a clock time');
   });
 });

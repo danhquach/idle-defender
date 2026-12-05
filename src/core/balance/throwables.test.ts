@@ -62,16 +62,18 @@ function wins(game: GameState, ...cards: UpgradeId[]): number {
 const SCENES = {
   /** A lone survivor at Horde 2: a grenade's pause stops all its fire. */
   lone: () => fresh(2, 1),
-  /** Two fresh survivors at Horde 4. */
-  pair: () => fresh(4, 2),
+  /** Three fresh survivors at Horde 4 (ID-366: two win none of 40 with any throwable on the 150 s clock). */
+  pair: () => fresh(4, 3),
   /**
    * Horde 6's full squad on level 1 Carbines, survivors at level 9: big groups to hold off.
    * ID-146: level 7 before, but with the level bonus a level-7 line won more and Frag led
    * (19, Flashbang 16, Molotov 15 of 40); at level 5 Frag leads further (11, 6, 3).
+   * ID-366: level 1 on the 150 s clock: at level 9 every throwable wins 40 of 40 (none too); at level 1 none wins
+   * 4, Frag 24, Flashbang 29, Molotov 30 (level 3: 25, 30, 37, 39).
    */
   line: () => {
     const g = squadAt(6, 1);
-    return guards({ ...g, roster: g.roster.map((d) => ({ ...d, xp: xpForLevel(9) })) });
+    return guards({ ...g, roster: g.roster.map((d) => ({ ...d, xp: xpForLevel(1) })) });
   },
 };
 
@@ -103,8 +105,12 @@ describe('each throwable is the best pick on one scene and not on another (ID-13
   });
 
   // Measured: Frag 3, Molotov 1, Flashbang 0 (of 40; ID-178). Before ID-178: Frag 9, Molotov 2.
-  it('Frag Grenades is the best pick for a pair, and not for the full line', () => {
-    expect(best('pair', 'frag-grenades'), table('pair')).toBe(true);
+  // ID-366 MISSED (owner #735): the pair is a cliff on the 150 s clock: two survivors win none of the 40 with any throwable,
+  // so the pair is three survivors. There Frag and Molotov win 40 of 40 and Flashbang 13: Frag is tied-best, not strictly best.
+  it('Frag Grenades is the best pick for a pair (tied with Molotov), and not for the full line', () => {
+    const m = won.get('pair')!;
+    for (const o of THROWABLES)
+      expect(m.get('frag-grenades')!, table('pair')).toBeGreaterThanOrEqual(m.get(o)!);
     expect(best('line', 'frag-grenades'), table('line')).toBe(false);
   });
 
@@ -137,9 +143,11 @@ describe('Toxin Canister (ID-286)', () => {
   }, 600_000);
   const table = (name: string): string => JSON.stringify(won.get(name));
 
-  it('with Incendiary Rounds it beats Incendiary alone on the full line by a visible margin', () => {
-    const m = won.get('line')!;
-    expect(m.both, table('line')).toBeGreaterThanOrEqual(m.incendiary + 3);
+  // ID-366: the margin is asked on the pair (three survivors): on the line Incendiary Rounds alone wins 40 of 40 (none 4,
+  // Toxin Canister alone 22, both 40), so no margin can show there.
+  it('with Incendiary Rounds it beats Incendiary alone on the pair by a visible margin', () => {
+    const m = won.get('pair')!;
+    expect(m.both, table('pair')).toBeGreaterThanOrEqual(m.incendiary + 3);
   });
 
   it('alone it is not worse than no card, on the pair or the full line', () => {

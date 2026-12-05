@@ -17,18 +17,18 @@ import {
 /** Horde, then the nodes owned at 65% and at 40%: the schedule the balance tests rest on. */
 const SCHEDULE: [Mode, number, number, number][] = [
   ['normal', 20, 0, 0],
-  ['normal', 29, 0, 0],
-  ['normal', 30, 0, 0],
-  ['normal', 31, 1, 0],
-  ['normal', 32, 2, 1],
-  ['normal', 34, 3, 2],
-  ['normal', 37, 4, 3],
-  ['normal', 40, 5, 4],
-  ['normal', 50, 7, 6],
-  ['nightmare', 1, 8, 6],
-  ['nightmare', 10, 10, 8],
-  ['nightmare', 30, 12, 11],
-  ['hell', 10, 14, 13],
+  ['normal', 25, 0, 0],
+  ['normal', 26, 1, 0],
+  ['normal', 29, 3, 2],
+  ['normal', 30, 4, 3],
+  ['normal', 34, 5, 4],
+  ['normal', 37, 7, 5],
+  ['normal', 40, 7, 6],
+  ['normal', 50, 10, 8],
+  ['nightmare', 1, 10, 8],
+  ['nightmare', 10, 11, 10],
+  ['nightmare', 30, 14, 12],
+  ['hell', 10, 14, 14],
   ['hell', 30, 14, 14],
 ];
 
@@ -59,17 +59,17 @@ describe('the reference player (ID-265)', () => {
   it('buys the cheapest open node first, ties in TECH_IDS order', () => {
     // Reinforced Wall and Razor Wire both cost 200 and are Tier 1: the earlier id comes first.
     expect(TECH['reinforced-wall'].cost).toBe(TECH['razor-wire'].cost);
-    expect(refTech('normal', 31)).toEqual(['reinforced-wall']);
-    expect(refTech('normal', 32)).toEqual(['reinforced-wall', 'razor-wire']);
+    expect(refTech('normal', 26)).toEqual(['reinforced-wall']);
+    expect(refTech('normal', 27)).toEqual(['reinforced-wall', 'razor-wire']);
   });
 
   it('spends the slots first: nothing is owned until the earned Scrap passes their price', () => {
     expect(REF_SLOTS_COST).toBe(3100);
     expect(refEarned('normal', 20)).toBeLessThan(REF_SLOTS_COST);
     expect(refTech('normal', 20, 1)).toEqual([]);
-    // Past it, only the share of the surplus counts: 3,264 earned at Horde 30 leaves 164, 3,491 at 31 leaves 391.
-    expect(refTech('normal', 30, 1)).toEqual([]);
-    expect(refTech('normal', 31, 1)).toEqual(['reinforced-wall']);
+    // Past it, only the share of the surplus counts: 3,262 earned at Horde 25 leaves 162, 3,564 at 26 leaves 464 (two 200s).
+    expect(refTech('normal', 25, 1)).toEqual([]);
+    expect(refTech('normal', 26, 1)).toEqual(['reinforced-wall', 'razor-wire']);
     for (const share of [REF_SHARE_LOW, REF_SHARE]) {
       for (const [mode, n] of SCHEDULE) {
         const cost = refTech(mode, n, share).reduce((sum, id) => sum + TECH[id].cost, 0);
@@ -100,25 +100,25 @@ describe('the reference player (ID-265)', () => {
     }
   });
 
-  it('counts the start stock and the first clears (Normal 1 to 49 pay 6,615) at the worst-luck floor factor', () => {
+  it('counts the start stock and the first clears (Normal 1 to 49 pay 10,584) at the worst-luck floor factor', () => {
     expect(refEarned('normal', 1)).toBe(60);
-    expect(refEarned('normal', 50)).toBeCloseTo(60 + 1.43 * 6615, 6);
+    expect(refEarned('normal', 50)).toBeCloseTo(60 + 1.35 * 10584, 6);
   });
 
   it('interpolates the floor factor between its points, held outside them', () => {
     expect(REF_EARNED_FLOOR).toEqual([
       [20, 1.06],
-      [30, 1.3],
+      [30, 1.24],
       [40, 1.37],
-      [50, 1.43],
+      [50, 1.35],
     ]);
     for (const [n, f] of REF_EARNED_FLOOR) expect(refEarnedFactor(n)).toBe(f);
     expect(refEarnedFactor(1)).toBe(1.06);
-    expect(refEarnedFactor(25)).toBeCloseTo(1.18, 12);
-    expect(refEarnedFactor(35)).toBeCloseTo(1.335, 12);
-    expect(refEarnedFactor(45)).toBeCloseTo(1.4, 12);
-    expect(refEarnedFactor(80)).toBe(1.43);
+    expect(refEarnedFactor(25)).toBeCloseTo(1.15, 12);
+    expect(refEarnedFactor(35)).toBeCloseTo(1.305, 12);
+    expect(refEarnedFactor(45)).toBeCloseTo(1.36, 12);
+    expect(refEarnedFactor(80)).toBe(1.35);
     // Nightmare and Hell take the Normal 50 factor.
-    expect(refEarned('nightmare', 1)).toBeCloseTo(60 + 1.43 * 6875, 6);
+    expect(refEarned('nightmare', 1)).toBeCloseTo(60 + 1.35 * 11000, 6);
   });
 });

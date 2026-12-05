@@ -163,7 +163,7 @@ describe('the horde-only build in the game (app.ts, ID-066)', () => {
     button().click();
     step(16);
     step(32);
-    expect(bar()).toMatch(/^Normal 1 · 1:00 · /);
+    expect(bar()).toMatch(/^Normal 1 · 2:30 · /);
     endNextTick('won');
     step(48);
     expect(result().hidden).toBe(false);
@@ -259,7 +259,7 @@ describe('the horde-only build in the game (app.ts, ID-066)', () => {
     expect(saved().hordeNumber).toBe(4);
     expect(saved().roster).toEqual(newGame('horde').roster);
     step(48);
-    expect(bar()).toMatch(/^Normal 4 · 1:00 · /);
+    expect(bar()).toMatch(/^Normal 4 · 2:30 · /);
   });
 
   describe('the Menu’s Load and New camp between hordes (ID-156)', () => {
@@ -368,7 +368,7 @@ describe('the horde-only build in the game (app.ts, ID-066)', () => {
         menu.close();
         button().click();
         step(48);
-        expect(bar()).toMatch(/^Normal 1 · 1:00 · /);
+        expect(bar()).toMatch(/^Normal 1 · 2:30 · /);
       },
     );
   });

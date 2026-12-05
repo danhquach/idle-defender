@@ -366,15 +366,15 @@ describe('Upgrade through the app (ID-208)', () => {
     // The balance after the win is in the chip's tooltip and the details' line.
     const text = () =>
       [...m.result().querySelectorAll<HTMLElement>('[title]')].map((e) => e.title).join(' | ');
-    // 10 + 5 × 6 = 40 Scrap for the win: 540 now.
-    expect(text()).toContain('now 540');
-    expect(m.chip()).toBe('Scrap 540');
+    // 16 + 8 × 6 = 64 Scrap for the win: 564 now.
+    expect(text()).toContain('now 564');
+    expect(m.chip()).toBe('Scrap 564');
     m.open();
     m.pickGun('stash:h2');
     m.upgrade().click();
-    expect(m.chip()).toBe('Scrap 520');
-    expect(text()).toContain('now 520');
-    expect(text()).not.toContain('now 540');
+    expect(m.chip()).toBe('Scrap 544');
+    expect(text()).toContain('now 544');
+    expect(text()).not.toContain('now 564');
     // The start button and picker still stand.
     expect(m.button().textContent).toMatch(/^Start Normal 7/);
   });
@@ -441,16 +441,16 @@ describe('Upgrade through the app (ID-208)', () => {
     const m = won(2000);
     expect(
       [...m.result().querySelectorAll<HTMLElement>('[title]')].some((e) =>
-        e.title.includes('now 2,040'),
+        e.title.includes('now 2,064'),
       ),
     ).toBe(true);
     m.open();
     m.scrim().querySelector<HTMLButtonElement>('.inv-buy')!.click();
     await answerConfirm(true);
-    expect(m.chip()).toBe('Scrap 1,890');
+    expect(m.chip()).toBe('Scrap 1,914');
     const titles = [...m.result().querySelectorAll<HTMLElement>('[title]')].map((e) => e.title);
-    expect(titles.some((t) => t.includes('now 1,890'))).toBe(true);
-    expect(titles.some((t) => t.includes('now 2,040'))).toBe(false);
+    expect(titles.some((t) => t.includes('now 1,914'))).toBe(true);
+    expect(titles.some((t) => t.includes('now 2,064'))).toBe(false);
   });
 });
 

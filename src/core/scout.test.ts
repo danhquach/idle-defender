@@ -682,7 +682,7 @@ describe('patrols follow Recommended Power (ID-360)', () => {
     );
     expect(ratios).toEqual([
       [166.67, 83.33, 55.56],
-      [11.41, 5.7, 3.8],
+      [11.47, 5.74, 3.82],
       [3.51, 1.76, 1.17],
     ]);
     // The ask is the horde's Recommended: it rises with the best horde from 1 to 8.

@@ -59,6 +59,7 @@ import {
   fillStash,
   grantCard,
   grantGun,
+  jumpToClock,
   jumpToZero,
   loseNow,
   offerCard,
@@ -2068,6 +2069,7 @@ export function start(root: HTMLElement, art: Art): void {
       },
       win: () => fight(winNow),
       jump: () => fight(jumpToZero),
+      jumpTo: (t) => fight((s) => jumpToClock(s, t)),
       lose: () => fight(loseNow),
       down: (id) => fight((s) => downSurvivor(s, id)),
       reset: () => {

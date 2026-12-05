@@ -67,6 +67,8 @@ export interface DebugActions {
   pause(): void;
   win(): string | null;
   jump(): string | null;
+  /** Jumps a timed fight's clock forward to `t` seconds (clamped to the clock). */
+  jumpTo(t: number): string | null;
   lose(): string | null;
   down(id: string): string | null;
   reset(): void;
@@ -231,6 +233,12 @@ export function createDebugPanel(root: HTMLElement, act: DebugActions): DebugPan
   const win = button('Win', () => said(act.win(), 'Win forced'));
   const lose = button('Lose', () => said(act.lose(), 'Loss forced'));
   const jump = button('Jump to 0:00', () => said(act.jump(), 'Clock at 0:00'));
+  const clock = field('Clock time', 4);
+  clock.placeholder = 'seconds';
+  const jumpTo = button(
+    'Set clock',
+    number(clock, DEBUG_LIMITS.clock, (n) => act.jumpTo(n), 'Clock moved'),
+  );
   // Each heading says when its controls work, so a greyed one never looks broken.
   const section = (title: string, when: string, ...rows: HTMLElement[]): HTMLElement => {
     const s = el('div', 'debug-section');
@@ -279,7 +287,7 @@ export function createDebugPanel(root: HTMLElement, act: DebugActions): DebugPan
     HTMLButtonElement,
     HTMLButtonElement,
   ];
-  const fight = [offer, grant, ...speeds, pause, down, win, lose, jump];
+  const fight = [offer, grant, ...speeds, pause, down, win, lose, jump, jumpTo];
 
   const reset = el('button', 'btn debug-btn debug-reset', 'Reset debug save');
   reset.type = 'button';
@@ -315,6 +323,7 @@ export function createDebugPanel(root: HTMLElement, act: DebugActions): DebugPan
       row('Card', card, offer, grant),
       row('Speed', speedRow),
       row('Down', downWho, down),
+      row('Clock', clock, jumpTo),
       row('End', endRow),
     ),
     status,
