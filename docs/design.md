@@ -5756,15 +5756,55 @@ the full game's `resultScreen`, which the horde-only build never calls (`app.ts`
     traits, 20 of 20 either way (ceiling), against at least 3; Speed Loaders Lv 3 wins 3 fewer than Lv 2 (12 / 15 / 12 of 20, 30 / 45 / 42 of 60
     seeds); Barbed Wire Lv 2 under Lv 1 by 2 (8 / 6 / 19 of 20, 22 / 22 / 55 of 60: the order holds over 60); farming near the wall pays 6% less
     XP a minute than far below it (2,248 against 2,393) and 31% less Squad Power (87.8 against 126.6), against more.
-  - *Who owns the ID-343 rows:* overtime goes with ID-359 (#725); both farming gaps (XP and Squad Power a minute) with ID-363 (#729);
+  - *Who owns the ID-343 rows:* overtime goes with ID-359 (#725), and so does Nightmare 30's median overtime (21 s against 20 after ID-360's boss 1.7); both farming gaps (XP and Squad Power a minute) with ID-363 (#729);
     Speed Loaders Lv 3 gets its own card follow-up (drafted, waiting for the PM to file); the LMG parity floor and the all-Heavy traits
     ceiling are final re-pins the reviewers accepted, with no follow-up.
   - *ID-341, still open:* the overtime median at Normal 20, 40 and 50; pressure at 1.5 times Recommended at Normal 40 and 50; Recommended Power's step
-    between hordes; Fling's cost at Normal 40 and 50; Crawl at Normal 25; the throwables' lone and full-line scenes; farming's seeds (4 of 10);
+    between hordes (Hordes 1–8 and the boss factor refitted by ID-360, below; Horde 30 and Hell's boss hordes 10–50 stay over 2×, open in #726); Fling's cost at Normal 40 and 50; Crawl at Normal 25; the throwables' lone and full-line scenes; farming's seeds (4 of 10);
     and the re-pins listed above (cards, late-hordes, epic-cards, hell, squad-power, squad8).
   - *Closed by this pass* (re-enabled and passing): the 12 tests skipped in ID-357 (Hordes 1–3 sure wins, the starting survivor, Hordes 5–8's step,
     Recommended wins about half, Normal 40 and 50 overtime (re-pinned), Hell 1 parity (re-pinned), Nightmare 1 at the hold level, the all-Heavy squad
     (re-pinned), Barbed Wire and Speed Loaders level order (re-pinned), farming (re-pinned)).
+
+**Recommended Power's steps (ID-360, #726, the steps half), as built.** Recommended Power is now at most 2× the horde before it
+at every Normal horde but Horde 30 (Hell's boss hordes excepted, below) (unit test in `harder.test.ts`, per mode). Two changes, both on the Recommended layer only: no fight
+moves (the 20-seed campaign to Horde 10 had identical outcomes, powers and injuries with the table overridden; `golden-timed`'s fight
+digests did not change, only their `rec`).
+
+- **`POWER.rec.timed.early` Hordes 1–8** from [0.3, 0.6, 2, 2.1, 1.9, 1.7, 1.25, 1.1] to [0.92, 0.87, 1.22, 1.2, 0.82, 1.45, 1.35, 1.5]
+  (Horde 9 on is unchanged). The old table jumped 4.59× from Horde 2 to 3, and was flat (1,220 / 1,200 / 1,202 / 1,252) over Hordes 5–8
+  while the campaign squad's power doubled. Horde 1 stays at or under 37 (the new game's 74 power reads "few"). Normal, squad of 6:
+
+  | Horde | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Recommended Power | 36 | 70 | 137 | 269 | 526 | 1,023 | 1,298 | 1,707 | 2,008 |
+  | step | | 1.94 | 1.96 | 1.96 | 1.96 | 1.95 | 1.27 | 1.32 | 1.18 |
+
+  (Before: 12, 49, 225, 471, 1,220, 1,200, 1,202, 1,252, 2,008.) The 5→6 dip is gone (`harder.test.ts` dips are Hordes 16 and 18).
+- **`POWER.rec.timed.boss` 1.8 to 1.7.** At 1.8 a squad at Recommended won 12–16 of 20 at Normal 20, 30, 40 and 50 (over-asking); at 1.7
+  Normal 20 / 30 / 40 / 50 win 10 / 10 / 12 / 12. 1.6 and 1.5 swing too far (Normal 40 at 8 of 20, Normal 30 at 5). Boss steps are 1.90 (20),
+  1.89 (40), 1.92 (50). Recommended falls 5.6% at every boss horde in every mode.
+- **Horde 30 is the one named exception** (Normal 2.246×, capped at 2.25 in the test): the rate step (2.1 to 2.3) and the third surge land on
+  a boss horde, so its HP alone steps 1.96×, and only boss 1.5 would bring it to 2× (squads at Recommended then win 3–6 of 20). Moving the
+  rate and surge steps to Horde 31 was measured and refused: Normal 30 at Recommended 8 of 20, and worst-luck campaigns took 23–95 tries at
+  Horde 40. Hell's boss hordes (10, 20, 30, 40, 50) also step over 2× (2.34 to 2.62) through Hell's own boss factors; the test pins them by
+  number with a 2.65 cap. Nightmare has none.
+- **Patrols follow Recommended Power** (`scout.ts` `dangerNeed` reads `recommendedPower(best)`), so what a patrol asks changed with the refit: ×3.0 at
+  best horde 1, ×1.43 at 2, ×0.61 at 3, ×0.57 at 4, ×0.43 at 5, ×0.85 at 6, ×1.08 at 7, ×1.36 at 8, and ×0.944 at a boss horde. Deliberate,
+  no patrol table of its own; `scout.test.ts` pins a team's ratio at best horde 1, 5 and 8.
+- **Earned floors, the still-open half of #726.** The lowest of 5 worst-luck scripted campaigns' Scrap stock over start stock plus first clears,
+  measured on the timed path at Normal 20 / 30 / 40 / 50: **1.50 / 1.79 / 2.75 / 4.04** (the wave path measured 1.00 / 1.34 / 1.31 / 1.32;
+  `REF_EARNED_FLOOR` stays pinned at 1.06 / 1.30 / 1.37 / 1.43, which under-credits the player and so keeps the `withRef` fixtures
+  conservative). The factor counts paid farm replays (each lost first try buys 3): a squad arrives at a boss horde at 0.58–0.70× its
+  Recommended, because the boss step is about 2× against the 1.2–1.36× the squad gains, and farming closes the gap at about 0.006 a try
+  (Horde 40: 0.65 to 0.83 in 30 tries). No timed knob fixed it: `TIMED.researchHp` 3 to 1 gives 2.59 / 3.56 at 40 / 50, `TIMED.bossHp` 0.5 gives
+  1.69 / 2.59, `TIMED.bossAt` 30 gives 2.67 / 3.64, and `TIMED.surge.boss` 0 gives 3.16 / 4.53 (and each moves every boss fight). It is the
+  same wall as the campaign pace (ID-364, #730), whose boss-wall and pay fix is the same lever; the target there should be stated as
+  tries at Hordes 30 / 40 / 50, not as a factor. #726 stays open for it.
+- **Nightmare 30's overtime.** With boss 1.7 a squad at Recommended is 5.6% weaker on a boss horde, and Nightmare 30's median overtime at
+  Recommended measured 21 s against 20: pinned at 21 as `ID-360 MISSED`, owned by ID-359 (#725), which also gets the 1.5× pressure rows
+  measured with boss 1.7 (Normal 40 / 50 at 16 and 11 of 20).
+- **Horde 7 to 8's first tries** are untouched (the fights did not move): +4 lost (Horde 7 won 19 of 20, Horde 8 15), so the original bound of 4 holds again, with no margin.
 
 #### 8. The split (filed: T1–T7 are #677–#683, the switch is #684)
 

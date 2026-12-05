@@ -1,8 +1,9 @@
 // ID-342 clock guard (the clock's replacement for the wave path's rec-wave-golden): Recommended Power and the
 // horde's HP (total and by kind) on the clock, to the last bit, for every mode, effective horde, theme and squad
-// size. The digests were recorded on origin/main 16572f2 (v0.5.288), before this ticket removed the wave path
+// size. The digests were recorded on origin/main 16572f2 (v0.5.288), before ID-342 removed the wave path
 // from these functions, and are never to be re-recorded by a cleanup: a change to them is a change to the
-// shipping numbers. Node 22's value, if it differs from Node 25's (Math functions round their last bit
+// shipping numbers. ID-360 re-recorded them on purpose (Node 25): Hordes 1-8 refitted and `rec.timed.boss` 1.7
+// move Recommended Power (the horde HP and the fights are unchanged). Node 22's value, if it differs from Node 25's (Math functions round their last bit
 // differently), is taken from CI.
 import { describe, expect, it } from 'vitest';
 import { THEME_IDS } from './data.ts';
@@ -27,9 +28,9 @@ const SIZES = [1, 2, 3, 4, 5, 6, 7, 8];
 const THEMES = [null, ...THEME_IDS];
 
 const RECORDED: Record<string, string> = {
-  normal: '3fbe6e02:683979',
-  nightmare: '145f91a3:469767',
-  hell: '36057eec:237334',
+  normal: '484012d7:683970',
+  nightmare: '926becc4:469767',
+  hell: '66d63daa:237334',
 };
 
 /** Node 22 on CI (x64), where it differs from the entries above. */

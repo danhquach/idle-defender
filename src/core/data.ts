@@ -439,18 +439,21 @@ export const POWER = {
   rec: {
     /**
      * Recommended Power's fit on the clock (ID-341): `k`, the `early` hordes' own factors, `late` after
-     * them, `swarm`, `boss`. Refitted by the balance pass; `boss` is 1.8 with `TIMED.bossAt` 50.
+     * them, `swarm`, `boss`. Refitted by the balance pass; `boss` is 1.7 with `TIMED.bossAt` 50.
+     * ID-360: Hordes 1-8 are refitted so each step of Recommended is at most 2x (the old table jumped 4.6x at
+     * Horde 3 and was flat over Hordes 5-8 while squads doubled); no fight moves, only what the HUD, the patrols
+     * and the tests read. Horde 30 is the one step over 2x (rate step and third surge on a boss horde).
      */
     timed: {
       k: 3,
       early: [
-        0.3, 0.6, 2, 2.1, 1.9, 1.7, 1.25, 1.1, 1.65, 1.25, 1.25, 1.25, 1.25, 1.25, 1.4,
+        0.92, 0.87, 1.22, 1.2, 0.82, 1.45, 1.35, 1.5, 1.65, 1.25, 1.25, 1.25, 1.25, 1.25, 1.4,
       ] as number[],
       late: 0.96,
       /** `late` compounds by this a horde past the last `early` horde (1 = flat, as the wave path's): the clock's difficulty rises faster than its HP does. */
       rise: 1,
       swarm: 2,
-      boss: 1.8,
+      boss: 1.7,
     },
   },
   close: 0.15,
