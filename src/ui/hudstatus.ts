@@ -70,9 +70,15 @@ export function squadStatus(s: HordeState): string {
  * than the bench has left). Null in a fight that started with nobody on the bench.
  */
 export function swapsText(s: Pick<HordeState, 'subs' | 'swaps' | 'swapsLeft'>): string | null {
+  const n = swapsLeftCount(s);
+  return n === null ? null : `Swaps left ${n}`;
+}
+
+/** The number in "Swaps left N" (ID-148), null where the counter is hidden: the HUD chip shows it alone. */
+export function swapsLeftCount(s: Pick<HordeState, 'subs' | 'swaps' | 'swapsLeft'>): number | null {
   if (!s.subs || !s.swaps || s.swapsLeft === undefined) return null;
   if (s.subs.length + s.swaps.length === 0) return null;
-  return `Swaps left ${Math.min(s.swapsLeft, s.subs.length)}`;
+  return Math.min(s.swapsLeft, s.subs.length);
 }
 /** The swaps counter's tooltip (ID-148). */
 export const SWAPS_TIP = 'Bench survivors who can still take over from a badly hurt one this fight';

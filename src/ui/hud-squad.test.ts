@@ -712,6 +712,8 @@ describe('mid-fight swaps on the HUD (ID-148)', () => {
     const s = startSquadHorde(benchGame(3), 1, NOW);
     h.update(s);
     expect([chip.hidden, chip.textContent, note.hidden]).toEqual([false, 'Swaps left 3', true]);
+    // ID-367: "left" is its own span (DOM nodes only), so the phone strip can drop it.
+    expect(chip.querySelector('.hud-swaps-word')!.textContent).toBe('left ');
     expect(chip.title).toBe(SWAPS_TIP);
     // Names pass the save's allow-list first; even so the note only ever copies text.
     const evil = { ...SWAP, inName: '<img src=x onerror=alert(1)>', outName: '<b>Al</b>\u202e' };
