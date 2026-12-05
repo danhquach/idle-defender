@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 // ID-164: the empty field runs fast. While nothing is in reach the frame runs at least
 // SKIP_SPEED× the core's fixed steps; the fight itself is unchanged.
-import '../core/testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../core/game.ts';
 import { mortars } from '../core/hordethrow.ts';
@@ -72,10 +71,13 @@ describe('the empty field fast-forwards (ID-164)', () => {
   });
 
   for (const horde of [1, 2, 3, 4, 5]) {
-    it(`Horde ${horde} at 1×: the first shot within 3 s, at the same fight time as without`, () => {
+    it(`Horde ${horde} at 1×: the first shot at the same fight time as without, in under half the real time`, () => {
       const fast = play(fight(horde, Math.min(horde, 6)), 1, true, firstShot);
       const slow = play(fight(horde, Math.min(horde, 6)), 1, false, firstShot);
-      expect(fast.real).toBeLessThanOrEqual(3);
+      // ID-342: no absolute bound. On the clock the first enemy comes later than a wave's did (the spawn curve
+      // starts slow: 3.17 s and 3.10 s of real time at Hordes 1 and 3), so "within 3 s" no longer holds; the
+      // fast-forward still cuts the wait to about a fifth (0.20-0.24 of the 1× wait on Hordes 1-5).
+      expect(fast.real).toBeLessThan(slow.real / 2);
       // The same fight: the first shot comes at the same fight time (to a frame), only sooner.
       expect(Math.abs(fast.time - slow.time)).toBeLessThanOrEqual(QUANTUM);
       expect(slow.real).toBeGreaterThan(fast.real);

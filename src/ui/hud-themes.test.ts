@@ -2,7 +2,6 @@
 // ID-238 Themed hordes on the screens: the picker's label, chip and banner (every mode), the
 // result screen's warning about the game's pending horde, the theme's gun in the loot, and the
 // stock bar's "Horde 15 next · Crawl". Text reaches the page only through textContent.
-import '../core/testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import { FARM, THEMES, type ThemeId } from '../core/data.ts';
@@ -301,17 +300,17 @@ describe('the first-clear announcement and the other designer fixes (ID-238)', (
     expect(warn).not.toContain(THEME_TIP.stampede);
   });
 
-  it('the fight corner’s wave line names the theme', () => {
+  it('the fight corner’s clock line names the theme', () => {
     const g = camp(15, 'stampede');
     const { root, h } = hud();
     const s = startSquadHorde(g, 1, 0);
     h.update(s);
     expect(root.querySelector('.hud-corner-wave')!.textContent).toMatch(
-      /^Stampede · (Swarm · )?Wave 1\//,
+      /^Stampede · (Swarm · )?1:00 · /,
     );
     const plain = startSquadHorde(camp(14, 'stampede'), 1, 0);
     h.update(plain);
-    expect(root.querySelector('.hud-corner-wave')!.textContent).toMatch(/^Wave 1\//);
+    expect(root.querySelector('.hud-corner-wave')!.textContent).toMatch(/^1:00 · /);
   });
 
   it('the full game’s win names the Genes once per theme', () => {

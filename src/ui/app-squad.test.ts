@@ -3,7 +3,6 @@
 // then fight → result → next horde. A win saves the XP and the new survivor; a loss
 // replays the same horde. The build panel and all it opens (world map, patrols,
 // research, workbench, camp, perks) are never on the page. Canvas and art are stand-ins.
-import '../core/testing-waves.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FARM, FIELD, HORDE_ONLY, SKILLS } from '../core/data.ts';
 import { rollWeapon } from '../core/armoury.ts';
@@ -164,7 +163,7 @@ describe('the horde-only build in the game (app.ts, ID-066)', () => {
     button().click();
     step(16);
     step(32);
-    expect(bar()).toMatch(/^Normal 1 · Wave 1\//);
+    expect(bar()).toMatch(/^Normal 1 · 1:00 · /);
     endNextTick('won');
     step(48);
     expect(result().hidden).toBe(false);
@@ -260,7 +259,7 @@ describe('the horde-only build in the game (app.ts, ID-066)', () => {
     expect(saved().hordeNumber).toBe(4);
     expect(saved().roster).toEqual(newGame('horde').roster);
     step(48);
-    expect(bar()).toMatch(/^Normal 4 · Wave 1\//);
+    expect(bar()).toMatch(/^Normal 4 · 1:00 · /);
   });
 
   describe('the Menu’s Load and New camp between hordes (ID-156)', () => {
@@ -369,7 +368,7 @@ describe('the horde-only build in the game (app.ts, ID-066)', () => {
         menu.close();
         button().click();
         step(48);
-        expect(bar()).toMatch(/^Normal 1 · Wave 1\//);
+        expect(bar()).toMatch(/^Normal 1 · 1:00 · /);
       },
     );
   });

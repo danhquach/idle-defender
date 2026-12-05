@@ -2,7 +2,6 @@
 // owned) the player keeps out of every fight's offers. The nodes are the Block row's three tiers; the list is read by `startSquadHorde`, which takes
 // the blocked cards out of the fight's own card pool, so the offer, a Reroll's refill, a Ban's refill and a
 // Skip's pick all obey it. With none blocked a fight is exactly the plain game's.
-import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { blockCapOf, blocksOf, capOf, cleanBlocks, nextTier, toggleBlock } from './cardblock.ts';
 import {
@@ -264,10 +263,11 @@ describe('a fight', () => {
   it('never offers a blocked card across 20 seeded fights, through every Reroll and Ban', () => {
     // Six cards of the plain pool (all in the fight's pool): four levelled and two repeatable.
     const blocks = [...SIX.slice(0, 4), ...REPEATABLE.slice(0, 2)];
+    // Horde 10, not 6 (ID-342): on the clock two level-1 survivors earn more offers there than at Horde 6.
     const game = camp(
       [CB],
       BLOCK_POOL.filter((id) => blocks.includes(id)),
-      6,
+      10,
     );
     let total = 0;
     for (let seed = 1; seed <= 20; seed++) {
@@ -311,7 +311,7 @@ describe('a fight', () => {
 
   it('holds a blocked starting card at Lv 1 and never offers its Lv 2', () => {
     const start: UpgradeId = 'incendiary-rounds';
-    const base = camp([CB, 'incendiary-rounds'], [start], 6);
+    const base = camp([CB, 'incendiary-rounds'], [start], 10);
     const game = { ...base, kit: { ammo: start } };
     const s0 = startSquadHorde(game, 4, NOW);
     expect(s0.taken).toContain(start);

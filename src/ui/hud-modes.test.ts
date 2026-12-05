@@ -2,7 +2,6 @@
 // ID-218 The mode switch on the start and result screens: shown once Nightmare is unlocked,
 // locked modes say what unlocks them, the goal chip names the mode's best, and the picker
 // lists the mode's own hordes. Text reaches the page only through textContent.
-import '../core/testing-waves.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import { newGame, type GameState } from '../core/game.ts';
@@ -177,9 +176,10 @@ describe('a mode’s screens (ID-218)', () => {
     const first = p.options.at(-1)!;
     expect(first.power.rec).toBe(recommendedPower(effHorde('nightmare', 1), 'nightmare'));
     expect(first.power.rec).toBeGreaterThan(recommendedPower(1));
-    // ID-223: Nightmare 1 is as strong as Normal 51, so it asks at least Normal 50's power.
+    // ID-223: Nightmare 1 is as strong as Normal 51, so it asks at least the power Normal 49 does. ID-342: not
+    // Normal 50's: that boss horde's spike sits above the horde after it on the clock (81,633 against 75,304).
     expect(first.power.rec).toBe(recommendedPower(51, 'nightmare'));
-    expect(first.power.rec).toBeGreaterThanOrEqual(recommendedPower(50));
+    expect(first.power.rec).toBeGreaterThanOrEqual(recommendedPower(49));
     // The boss horde of the mode is its own 10th.
     expect(hordePicker(nm(10)).options[0]!.label).toContain('Boss');
     expect(hordePicker(nm(9)).options[0]!.label).not.toContain('Boss');

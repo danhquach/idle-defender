@@ -1,7 +1,6 @@
 // Mid-fight swaps (ID-148): a fit bench survivor takes over the slot of one about to fall,
 // at most `MID_SWAP.max` times a fight; the one who pulled back is still standing, so on a
 // win they do not rest (ID-155).
-import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { recruit } from './camp.ts';
 import { BENCH_XP_SHARE, MID_SWAP, STEP, WALK_SPEED } from './data.ts';
@@ -208,9 +207,10 @@ describe('a swap mid-fight (ID-148)', () => {
     const h = hurt(startSquadHorde(game, 1, NOW), 'recruit-2', 0.1);
     const s = tick(h, STEP);
     expect(s.leaving).toHaveLength(1);
+    // Won on the clock: the clock out, everything sent, the field clear and no boss to come.
     s.enemies = [];
-    s.toSpawn = 0;
-    s.wave = s.waveCount;
+    s.timed!.sent = s.timed!.total;
+    s.time = s.timed!.seconds;
     s.bosses = [];
     const done = tick(s, 1);
     expect(done.outcome).toBe('won');

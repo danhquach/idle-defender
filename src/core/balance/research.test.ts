@@ -10,7 +10,6 @@
 // helps: both players face the ramp, and at a little under Recommended Power the reference player
 // wins more than one with none. That skipping research is harder than before holds by construction
 // (the ramp is above 1 from Horde 31, pinned by researchHp(40) === factor in research-hp.test.ts).
-import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TECH_IDS } from '../data.ts';
 import type { Mode } from '../modes.ts';

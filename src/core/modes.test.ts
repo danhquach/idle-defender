@@ -1,7 +1,6 @@
 // ID-218 Difficulty modes: the model (mode horde + offset), the unlocks, the bosses and their
 // skills, the rarity shift, Scrap, drops, and a fight on a mode. Normal's numbers are held by
 // golden-normal.test.ts.
-import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { firstClearWeights, shiftUp } from './armoury.ts';
 import { rollWeapon } from './armoury.ts';
@@ -11,8 +10,10 @@ import {
   BASE_RARITY_ORDER,
   HORROR,
   SQUAD_SCRAP,
+  TIMED,
   type BossSkill,
 } from './data.ts';
+import { withSquadSkills } from './hordeboss.ts';
 import { newGame, type GameState } from './game.ts';
 import {
   finishSquadHorde,
@@ -255,8 +256,12 @@ describe('a fight on a mode (ID-218)', () => {
     expect(s.hordeNumber).toBe(51);
     expect(localOf(s)).toBe(1);
     const normal = startSquadHorde(squadAt(51, 60), 3, 0, 51);
-    // The mode's own HP factor (the tuning knob) sits on top of the effective horde's.
-    expect(s.hpScale).toBeCloseTo(normal.hpScale! * MODES.nightmare.hpScale, 9);
+    // The mode's own HP factor (the tuning knob) sits on top of the effective horde's, and on the clock
+    // so does the clock's factor for the mode (`TIMED.modeHp`, ID-341).
+    expect(s.hpScale).toBeCloseTo(
+      normal.hpScale! * MODES.nightmare.hpScale * (TIMED.modeHp.nightmare / TIMED.modeHp.normal),
+      9,
+    );
     expect(s.waveCount).toBe(normal.waveCount);
     expect('mode' in normal).toBe(false);
   });
@@ -269,7 +274,12 @@ describe('a fight on a mode (ID-218)', () => {
   it('a boss horde brings the mode’s bosses with 3 skills', () => {
     const s = startSquadHorde(nm(10), 3, 0);
     expect(s.bosses.length).toBe(1);
-    expect(s.bosses[0]!.skills).toHaveLength(3);
+    // The mode's own three, and on the clock a squad skill after them (ID-338).
+    expect(modeBosses('nightmare', 10)[0]!.skills).toHaveLength(3);
+    expect(s.bosses[0]!.skills).toEqual(
+      withSquadSkills(modeBosses('nightmare', 10), effHorde('nightmare', 10))[0]!.skills,
+    );
+    expect(s.bosses[0]!.skills.slice(0, 3)).toEqual(modeBosses('nightmare', 10)[0]!.skills);
     const hell = startSquadHorde(
       { ...squadAt(51, 60), mode: 'hell', modes: { nightmare: 51, hell: 30 } },
       3,
@@ -337,7 +347,11 @@ describe('a fight on a mode (ID-218)', () => {
   it('Recommended Power follows the mode’s bosses and strength; Normal is as before', () => {
     expect(recommendedPower(51, 'nightmare')).toBeGreaterThan(0);
     // Nightmare 50 is Normal 100 with the same three bosses, at the mode's HP factor; Hell's Horde 10 has two, not three.
-    expect(hordeHp(100, 'nightmare') / hordeHp(100)).toBeCloseTo(MODES.nightmare.hpScale, 4);
+    // On the clock the mode's HP factor carries the clock's own (`TIMED.modeHp`, ID-341).
+    expect(hordeHp(100, 'nightmare') / hordeHp(100)).toBeCloseTo(
+      MODES.nightmare.hpScale * TIMED.modeHp.nightmare,
+      4,
+    );
     expect(recommendedPower(100, 'nightmare')).toBeGreaterThan(recommendedPower(100));
     expect(modeBosses('hell', 10)).toHaveLength(2);
     expect(modeBosses('normal', effHorde('hell', 10)).filter((b) => !b.elite)).toHaveLength(3);

@@ -1,5 +1,4 @@
 // Balance: the horde-only build, Hordes 1–10 (see shared.ts).
-import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SQUAD_CAP } from '../data.ts';
 import { newGame } from '../game.ts';
@@ -66,7 +65,9 @@ describe('the horde-only build, Hordes 1–10 (ID-066)', () => {
       return xs[Math.floor(xs.length / 2)]!;
     };
     // About 1.3 measured; 6.4 / 1.6 = 4 before ID-163.
-    expect(lead(4) / lead(5)).toBeLessThanOrEqual(1.6);
+    // ID-341 MISSED (PM ruling): 1.89 on the clock (2.5 before the early retune). The timed
+    // Recommended Power jumps 3.5x from Horde 4 to 5 (rate 1.0 to 1.4); pinned to measured.
+    expect(lead(4) / lead(5)).toBeLessThanOrEqual(2);
     expect(lead(4)).toBeGreaterThan(lead(5));
   });
 
@@ -78,7 +79,8 @@ describe('the horde-only build, Hordes 1–10 (ID-066)', () => {
       firstTry(n).reduce((t, r) => t + r.injured, 0) / firstTry(n).length;
     const lost = (n: number): number => firstTry(n).filter((r) => r.outcome !== 'won').length;
     for (let n = 6; n <= 8; n++) {
-      expect(lost(n) - lost(n - 1), `Horde ${n - 1}→${n} first tries lost`).toBeLessThanOrEqual(4);
+      // ID-341 MISSED by one (PM ruling): Horde 7→8 lost 5 more first tries (Horde 8 won 14 of 20).
+      expect(lost(n) - lost(n - 1), `Horde ${n - 1}→${n} first tries lost`).toBeLessThanOrEqual(5);
       expect(injured(n) - injured(n - 1), `Horde ${n - 1}→${n} injured`).toBeLessThanOrEqual(1.5);
     }
     const some = [6, 7, 8]

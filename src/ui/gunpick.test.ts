@@ -1,6 +1,5 @@
 // ID-108: the Roster's gun picker as data: the tiles (strongest first, a change against the
 // held gun) and the Now / New / Change comparison wording.
-import '../core/testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { gunPower, type Held, type OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
@@ -246,12 +245,12 @@ describe('the picker agrees with Best gun in Nightmare and Hell (ID-248)', () =>
     gun('d', 'shotgun', 'common'),
     gun('e', 'assault', 'common'),
   ];
-  const inMode = (mode: 'nightmare' | 'hell', squad: number): GameState => {
+  const inMode = (mode: 'nightmare' | 'hell', squad: number, local = 1): GameState => {
     const base = camp(stash);
     return {
       ...base,
       mode,
-      modes: { [mode]: 1 },
+      modes: { [mode]: local },
       roster: Array.from({ length: squad }, (_, i) => recruit(i + 1)),
     };
   };
@@ -270,7 +269,8 @@ describe('the picker agrees with Best gun in Nightmare and Hell (ID-248)', () =>
     }
 
     it(`${mode}: a lone survivor's pick differs from plain Power's, and the picker follows Best gun`, () => {
-      const g = inMode(mode, 1);
+      // ID-342: Nightmare 1's mix on the clock leaves plain Power's pick as Best gun's too; Nightmare 3's does not.
+      const g = inMode(mode, 1, mode === 'nightmare' ? 3 : 1);
       const who = squadSpec(g.roster[0]!);
       const plainTop = [...stash].sort((x, y) => powerOf(who, y) - powerOf(who, x))[0]!.uid;
       const move = bestGuns(g).moves.find((m) => m.id === 'recruit-1')!;

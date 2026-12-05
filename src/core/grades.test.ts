@@ -1,7 +1,6 @@
 // ID-304 (design ID-303): the gun grades above Relic. Research gates, the drop roll (its own
 // stream, only read once Legendary guns is researched), combines, power, affixes and salvage.
-import './testing-waves.ts';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   affixCount,
   affixesFor,
@@ -41,6 +40,10 @@ import {
 } from './hordeonly.ts';
 import { createRng } from './rng.ts';
 import { cleanTech, researchTech, techReady, techRefusal } from './techtree.ts';
+
+// ID-342: the drop tests start thousands of clock hordes (the wave path was cheaper to start); the heavy ones
+// run 8-13 s, over the 5 s default.
+vi.setConfig({ testTimeout: 60_000 });
 
 const NOW = 1_700_000_000_000;
 const BOTH: TechId[] = ['grade-legendary', 'grade-mythic'];

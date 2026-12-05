@@ -3,12 +3,11 @@
 // new-survivor lines, and lays the panel out (ID-196: a loot tile, a Squad of avatars and
 // names, the start screen's chips and rule). Guns change in the Roster, not on the panel.
 // Text reaches the page only through textContent.
-import '../core/testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { DROP_GUNS, gunPower, rollWeapon, type OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
 import { SQUAD_CAP, STASH_CAP, type Rarity, type WeaponId } from '../core/data.ts';
-import { newGame, type GameState } from '../core/game.ts';
+import { newGame, startHorde, type GameState } from '../core/game.ts';
 import { createRng } from '../core/rng.ts';
 import { xpForLevel } from '../core/stats.ts';
 import {
@@ -18,7 +17,6 @@ import {
   type SquadDrop,
   type GunMove,
 } from '../core/hordeonly.ts';
-import { waveCount } from '../core/waves.ts';
 import { createHud } from './hud.ts';
 import {
   DROP_LOST_NOTE,
@@ -34,6 +32,8 @@ import {
   squadStart,
 } from './hudsquad.ts';
 import { gunLabel } from './hudbase.ts';
+import { clockChip, heldChip } from './hudclock.ts';
+import { resultScreen } from './hudresult.ts';
 import { joinCards } from './joining.ts';
 import { ART_URLS, GUN_ICON, type GunId } from './sprites.ts';
 import { WEAPON_NAME, GUN_ROLE } from './text/index.ts';
@@ -149,13 +149,13 @@ describe('the debrief layout (ID-067)', () => {
     expect(said).not.toMatch(/DPS with/);
   });
 
-  it('a win: waves chip, the drop as a Weapons row, the offer line, a card per level-up', () => {
+  it('a win: held chip, the drop as a Weapons row, the offer line, a card per level-up', () => {
     const g = squadGame(2, 3);
     const won = ended(g, 'won');
     const { weapon } = squadDrop(g, won)!;
     const d = squadScreen(g, won).debrief!;
     expect(d.kind).toBe('won');
-    expect(d.chips[0]).toEqual({ text: `${won.waveCount}/${won.waveCount} waves`, tone: 'ok' });
+    expect(d.chips[0]).toEqual({ text: heldChip(won), tone: 'ok' });
     expect(d.drop).toEqual(dropTile(g, dropOf(weapon)));
     expect(d.drop!.stash).toBe(`Stash 1/${STASH_CAP}`);
     // The offer line is on every win (ID-150, ID-196); with nobody asking the details say why.
@@ -322,19 +322,22 @@ describe('the debrief layout (ID-067)', () => {
   it('a loss on the page: the no-drop chip, and no Weapons row (ID-073)', () => {
     const { root, h } = page();
     const g = squadGame(2, 3);
-    h.showResult(squadScreen(g, ended(g, 'lost')));
+    const lost = ended(g, 'lost');
+    h.showResult(squadScreen(g, lost));
     const chips = [...root.querySelectorAll('.debrief-stat')].map((c) => c.textContent);
-    expect(chips).toEqual([lossXpText(0), SQUAD_NO_DROP]);
+    expect(chips).toEqual([heldChip(lost), lossXpText(0, true), SQUAD_NO_DROP]);
     expect(root.querySelector('.debrief-guns')).toBeNull();
   });
 
-  it('a loss: a callout, the no-XP chip, and the whole squad’s cards before the retry', () => {
+  it('a loss: a callout, the held and no-XP chips, and the whole squad’s cards before the retry', () => {
     const g = squadGame(3, 6);
-    const d = squadScreen(g, ended(g, 'lost')).debrief!;
+    const lost = ended(g, 'lost');
+    const d = squadScreen(g, lost).debrief!;
     expect(d.kind).toBe('lost');
     expect(d.callout!.head).toMatch(/nobody left standing$/);
     expect(d.chips).toEqual([
-      { text: 'No XP: no wave cleared', tone: 'warn' },
+      { text: heldChip(lost), tone: 'warn' },
+      { text: 'No XP: no stage held', tone: 'warn' },
       { text: SQUAD_NO_DROP, tone: 'warn' },
     ]);
     expect(SQUAD_NO_DROP).toBe('No weapon drop on a loss');
@@ -343,10 +346,10 @@ describe('the debrief layout (ID-067)', () => {
     expect(d.cards.map((c) => c.id)).toEqual(g.roster.map((x) => x.id));
   });
 
-  it('the start screen: wave and squad chips, plain cards, the loss rule after the squad (ID-196)', () => {
+  it('the start screen: clock and squad chips, plain cards, the loss rule after the squad (ID-196)', () => {
     const g = squadGame(2, 4);
     const d = squadStart(g).debrief!;
-    expect(d.chips.map((c) => c.text)).toEqual([`${waveCount(4)} waves`, `Squad 2/${SQUAD_CAP}`]);
+    expect(d.chips.map((c) => c.text)).toEqual([clockChip(false), `Squad 2/${SQUAD_CAP}`]);
     expect(d.note).toBe(SQUAD_LOSS_RULE);
     expect(d.cards.map((c) => c.name)).toEqual(g.roster.map((x) => x.name));
   });
@@ -360,9 +363,7 @@ describe('the debrief layout (ID-067)', () => {
     expect(panel.classList.contains('hud-debrief')).toBe(true);
     expect(panel.dataset.kind).toBe('won');
     expect(root.querySelector<HTMLElement>('.hud-result-list')!.hidden).toBe(true);
-    expect(root.querySelector('.debrief-stat')!.textContent).toBe(
-      `${won.waveCount}/${won.waveCount} waves`,
-    );
+    expect(root.querySelector('.debrief-stat')!.textContent).toBe(heldChip(won));
     const chip = root.querySelector<HTMLElement>('.gun-chip')!;
     expect(chip.dataset.rarity).toBe(squadDrop(g, won)!.weapon.rarity);
     // The offer line (ID-150) comes once the app fills it, first in the body (ID-200).
@@ -402,9 +403,11 @@ describe('the debrief layout (ID-067)', () => {
 
   it('the full game’s result screen keeps its plain list and button', () => {
     const { root, h } = page();
-    const g = squadGame(1, 5);
-    const screen = squadScreen(g, ended(g, 'won'));
-    h.showResult({ ...screen, debrief: undefined });
+    // The full game's own win (ID-342: built on `startHorde`, not a squad horde, so it keeps the wave text).
+    const full = newGame('full', 1);
+    const fought = startHorde(full, 1, full.roster[0]!.id, 0, 0);
+    fought.outcome = 'won';
+    h.showResult(resultScreen(full, fought, 0));
     expect(root.querySelector('.hud-result')!.classList.contains('hud-debrief')).toBe(false);
     expect(root.querySelector('.hud-result-list')!.textContent).toContain('All');
     expect(
