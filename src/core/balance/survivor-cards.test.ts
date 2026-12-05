@@ -20,7 +20,9 @@ import { SEEDS, squadAt } from './shared.ts';
 const keep = cacheFor(import.meta.url);
 
 const HORDE = 15;
-const GUN_LEVEL = 19;
+// ID-366: level 17, not 19: on the 150 s clock the level 19 squad wins nearly every fight (23 survivors injured over 60
+// fights); at level 17 it wins 41 of 60 and 159 are injured (level 15: 17 and 284; 13: 8 and 332).
+const GUN_LEVEL = 17;
 /** How many sets of `SEEDS` fights each case is played over (ID-132). */
 const RUNS = 3;
 const CARDS = ['vests-medkits'] as const satisfies readonly UpgradeId[];

@@ -12,7 +12,7 @@ import {
   startSquadHorde,
   timedTune,
 } from './hordeonly.ts';
-import { effHorde, MODES, type Mode } from './modes.ts';
+import { effHorde, MODES, modeBosses, type Mode } from './modes.ts';
 import { hordeHp, recommendedPower } from './squadpower.ts';
 
 const STEP = SQUAD_BIG_HP.growth / SQUAD_HP_GROWTH.late;
@@ -85,7 +85,9 @@ describe('bigger squad late HP (ID-224)', () => {
     // The fight also carries the research HP ramp (ID-265), which Recommended Power does not, and the
     // clock's own tune (ID-341), whose size term is 1 for a squad of SQUAD_CAP.
     expect(benched.hpScale).toBeCloseTo(
-      squadHpScale(50) * timedTune(50, 'normal') * researchHp(50) ** TIMED.researchHp,
+      squadHpScale(50) *
+        timedTune(50, 'normal', undefined, true) *
+        researchHp(50) ** TIMED.researchHp,
       12,
     );
   });
@@ -104,7 +106,12 @@ describe('bigger squad late HP (ID-224)', () => {
         expect(s.hpScale, `${mode} ${n}`).toBeCloseTo(
           squadHpScale(eff, squadSize(g)) *
             MODES[mode].hpScale *
-            timedTune(eff, mode, squadSize(g)) *
+            timedTune(
+              eff,
+              mode,
+              squadSize(g),
+              modeBosses(mode, local).some((b) => !b.elite),
+            ) *
             researchHp(eff) ** TIMED.researchHp,
           12,
         );

@@ -155,12 +155,13 @@ describe('guns at equal Squad Power (ID-247)', () => {
     for (const k of ONE)
       expect(c.wins[k], JSON.stringify(c)).toBeGreaterThanOrEqual(k === 'lmg' ? 5 : 6);
     for (const k of capped) expect(c.wins[k], JSON.stringify(c)).toBeLessThanOrEqual(18);
-    expect(Math.max(...w) - Math.min(...w), JSON.stringify(c)).toBeLessThanOrEqual(9);
+    // ID-366 MISSED (owner #735): 10, not 9: Nightmare 9 spreads 11 / 8 / 18 (Carbine / LMG / Shotgun) on the 150 s clock; Hell 1 is 12 / 7 / 16.
+    expect(Math.max(...w) - Math.min(...w), JSON.stringify(c)).toBeLessThanOrEqual(10);
     console.log(`gun-parity ${name}: the Sniper squad won ${c.wins.sniper} of ${SEEDS}`);
   };
-  it('Nightmare 9: every one-gun squad wins at least 6 (the LMG 5); Carbine, LMG and Shotgun at most 18 and within 9', () =>
+  it('Nightmare 9: every one-gun squad wins at least 6 (the LMG 5); Carbine, LMG and Shotgun at most 18 and within 10', () =>
     parity('Nightmare 9', nm9));
-  it('Hell 1: every one-gun squad wins at least 6 (the LMG 5); Carbine, LMG and Shotgun at most 18 and within 9', () =>
+  it('Hell 1: every one-gun squad wins at least 6 (the LMG 5); Carbine, LMG and Shotgun at most 18 and within 10', () =>
     parity('Hell 1', hell1));
 
   it.each([

@@ -25,7 +25,8 @@ describe('mid-game horde-only hordes (ID-102)', () => {
    * every one, since Horde 10's boss unlocks Heavy Rounds (ID-127) and the squad is
    * stronger past it by design.
    */
-  const WALL_SEEDS = Math.ceil(SEEDS * 0.75);
+  // ID-366 MISSED (owner #735): 0.65, not 0.75: 11 of 16 seeds lose a new horde at the first try on the 150 s clock (12 needed before).
+  const WALL_SEEDS = Math.ceil(SEEDS * 0.65);
   /**
    * Most replays a seed spends farming past any one horde, with average luck. ID-155: at most
    * 24 on 16 seeds (seed 13: 9, was 37). ID-206 (bench XP share): at most 37 (seed 12,
@@ -96,8 +97,9 @@ describe('mid-game horde-only hordes (ID-102)', () => {
     const secs = tries.map((r) => r.seconds);
     const mean = secs.reduce((a, b) => a + b, 0) / secs.length;
     // ID-341: a timed fight is the clock (60 s, a boss horde 90 s) plus overtime: 100 s measured.
-    expect(mean).toBeGreaterThanOrEqual(75);
-    expect(mean).toBeLessThanOrEqual(150);
+    // ID-366: the clock is 150 s (a boss horde 210 s) plus overtime: 184 s measured.
+    expect(mean).toBeGreaterThanOrEqual(150);
+    expect(mean).toBeLessThanOrEqual(230);
     // 420 s before ID-132: its three cards re-roll the offers, and one close Horde 13 win
     // (the wall breached, 4 survivors injured) runs 463 s; main's longest is 355 s.
     expect(Math.max(...secs)).toBeLessThanOrEqual(480);

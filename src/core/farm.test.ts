@@ -21,6 +21,7 @@ import {
   BASE_RARITY_ORDER,
   RARITY_ORDER,
   SQUAD_CAP,
+  SQUAD_XP_RATE,
   WEAPONS,
   type JobId,
   type BaseRarity,
@@ -484,7 +485,7 @@ describe('an upgrade counts the survivor’s level and profession (ID-152)', () 
 
 describe('XP from replays and losses (ID-098)', () => {
   const xpOf = (g: GameState, s: HordeState): number => squadXpGains(g, s)[0]!.xp;
-  const win = (n: number): number => Math.floor(hordeXp(n) * 2);
+  const win = (n: number): number => Math.floor(hordeXp(n) * SQUAD_XP_RATE);
   /** `s` lost with the clock at `held` whole stages (a timed loss pays its share, ID-336). */
   const lostHolding = (s: HordeState, held: number): HordeState => ({
     ...s,
@@ -505,7 +506,9 @@ describe('XP from replays and losses (ID-098)', () => {
     // On the clock a loss pays for the stages held: one short of all of them.
     const lost = lostHolding(s, s.waveCount - 1);
     expect(xpOf(g, lost)).toBe(
-      Math.floor((hordeXp(5) * 2 * FARM.farXp * 0.25 * (s.waveCount - 1)) / s.waveCount),
+      Math.floor(
+        (hordeXp(5) * SQUAD_XP_RATE * FARM.farXp * 0.25 * (s.waveCount - 1)) / s.waveCount,
+      ),
     );
   });
 
@@ -514,7 +517,9 @@ describe('XP from replays and losses (ID-098)', () => {
     const s = startSquadHorde(g, 1, NOW, 6);
     const lost = (held: number) => lostHolding(s, held);
     expect(xpOf(g, lost(0))).toBe(0);
-    expect(xpOf(g, lost(2))).toBe(Math.floor((hordeXp(6) * 2 * 0.25 * 2) / s.waveCount));
+    expect(xpOf(g, lost(2))).toBe(
+      Math.floor((hordeXp(6) * SQUAD_XP_RATE * 0.25 * 2) / s.waveCount),
+    );
     const after = finishSquadHorde(g, lost(2));
     expect(after.roster[0]!.xp).toBe(xpOf(g, lost(2)));
     expect(after.hordeNumber).toBe(6);
@@ -563,7 +568,8 @@ describe('Squad Power and Recommended Power (ID-098)', () => {
     // The dips between neighbours, named so a new one fails by number (ID-342).
     const hpDips: number[] = [];
     for (let n = 2; n <= 55; n++) if (hordeHp(n) <= hordeHp(n - 1)) hpDips.push(n);
-    expect(hpDips).toEqual([14, 18, 21, 22, 26, 31, 41, 51]);
+    // ID-366: the boss hordes' clock HP factor (0.85) is dearer than a plain horde's (0.6), so the dips are the hordes after a boss horde only.
+    expect(hpDips).toEqual([11, 21, 31, 41, 51]);
     for (let n = 1; n < 45; n++) {
       // On the clock (ID-341) the fitted early table dips a little between neighbours (Horde 6 asks
       // less than Horde 5), so growth is held ten hordes apart.

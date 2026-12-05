@@ -207,12 +207,15 @@ export function researchHp(n: number): number {
 /**
  * The timed-only factors on Horde `n`'s enemy HP (ID-341): the early hordes' (`TIMED.earlyHp`,
  * which `SQUAD_EARLY_HP` could not give, as it feeds the wave path), the mode's (`TIMED.modeHp`)
- * and the bigger squad's steeper or gentler stretch (`TIMED.bigHp`). Read by the fight's `hpScale`
+ * the bigger squad's steeper or gentler stretch (`TIMED.bigHp`) and the longer clock's (`TIMED.clockHp`,
+ * ID-366, by kind of horde: `isBoss` as `timedSeconds` and `hordeKindHp` read it, true only where a
+ * Horror comes, so an elite-only horde reads as plain). Read by the fight's `hpScale`
  * and by the timed `hordeHp` / `hordeKindHp`, so Recommended Power sees what the fight has.
  */
-export function timedTune(n: number, mode: Mode, size: number = SQUAD_CAP): number {
+export function timedTune(n: number, mode: Mode, size: number = SQUAD_CAP, isBoss = false): number {
   const early = TIMED.earlyHp[Math.min(n, TIMED.earlyHp.length) - 1]!;
-  return early * TIMED.modeHp[mode] * bigSquadHp(n, size) ** (TIMED.bigHp - 1);
+  const clock = isBoss ? TIMED.clockHp.boss : TIMED.clockHp.horde;
+  return early * TIMED.modeHp[mode] * bigSquadHp(n, size) ** (TIMED.bigHp - 1) * clock;
 }
 
 /** The research ramp as a fight carries it: `researchHp`, to `TIMED.researchHp` (ID-341). */
@@ -248,9 +251,9 @@ export function hordeKindHp(
   /** The horde's theme (ID-238): its kinds and counts at the same total HP. */
   theme: ThemeId | null = null,
 ): [EnemyKind, number][] {
-  const scale = squadHpScale(n, size) * MODES[mode].hpScale * timedTune(n, mode, size);
   const bosses = modeBosses(mode, n - MODES[mode].offset);
   const isBoss = bosses.some((b) => !b.elite);
+  const scale = squadHpScale(n, size) * MODES[mode].hpScale * timedTune(n, mode, size, isBoss);
   const seconds = timedSeconds(isBoss);
   const f = surgeShare(seconds, surgeCount(n, isBoss));
   const swarm = POWER.rec.timed.swarm;
@@ -921,10 +924,11 @@ export function startSquadHorde(
   const slotOf = slotsByReach(squad, line.order);
   const postOf = (i: number): number => base.posts.length + slotOf[i]!;
   const theme = noTheme ? null : themeOf(game, hordeNumber, mode);
+  const bosses = modeBosses(mode, hordeNumber);
   const s = newHorde(seed, {
     hordeNumber: eff,
     ...(theme ? { theme } : {}),
-    ...(mode === 'normal' ? {} : { bosses: modeBosses(mode, hordeNumber) }),
+    ...(mode === 'normal' ? {} : { bosses }),
     roster: squad,
     startDefenderId: first.id,
     base,
@@ -940,7 +944,12 @@ export function startSquadHorde(
     hpScale:
       squadHpScale(eff, squad.length) *
       MODES[mode].hpScale *
-      timedTune(eff, mode, squad.length) *
+      timedTune(
+        eff,
+        mode,
+        squad.length,
+        bosses.some((b) => !b.elite),
+      ) *
       researchOf(eff),
     xpRate: SQUAD_XP_RATE,
     line: line.slots,

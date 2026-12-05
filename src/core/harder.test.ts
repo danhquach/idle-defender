@@ -74,9 +74,10 @@ describe('late HP growth (ID-099)', () => {
     for (let n = 2; n <= 60; n++)
       if ((n - 1) % HORROR.every !== 0 && recommendedPower(n) <= recommendedPower(n - 1))
         dips.push(n);
-    expect(dips).toEqual([16, 18]);
+    // ID-366: Horde 18 no longer dips with the clock's refit; Horde 16 does, as before.
+    expect(dips).toEqual([16]);
     for (let n = 2; n <= 60; n++) {
-      // On the clock (ID-341) Recommended Power dips a little between some neighbours (Hordes 16 and 18 ask
+      // On the clock (ID-341) Recommended Power dips a little between some neighbours (Horde 16 asks
       // less than the horde before), so growth is held ten hordes apart.
       if (n > 10)
         expect(recommendedPower(n), `Horde ${n}`).toBeGreaterThan(recommendedPower(n - 10));
@@ -90,7 +91,9 @@ describe('late HP growth (ID-099)', () => {
 describe('Recommended Power steps (ID-360)', () => {
   it('no step from one horde to the next asks more than twice, bar the named exceptions', () => {
     // Per mode, over its effective hordes (a mode's horde is past its offset). ID-364: with `TIMED.bossHp` 0.4 and
-    // `rec.timed.boss` 1.5, Normal Horde 30's step is 1.78 (it was 2.25) and no Normal step is over 2. ID-360 (#726):
+    // `rec.timed.boss` 1.5, Normal Horde 30's step is 1.78 (it was 2.25) and no Normal step is over 2. ID-366: the 150 s clock's
+    // refit (k 6, boss 1.06) keeps today's numbers within a few percent: the largest Normal step is Horde 4's 1.978
+    // (136 to 271), Nightmare's 1.305 (Horde 90) and Hell's 1.718 (Horde 150). ID-360 (#726):
     // `TIMED.recPlain` lifts Nightmare's and Hell's plain hordes, so the boss steps into them shrink: Hell's Hordes 30
     // and 50 step 1.753 (2.016 before), and no mode has an exception.
     const CAP = { normal: 2, nightmare: 2, hell: 2 };
@@ -135,8 +138,8 @@ describe('Recommended Power steps (ID-360)', () => {
     // ID-360 (#726): a mode's last horde is a boss horde and its first a plain one, and a plain horde after a boss horde
     // asks less than it, measured per mode: Normal 0.749 to 0.765 (Horde 11's 1.462 is the one exception), Nightmare 0.854 to 0.898, Hell
     // 0.641 to 0.687 (now; Nightmare 0.74 to 0.78 and Hell 0.56 to 0.60 before). So the entry step is a boss-to-plain step and
-    // cannot rise much; 0.9 is the milder end of Nightmare's own steps, which the entry steps meet. With `TIMED.recPlain` it is 0.909 into
-    // Nightmare 1 and 0.939 into Hell 1 (0.791 and 0.817 before; 1.085 and 1.130 before ID-364's `modeHp`).
+    // cannot rise much; 0.9 is the milder end of Nightmare's own steps, which the entry steps meet. With `TIMED.recPlain` (1.19 since ID-366's refit, 1.15 before) it is 0.908 into
+    // Nightmare 1 and 0.947 into Hell 1 (0.791 and 0.817 before; 1.085 and 1.130 before ID-364's `modeHp`).
     for (const size of [1, 4, 6, 8])
       for (const [from, to] of [
         ['normal', 'nightmare'],
@@ -349,7 +352,7 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
     s.defenders[0]!.nextShotAt = 1e9;
     Object.assign(s.defenders[0]!, { hp: 1e9, maxHp: 1e9 });
     // The clock jumped to its end: every boss has come.
-    s.timed!.skip = 100;
+    s.timed!.skip = s.timed!.seconds;
     let t = tick(s, STEP);
     const bosses = t.enemies.filter((e) => e.horror);
     expect(bosses).toHaveLength(2);
@@ -370,9 +373,9 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
     expect(tick(t, STEP).outcome).toBe('won');
   });
 
-  it('the shipping Horde 30 brings its three Horrors at 20, 35 and 50 s (ID-364)', () => {
+  it('the shipping Horde 30 brings its three Horrors at 47, 82 and 117 s of its 210 s clock (ID-364, ID-366)', () => {
     const s = newHorde(1, { ...setup(), hordeNumber: 30, harder: true });
-    expect(s.bosses.map((b) => b.at)).toEqual([20, 35, 50]);
+    expect(s.bosses.map((b) => b.at)).toEqual([47, 82, 117]);
   });
 
   it('a mini-boss listed first does not shift the Horrors’ stagger, and keeps its own time', () => {
@@ -384,7 +387,7 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
       harder: true,
       bosses: [mini, horrorA!, horrorB!],
     });
-    expect(s.bosses.map((b) => b.at)).toEqual([TIMED.elite.mid * 90, 35, 50]);
+    expect(s.bosses.map((b) => b.at)).toEqual([TIMED.elite.mid * TIMED.seconds.boss, 82, 117]);
   });
 
   it('a mini-boss comes at its time, bigger', () => {
@@ -392,7 +395,7 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
       const s = newHorde(1, { ...setup(), hordeNumber: n, harder: true });
       s.defenders[0]!.nextShotAt = 1e9;
       Object.assign(s.defenders[0]!, { hp: 1e9, maxHp: 1e9 });
-      s.timed!.skip = 100;
+      s.timed!.skip = s.timed!.seconds;
       return tick(s, STEP).enemies.find((e) => e.elite)!;
     };
     const brute = elite(5);
@@ -419,7 +422,7 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
 
   it('Recommended Power counts the surges and bosses', () => {
     // The clock's calm HP: the whole budget at the plain mix, at the clock's own scale.
-    const scale = squadHpScale(20) * timedTune(20, 'normal');
+    const scale = squadHpScale(20) * timedTune(20, 'normal', undefined, true);
     const calm =
       timedBudget(20, true) *
       waveMix(20).reduce((sum, [k, share]) => sum + share * timedHp(k, 20, scale), 0);

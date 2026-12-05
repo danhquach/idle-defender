@@ -73,13 +73,16 @@ const ARMS: Record<string, { n: number; level: number; tech?: TechId[] }> = {
  * ID-342 (commit 2): the digests re-recorded once more, for the boss field `wave` becoming `stage` (one
  * character longer per boss entry); each equals the value above with `stage` read back as `wave`, and
  * the RNG positions are unchanged.
+ * ID-366: every arm re-recorded (Node 25) for the 150 s / 210 s clock, its clock HP factor and the last surge: the fights
+ * are different fights. The claim pinned is unchanged: no Tier 4 key, and the RNG position of a play without the Tier 4
+ * cards. The Node 22 entries are dropped until CI's values are filled in.
  */
 const RECORDED: Record<string, [string, number]> = {
-  'bare-h4': ['bb0b6124:5341', 2575216582],
-  'bare-h9': ['10883229:6448', 1666388609],
-  'empty-h9': ['10883229:6448', 1666388609],
-  'tier13-h4': ['874fa5b6:5656', 3210383049],
-  'tier13-h9': ['58c7de44:7353', 565150366],
+  'bare-h4': ['282ac0ab:5423', 1877610303],
+  'bare-h9': ['de5dc9b7:6555', 1172427724],
+  'empty-h9': ['de5dc9b7:6555', 1172427724],
+  'tier13-h4': ['bc21fdf6:5669', 2765210761],
+  'tier13-h9': ['49d9ace:6695', 4079172083],
 };
 
 /**
@@ -87,10 +90,7 @@ const RECORDED: Record<string, [string, number]> = {
  * RNG positions are the same; only float text in the state differs. Taken from the branch on CI.
  */
 const NODE_22: Record<string, [string, number]> = {
-  // ID-342: taken from CI's Node 22 run after the stage rename.
-  'bare-h9': ['99b91c3e:6452', 1666388609],
-  'empty-h9': ['99b91c3e:6452', 1666388609],
-  'tier13-h9': ['b6d53451:7357', 565150366],
+  // ID-366: dropped until CI's Node 22 values are filled in (the 150 s clock re-recorded every arm).
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

@@ -28,7 +28,7 @@ describe('the clock’s Recommended Power (ID-341)', () => {
     expect(s.timed!.total).toBe(timedBudget(20, true));
     const size = s.defenders.length;
     expect(s.hpScale! / researchOf(20)).toBeCloseTo(
-      squadHpScale(20, size) * MODES.normal.hpScale * timedTune(20, 'normal', size),
+      squadHpScale(20, size) * MODES.normal.hpScale * timedTune(20, 'normal', size, true),
       9,
     );
   });
@@ -47,7 +47,10 @@ describe('the clock’s Recommended Power (ID-341)', () => {
     const f = surgeShare(60, 2);
     expect(f).toBeGreaterThan(0.2);
     expect(f).toBeLessThan(0.45);
-    expect(surgeShare(timedSeconds(true), surgeCount(30, true))).toBeGreaterThan(0.3);
+    // ID-366: four 6 s surges (the last at 3x) over 210 s, about a quarter of a Horde 30's enemies.
+    const boss = surgeShare(timedSeconds(true), surgeCount(30, true));
+    expect(boss).toBeGreaterThan(0.2);
+    expect(boss).toBeLessThan(0.3);
   });
 
   it('Recommended Power rises with the horde on the clock', () => {

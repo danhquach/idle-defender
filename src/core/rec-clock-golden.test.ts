@@ -5,7 +5,8 @@
 // shipping numbers. ID-360 re-recorded them on purpose (Node 25): Hordes 1-8 refitted and `rec.timed.boss` 1.7
 // move Recommended Power (the horde HP and the fights are unchanged). ID-364 re-recorded them again on purpose (Node 25):
 // `TIMED.bossHp` 0.4 moves the horde HP, `rec.timed.boss` 1.5 and `TIMED.modeHp` Recommended Power. Node 22's value, if it differs from Node 25's (Math functions round their last bit
-// differently), is taken from CI.
+// differently), is taken from CI. ID-366 (#736) re-recorded them on purpose (Node 25): the 150 s / 210 s clocks, `TIMED.clockHp`
+// (horde HP) and the refitted `POWER.rec.timed` move every digest.
 import { describe, expect, it } from 'vitest';
 import { THEME_IDS } from './data.ts';
 import { hordeKindHp } from './hordeonly.ts';
@@ -31,9 +32,9 @@ const THEMES = [null, ...THEME_IDS];
 // ID-360 (#726): `TIMED.recPlain` lifts a higher mode's plain hordes' Recommended Power (x1.15), so the Nightmare and Hell
 // digests moved (Nightmare bc1d7b83:470683, Hell d69d7bc5:237475 before); Normal's did not.
 const RECORDED: Record<string, string> = {
-  normal: 'aa5cc91b:686820',
-  nightmare: '19a73fc3:470723',
-  hell: 'ad297be0:237513',
+  normal: 'df85c624:685158',
+  nightmare: 'a340e011:470194',
+  hell: 'e16c206:236661',
 };
 
 /** Node 22 on CI (x64), where it differs from the entries above. */

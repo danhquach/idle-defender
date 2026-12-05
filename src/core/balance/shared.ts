@@ -11,6 +11,7 @@ import {
   SQUAD_CAP,
   SQUAD_HP_GROWTH,
   SQUAD_SLOT_COSTS,
+  TIMED,
   type EnemyKind,
   type GunBase,
   type Rarity,
@@ -46,7 +47,8 @@ export function cardFight(game: GameState, seed: number): HordeState {
   const s = startSquadHorde(game, seed, 0);
   if (game.hordeNumber !== 4) return s;
   // Horde 4 before ID-163: ×1 on three steps of growth, and no elite.
-  s.hpScale = SQUAD_HP_GROWTH.early ** 3;
+  // ID-366: on the 150 s clock a plain horde's HP carries its clock factor (the 60 s clock's was 1).
+  s.hpScale = SQUAD_HP_GROWTH.early ** 3 * TIMED.clockHp.horde;
   s.bosses = s.bosses.filter((b) => !b.elite);
   return s;
 }

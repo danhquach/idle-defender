@@ -35,18 +35,18 @@ const CASES: [number, number][] = [
 ];
 
 const GOLDEN: Record<string, string> = {
-  'h1-L1-won': '2dd3522c:12025',
-  'h10-L9-won': '3e85a0de:20009',
-  'h20-L18-lost': 'f59b12be:42043',
-  'h20-L40-won': '12708f23:20233',
-  'h30-L27-lost': 'd51bbb8c:44787',
-  'h30-L70-won': 'f52bb8c7:20133',
-  'h4-L4-won': '4fa6ba10:17044',
-  'h45-L40-lost': '8e44dc7e:43622',
-  'h5-L5-won': 'bbdae9b5:18875',
-  'h50-L150-won': '62a984fa:20304',
-  'h50-L45-lost': '2691bcd:43867',
-  'replay-won': 'b55e7c9:13905',
+  'h1-L1-won': 'cf95710e:12276',
+  'h10-L9-won': 'f1a80cdc:19610',
+  'h20-L18-lost': 'fcc4643e:40945',
+  'h20-L40-won': '47d9c338:20003',
+  'h30-L27-lost': 'da50acf7:42858',
+  'h30-L70-won': 'd28c57c1:20575',
+  'h4-L4-won': 'bae26d12:17144',
+  'h45-L40-lost': 'bf2b5d4e:59022',
+  'h5-L5-won': '5326c1ca:18503',
+  'h50-L150-won': '56424570:20317',
+  'h50-L45-lost': 'a2c96ab4:45389',
+  'replay-won': '7974dd30:14022',
 };
 
 /**
@@ -61,14 +61,10 @@ const GOLDEN: Record<string, string> = {
  * ID-364: `TIMED.bossHp` 0.4, the Horrors 15 s apart, `rec.timed.boss` 1.5 and `TIMED.modeHp` re-recorded h10, h20, h30 and h50 (both
  * cases each) and the replay on Node 25: the Horde 10 row is h10-L9-won. h1, h4, h5 and h45 did not move. The Node 22 entries are
  * dropped until CI's values are filled in.
+ * ID-366 (#736): the 150 s / 210 s clocks, `clockHp`, the last surge at 3x and the refitted Recommended Power re-recorded every case
+ * on Node 25 (same outcomes: the keys did not change). The Node 22 entries are dropped until CI's values are filled in.
  */
-const NODE_22: Record<string, string> = {
-  // ID-364: taken from CI's Node 22 run after the boss-wall change.
-  'h20-L18-lost': '84fb7e3a:42042',
-  'h20-L40-won': '51fd309b:20237',
-  'h50-L45-lost': '1f0e719:43867',
-  'h50-L150-won': '5dce5b1a:20304',
-};
+const NODE_22: Record<string, string> = {};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);

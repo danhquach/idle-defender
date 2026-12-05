@@ -1,7 +1,7 @@
 // Balance: campaign pace and earned floors (ID-364 #730, ID-360 #726; design §11 "Pace", "Earned floors"). Five worst-luck
 // scripted campaigns to Normal Horde 50 (`playSquadCampaign(i x 1000, 50, { worstLuck: true })`, the default fight cap);
 // hours = fight seconds plus a fixed minute a fight, as the design counts them. Asserted: the total between 0.8 x the wave
-// path's measured hours and 55 h, the median try count at Hordes 20, 30, 40 and 50, every seed reaching Horde 50 with room
+// path's measured hours and 48.6 h, the median try count at Hordes 20, 30, 40 and 50, every seed reaching Horde 50 with room
 // under the fight cap, and the Scrap measured on first reaching Hordes 20 / 30 / 40 / 50 at or above `REF_EARNED_FLOOR`.
 // The earned floor is stated as tries and hours, not as the wave path's Scrap factor (design §11). No per-seed pins.
 // Seeds 1000 and 2000 are also the farming guard's (the old farming.test.ts worst-luck test, ID-102): the replays
@@ -25,14 +25,19 @@ const keep = cacheFor(import.meta.url);
 
 const SEEDS = 5;
 /**
- * The hours window. The design's pace figure is the average-luck one, 44.9 h over these seeds (measured in #734; the window
- * for it was x0.8 to x1.2 of the wave campaign's `WAVE_HOURS`, 32.4 to 48.6 h). These campaigns play at the worst luck
- * (ID-360: one campaign set covers the pace and the earned floors), which measures 50.7 h, 1.13x the average. The top is
- * the old window's 48.6 h x 1.13, rounded: 55 h. The bottom is unchanged: 0.8 x `WAVE_HOURS`.
+ * The hours window: x0.8 to x1.2 of the wave campaign's `WAVE_HOURS`, 32.4 to 48.6 h. These campaigns play at the worst luck
+ * (ID-360: one campaign set covers the pace and the earned floors). ID-366 (#736), measured on the real tree over these five
+ * seeds on the 150 s / 210 s clock: 38.5 h at the worst luck (564 fights), 39.4 h at average luck (581 fights), so the worst
+ * is 0.98x the average and no longer 1.13x it (the 60 s clock measured 50.7 h and 44.9 h; five seeds, so the ratio is noise
+ * around 1). The ID-360 widening of the top to 55 h is dropped with it: the window is the design's own.
  */
-const WINDOW = [0.8 * WAVE_HOURS, 55] as const;
-/** Most tries the median seed spends at a horde, by horde. */
-const MAX_TRIES = { 20: 6, 30: 6, 40: 25, 50: 15 } as const;
+const WINDOW = [0.8 * WAVE_HOURS, 1.2 * WAVE_HOURS] as const;
+/**
+ * Most tries the median seed spends at a horde, by horde. ID-366: measured medians 2 / 1 / 4 / 3 at Hordes 20 / 30 / 40 / 50
+ * (tries per seed: 20: 2,2,1,3,1; 30: 2,1,1,1,1; 40: 1,4,7,7,2; 50: 1,7,4,1,3), the bounds about twice them (the 60 s clock's
+ * boss walls took 25 and 15 tries).
+ */
+const MAX_TRIES = { 20: 4, 30: 3, 40: 8, 50: 6 } as const;
 /** Most replays at any one horde before Horde 13 is won: half as many again as with average luck (30). */
 const MAX_REPLAYS = 45;
 
@@ -45,7 +50,7 @@ const all = (): WorstLuck[] => {
 };
 
 describe('campaign pace and earned floors (ID-364, ID-360)', () => {
-  it('five worst-luck campaigns to Normal Horde 50 take 32.4 to 55 h (the wave campaign’s x0.8, and the worst-luck top)', () => {
+  it('five worst-luck campaigns to Normal Horde 50 take 32.4 to 48.6 h (the wave campaign’s x0.8 to x1.2)', () => {
     const hours = hoursOf(all());
     console.log(
       `pace: ${hours.toFixed(1)} h over ${SEEDS} worst-luck campaigns (wave path ${WAVE_HOURS} h)`,
