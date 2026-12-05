@@ -56,7 +56,13 @@ const GOLDEN: Record<string, string> = {
  * one it replaces, shown before the change). The Node 22 entries (h20-L18, h20-L40, h50-L150, h50-L45)
  * are dropped until CI's Node 22 values are filled in.
  */
-const NODE_22: Record<string, string> = {};
+const NODE_22: Record<string, string> = {
+  // ID-342: taken from CI's Node 22 run after the stage rename.
+  'h20-L18-lost': 'cb39fcf2:37124',
+  'h20-L40-won': 'bed2251b:20459',
+  'h50-L45-lost': '1e015592:44623',
+  'h50-L150-won': '2e9b0019:20368',
+};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);

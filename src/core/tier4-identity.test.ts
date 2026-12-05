@@ -86,7 +86,12 @@ const RECORDED: Record<string, [string, number]> = {
  * CI's runtime (Node 22 on x64): the digests that differ there, as in golden-timed.test.ts. The
  * RNG positions are the same; only float text in the state differs. Taken from the branch on CI.
  */
-const NODE_22: Record<string, [string, number]> = {};
+const NODE_22: Record<string, [string, number]> = {
+  // ID-342: taken from CI's Node 22 run after the stage rename.
+  'bare-h9': ['99b91c3e:6452', 1666388609],
+  'empty-h9': ['99b91c3e:6452', 1666388609],
+  'tier13-h9': ['b6d53451:7357', 565150366],
+};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);
