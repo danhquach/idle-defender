@@ -3,7 +3,8 @@
 // size. The digests were recorded on origin/main 16572f2 (v0.5.288), before ID-342 removed the wave path
 // from these functions, and are never to be re-recorded by a cleanup: a change to them is a change to the
 // shipping numbers. ID-360 re-recorded them on purpose (Node 25): Hordes 1-8 refitted and `rec.timed.boss` 1.7
-// move Recommended Power (the horde HP and the fights are unchanged). Node 22's value, if it differs from Node 25's (Math functions round their last bit
+// move Recommended Power (the horde HP and the fights are unchanged). ID-364 re-recorded them again on purpose (Node 25):
+// `TIMED.bossHp` 0.4 moves the horde HP, `rec.timed.boss` 1.5 and `TIMED.modeHp` Recommended Power. Node 22's value, if it differs from Node 25's (Math functions round their last bit
 // differently), is taken from CI.
 import { describe, expect, it } from 'vitest';
 import { THEME_IDS } from './data.ts';
@@ -28,9 +29,9 @@ const SIZES = [1, 2, 3, 4, 5, 6, 7, 8];
 const THEMES = [null, ...THEME_IDS];
 
 const RECORDED: Record<string, string> = {
-  normal: '484012d7:683970',
-  nightmare: '926becc4:469767',
-  hell: '66d63daa:237334',
+  normal: 'aa5cc91b:686820',
+  nightmare: 'bc1d7b83:470683',
+  hell: 'd69d7bc5:237475',
 };
 
 /** Node 22 on CI (x64), where it differs from the entries above. */

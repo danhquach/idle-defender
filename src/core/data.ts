@@ -439,10 +439,10 @@ export const POWER = {
   rec: {
     /**
      * Recommended Power's fit on the clock (ID-341): `k`, the `early` hordes' own factors, `late` after
-     * them, `swarm`, `boss`. Refitted by the balance pass; `boss` is 1.7 with `TIMED.bossAt` 50.
+     * them, `swarm`, `boss`. Refitted by the balance pass; `boss` is 1.5 with `TIMED.bossAt` 50, `bossHp` 0.4 and the bosses 15 s apart (ID-364).
      * ID-360: Hordes 1-8 are refitted so each step of Recommended is at most 2x (the old table jumped 4.6x at
      * Horde 3 and was flat over Hordes 5-8 while squads doubled); no fight moves, only what the HUD, the patrols
-     * and the tests read. Horde 30 is the one step over 2x (rate step and third surge on a boss horde).
+     * and the tests read. ID-364: with boss 1.5 no Normal step is over 2x (Horde 30 is 1.784).
      */
     timed: {
       k: 3,
@@ -453,7 +453,7 @@ export const POWER = {
       /** `late` compounds by this a horde past the last `early` horde (1 = flat, as the wave path's): the clock's difficulty rises faster than its HP does. */
       rise: 1,
       swarm: 2,
-      boss: 1.7,
+      boss: 1.5,
     },
   },
   close: 0.15,
@@ -1205,7 +1205,7 @@ export const SWARM = { from: 5, share: 0.25, growth: 0.01, cap: 0.5, size: 2, ru
  * `rate` times the curve that replaces swarm waves (`counts`: how many from Horde `from`, a
  * boss horde `boss` more; the first `from` is `SWARM.from`; `warn` seconds of warning for
  * the UI); `elite`, a mini-boss's arrival as a share of the clock (the middle wave's, the
- * last wave's); `bossAt`, a Horror's arrival in seconds; `liveCap`, the most enemies
+ * last wave's); `bossAt`, the last Horror's arrival in seconds (`bossGap`: the one before each); `liveCap`, the most enemies
  * standing; `picks`, the card picks a fight offers at most (a `horde`'s, a `boss` horde's;
  * `every` seconds is the pace they stand for).
  * Scaling by horde (part 4, ID-337), on the effective horde: `speed`, every kind's walk factor,
@@ -1268,11 +1268,16 @@ export const TIMED = {
    * enemy once the clock is out (design part 3).
    */
   earlyHp: [0.65, 1, 1, 1, 1.5, 1.3, 1.2, 1.1, 1.05, 1, 1] as readonly number[],
-  modeHp: { normal: 1, nightmare: 1.4, hell: 2 } as Readonly<Record<'normal' | HigherMode, number>>,
+  modeHp: { normal: 1, nightmare: 0.9, hell: 0.82 } as Readonly<
+    Record<'normal' | HigherMode, number>
+  >,
   recBoss: { normal: 1, nightmare: 1, hell: 1 } as Readonly<Record<'normal' | HigherMode, number>>,
   bigHp: 2,
   researchHp: 3,
-  bossHp: 1,
+  bossHp: 0.4,
+  /** ID-364: seconds between a boss horde's Horror arrivals, the last at `bossAt`; the first comes no sooner than `bossFirst`. */
+  bossGap: 15,
+  bossFirst: 20,
   rush: 2,
 } as const;
 

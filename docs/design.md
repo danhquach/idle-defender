@@ -2663,7 +2663,7 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
   boss horde: its waves are as usual, and one **Mutated Horror** comes with the
   first spawn of the last wave (the random mix never rolls one). The horde is
   won once the last wave is cleared and the Horror is dead.
-  *(ID-335, horde-only build: a boss horde is a 90 s clock; its Horrors come 30 s in and must all be dead to win; see §11 Timed hordes.)*
+  *(ID-335, horde-only build: a boss horde is a 90 s clock; its last Horror comes 50 s in, the others 15 s apart (none before 20 s), and all must be dead to win; see §11 Timed hordes.)*
 
   | Enemy | HP | Speed px/s | Hit | Radius | Armour | XP / cash |
   |---|---|---|---|---|---|---|
@@ -2745,7 +2745,7 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
     Throw and Charge + Regen; 40 Charge + Roar, Regen + Slab Throw, Brood +
     Plates; then again. They come with the first spawn of the last wave; the
     horde is won once all are dead.
-    *(ID-335, horde-only build: bosses come 30 s into a 90 s clock, their skill clocks shorten by horde, and later bosses add Toxic Bomb, Howl or Fling; see §11 Timed hordes.)*
+    *(ID-335, horde-only build: the last boss comes 50 s into a 90 s clock (the others 15 s earlier each, none before 20 s), their skill clocks shorten by horde, and later bosses add Toxic Bomb, Howl or Fling; see §11 Timed hordes.)*
   - **Mini-bosses:** every odd horde from Horde 5 brings one elite with the
     first spawn of its middle wave: a Brute or a Swollen in turn, 4× its HP,
     drawn and hit 1.4× as big, with one skill (Roar, Plates, Slab Throw,
@@ -5473,9 +5473,10 @@ number in the code today, named beside it.
 - **Mini-bosses.** Same hordes, kinds, skills and HP (`ELITE`). The "middle wave" elite comes at
   **40%** of the clock (0:24 in), the "last wave" one (Horde 11+, and Horde 4's preview) at
   **75%** (0:45 in): late enough to meet the ramp, early enough to die near the clock's end.
-- **Bosses.** A boss horde's Horrors all come **30 s in** (`TIMED.bossAt`), a third of its 90 s,
-  so the boss fight has 60 s under a rising spawn. Today they come with the last wave.
-- **Boss and mini-boss HP: as today.** Only plain enemies take `hpMid`. A boss or elite keeps the
+- **Bosses.** ID-364: a boss horde's last Horror comes **50 s in** (`TIMED.bossAt`), each earlier one `TIMED.bossGap` (15 s) before the
+  next, the first no sooner than `TIMED.bossFirst` (20 s; the gap squeezes evenly where they do not fit: four come at 20 / 30 / 40 / 50 s).
+  (The design started at all Horrors together 30 s in, a third of the 90 s clock; today's waves bring them with the last wave.)
+- **Boss and mini-boss HP: as today, a Horror at `TIMED.bossHp` 0.4 (ID-364; a mini-boss keeps its own).** Only plain enemies take `hpMid`. A boss or elite keeps the
   factor of the wave it comes with today (`enemyHp(kind, n, b.wave, scale)`): the last wave's
   `1.1 ^ (waves − 1)` (2.36 at ten waves) for a boss and a last-wave elite, the middle wave's for
   the other. `BossSpec.wave` is **kept** as the HP stage (so `hordeKindHp` and Recommended Power read
@@ -5615,7 +5616,7 @@ the last stage. A stage is never shown; it only keeps today's per-wave numbers w
 | "This wave's Shambler HP" (`shamblerHp`): Incendiary, Toxin, Frag, Molotov, Oil Bomb, Toxin Canister, the ignite burst, the wire's and Piercing's bleed, Spiked Wall, the Airstrike | **This horde's Shambler HP**: one number a fight, on the same curve. Early picks hit a little harder than today, late ones a little softer |
 | Card-pick rarity by wave (`rarityOdds(wave)`; §8) | By **stage**: the same odds, `w` = the stage. A Horde 1 pick still tops out at today's wave 5 odds |
 | Swarm waves (`swarmWave`, `SWARM`) | Surges (section 2) |
-| Mini-boss and boss arrival "with the first spawn of wave w"; "a mini-boss's wave waits for it" | At 40% / 75% of the clock; bosses 30 s in. Nothing waits |
+| Mini-boss and boss arrival "with the first spawn of wave w"; "a mini-boss's wave waits for it" | At 40% / 75% of the clock; the last boss 50 s in, earlier ones 15 s apart (ID-364). Nothing waits |
 | Win: the last wave cleared, bosses dead (§2) | Clock out, field clear, bosses dead (section 3) |
 | "Waves cleared" (`wavesCleared`), the top bar's "Wave n/m" and "N left" | The countdown and "N on the field"; `wavesCleared` goes; `Enemy.wave` becomes the stage it came in |
 | A loss's XP share: 25% × waves cleared ÷ waves (`FARM.lossXp`; 0 cleared → 0) | 25% × **stages held** ÷ stages (whole stages of the clock survived; a loss in overtime pays the full 25%; none held → 0) |
@@ -5746,9 +5747,30 @@ fight); `TIMED.modeHp.nightmare` 1.3 to 1.4. No wave text reaches a horde-only p
 `e2e/timed-hud.spec.ts` that never presses the debug switch); `statusText` reads the clock on a timed fight. `hudresult.ts`'s "in wave n of m" is
 the full game's `resultScreen`, which the horde-only build never calls (`app.ts` picks `squadScreen`).
 
-- **Known cost of the shipping default.** Hours to Normal 50 are **2.06 times slower** than on waves (scripted campaigns, fight seconds plus a
-  fixed between-horde time): pay per horde is unchanged and a clock fight lasts about a minute and a half whatever the horde (`TIMED.scrap`
-  was never added). The pay-by-horde follow-up is ID-363 (#729); the campaign pace is ID-364 (#730).
+- **Pace (ID-364, #730).** Target: five scripted campaigns to Normal 50 take 0.8 to 1.2 times the wave campaign's hours, and no boss
+  horde is a wall (median tries at Hordes 40 and 50 at most 25). The wave campaign measured **44.1 h** in ID-343 and **40.5 h** re-measured at
+  commit 16572f2 (408 fights of 297 s; fight seconds plus 60 s a fight); the window is 32.4 to 48.6 h (`balance/pace.test.ts`). Before this
+  ticket the clock took 87.5 h (2,064 fights of 93 s, 2.16 times the waves; 2.06 times in ID-343's own run). *Why:* a clock fight is 3.2 times
+  shorter but there are 5.1 times as many, and the whole gap is the four boss walls: off the boss hordes the clock was faster (24.4 h against
+  33.6 h), the boss hordes cost 63.1 h against 6.7 h, Hordes 40 and 50 alone 58% of the campaign (first tries at Horde 40: 19 to 49 against 1
+  to 3 on waves). A squad arrives at 0.60 to 0.77 times a boss horde's Recommended Power and wins at about 0.9 to 1.05 times. A try is lost in
+  overtime, with 2 or 3 bosses standing at 64 to 100% HP that arrived together at 50 s, their skills overlapping the last surge and the rush.
+  *Why not pay:* three pay probes did not move Horde 40 (hours 87.5): `DEFENDER_XP` x2 -9%, `FARM.guarantee` 5 to 2 -15%, the scripted player
+  spending all Scrap on gun steps -16%; the pay shape is #729. *Fix (option C):* `TIMED.bossHp` 1 to 0.4 (every mode), and the Horrors of a
+  boss horde come 15 s apart (`TIMED.bossGap`; the last at `bossAt` 50 s, the first no sooner than `TIMED.bossFirst` 20 s, so Hordes 20 /
+  30+ bring them at 35 / 50 and 20 / 35 / 50; four would be 20 / 30 / 40 / 50), applied in `arrivalAt`. *Forced refits (measured by
+  probe, one at a time):* `POWER.rec.timed.boss` 1.7 to 1.5 (the expected squad at Recommended wins 13 / 15 / 9 / 11 of 20 at Normal
+  20 / 30 / 40 / 50; 1.4 gives 8 / 11 / 4 / 4 and the squads are discrete) and `TIMED.modeHp` Nightmare 1.4 to 0.9 and Hell 2 to 0.82 (the
+  squad that holds Normal 50, now a level 60 gun, wins Nightmare 1 on 10 of 20 and Hell 1 on 12 of 20 seeds; 1.4 / 2 gave 0 and 2). *As built:*
+  44.9 h over 5 seeds (1,040 fights), the median seed 14 tries at Horde 40 and 3 at Horde 50, every seed won Horde 50 in 149 to 255 fights.
+  *Measured, ID-364:* squads of 6 and 8 win 16 / 19, 13 / 14 and 17 / 19 of 20 at Hordes 30 / 40 / 50 (8 a bit easier); Nightmare 30's median
+  overtime at Recommended 15 s; gun parity at Nightmare 9 and Hell 1 (LMG 7 and 9); a 2x squad is stopped by Nightmare 20 on 20 of 20 seeds,
+  and by Hell 30 on 20 of 20. *Hours parity and earned-floor parity cannot both hold:* at equal hours a clock campaign has 2.3 times the
+  fights (153 s against 357 s with the fixed minute), and every extra fight is a paid replay, so the floors stay 1.6 to 3.1 (waves 1.0 to
+  1.3). *Handed on:* #726 (the floors as first tries lost at Hordes 30 / 40 / 50, `REF_EARNED_FLOOR`, Hell's boss steps, and Recommended's
+  fall at a mode's first horde: 0.79 into Nightmare 1 and 0.82 into Hell 1, from `modeHp` fitted to the first-try windows), #729 (the pay
+  shape), #725 (overtime and pressure, re-measured on the new Recommended; the worst overtime at Recommended is now 49 s at Normal 20 and 51 s at
+  Normal 50, pinned in `pressure.test.ts`, while Nightmare 30's median fell to 15 s).
 - **Open ID-341 and ID-343 MISSED rows** (each a re-pin or `it.todo` in its twin; follow-ups: overtime and pressure ID-359 (#725), Recommended steps and the earned floor ID-360 (#726), Fling cost ID-361 (#727), Crawl and the throwable scenes ID-362 (#728), farming pay ID-363 (#729), campaign pace ID-364 (#730); none is passed):
   - *ID-343, new:* worst overtime at Normal 40 and 50 is 47 s and 46 s against 45 (moving `bossAt` 50 to 48 with `rush` 2.25 got 33 and 38 s
     but cost Normal 20 at Recommended 16 (20 to 11 of 20) and moved every boss horde); gun parity: the LMG wins 5 of 20 at Nightmare 9 and Hell 1
@@ -5756,11 +5778,14 @@ the full game's `resultScreen`, which the horde-only build never calls (`app.ts`
     traits, 20 of 20 either way (ceiling), against at least 3; Speed Loaders Lv 3 wins 3 fewer than Lv 2 (12 / 15 / 12 of 20, 30 / 45 / 42 of 60
     seeds); Barbed Wire Lv 2 under Lv 1 by 2 (8 / 6 / 19 of 20, 22 / 22 / 55 of 60: the order holds over 60); farming near the wall pays 6% less
     XP a minute than far below it (2,248 against 2,393) and 31% less Squad Power (87.8 against 126.6), against more.
-  - *Who owns the ID-343 rows:* overtime goes with ID-359 (#725), and so does Nightmare 30's median overtime (21 s against 20 after ID-360's boss 1.7); both farming gaps (XP and Squad Power a minute) with ID-363 (#729);
+  - *Who owns the ID-343 rows:* overtime goes with ID-359 (#725), (Nightmare 30's median overtime, 21 s after ID-360's boss 1.7, is closed by ID-364: 15 s); both farming gaps (XP and Squad Power a minute) with ID-363 (#729);
     Speed Loaders Lv 3 gets its own card follow-up (drafted, waiting for the PM to file); the LMG parity floor and the all-Heavy traits
     ceiling are final re-pins the reviewers accepted, with no follow-up.
+  - *ID-364 MISSED (new):* worst overtime at Recommended 49 s at Normal 20 and 51 s at Normal 50 against 45 and 47 (owner #725, pinned in `pressure.test.ts`);
+    the Hell 1 / Nightmare 50 Recommended ratio is 0.817 against 0.9 (owner #726; `modes.test.ts`, `hud-modes.test.ts` bound 0.8); the step into a mode's first horde
+    has a floor of 0.75 in `harder.test.ts`, measured 0.791 into Nightmare 1 and 0.817 into Hell 1 (owner #726).
   - *ID-341, still open:* the overtime median at Normal 20, 40 and 50; pressure at 1.5 times Recommended at Normal 40 and 50; Recommended Power's step
-    between hordes (Hordes 1–8 and the boss factor refitted by ID-360, below; Horde 30 and Hell's boss hordes 10–50 stay over 2×, open in #726); Fling's cost at Normal 40 and 50; Crawl at Normal 25; the throwables' lone and full-line scenes; farming's seeds (4 of 10);
+    between hordes (Hordes 1–8 and the boss factor refitted by ID-360, below; ID-364 closed Horde 30's exception, 1.784 now, and Hell's over-2× boss hordes are only 30 and 50, 2.016 each, open in #726); Fling's cost at Normal 40 and 50; Crawl at Normal 25; the throwables' lone and full-line scenes; farming's seeds (4 of 10);
     and the re-pins listed above (cards, late-hordes, epic-cards, hell, squad-power, squad8).
   - *Closed by this pass* (re-enabled and passing): the 12 tests skipped in ID-357 (Hordes 1–3 sure wins, the starting survivor, Hordes 5–8's step,
     Recommended wins about half, Normal 40 and 50 overtime (re-pinned), Hell 1 parity (re-pinned), Nightmare 1 at the hold level, the all-Heavy squad
@@ -5784,7 +5809,7 @@ digests did not change, only their `rec`).
 - **`POWER.rec.timed.boss` 1.8 to 1.7.** At 1.8 a squad at Recommended won 12–16 of 20 at Normal 20, 30, 40 and 50 (over-asking); at 1.7
   Normal 20 / 30 / 40 / 50 win 10 / 10 / 12 / 12. 1.6 and 1.5 swing too far (Normal 40 at 8 of 20, Normal 30 at 5). Boss steps are 1.90 (20),
   1.89 (40), 1.92 (50). Recommended falls 5.6% at every boss horde in every mode.
-- **Horde 30 is the one named exception** (Normal 2.246×, capped at 2.25 in the test): the rate step (2.1 to 2.3) and the third surge land on
+- **Horde 30 is the one named exception (closed by ID-364: with boss 1.5 and `bossHp` 0.4 its step is 1.784 and no Normal step is over 2×; Hell's over-2× hordes are now 30 and 50)** (Normal 2.246×, capped at 2.25 in the test): the rate step (2.1 to 2.3) and the third surge land on
   a boss horde, so its HP alone steps 1.96×, and only boss 1.5 would bring it to 2× (squads at Recommended then win 3–6 of 20). Moving the
   rate and surge steps to Horde 31 was measured and refused: Normal 30 at Recommended 8 of 20, and worst-luck campaigns took 23–95 tries at
   Horde 40. Hell's boss hordes (10, 20, 30, 40, 50) also step over 2× (2.34 to 2.62) through Hell's own boss factors; the test pins them by

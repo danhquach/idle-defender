@@ -102,6 +102,12 @@ jobs:
               src/core/balance/squad8.test.ts
               src/core/balance/pressure.test.ts
             timeout: 25
+          # ID-364: the campaign pace file plays 5 campaigns to Horde 50 (about 90 s locally; a campaign file runs
+          # about 6x slower on CI), so it has its own job.
+          - id: pace
+            name: Unit (campaign pace)
+            tests: src/core/balance/pace.test.ts
+            timeout: 25
           # ID-153: the full game's guns and firing-line files (the only balance files that play the wave
           # path; the other full-game ones, bare, campaign, heavy rounds, horror and lead, run in the last job).
           - id: full-game
@@ -132,6 +138,7 @@ jobs:
               --exclude src/core/balance/farming.test.ts
               --exclude src/core/balance/squad8.test.ts
               --exclude src/core/balance/pressure.test.ts
+              --exclude src/core/balance/pace.test.ts
               --exclude src/core/balance/guns.test.ts
               --exclude src/core/balance/firing-line.test.ts
     steps:

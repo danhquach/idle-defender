@@ -45,6 +45,8 @@ import { squadAt } from './balance/shared.ts';
 // peakAt 1 and bossAt 30; the file is its own module graph, so nothing else sees it.
 (TIMED.ramp as { peakAt: number }).peakAt = 1;
 (TIMED as { bossAt: number }).bossAt = 30;
+// ID-364 staggers a boss horde's Horrors (`TIMED.bossGap`); these tests meet them together, as before.
+(TIMED as { bossGap: number }).bossGap = 0;
 
 /** A timed Horde `n` under the harder rules; the first defender never fires and cannot fall. */
 function timedFight(n = 1, over: Partial<HordeSetup> = {}, seed = 1): HordeState {
@@ -478,7 +480,6 @@ describe('arrivals and boss HP', () => {
     expect(at(5)).toEqual([0.4 * 60]);
     expect(at(11)).toEqual([0.4 * 60, 0.75 * 60]);
     expect(at(20)).toEqual([30, 30]);
-    expect(arrivalAt({ elite: false, stage: 10 }, 10, 90)).toBe(30);
   });
 
   it.each([4, 5, 11, 20])('gives a boss or elite its stage HP in Horde %i', (n) => {
@@ -682,6 +683,42 @@ describe('the surge tag (ID-339)', () => {
     const wave = newHorde(1, { ...setup(), hordeNumber: 5 });
     run(wave, 5);
     expect(wave.enemies.some((e) => e.surge)).toBe(false);
+  });
+});
+
+describe('staggered boss arrivals (ID-364)', () => {
+  /** Arrival times of `count` Horrors at the shipping `bossAt` 50 and `bossGap` 15. */
+  function horrors(count: number): number[] {
+    const keep = [TIMED.bossAt, TIMED.bossGap] as const;
+    (TIMED as { bossAt: number }).bossAt = 50;
+    (TIMED as { bossGap: number }).bossGap = 15;
+    try {
+      return Array.from({ length: count }, (_, i) =>
+        arrivalAt({ elite: false, stage: 10 }, 10, 90, i, count),
+      );
+    } finally {
+      (TIMED as { bossAt: number }).bossAt = keep[0];
+      (TIMED as { bossGap: number }).bossGap = keep[1];
+    }
+  }
+
+  it.each([
+    [1, [50]],
+    [2, [35, 50]],
+    [3, [20, 35, 50]],
+    // Four do not fit 15 s apart above the 20 s floor, so the gap squeezes evenly.
+    [4, [20, 30, 40, 50]],
+  ])(
+    'brings %i Horror(s) at %j, the last at bossAt and the first no sooner than 20 s',
+    (count, at) => {
+      expect(horrors(count)).toEqual(at);
+    },
+  );
+
+  it('keeps a Horror alone at the plain time and a mini-boss at its share of the clock', () => {
+    expect(arrivalAt({ elite: false, stage: 10 }, 10, 90)).toBe(TIMED.bossAt);
+    expect(arrivalAt({ elite: true, stage: 5 }, 10, 90, 1, 3)).toBe(TIMED.elite.mid * 90);
+    expect(arrivalAt({ elite: true, stage: 10 }, 10, 90, 2, 3)).toBe(TIMED.elite.last * 90);
   });
 });
 
