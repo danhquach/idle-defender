@@ -9579,6 +9579,27 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     letter-spacing: 0.04em;
   }
 
+  /* Under the camp-falling line (it sits under the boss bars, 36px tall) while it shows: at a short
+     phone the swarm's 30% is its own top edge. 8px clear, more than the hit's pulse grows (ID-341). */
+  .hud-swarm:has(~ .hud-warning:not([hidden])) {
+    top: max(30%, 100px);
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(2):not([hidden]))
+    ~ .hud-swarm:has(~ .hud-warning:not([hidden])) {
+    top: max(30%, 121px);
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(3):not([hidden]))
+    ~ .hud-swarm:has(~ .hud-warning:not([hidden])) {
+    top: max(30%, 142px);
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(4):not([hidden]))
+    ~ .hud-swarm:has(~ .hud-warning:not([hidden])) {
+    top: max(30%, 163px);
+  }
+
   /* --- The skills: icon-only buttons at the foot of the right rail, under the speeds
      (ID-275). The Airstrike is the lowest (first in the DOM, so column-reverse puts it at the
      bottom edge) and Field Repairs, once held, stands above it. Each name stays for a screen

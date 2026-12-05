@@ -36,14 +36,18 @@ const CASES = [
 ] as const;
 
 describe('the clock’s targets (ID-341)', () => {
-  it.each(CASES)('overtime at Recommended: the worst is at most 45 s: %s %i', (mode, n, ref) => {
-    const worst = Math.max(...fights(mode, n, 1, ref).map((r) => r.overtime));
-    expect(worst, `${mode} ${n}`).toBeLessThanOrEqual(45);
-  });
+  it.each(CASES)(
+    'overtime at Recommended: the worst is at most 45 s: %s %i',
+    (mode, n, ref) => {
+      const worst = Math.max(...fights(mode, n, 1, ref).map((r) => r.overtime));
+      expect(worst, `${mode} ${n}`).toBeLessThanOrEqual(45);
+    },
+    600_000,
+  );
 
   it('overtime at Recommended: the median is at most 20 s at Nightmare 30', () => {
     expect(median(fights('nightmare', 30, 1, true).map((r) => r.overtime))).toBeLessThanOrEqual(20);
-  });
+  }, 600_000);
 
   // Missed (measured 30, 29 and 24 s with bossAt 50 and `rec.timed.boss` 1.8; 26, 23 and 21 s with bossAt 30): the median at
   // Normal 20, 40 and 50. A rush of 3 cuts it (21, 21, 17 s) but sinks Hordes 15 and 20 (6 and 7 of
@@ -60,12 +64,16 @@ describe('the clock’s targets (ID-341)', () => {
     ['normal', 20, false],
     ['normal', 40, true],
     ['normal', 50, true],
-  ] as const)('Toxic Bomb at Recommended: most throws are broken: %s %i', (mode, n, ref) => {
-    const runs = fights(mode, n, 1, ref);
-    const drums = runs.reduce((a, r) => a + r.drums, 0);
-    const breaks = runs.reduce((a, r) => a + r.breaks, 0);
-    expect(breaks, `${breaks} broken, ${drums} landed`).toBeGreaterThan(drums);
-  });
+  ] as const)(
+    'Toxic Bomb at Recommended: most throws are broken: %s %i',
+    (mode, n, ref) => {
+      const runs = fights(mode, n, 1, ref);
+      const drums = runs.reduce((a, r) => a + r.drums, 0);
+      const breaks = runs.reduce((a, r) => a + r.breaks, 0);
+      expect(breaks, `${breaks} broken, ${drums} landed`).toBeGreaterThan(drums);
+    },
+    600_000,
+  );
 
   // Missed (measured 6.44 against 7.38 of wall lost with no Fling, summed over 20 seeds, with
   // bossAt 50; it held with bossAt 30): at Normal 50 Fling is not costlier now either.

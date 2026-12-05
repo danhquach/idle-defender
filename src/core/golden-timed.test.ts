@@ -57,7 +57,12 @@ const GOLDEN: Record<string, string> = {
 };
 
 /** CI's runtime (Node 22 on x64): the digests that differ there, taken from the branch on CI. */
-const NODE_22: Record<string, string> = {};
+const NODE_22: Record<string, string> = {
+  'h20-L18-lost': '3a4e541a:40910',
+  'h20-L40-won': 'ff53122d:20518',
+  'h50-L150-won': '6c39476f:20366',
+  'h50-L45-lost': 'e447a97a:43749',
+};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);
