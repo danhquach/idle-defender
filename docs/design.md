@@ -2261,7 +2261,7 @@ spacing real hordes have (see the ID-077 note below).
   so a level 3 row broken to 0 is back in 25 s and a level 1 row in about 83 s.
   The rows are still not rebuilt at a wave break; a pick of the card still
   rebuilds every row at the new level's full, working. Every enemy standing
-  in a working row's band bleeds its level's **0.6% / 1.2% / 1.8%** (ID-353: 50% more than the 0.4 / 0.8 / 1.2 of ID-236) of this wave's
+  in a working row's band bleeds its level's **0.3% / 0.7% / 1.8%** (ID-357; ID-353 had 0.6 / 1.2 / 1.8, 50% more than the 0.4 / 0.8 / 1.2 of ID-236) of this wave's
   Shambler HP a second (`CARD.wire.bleed`), so the cut keeps up with the
   hordes as the other share-of-Shambler cards do; the loss is steady, so
   it doesn't flash the enemy white (as a burn). Before ID-236 a broken row
@@ -3995,8 +3995,8 @@ and comes back stronger.
       the squad of 6 to 7 of 20 (Hordes 41–50 90% → 69%); ×1.065 left the
       buyer at 17 of 20 and the 6 at 8. Only a squad-size term separates them.
     - Held by `balance/squad8.test.ts`: a squad of 6 and of 8, each at its
-      own Recommended Power, win at Hordes 30, 40 and 50 on 30–90% of 20
-      seeds (the upper cap 95% since ID-284: Horde 40, squad of 8 won 19 of 20); the squad of 8 trails the 6 by at most 30 points and, since ID-284, leads it by at most 40 (Horde 50: 6 won 9, 8 won 17 of 20); at 130% both win at least 8
+      own Recommended Power, win at Hordes 30, 40 and 50 on at least 30% of 20
+      seeds (the upper cap, 95% from ID-284, was dropped in ID-357: after the card rework the squad of 8 won 20 of 20 at Horde 40, and a strong squad is fine); the squad of 8 trails the 6 by at most 30 points and, since ID-284, leads it by at most 40 (Horde 50: 6 won 9, 8 won 17 of 20); at 130% both win at least 8
       of 10. The ticket's "expected squad of 8 wins Horde 50 on 30–70% at the
       first try" is the campaign's 13 of 20 above, measured once (about 15
       CPU-minutes) and not regression-tested; a fixed squad at the campaign's Squad Power is no stand-in

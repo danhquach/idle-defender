@@ -192,7 +192,7 @@ describe('Vests & Medkits (ID-354)', () => {
       a.hp = 41;
       // 41 − 2.5 = 38.5 (under 40): +50 reaches 88.5. The clamp to max HP in `medkit` can't bite at
       // these numbers (the 40% line plus the biggest heal, 50%, stays under 100%); it only matters
-      // if ID-357 raises a heal or the 40% line.
+      // if a later balance pass raises a heal or the 40% line.
       const t = struck(s);
       expect(t.defenders[0]!.hp).toBeLessThanOrEqual(100);
       expect(t.defenders[0]!.hp).toBeCloseTo(41 - 2.5 + 50, 6);
