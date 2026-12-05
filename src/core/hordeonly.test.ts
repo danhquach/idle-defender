@@ -28,6 +28,7 @@ import {
   SQUAD_XP_RATE,
   START_PERK,
   START_SKILLS,
+  TIMED,
 } from './data.ts';
 import { hordeXp, newGame, type GameState, type RosterDefender } from './game.ts';
 import { gunRange } from './hordeshots.ts';
@@ -282,7 +283,8 @@ describe('the squad in a horde (ID-066)', () => {
     }
     let s = startSquadHorde(squadGame(1, 3), 2, NOW);
     while (s.enemies.length === 0) s = tick(s, 1);
-    expect(s.hpScale).toBeCloseTo(squadHpScale(3), 9);
+    // The clock's own factor on a plain horde (ID-366) rides on the squad's HP scale.
+    expect(s.hpScale).toBeCloseTo(squadHpScale(3) * TIMED.clockHp.horde, 9);
     expect(s.enemies[0]!.maxHp).toBe(Math.round(s.enemies[0]!.maxHp));
   });
 });

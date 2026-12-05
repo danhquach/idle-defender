@@ -2,7 +2,9 @@
 // ID-339: a timed horde's HUD and result screens (design "Timed hordes", part 1 and 6) stay whole at
 // desktop 16:10, 16:9 and 21:9, iPad (landscape and portrait) and phone sizes: mid-clock, in the
 // surge's 3-2-1 warning and its banner, at 0:00 ("Jump to 0:00"), in overtime, with three boss bars,
-// and on the win and the loss screens. The fight is a real one, started from the debug panel, muted, on a page
+// and on the win and the loss screens. ID-366: the clock is 2:30 (a boss horde 3:30), so the fights jump to a clock time
+// (the debug panel's "Set clock") instead of playing it: the countdown starts at 2:30 / 3:30, the Horrors come at
+// 47, 82 and 117 s, the last surge's warning and banner are at the clock's end, and the result says Held 2:30 / 3:30. The fight is a real one, started from the debug panel, muted, on a page
 // clock the test runs by hand. The default-path test at the end asserts the page's text has no "wave". Each size is measured with Verdana and 0.03em letter-spacing forced on (the Linux fonts of
 // CI are wider than the Mac's), and a line that should not be cut keeps 10 px of room.
 // `SHOTS_DIR=<dir>` also saves a JPEG of each state (the designer review's screenshots).
@@ -19,13 +21,15 @@ const SHAPES: readonly [string, number, number, boolean][] = [
   ['iPad landscape', 1024, 768, false],
   ['iPad portrait', 768, 1024, false],
   ['phone landscape 862', 862, 303, true],
+  ['iPhone 15 landscape', 852, 393, true],
+  ['iPhone 16 Pro Max landscape', 956, 440, true],
   ['phone landscape 812', 812, 375, true],
   ['phone landscape 667', 667, 375, true],
   ['phone landscape 568', 568, 320, true],
 ];
 
 const T0 = Date.UTC(2026, 11, 4, 12, 0, 0);
-/** Horde 5 has one surge (54-60 s); Horde 30 is a boss horde with three bosses and four surges. */
+/** Horde 5 has one surge (144-150 s of 150); Horde 30 is a boss horde with three Horrors (47, 82, 117 s of 210) and four surges. */
 const SURGE_HORDE = 5;
 const BOSS_HORDE = 30;
 
@@ -41,6 +45,9 @@ function camp(): GameState {
 const SAVE = encodeSave(camp(), T0);
 // A save the reader rejects would make the page start a new game: fail here instead.
 if (decodeSave(SAVE)?.game.hordeNumber !== BOSS_HORDE) throw new Error('save rejected');
+/** The same camp with a plain horde next (its squad screen shows the 2:30 clock chip). */
+const SAVE_PLAIN = encodeSave({ ...camp(), hordeNumber: SURGE_HORDE }, T0);
+if (decodeSave(SAVE_PLAIN)?.game.hordeNumber !== SURGE_HORDE) throw new Error('save rejected');
 
 /** Presses a debug panel button by its first words (the panel may be out of sight). */
 const press = async (page: Page, text: string): Promise<void> => {
@@ -64,7 +71,7 @@ const setField = (page: Page, label: string, value: number): Promise<void> =>
     [label, String(value)],
   );
 
-async function boot(page: Page, width: number, height: number): Promise<void> {
+async function boot(page: Page, width: number, height: number, save = SAVE): Promise<void> {
   await page.setViewportSize({ width, height });
   await pauseClock(page, T0);
   await page.addInitScript((raw) => {
@@ -74,7 +81,7 @@ async function boot(page: Page, width: number, height: number): Promise<void> {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('idle-defender.debug.save', raw);
-  }, SAVE);
+  }, save);
   await page.goto('/?debug=1');
   await expect(page.locator('.intro-title-page')).toBeVisible();
   await page.waitForFunction(() => {
@@ -95,12 +102,22 @@ async function boot(page: Page, width: number, height: number): Promise<void> {
   });
 }
 
+/** Jumps the fight's clock forward to `t` seconds (the debug panel's "Set clock", ID-366). */
+async function jumpTo(page: Page, t: number): Promise<void> {
+  await setField(page, 'Clock time', t);
+  await press(page, 'Set clock');
+}
+
 async function start(page: Page, horde: number): Promise<void> {
   await setField(page, 'Horde', horde);
   await setField(page, 'Seed', 7);
   await press(page, 'Start');
   await expect(page.locator('.hud-corner-wave')).toBeVisible();
 }
+
+/** The squad screen's words for the next horde (the start panel's lines and chips, wherever they sit on the page). */
+const squadWords = (page: Page): Promise<string> =>
+  page.evaluate(() => document.querySelector('.hud-result')?.textContent ?? '');
 
 /** Runs the page clock on until `selector` shows (the result screen comes with a frame). */
 const shown = (page: Page, selector: string): Promise<void> =>
@@ -330,11 +347,22 @@ for (const [name, width, height, touch] of SHAPES) {
     }) => {
       test.setTimeout(100_000);
       await boot(page, width, height);
+      // The next horde is Horde 30, a boss horde: its squad screen shows its clock chip (the "Hold for 3:30 and kill every boss."
+      // line is in the panel's model and is pinned by hud-squad.test.ts; the page's text does not carry it).
+      expect(await squadWords(page)).toContain('3:30 clock');
+      await shot(page, 'squad-screen', name);
 
       await test.step('mid-clock', async () => {
         await start(page, SURGE_HORDE);
+        // The countdown starts at 2:30 (a frame first: the corner shows the camp's next horde until the fight draws).
+        await page.clock.runFor(500);
+        expect(await lineOf(page)).toMatch(/^2:(30|29|28|27) · /);
+        expect(await leftOf(page)).toBeGreaterThanOrEqual(146);
         await press(page, '×5');
-        await playTo(page, async () => ((await leftOf(page)) ?? 99) <= 50, 'ten seconds in');
+        // Jump to 60 s (a minute and a half on the clock), then let it run a few seconds at ×5.
+        await jumpTo(page, 60);
+        await playTo(page, async () => ((await leftOf(page)) ?? 999) <= 85, 'a mid-clock moment');
+        expect(await leftOf(page)).toBeGreaterThan(60);
         // The phone shell's corner has room for a shorter line only (see `clockLine`).
         expect(await lineOf(page)).toMatch(
           touch ? /^\d:\d\d · \d+ left$/ : /^\d:\d\d · \d+ on the field$/,
@@ -346,6 +374,8 @@ for (const [name, width, height, touch] of SHAPES) {
       });
 
       await test.step('the surge: 3-2-1 warning, then the banner', async () => {
+        // The one surge is the clock's last 6 s: jump to 12 s before the end, then play it in real time.
+        await jumpTo(page, 138);
         await playTo(page, async () => ((await leftOf(page)) ?? 99) <= 12, 'the last seconds');
         await press(page, 'Game');
         // Real time for the surge: at ×5 the three seconds of banner pass in under a second of page time.
@@ -362,9 +392,10 @@ for (const [name, width, height, touch] of SHAPES) {
             (await page.locator('.hud-swarm-title').textContent()) === 'Swarm!',
           'the surge banner',
         );
-        expect(await lineOf(page)).toMatch(
-          touch ? /^Swarm · \d:\d\d$/ : /^Swarm · \d:\d\d · \d+ on the field$/,
-        );
+        // The banner can show a frame before the line switches to its Swarm label (CI race): poll it.
+        await expect
+          .poll(() => lineOf(page), { timeout: 2000 })
+          .toMatch(touch ? /^Swarm · \d:\d\d$/ : /^Swarm · \d:\d\d · \d+ on the field$/);
         await whole(page, 'surge banner', touch);
         await shot(page, 'surge-banner', name);
       });
@@ -388,7 +419,7 @@ for (const [name, width, height, touch] of SHAPES) {
       await test.step('the win screen', async () => {
         await press(page, 'Win');
         await shown(page, '.hud-result');
-        await expect(page.locator('.hud-result .debrief-stats')).toContainText('Held 1:00');
+        await expect(page.locator('.hud-result .debrief-stats')).toContainText('Held 2:30');
         await expect(page.locator('.hud-boss')).toBeHidden();
         await whole(page, 'win screen', touch);
         await shot(page, 'win', name);
@@ -396,15 +427,44 @@ for (const [name, width, height, touch] of SHAPES) {
 
       await test.step('three boss bars', async () => {
         await start(page, BOSS_HORDE);
+        // A boss horde's clock starts at 3:30, with no Horror yet; they come at 47, 82 and 117 s.
+        await page.clock.runFor(500);
+        expect(await lineOf(page)).toMatch(/^3:(30|29|28|27) · /);
+        expect(await leftOf(page)).toBeGreaterThanOrEqual(206);
+        expect((await seen(page)).bossRows, 'no Horror at the start').toBe(0);
+        // The wall is read on the calm field: after the jumps the crowd stands over it (667 and 568 wide).
+        const wall = touch ? await wallRight(page) : 0;
+        // 40 s: half a second of page time moves the clock about two seconds, so 46 would cross 47.
+        await jumpTo(page, 40);
+        await page.clock.runFor(500);
+        expect((await seen(page)).bossRows, 'no Horror before 47 s').toBe(0);
+        await press(page, '×5');
+        for (const [at, rows] of [
+          [48, 1],
+          [83, 2],
+          [118, 3],
+        ] as const) {
+          await jumpTo(page, at);
+          await playTo(
+            page,
+            async () => (await seen(page)).bossRows === rows,
+            `${rows} Horror(s) at ${at} s`,
+          );
+          expect((await seen(page)).bossRows).toBe(rows);
+        }
         await press(page, 'Jump to 0:00');
         await playTo(page, async () => (await seen(page)).bossRows === 3, 'three bosses');
+        await playTo(
+          page,
+          async () => (await lineOf(page)).startsWith(touch ? '0:00' : 'Clear'),
+          'the clock out',
+        );
         await expect(page.locator('.hud-boss-row:not([hidden])')).toHaveCount(3);
         expect(await lineOf(page)).toMatch(
           touch ? /^0:00 · \d+ left$/ : /^Clear the field · \d+ left$/,
         );
         if (touch) {
           // The phone's frame starts right of the wall and its survivors, not over them.
-          const wall = await wallRight(page);
           expect(wall, 'the wall is found on the canvas').toBeGreaterThan(40);
           const box = await page.locator('.hud-boss').boundingBox();
           expect(box!.x, 'the boss frame starts right of the wall').toBeGreaterThanOrEqual(wall);
@@ -417,7 +477,7 @@ for (const [name, width, height, touch] of SHAPES) {
         await press(page, 'Lose');
         await shown(page, '.hud-result');
         await expect(page.locator('.hud-result .debrief-stats')).toContainText(
-          /Held 1:30 · fell in overtime/,
+          /Held 3:30 · fell in overtime/,
         );
         // The panel would cover the bars on an iPad: they step aside while it shows.
         await expect(page.locator('.hud-boss')).toBeHidden();
@@ -453,12 +513,14 @@ for (const [name, width, height, touch] of DEFAULT_SHAPES) {
       page,
     }) => {
       test.setTimeout(100_000);
-      await boot(page, width, height);
+      await boot(page, width, height, SAVE_PLAIN);
       await noWave(page, 'the camp');
+      expect(await squadWords(page)).toContain('2:30 clock');
 
       await start(page, SURGE_HORDE);
       await press(page, '×5');
-      await playTo(page, async () => ((await leftOf(page)) ?? 99) <= 50, 'ten seconds in');
+      await jumpTo(page, 100);
+      await playTo(page, async () => ((await leftOf(page)) ?? 999) <= 45, 'a mid-clock moment');
       expect(await lineOf(page)).toMatch(
         touch ? /^\d:\d\d · \d+ left$/ : /^\d:\d\d · \d+ on the field$/,
       );
@@ -475,7 +537,7 @@ for (const [name, width, height, touch] of DEFAULT_SHAPES) {
 
       await press(page, 'Win');
       await shown(page, '.hud-result');
-      await expect(page.locator('.hud-result .debrief-stats')).toContainText('Held 1:00');
+      await expect(page.locator('.hud-result .debrief-stats')).toContainText('Held 2:30');
       await noWave(page, 'the win screen');
 
       await start(page, BOSS_HORDE);

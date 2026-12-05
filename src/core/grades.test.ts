@@ -352,7 +352,8 @@ describe('the drop (ID-304)', () => {
     const plain = tally(squadGame(11, BOTH), 11, 8000);
     expect(plain.mythic).toBe(0);
     expect(plain.legendary).toBeGreaterThan(0);
-  });
+    // ID-366: about 21 s locally on one worker; CI took over 60 s once hordes ran 150 s (limit >= 1.7 x 2 x local).
+  }, 180_000);
 
   it('Mythic without a boss horde, or Legendary researched alone, never comes; researching Mythic changes no Legendary', () => {
     const legOnly = squadGame(10, LEG);

@@ -306,11 +306,11 @@ describe('the first-clear announcement and the other designer fixes (ID-238)', (
     const s = startSquadHorde(g, 1, 0);
     h.update(s);
     expect(root.querySelector('.hud-corner-wave')!.textContent).toMatch(
-      /^Stampede · (Swarm · )?1:00 · /,
+      /^Stampede · (Swarm · )?2:30 · /,
     );
     const plain = startSquadHorde(camp(14, 'stampede'), 1, 0);
     h.update(plain);
-    expect(root.querySelector('.hud-corner-wave')!.textContent).toMatch(/^1:00 · /);
+    expect(root.querySelector('.hud-corner-wave')!.textContent).toMatch(/^2:30 · /);
   });
 
   it('the full game’s win names the Genes once per theme', () => {

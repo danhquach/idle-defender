@@ -83,18 +83,27 @@ export function surgeSpans(seconds: number, surges: number): [from: number, to: 
 export const inSurge = (seconds: number, surges: number, t: number): boolean =>
   surgeSpans(seconds, surges).some(([from, to]) => t >= from - EPS && t < to - EPS);
 
-/** The spawn curve's weight at `t`: the ramp, times the surge's rate inside a surge. */
+/**
+ * The spawn curve's weight at `t`: the ramp, times the surge's rate inside a surge (ID-366: the
+ * last surge's own, `TIMED.surge.last.rate`).
+ */
 export function shape(seconds: number, surges: number, t: number): number {
   const { lo, hi, peakAt } = TIMED.ramp;
   const ramp = lo + (hi - lo) * Math.min(1, t / (peakAt * seconds));
-  return ramp * (inSurge(seconds, surges, t) ? TIMED.surge.rate : 1);
+  if (!inSurge(seconds, surges, t)) return ramp;
+  const last = t >= surgeSpans(seconds, surges)[surges - 1]![0] - EPS;
+  return ramp * (last ? TIMED.surge.last.rate : TIMED.surge.rate);
 }
+
+/** Memo key of a curve's sums: they read both surge rates as well as the clock. */
+const curveKey = (seconds: number, surges: number): string =>
+  `${seconds}:${surges}:${TIMED.surge.rate}:${TIMED.surge.last.rate}`;
 
 const totals = new Map<string, number>();
 
 /** The curve's weight summed over the clock's steps, so a horde's rate sums to `N`. */
 export function shapeTotal(seconds: number, surges: number): number {
-  const key = `${seconds}:${surges}`;
+  const key = curveKey(seconds, surges);
   const known = totals.get(key);
   if (known !== undefined) return known;
   let sum = 0;
@@ -109,7 +118,7 @@ const shares = new Map<string, number>();
 /** The share of a horde's enemies sent inside its surges: the curve's weight there over its total. Memoised. */
 export function surgeShare(seconds: number, surges: number): number {
   if (surges === 0) return 0;
-  const key = `${seconds}:${surges}`;
+  const key = curveKey(seconds, surges);
   const known = shares.get(key);
   if (known !== undefined) return known;
   let sum = 0;

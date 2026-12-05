@@ -41,6 +41,7 @@ import { clearFight, tickInPlace } from './horde.ts';
 import type { Card, HordeState, UpgradeId } from './hordetypes.ts';
 import { campOf, isFit, stashCap } from './hordeonly.ts';
 import { createRng, rngFrom } from './rng.ts';
+import { clockOf, spawnRate } from './timedhorde.ts';
 import { xpForLevel } from './stats.ts';
 
 /** The range each typed debug value must fall in; anything else is refused, never clamped. */
@@ -52,6 +53,8 @@ export const DEBUG_LIMITS = {
   level: { min: 1, max: 99 },
   seed: { min: 0, max: 0xffff_ffff },
   stash: { min: 0, max: STASH_CAP_MAX },
+  /** A typed clock time in seconds (ID-366); the move itself clamps to the fight's clock. */
+  clock: { min: 0, max: 999 },
 } as const;
 
 export type DebugGame = { ok: true; game: GameState } | { ok: false; reason: string };
@@ -282,6 +285,29 @@ export function jumpToZero(s: HordeState): DebugFight {
   if (!s.timed) return refuse('Timed fights only');
   const next = structuredClone(s);
   next.timed!.skip = Math.max(next.timed!.skip ?? 0, next.timed!.seconds - next.time);
+  return { ok: true, state: next };
+}
+
+/**
+ * Jumps a timed fight's clock forward to `t` seconds, clamped to 0..the clock's length (ID-366): the
+ * plain enemies the curve owed up to there come due at once (live cap permitting), and a boss
+ * whose time has passed comes with the next step. A `t` at or before the clock is no move. Like
+ * `jumpToZero` it moves `timed.skip`, not `s.time`. Refused outside a live timed fight.
+ */
+export function jumpToClock(s: HordeState, t: number): DebugFight {
+  const lock = fightLock(s);
+  if (lock) return refuse(lock);
+  if (!s.timed) return refuse('Timed fights only');
+  if (Number.isNaN(t)) return refuse('Not a clock time');
+  const next = structuredClone(s);
+  const c = next.timed!;
+  const from = clockOf(next);
+  const to = Math.min(c.seconds, Math.max(0, t));
+  if (to <= from) return { ok: true, state: next };
+  let owed = c.owed;
+  for (let u = from; u < to; u += STEP) owed += spawnRate(c, u) * STEP;
+  c.owed = Math.min(c.total - c.sent, owed);
+  c.skip = (c.skip ?? 0) + (to - from);
   return { ok: true, state: next };
 }
 

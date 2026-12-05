@@ -23,20 +23,22 @@ export const REF_SHARE_LOW = 0.4;
  * Scrap earned in all, as a multiple of the first clears' pay (replays, farming and salvage on
  * top), by the Normal horde reached: the floor of the worst-luck campaigns the scripted player
  * played to Horde 50 (5 seeds, no Scrap spent; the lowest seed's stock over start stock plus
- * first clears: 1.06 at Horde 20, 1.30 at 30, 1.37 at 40, 1.43 at 50, where the 5 seeds had
- * 9,580 to 12,135 against 6,675). Linear between the points, held at 1.06 below Horde 20 and at
- * 1.43 above 50 (Nightmare and Hell): extrapolated there, and conservative, as Nightmare's
+ * first clears: 1.06 at Horde 20, 1.30 at 30, 1.37 at 40, 1.43 at 50 on the wave path, where the 5 seeds had
+ * 9,580 to 12,135 against 6,675; now 1.06 / 1.24 / 1.37 / 1.35, see below). Linear between the points, held at 1.06 below Horde 20 and at
+ * 1.35 above 50 (Nightmare and Hell): extrapolated there, and conservative, as Nightmare's
  * replays pay x1.5 and Hell's x2.
- * ID-360 (#726): these are the wave-era values, kept as a conservative lower bound. The clock's worst-luck campaigns
- * measure 1.76 / 1.69 / 1.81 / 2.43 (ID-364 pace), and `pace.test.ts` enforces that they stay at or above these. Raising
- * them to the measured values would give the reference player more research in every `withRef` fixture and move the
- * hold levels `TIMED.modeHp` was fitted on, so they stay.
+ * ID-360 (#726): these are the wave-era values, kept as a conservative lower bound; `pace.test.ts` enforces that the clock's
+ * worst-luck campaigns stay at or above them. ID-366 (#736): on the 150 s / 210 s clock a fight pays 1.6 times the Scrap and
+ * the campaign replays about half as much, and the five worst-luck seeds measure 1.268 / 1.247 / 1.458 / 1.357 at Hordes
+ * 20 / 30 / 40 / 50 (1.76 / 1.69 / 1.81 / 2.43 on the 60 s clock). Hordes 30 and 50 fell under the wave-era values, so they are
+ * re-pinned to the measured rows, rounded down (1.24, 1.35); Hordes 20 and 40 stay (they pass, and raising them would give
+ * the reference player more research in every `withRef` fixture and move the hold levels `TIMED.modeHp` was fitted on).
  */
 export const REF_EARNED_FLOOR: readonly (readonly [number, number])[] = [
   [20, 1.06],
-  [30, 1.3],
+  [30, 1.24],
   [40, 1.37],
-  [50, 1.43],
+  [50, 1.35],
 ];
 
 /** `REF_EARNED_FLOOR` at horde `n` (a higher mode counts as past Normal 50). */

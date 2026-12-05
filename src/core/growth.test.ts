@@ -269,17 +269,17 @@ describe('Swift Patrols: trips and the Reroll', () => {
 
   it('take the map Reroll to 45 / 40 / 35% of a win, rounded up to 5, never under 10 (best horde 1, 30, 50)', () => {
     const cost = (best: number, tech?: TechId[]) => rerollCost(camp(tech, best));
-    expect(winScrap(30)).toBe(160);
-    expect(winScrap(50)).toBe(260);
-    expect([cost(1), cost(30), cost(50)]).toEqual([10, 80, 130]);
+    expect(winScrap(30)).toBe(256);
+    expect(winScrap(50)).toBe(416);
+    expect([cost(1), cost(30), cost(50)]).toEqual([15, 130, 210]);
     expect([cost(1, upTo(SP, 1)), cost(30, upTo(SP, 1)), cost(50, upTo(SP, 1))]).toEqual([
-      10, 75, 120,
+      15, 120, 190,
     ]);
     expect([cost(1, upTo(SP, 2)), cost(30, upTo(SP, 2)), cost(50, upTo(SP, 2))]).toEqual([
-      10, 65, 105,
+      10, 105, 170,
     ]);
     expect([cost(1, upTo(SP, 3)), cost(30, upTo(SP, 3)), cost(50, upTo(SP, 3))]).toEqual([
-      10, 60, 95,
+      10, 90, 150,
     ]);
     expect(MAP_REROLL.share).toBe(0.5);
     // Every best horde: a multiple of 5, never under 10, and each tier never dearer than the last.

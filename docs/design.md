@@ -68,7 +68,7 @@ loot, and the further you push into danger, the more you can win — or lose.
   started with damaged barriers.
 - **Winning a horde:** the last wave is cleared (for a boss horde, the
   Mutated Horror is dead) *(designer's call)*.
-  *(ID-335, horde-only build: won when the clock runs out (60 s, a boss horde 90 s), the field is clear and every boss is dead; see §11 Timed hordes.)*
+  *(ID-335, horde-only build: won when the clock runs out (150 s, a boss horde 210 s; ID-366), the field is clear and every boss is dead; see §11 Timed hordes.)*
 - **After a horde** *(designer's call)*: the result screen tallies
   **defender XP** and **camp XP**. A defender who levels up gets a little
   better at everything (§6, ID-146). A camp that levels up offers a camp-level pick (§11 Camp
@@ -373,7 +373,7 @@ Defenders stand on **posts** the player builds and chooses between.
   horde; Hordes 1–4 send Shamblers and Runners only *(designer's
   call; as built ID-023, Horde 1 is Shamblers only)*; a boss horde ends in
   a Mutated Horror.
-  *(ID-335, horde-only build: waves are replaced by a 60 s clock (a boss horde 90 s) with enemies coming all the time, faster towards the end; see §11 Timed hordes.)*
+  *(ID-335, horde-only build: waves are replaced by a 150 s clock (a boss horde 210 s) with enemies coming all the time, faster towards the end; see §11 Timed hordes.)*
 - **Horde cash:** kills drop cash, spent during the fight only, on:
   - **temporary buffs** (e.g. +damage or +fire rate for 30 s),
   - **repairs** (patch a wall segment or a turret's condition),
@@ -2663,7 +2663,7 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
   boss horde: its waves are as usual, and one **Mutated Horror** comes with the
   first spawn of the last wave (the random mix never rolls one). The horde is
   won once the last wave is cleared and the Horror is dead.
-  *(ID-335, horde-only build: a boss horde is a 90 s clock; its last Horror comes 50 s in, the others 15 s apart (none before 20 s), and all must be dead to win; see §11 Timed hordes.)*
+  *(ID-335, horde-only build: a boss horde is a 210 s clock; its last Horror comes 117 s in, the others 35 s apart (none before 47 s), and all must be dead to win; see §11 Timed hordes.)*
 
   | Enemy | HP | Speed px/s | Hit | Radius | Armour | XP / cash |
   |---|---|---|---|---|---|---|
@@ -2745,7 +2745,7 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
     Throw and Charge + Regen; 40 Charge + Roar, Regen + Slab Throw, Brood +
     Plates; then again. They come with the first spawn of the last wave; the
     horde is won once all are dead.
-    *(ID-335, horde-only build: the last boss comes 50 s into a 90 s clock (the others 15 s earlier each, none before 20 s), their skill clocks shorten by horde, and later bosses add Toxic Bomb, Howl or Fling; see §11 Timed hordes.)*
+    *(ID-335, horde-only build: the last boss comes 117 s into a 210 s clock (the others 35 s earlier each, none before 47 s), their skill clocks shorten by horde, and later bosses add Toxic Bomb, Howl or Fling; see §11 Timed hordes.)*
   - **Mini-bosses:** every odd horde from Horde 5 brings one elite with the
     first spawn of its middle wave: a Brute or a Swollen in turn, 4× its HP,
     drawn and hit 1.4× as big, with one skill (Roar, Plates, Slab Throw,
@@ -3959,7 +3959,7 @@ and comes back stronger.
   Horde 1 asks 18, 3 asks 115, 5 asks 778, 9 asks 1,774, 10 asks 1,899, 15
   asks 4,038, 20 asks 6,653, 30 asks 13,673 (before ID-137: 1,685, 3,534,
   5,821 and 11,963; before ID-136: 3,365, 5,544 and 11,394 past Horde 10).
-  *(ID-335, horde-only build: the seconds are the horde's clock (60 or 90), the HP its timed budget, and the horde's speed factor multiplies it; refitted by the balance ticket; see §11 Timed hordes.)*
+  *(ID-335, horde-only build: the seconds are the horde's clock (150 or 210), the HP its timed budget, and the horde's speed factor multiplies it; refitted by the balance ticket; see §11 Timed hordes.)*
   - ID-265, research: Recommended Power stays the unresearched player's, to the digit (no figure above
     moves). It does not carry the research HP ramp (`SQUAD_RESEARCH_HP`): the ramp scales the fight's
     `hpScale` only, not `squadHpScale` or `hordeHp`. The reference player (65% of the Scrap earned
@@ -5400,7 +5400,7 @@ Unresearched games stay byte for byte what they were. Every number is a starting
 ### Timed hordes *(design, ID-335; architect proposal, reviewed by the PM, QA and Dev reviewers in autonomous mode)*
 
 A horde stops being a fixed set of waves and becomes a **clock**: enemies come without a gap for
-**60 s** (a boss horde **90 s**), faster towards the end, and the horde is won when the clock is
+**150 s** (a boss horde **210 s**; ID-366, it was 60 s and 90 s), faster towards the end, and the horde is won when the clock is
 out and the field is clear. Late hordes also get faster enemies, scaled armour and bosses that aim
 at the squad. Every number is a **starting value for the balance pass**; each is derived from a
 number in the code today, named beside it.
@@ -5432,15 +5432,15 @@ number in the code today, named beside it.
   So the enemies per second, and the HP per second Recommended Power is built on, start where
   they are today.
 
-| Horde | Today: enemies / spawn s | `TIMED.rate` (a second) | Timed: enemies (normal 60 s / boss horde 90 s) |
+| Horde | Today: enemies / spawn s | `TIMED.rate` (a second) | Timed: enemies (normal 150 s / boss horde 210 s; ID-366) |
 |---|---|---|---|
-| 1–4 | 80–144 / 79–133 | **1.0** | 60 |
-| 5 | 252 / 185 | **1.4** | 84 |
-| 6 | 278 / 157 | **1.8** | 108 |
-| 7–10 | 374–444 / 194–236 | **1.9** | 114 / 171 |
-| 11–19 | 568 / 281 | **2.0** | 120 |
-| 20–29 | 600 / 281 | **2.1** | 126 / 189 |
-| 30+ | 644 / 281 | **2.3** | 138 / 207 |
+| 1–4 | 80–144 / 79–133 | **1.0** | 150 |
+| 5 | 252 / 185 | **1.4** | 210 |
+| 6 | 278 / 157 | **1.8** | 270 |
+| 7–10 | 374–444 / 194–236 | **1.9** | 285 / 399 |
+| 11–19 | 568 / 281 | **2.0** | 300 |
+| 20–29 | 600 / 281 | **2.1** | 315 / 441 |
+| 30+ | 644 / 281 | **2.3** | 345 / 483 |
 
 - **Enemy HP inside a horde is flat.** Today HP grows ×1.10 a wave. A timed horde's enemies all
   have the horde's HP × `TIMED.hpMid`, the count-weighted mean of today's wave factor: **1.28**
@@ -5476,6 +5476,7 @@ number in the code today, named beside it.
 - **Bosses.** ID-364: a boss horde's last Horror comes **50 s in** (`TIMED.bossAt`), each earlier one `TIMED.bossGap` (15 s) before the
   next, the first no sooner than `TIMED.bossFirst` (20 s; the gap squeezes evenly where they do not fit: four come at 20 / 30 / 40 / 50 s).
   (The design started at all Horrors together 30 s in, a third of the 90 s clock; today's waves bring them with the last wave.)
+- **Longer clocks (ID-366, #736).** The clocks are **150 s** and **210 s** (`TIMED.seconds`), 2.5x and 2.33x the first design. The intent is 5x play: a horde is about 30 s of real time, and a pick comes every 5 s of real time (`TIMED.picks.every` 25 s of clock, which at 5x is 5 s; the design pacing, not enforced). The budgets are the rates times the new seconds (Horde 1-4: 150; Horde 30+: 345 / 483 with a boss). The Horrors come at `bossAt` 117, `bossGap` 35, `bossFirst` 47 (the old 50 / 15 / 20 scaled by the clock). The last surge runs at **3x** the rate (`TIMED.surge.last.rate`; the others stay 2x) and `TIMED.rush` is 1.5; the budget still sums to `N`, `xpScale` holds and `surgeShare` counts the 3x surge. `TIMED.clockHp` (**horde 0.6, boss 0.85**) multiplies the fight's HP and Recommended Power alike (`timedTune`, with an `isBoss` argument): a longer clock would otherwise be a longer wall for the same squad. `POWER.rec.timed` is refitted so Recommended Power stays within about 3% of its old values on Normal; every step between hordes is at most 2x and the entry into a mode at least 0.9. Survivor XP pays **x1.6** and Scrap per win **x1.6** (`SQUAD_SCRAP` base 16, perHorde 8), so a longer fight pays what the shorter one did per hour. *Hypothesis, not tested:* the overtime buffer a longer clock leaves is a cause of the easier late hordes; attrition over a longer fight fits the same data. Left to #735: plain Hordes 24 / 38 / 48 at 2 to 5 of 20 wins, Hell 1 at 20 of 20.
 - **Boss and mini-boss HP: as today, a Horror at `TIMED.bossHp` 0.4 (ID-364; a mini-boss keeps its own).** Only plain enemies take `hpMid`. A boss or elite keeps the
   factor of the wave it comes with today (`enemyHp(kind, n, b.wave, scale)`): the last wave's
   `1.1 ^ (waves − 1)` (2.36 at ten waves) for a boss and a last-wave elite, the middle wave's for
@@ -5483,8 +5484,8 @@ number in the code today, named beside it.
   it unchanged, and the wave path's state JSON, and with it every golden digest, does not move);
   the state's boss entries gain an optional `at` (seconds into the clock; timed only). The rename
   to `stage` waits for T7's deliberate re-record.
-- **Fight XP and the pick rhythm (decided by the PM).** At most **one pick per 10 s of the clock**:
-  `TIMED.picks` **6** in a 60 s horde, **9** in a boss horde, or today's number where that is
+- **Fight XP and the pick rhythm (decided by the PM).** At most `TIMED.picks` picks a fight: **6** in a plain
+  horde, **9** in a boss horde (the caps the game enforces; ID-366 kept them when the clocks grew), or today's number where that is
   lower (Horde 1: about 4). Today's count is not kept: a Horde 30 gives about 12 picks, which on a
   60 s clock is one every 5–6 s, and at 5x one every second of real time. Each plain kill pays its
   kind's XP × `xpScale(n)` = the XP those picks need (`xpToNext` summed: 163 for 6, 491 for 9) ÷
@@ -5493,7 +5494,7 @@ number in the code today, named beside it.
   (`xpCarry`). `killXp` gets a timed branch of its own (today it returns early without a theme and
   keys on `e.wave`); a themed timed horde carries **one** multiplier, `xpScale × ThemeScale.xp`.
   Bosses, elites and broods pay as ever. Survivor XP and Scrap are per win, unchanged. T6 may retune
-  `TIMED.picks`, never above one pick per 10 s.
+  `TIMED.picks`, never above the pacing `TIMED.picks.every` (25 s of clock, 5 s of real time at 5x). That pacing is design only: no game code reads it, and the caps are 6 for 150 s and 9 for 210 s (8.4 at one per 25 s, rounded up to 9).
 - **Live cap.** At most **300** enemies stand at once (`TIMED.liveCap`); at the cap spawns wait,
   and those still waiting when the clock ends are dropped. A guard only: the largest timed horde
   (a Stampede at ×1.6) sends 221 in all, against about 1,000 today, and the step bench
@@ -5763,6 +5764,7 @@ the full game's `resultScreen`, which the horde-only build never calls (`app.ts`
   20 / 30 / 40 / 50; 1.4 gives 8 / 11 / 4 / 4 and the squads are discrete) and `TIMED.modeHp` Nightmare 1.4 to 0.9 and Hell 2 to 0.82 (the
   squad that holds Normal 50, now a level 60 gun, wins Nightmare 1 on 10 of 20 and Hell 1 on 12 of 20 seeds; 1.4 / 2 gave 0 and 2). *As built:*
   44.9 h over 5 seeds at average luck (1,040 fights), the median seed 14 tries at Horde 40 and 3 at Horde 50, every seed won Horde 50 in 149 to 255 fights (#734; this stays the design's pace figure). ID-360 plays the same seeds at the worst luck: 50.7 h (258 / 250 / 186 / 214 / 259 fights), 1.13x the average, so `pace.test.ts` (now the worst-luck set) asserts 32.4 to 55 h, the old window's 48.6 h top x 1.13, rounded.
+  *ID-366 (#736), restated on the 150 s / 210 s clocks:* the same five seeds at the worst luck take **38.5 h over 564 fights** and at average luck 39.4 h over 581 fights (ratio 0.98, so the 1.13 factor above no longer applies); `pace.test.ts` asserts the original 32.4 to 48.6 h window again. The earned-Scrap floors `REF_EARNED_FLOOR` are re-measured at 1.268 / 1.247 / 1.458 / 1.357 (Hordes 20 / 30 / 40 / 50) and set to 1.06 / 1.24 / 1.37 / 1.35, and `MAX_TRIES` to 4 / 3 / 8 / 6 from the measured tries per seed.
   *Measured, ID-364:* squads of 6 and 8 win 16 / 19, 13 / 14 and 17 / 19 of 20 at Hordes 30 / 40 / 50 (8 a bit easier); Nightmare 30's median
   overtime at Recommended 15 s; gun parity at Nightmare 9 and Hell 1 (LMG 7 and 9); a 2x squad is stopped by Nightmare 20 on 20 of 20 seeds,
   and by Hell 30 on 20 of 20. *Hours parity and earned-floor parity cannot both hold:* at equal hours a clock campaign has 2.3 times the

@@ -167,7 +167,7 @@ describe('the horde-only screens (ID-066)', () => {
     expect(screen.lines.some((l) => l.startsWith(`${recruit(1).name} +`))).toBe(true);
     expect(screen.lines.some((l) => l.endsWith(' · level up!'))).toBe(true);
     expect(screen.lines.join(' ')).not.toMatch(/stat point/);
-    expect(screen.lines.some((l) => /level 2 · \d+\/50 XP to level 3/.test(l))).toBe(true);
+    expect(screen.lines.some((l) => /level 3 · \d+\/75 XP to level 4/.test(l))).toBe(true);
     // The newcomer asks on the camp tile, not in the (unrendered) lines (ID-182).
     expect(screen.lines.join(' ')).not.toMatch(/asks to join/);
     expect(screen.debrief!.join).toBe(true);
@@ -372,14 +372,14 @@ describe('the horde-only HUD on the page (ID-066)', () => {
     const count = root.querySelector<HTMLElement>('.hud-swarm-count')!;
     const edge = root.querySelector<HTMLElement>('.hud-swarm-edge')!;
     const line = root.querySelector<HTMLElement>('.hud-corner-wave')!;
-    // Horde 5's surge starts at 54 s on the clock; the cue counts the 3 s before it.
-    const calm = { ...s, swarm: false, time: 40 };
+    // Horde 5's surge starts at 144 s on its 150 s clock; the cue counts the 3 s before it.
+    const calm = { ...s, swarm: false, time: 130 };
     h.update(calm);
     expect([banner.hidden, edge.hidden]).toEqual([true, true]);
     expect(line.textContent).toBe(clockLine(calm, false));
     expect(line.classList.contains('hud-corner-wave-swarm')).toBe(false);
     // The warning before the surge.
-    const warn = { ...calm, time: 51 };
+    const warn = { ...calm, time: 141 };
     h.update(warn);
     expect(banner.hidden).toBe(false);
     expect(banner.textContent).toBe('Swarm incoming3');
@@ -388,7 +388,7 @@ describe('the horde-only HUD on the page (ID-066)', () => {
     expect([count.hidden, edge.hidden]).toEqual([false, true]);
     expect(banner.classList.contains('hud-swarm-hit')).toBe(false);
     // It hits: bigger banner, edge glow, no count, the red marker on the line.
-    const hit = { ...calm, swarm: true, time: 54 };
+    const hit = { ...calm, swarm: true, time: 144 };
     h.update(hit);
     expect(banner.textContent).toBe('Swarm!');
     expect([banner.hidden, count.hidden, edge.hidden]).toEqual([false, true, false]);
@@ -397,10 +397,10 @@ describe('the horde-only HUD on the page (ID-066)', () => {
     expect(line.textContent).toMatch(/^Swarm · /);
     expect(line.classList.contains('hud-corner-wave-swarm')).toBe(true);
     // The banner goes after 3 s; the edge glow lasts as long as the surge (ID-175).
-    h.update({ ...hit, time: 57.5 });
+    h.update({ ...hit, time: 147.5 });
     expect([banner.hidden, edge.hidden]).toEqual([true, false]);
     // The surge over, one of its enemies still standing: only the marker stays.
-    const straggler = { ...calm, time: 58 };
+    const straggler = { ...calm, time: 148 };
     const e = enemy(straggler, { surge: true });
     h.update(straggler);
     expect([banner.hidden, edge.hidden]).toEqual([true, true]);
@@ -435,7 +435,7 @@ describe('the horde-only HUD on the page (ID-066)', () => {
         ]),
       ].join(' | ');
     expect(said().match(/\d[\d,]* on the field/g)).toEqual([`${fieldCount(s)} on the field`]);
-    expect(said().match(/\d:\d\d left/g)).toEqual(['1:00 left']);
+    expect(said().match(/\d:\d\d left/g)).toEqual(['2:30 left']);
     expect(said()).not.toMatch(/Waves?(?: cleared)? \d+\//);
     // A big crowd: still one count, in one format.
     const crowd = { ...s, enemies: [...s.enemies] };
@@ -464,7 +464,7 @@ describe('the horde-only HUD on the page (ID-066)', () => {
       `Normal ${RADIO_HORDES[0]}, boss horde`,
     );
     expect(root.querySelector('.hud-corner-wave')!.textContent).toBe(clockLine(s, false));
-    expect(root.querySelector('.hud-corner-wave')!.textContent).toMatch(/^1:30 · /);
+    expect(root.querySelector('.hud-corner-wave')!.textContent).toMatch(/^3:30 · /);
     // The clock out, nobody left: "Clear the field · 0 left".
     const out = { ...s, time: s.timed!.seconds + 5, enemies: [] };
     h.update(out);

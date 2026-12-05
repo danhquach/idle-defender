@@ -70,13 +70,25 @@ jobs:
           # the shipping fight); the wave-path originals and their `timed/` twins became one set. The groups
           # keep the ones the twins were measured in (ID-341; local one-worker times: a 450 s, b 358 s, c about
           # 330 s); each limit is at least 1.7 x (2 x local), so a runner twice as slow still passes.
-          - id: clock-a
-            name: Unit (clock A, themes, gun parity, research, throwables)
+          # ID-366 (#736): the 150 s / 210 s clocks made every fight longer. Cold, one worker, per file (seconds): themes 283,
+          # gun-parity 303, research 197, throwables 130 (A: 913 s, which needs 52 min, so A is split in two);
+          # professions 196, professions-offgun 72, traits 125, horde-only 52, late-hordes 94, squad-power 15 (B: 554 s,
+          # 31.4 min, limit 35); cards 86, epic-cards 44, cards-under-power 85, survivor-cards 28, wire 46, modes 59, hell 43,
+          # farming 82, squad8 49, pressure 23 (C: 545 s, 30.9 min, limit 35); pace 162 (9.2 min); guns 63 and firing-line 27;
+          # the last job: unit 240 s, lint, build and bare 13, campaign 16, heavy-rounds 8, horror 3 (about 280 s, 15.9 min, limit 20).
+          - id: clock-a1
+            name: Unit (clock A1, themes, throwables)
             tests: >-
               src/core/balance/themes.test.ts
+              src/core/balance/throwables.test.ts
+            # 413 s local: 1.7 x 2 x 413 s = 23.4 min.
+            timeout: 25
+          - id: clock-a2
+            name: Unit (clock A2, gun parity, research)
+            tests: >-
               src/core/balance/gun-parity.test.ts
               src/core/balance/research.test.ts
-              src/core/balance/throwables.test.ts
+            # 500 s local: 1.7 x 2 x 500 s = 28.3 min.
             timeout: 30
           - id: clock-b
             name: Unit (clock B, professions, traits, horde-only, late hordes)
@@ -87,7 +99,8 @@ jobs:
               src/core/balance/horde-only.test.ts
               src/core/balance/late-hordes.test.ts
               src/core/balance/squad-power.test.ts
-            timeout: 25
+            # 554 s local: 1.7 x 2 x 554 s = 31.4 min.
+            timeout: 35
           - id: clock-c
             name: Unit (clock C, cards, wire, modes, Hell, farming, pressure)
             tests: >-
@@ -101,7 +114,8 @@ jobs:
               src/core/balance/farming.test.ts
               src/core/balance/squad8.test.ts
               src/core/balance/pressure.test.ts
-            timeout: 25
+            # 545 s local: 1.7 x 2 x 545 s = 30.9 min.
+            timeout: 35
           # ID-364: the campaign pace file plays 5 campaigns to Horde 50 (about 90 s locally; a campaign file runs
           # about 6x slower on CI), so it has its own job.
           - id: pace
@@ -117,6 +131,8 @@ jobs:
           - id: rest
             name: Lint, build, other unit
             checks: true
+            # About 280 s local (see above): 1.7 x 2 x 280 s = 15.9 min.
+            timeout: 20
             tests: >-
               --exclude src/core/balance/themes.test.ts
               --exclude src/core/balance/gun-parity.test.ts

@@ -47,6 +47,14 @@ import { squadAt } from './balance/shared.ts';
 (TIMED as { bossAt: number }).bossAt = 30;
 // ID-364 staggers a boss horde's Horrors (`TIMED.bossGap`); these tests meet them together, as before.
 (TIMED as { bossGap: number }).bossGap = 0;
+// ID-366 lengthened the clock (150 s, boss 210 s), slowed the rush to 1.5 and put the last surge at 3x; the
+// maths here is pinned at the design's 60 s / 90 s clock, rush 2 and one surge rate, with no clock HP factor.
+// The shipping values are pinned in timedhorde-long.test.ts.
+Object.assign(TIMED.seconds, { horde: 60, boss: 90 });
+Object.assign(TIMED.surge.last, { rate: 2 });
+Object.assign(TIMED.clockHp, { horde: 1, boss: 1 });
+(TIMED as { rush: number }).rush = 2;
+(TIMED as { bossFirst: number }).bossFirst = 20;
 
 /** A timed Horde `n` under the harder rules; the first defender never fires and cannot fall. */
 function timedFight(n = 1, over: Partial<HordeSetup> = {}, seed = 1): HordeState {
