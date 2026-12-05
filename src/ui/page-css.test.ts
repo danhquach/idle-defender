@@ -379,7 +379,9 @@ describe('the horde panel is content-sized, in one layout (ID-196, ID-200)', () 
     expect(cue).toMatch(/position: sticky;[^}]*bottom: 0;/);
     // Pulled up by its own height and the body's gap, whatever the gap is (a short window's
     // is smaller): the cue nets no room, so the scroll end it measures never moves.
-    expect(cue).toMatch(/margin-top: calc\(-28px - var\(--scroll-gap\)\);/);
+    expect(cue).toMatch(/margin-top: calc\(-38px - var\(--scroll-gap\)\);/);
+    // ID-367: it reaches down over the scroll box's bottom padding, not on the last line's text.
+    expect(cue).toMatch(/bottom: calc\(-1 \* var\(--space-10\)\);/);
     expect(rule('.hud-debrief .hud-result-scroll')).toMatch(
       /--scroll-gap: var\(--space-10\);[^}]*gap: var\(--scroll-gap\);/,
     );
@@ -742,14 +744,14 @@ describe('a narrow desktop fight: the Scrap chip steps down (ID-228)', () => {
       'body:not\\(:has\\(\\.camp-scrim:not\\(\\[hidden\\]\\), \\.menu-scrim:not\\(\\[hidden\\]\\)\\)\\)';
     expect(rules).toMatch(
       new RegExp(
-        `@media \\(min-width: 641px\\) and \\(max-width: 929px\\) and \\(min-height: 541px\\),\\s*\\(min-width: 641px\\) and \\(max-width: 929px\\) and \\(pointer: fine\\) \\{\\s*${away} \\.scrap-chip \\{\\s*top: 71px;\\s*right: calc\\(54px \\+ var\\(--research-w\\)\\);\\s*\\}\\s*${away} \\.research-button \\{\\s*top: 71px;\\s*right: 54px;\\s*\\}\\s*${away} \\.map-button \\{\\s*top: 71px;\\s*right: 12px;`,
+        `@media \\(min-width: 641px\\) and \\(max-width: 929px\\) and \\(min-height: 541px\\),\\s*\\(min-width: 641px\\) and \\(max-width: 929px\\) and \\(pointer: fine\\) \\{\\s*${away} \\.scrap-chip \\{\\s*top: 77px;\\s*right: calc\\(54px \\+ var\\(--research-w\\)\\);\\s*\\}\\s*${away} \\.research-button \\{\\s*top: 77px;\\s*right: 54px;\\s*\\}\\s*${away} \\.map-button \\{\\s*top: 77px;\\s*right: 12px;`,
       ),
     );
   });
 
   it('the Fast-forward chip steps aside where the third row is under the speeds (ID-263)', () => {
     expect(rules).toMatch(
-      /\(pointer: fine\) \{[^@]*\.map-button \{\s*top: 71px;\s*right: 12px;\s*\}\s*\.hud-skip-chip \{\s*display: none;/,
+      /\(pointer: fine\) \{[^@]*\.map-button \{\s*top: 77px;\s*right: 12px;\s*\}\s*\.hud-skip-chip \{\s*display: none;/,
     );
   });
 
@@ -1459,7 +1461,11 @@ describe('the phone fight HUD (ID-275)', () => {
     expect(narrow).toMatch(
       /\.hud-card-has-art > \.hud-card-title \{[^}]*grid-column: 1 \/ -1;[^}]*overflow: visible;/,
     );
-    expect(narrow).toMatch(/\.hud-card-has-art > \.hud-card-kind \{[^}]*grid-row: 1;/);
+    // ID-367: the rarity line has the card's full width on its own row, under the name.
+    expect(narrow).toMatch(
+      /\.hud-card-has-art > \.hud-card-kind \{[^}]*grid-column: 1 \/ -1;[^}]*grid-row: 3;/,
+    );
+    expect(narrow).toMatch(/\.hud-card-has-art > \.hud-card-body \{\s*grid-row: 4;/);
     // The row is the container and the cards' scroll box: the buttons never scroll away.
     const row = rule('.hud-cards:has(> .hud-offer-actions) > .hud-card-row');
     expect(row).toMatch(/container-type: inline-size;/);
@@ -1542,8 +1548,9 @@ describe('the phone squad screen and result (ID-274)', () => {
     expect(foot).toMatch(/display: flex;\s*flex-direction: column;/);
     expect(foot).toMatch(/min-height: 0;/);
     const pick = rule('.hud-debrief .hud-horde-pick');
+    // ID-367: it keeps its select whole (a wrapped header cut it off); a wrapped header cannot cut it off.
     expect(pick).toMatch(/flex: 0 1 auto;/);
-    expect(pick).toMatch(/min-height: 0;/);
+    expect(pick).toMatch(/min-height: 56px;/);
     expect(pick).toMatch(/overflow-y: auto;/);
     // One scrolling column: a wrapping column sent the select and Power past the card's edge.
     expect(pick).toMatch(/flex-wrap: nowrap;/);
@@ -1610,9 +1617,11 @@ describe('the phone sheets (ID-276)', () => {
     expect(sheet).toMatch(/border-radius: 0;/);
   });
 
-  it('the header is 28 px; its controls are real 44 px boxes reaching 16 px past it, 8 px apart', () => {
+  it('the header is 30 px (2 px of top padding); its controls are real 44 px boxes reaching 16 px past it, 8 px apart', () => {
     const head = rule('.camp-head,\n  .menu-scrim .menu-tabs');
-    expect(px(head, 'height')).toBe(28);
+    expect(px(head, 'height')).toBe(30);
+    const TOP_PAD = 2;
+    expect(head).toMatch(new RegExp(`padding: ${TOP_PAD}px var\\(--space-8\\) 0;`));
     expect(head).toMatch(/gap: var\(--space-8\);/);
     const pill = rule('.camp-tabs .camp-tab,\n  .menu-scrim .menu-tabs .menu-tab');
     expect(px(pill, 'height')).toBe(44);
@@ -1624,8 +1633,9 @@ describe('the phone sheets (ID-276)', () => {
     expect(shell).not.toMatch(/\.camp-tab::after|\.menu-tab::after|\.camp-tools[^{]*::after/);
     // The body starts 24 px under the line: 16 for the reach and 8 clear.
     expect(px(head, 'margin-bottom')).toBe(24);
-    expect(px(pill, 'height') - px(head, 'height') + 8).toBe(px(head, 'margin-bottom'));
-    expect(px(head, 'height') + px(head, 'margin-bottom')).toBe(52);
+    // The pills hang from the head's 2 px top padding (TOP_PAD), so their reach is measured from it.
+    expect(TOP_PAD + px(pill, 'height') - px(head, 'height') + 8).toBe(px(head, 'margin-bottom'));
+    expect(px(head, 'height') + px(head, 'margin-bottom')).toBe(54);
   });
 
   it('the status line shares the band: a 16 px line between the pills and the tools', () => {
@@ -1798,7 +1808,7 @@ describe('the phone sheets (ID-276)', () => {
     );
     expect(shell).toMatch(/\.inv-combine-all \+ \.inv-buy \{\s*margin-left: var\(--space-8\);/);
     expect(shell).toMatch(
-      /@container \(max-width: 359px\) \{[\s\S]*?\.inv-stash-head \{\s*flex-wrap: wrap;\s*margin-left: 0;[\s\S]*?\.inv-stash-heading \{[^}]*min-height: 44px;[^}]*margin-left: 140px;/,
+      /@container \(max-width: 359px\) \{[\s\S]*?\.inv-stash-head \{\s*flex-wrap: wrap;\s*margin-left: 0;[\s\S]*?\.inv-stash-heading \{[^}]*min-height: 44px;[^}]*margin-left: 148px;/,
     );
     expect(rules).toMatch(
       /@media \(pointer: coarse\) \{\s*\.confirm-actions \.menu-action \{\s*min-height: 44px;/,
