@@ -42,27 +42,26 @@ const CASES: [number, number][] = [
 ];
 
 const GOLDEN: Record<string, string> = {
-  'h1-L1-won': 'f8c47b6e:12137',
-  'h10-L9-won': 'd127997a:20159',
-  'h20-L18-lost': 'fdfd69b:40907',
-  'h20-L40-won': 'a7658bd9:20514',
-  'h30-L27-lost': '5ba11a8:45494',
-  'h30-L70-won': 'e127ca4d:20237',
-  'h4-L4-won': 'c0706257:17126',
-  'h45-L40-lost': '297193b:43698',
-  'h5-L5-won': '2faf4855:19372',
-  'h50-L150-won': '43332843:20366',
-  'h50-L45-lost': '5bdc2010:43749',
-  'replay-won': 'c5071671:13884',
+  'h1-L1-won': '855c15a:12053',
+  'h10-L9-won': 'f6ccc56c:20066',
+  'h20-L18-lost': '9532e9f4:37117',
+  'h20-L40-won': '36a6a833:20451',
+  'h30-L27-lost': 'bff7c412:43691',
+  'h30-L70-won': '39e0ffe2:20195',
+  'h4-L4-won': 'ae4602ab:17042',
+  'h45-L40-lost': 'f6a58f88:43618',
+  'h5-L5-won': '95591e13:18874',
+  'h50-L150-won': '3d13ae93:20362',
+  'h50-L45-lost': 'f55bd20e:44617',
+  'replay-won': 'fed33244:13806',
 };
 
-/** CI's runtime (Node 22 on x64): the digests that differ there, taken from the branch on CI. */
-const NODE_22: Record<string, string> = {
-  'h20-L18-lost': '3a4e541a:40910',
-  'h20-L40-won': 'ff53122d:20518',
-  'h50-L150-won': '6c39476f:20366',
-  'h50-L45-lost': 'e447a97a:43749',
-};
+/**
+ * CI's runtime (Node 22 on x64): the digests that differ there, taken from the branch on CI.
+ * ID-357: every case re-recorded on Node 25 after the card rework (ID-350 – ID-356) merged with the
+ * timed path; the Node 22 entries are dropped until CI's Node 22 values are filled in.
+ */
+const NODE_22: Record<string, string> = {};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);
