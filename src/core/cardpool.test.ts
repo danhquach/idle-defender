@@ -154,7 +154,9 @@ describe('rarity', () => {
       'bulwark',
       'scavenged-ammo',
     );
-    // No turret, so Power Surge (rare) is out too: down to common.
+    // Both slots have their add-on (ID-350), so no slot card (rare) is offered; no turret, so Power
+    // Surge (rare) is out too: down to common.
+    s.addOn = { ammo: 'shock-rounds', throw: 'molotov' };
     expect(upgrades(rollOffer(top, s)).map((id) => UPGRADES[id].rarity)).toEqual([
       'common',
       'common',

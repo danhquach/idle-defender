@@ -12,9 +12,11 @@ import {
 } from './armoury.ts';
 import { recruit } from './camp.ts';
 import {
+  addOnFor,
   chooseCard,
   isResearchCard,
   OFFER_SIZE,
+  replaces,
   rollOffer,
   UPGRADE_IDS,
   UPGRADES,
@@ -202,8 +204,17 @@ export function cardsOpen(s: HordeState): UpgradeId[] {
 }
 
 function cardCheck(s: HordeState, id: UpgradeId): string | null {
-  return fightLock(s) ?? (cardsOpen(s).includes(id) ? null : "That card can't come in this fight");
+  // A slot card whose slot is held can only come as its add-on (ID-350), never as a swap: refused
+  // when the slot already has its add-on.
+  const lock = fightLock(s);
+  if (lock) return lock;
+  if (replaces(s, id) && !addOnFor(s, id)) return 'That slot already has its add-on';
+  return cardsOpen(s).includes(id) ? null : "That card can't come in this fight";
 }
+
+/** Card `id` as an offer card in `s`: an add-on when its slot is held by another card (ID-350). */
+const cardOf = (s: HordeState, id: UpgradeId): Card =>
+  addOnFor(s, id) ? { kind: 'upgrade', id, addOn: true } : { kind: 'upgrade', id };
 
 /** A level-up offer now, card `id` first, the rest rolled as an offer rolls them. */
 export function offerCard(s: HordeState, id: UpgradeId): DebugFight {
@@ -213,7 +224,7 @@ export function offerCard(s: HordeState, id: UpgradeId): DebugFight {
   const rolled = rollOffer(rngFrom(next.rng), next).filter(
     (c) => !(c.kind === 'upgrade' && c.id === id),
   );
-  const first: Card = { kind: 'upgrade', id };
+  const first = cardOf(next, id);
   // As many cards as an offer has: the one asked for takes a rolled one's place.
   next.offer = [first, ...rolled].slice(0, OFFER_SIZE);
   return { ok: true, state: next };
@@ -223,7 +234,7 @@ export function offerCard(s: HordeState, id: UpgradeId): DebugFight {
 export function grantCard(s: HordeState, id: UpgradeId): DebugFight {
   const lock = cardCheck(s, id);
   if (lock) return refuse(lock);
-  return { ok: true, state: chooseCard({ ...s, offer: [{ kind: 'upgrade', id }] }, 0) };
+  return { ok: true, state: chooseCard({ ...s, offer: [cardOf(s, id)] }, 0) };
 }
 
 /** Survivor `id` on the line at 0 HP: the fight's next step injures them. */

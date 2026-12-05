@@ -3113,6 +3113,26 @@ button[data-card='tar-moat'] .hud-held-icon,
   white-space: nowrap;
 }
 
+/* The slot's add-on (ID-350): its own icon, small, inside the chip's upper left so no strip clips it. */
+.hud-held-addon {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  padding: 1px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-bar-bg);
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.hud-held-tip-addon {
+  font-weight: 600;
+}
+
 /* A timed cost still running (ID-137): its countdown, in the warning colour. */
 .hud-held-badge-cost {
   border-color: var(--color-danger);
@@ -9399,6 +9419,14 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     padding: 0 2px;
     font-size: 8px;
     line-height: 9px;
+  }
+
+  .hud-held-addon {
+    top: 0;
+    left: 0;
+    width: 8px;
+    height: 8px;
+    padding: 0;
   }
 
   .hud-held-tip {

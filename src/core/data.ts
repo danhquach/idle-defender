@@ -1807,6 +1807,25 @@ export const CARD = {
     haze: 0.9,
   },
   /**
+   * Add-ons (ID-350; starting values, tuned by ID-357): while an ammo or throwable slot holds a card,
+   * its other cards are offered as one add-on of about a third of their level 1 effect, fixed at the
+   * hit or the throw, with no card level and no Mk. Ammo: `burn` and `toxin` are shares of
+   * Shambler HP a second (for the cards' own `seconds`; Toxin has no burst), `shock` is the
+   * paralysis in s. Throwables: `frag` is the burst's share of Shambler HP (card radius), `flash` the
+   * stun in s (card radius), `fire` a small Molotov fire (`burn` a second for `seconds`) and `cloud`
+   * a small Toxin Canister cloud (`share` a second for `seconds`, `burst` once when fire sets it off);
+   * a fire and a cloud keep the full radius.
+   */
+  addOn: {
+    burn: 0.01,
+    shock: 0.1,
+    toxin: 0.01,
+    frag: 0.08,
+    flash: 1,
+    fire: { burn: 0.033, seconds: 2 },
+    cloud: { share: 0.0133, seconds: 3, burst: 0.1 },
+  },
+  /**
    * Barbed Wire: the band `from`–`to` px in front of the outermost layer, and how much it
    * slows per level. Each row of it (one per segment) has HP (`durability`) per level (ID-104),
    * × the wave's enemies over `perWave` when that's more (ID-123; 30 since ID-133, which

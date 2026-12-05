@@ -1,9 +1,14 @@
 // The words and the strip of the cards: a card pick's text, an effect line, and the held cards' chips.
-import { UPGRADES } from '../core/cards.ts';
+import { addOnFor, slotOf, UPGRADES } from '../core/cards.ts';
 import { CARD } from '../core/data.ts';
 import { cardLevel, repairsLeft, rushWindow } from '../core/hordelookup.ts';
 import type { Card, HordeState, UpgradeId } from '../core/hordetypes.ts';
 import {
+  addOnHeld,
+  addOnLine,
+  addOnName,
+  addOnPitch,
+  addOnTitle,
   effectAt,
   type CardPitch,
   cardPitch,
@@ -41,6 +46,27 @@ export function cardText(
     };
   }
   const u = UPGRADES[card.id];
+  // An add-on (ID-350) names the card it is for; its words are its own and it swaps nothing.
+  const held = card.addOn ? addOnFor(state, card.id) : null;
+  if (held) {
+    const p = addOnPitch(card.id);
+    const kind = `${capital(u.rarity)} ${u.category}`;
+    const synergy = synergyText(state, card.id);
+    return {
+      // One line for the name (every offer card is one size, ID-310): the held card goes under it.
+      title: addOnName(card.id),
+      body: p.text,
+      kind: addOnHeld(held),
+      ...(synergy ? { synergy: `Synergy — ${synergy}` } : {}),
+      pitch: p,
+      spoken: [
+        addOnTitle(card.id, held),
+        p.text,
+        kind,
+        ...(synergy ? [`Synergy: ${synergy}`] : []),
+      ].join('. '),
+    };
+  }
   const synergy = synergyText(state, card.id);
   const p = cardPitch(state, card.id);
   const e = p.effect;
@@ -102,6 +128,8 @@ export interface HeldCard {
    * "Fire rate +20%, 2 s left" (`heavy` for 35%); absent when idle.
    */
   live?: { text: string; heavy?: true };
+  /** The slot's add-on (ID-350), shown as a small second icon on the chip: its id and its tip line. */
+  addOn?: { id: UpgradeId; line: string };
 }
 
 /** Kills left until Momentum's next reload (ID-245). */
@@ -127,7 +155,7 @@ export const HELD_GAP = 8;
 /** The upgrade cards held this horde, in pick order (ID-113); a replaced ammo card is gone. */
 export function heldCards(
   s: Pick<HordeState, 'taken' | 'cardLevels'> &
-    Partial<Pick<HordeState, 'time' | 'repairsUntil' | 'streak' | 'rush' | 'tech'>>,
+    Partial<Pick<HordeState, 'time' | 'repairsUntil' | 'streak' | 'rush' | 'tech' | 'addOn'>>,
 ): HeldCard[] {
   // Field Repairs' fire-rate cost while it runs (ID-137): its seconds left on the chip.
   const left =
@@ -163,6 +191,9 @@ export function heldCards(
               ...(rush.heavy ? { heavy: true as const } : {}),
             }
           : undefined;
+    const slot = slotOf(id);
+    const addOnId = slot ? s.addOn?.[slot] : undefined;
+    const addOn = addOnId === undefined ? undefined : { id: addOnId, line: addOnLine(addOnId) };
     return {
       id,
       badge: secs
@@ -175,7 +206,8 @@ export function heldCards(
       title: `${CARD_NAME[id]} · ${level}`,
       effect,
       kind,
-      spoken: `${CARD_NAME[id]}, ${spokenLevel}. ${effect.replaceAll('×', 'times ')}. ${cost ? `${cost.replace('−', 'minus ')}. ` : ''}${live ? `${live.text}. ` : ''}${kind}`,
+      spoken: `${CARD_NAME[id]}, ${spokenLevel}. ${effect.replaceAll('×', 'times ')}. ${cost ? `${cost.replace('−', 'minus ')}. ` : ''}${live ? `${live.text}. ` : ''}${addOn ? `${addOn.line}. ` : ''}${kind}`,
+      ...(addOn ? { addOn } : {}),
       ...(cost ? { cost } : {}),
       ...(live ? { live } : {}),
     };

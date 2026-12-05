@@ -2125,6 +2125,8 @@ spacing real hordes have (see the ID-077 note below).
   are the biggest share of their fire. The steps still multiply with it
   (below). It is still unlocked by Horde 10's boss.
 
+  *(ID-350: offers no longer swap a slot's card: while a slot holds a card, the slot's other cards come as add-ons; see "Add-ons" below. The swap rules in the next two paragraphs now apply only to a card placed outside an offer.)*
+
   **One ammo slot (ID-097, ID-285):** the squad holds at most one of Incendiary
   Rounds, Shock Rounds and Toxin Rounds; all three stay in the pool all horde (Toxin Rounds is
   ungated, like the other two: it is a rare behaviour card in `SQUAD_CARDS`, and its unlock node only
@@ -2154,6 +2156,27 @@ spacing real hordes have (see the ID-077 note below).
   as an enemy is in reach. The pick skips the offer's own gates (Flashbang
   and Molotov need 12 enemies on the field to be offered; a starting pick
   does not).
+
+  **Add-ons (ID-350; starting values, tuned by ID-357).** While a slot (ammo; throwable) holds a card, that
+  slot's other cards are offered as **add-ons** to the held card, never as swaps. Taking one never removes
+  the held card or its levels.
+  - **Rules.** A slot has **one add-on, one level** (`HordeState.addOn`, `{ ammo?, throw? }`, the add-on's id is the other card's id; absent until one is taken). Once a slot has its add-on, none of that slot's other cards is offered again; the held card still levels up as before. An empty slot offers its cards as full cards, as before. The starting pick (ID-284) counts as held, so a fight that starts with Incendiary Rounds offers Shock Rounds, Toxin Rounds, and only those two, as add-ons. Research Mk upgrades (§11) apply to the held card only, never to an add-on. An add-on offer is gated like any card (banned, Card Block, the fight's pool, rarity of the add-on's own card), but not by the crowd gate (`CARD.crowd`): it works whenever the held throwable does. The slot's cards are the same ones as before: ammo = Incendiary, Shock, Toxin; throwable = Frag Grenades, Flashbang, Molotov, Toxin Canister (Piercing Rounds is not an ammo-slot card).
+  - **Offer card.** It carries `addOn: true` (a flag on the upgrade offer: the id is still the card's own, so Ban, Reroll, the pool and the rarity treat it as the card it is). Its tag says "Add-on", its name line reads "Shock add-on" (an offer card is one size with a one-line name, ID-310, so a name as long as the screen reader's "Add-on: Shock for your Incendiary" cannot fit), the line under it, where other cards say their rarity, names the held card ("For your Incendiary"), its effect line is the add-on's own words (48 characters at most); it has no swap warning. The held card's chip shows a small second icon of the add-on, and its tip adds a line like "Add-on: Shock. Hits paralyse for 0.1 s". The Cards index lists each add-on under its parent card's Description ("Add-on:" lead); the 33-card count is unchanged, add-ons are not new cards.
+  - **Numbers** (`CARD.addOn`, one table; about a third of the full card's level 1 (Shock and Toxin: half, as the ticket sets), rounded):
+
+    | Add-on (slot) | Effect, applied beside the held card's own | Full card, Lv 1 |
+    |---|---|---|
+    | Incendiary (ammo) | A bullet hit burns the enemy **1%** of this wave's Shambler HP a second for **3 s** (a restart, never a stack) | 3% |
+    | Shock (ammo) | A hit paralyses for **0.1 s** (half for a Brute, Swollen or Horror); the 1 s re-paralysis immunity applies | 0.2 s |
+    | Toxin (ammo) | A hit poisons **1%** a second for **4 s**, armour ignored, **no burst** on death (it never chains either) | 2%, bursts 15% |
+    | Frag (throwable) | The held throw also bursts where it lands for **8%** of this wave's Shambler HP within **70 px** (armour ignored) | 25% |
+    | Flashbang (throwable) | The held throw also stuns **1 s** every enemy it can stun within **100 px** (the Flashbang immunity rules apply; the squad glare is the held Flashbang's cost, so an add-on has none) | 3 s |
+    | Molotov (throwable) | The held throw also leaves a small fire: **⅓** of a Molotov fire's burn (**3.3%** a second) for **2 s**; enemies in it move 30% faster, as in any Molotov fire | 10%/s, 4 s |
+    | Canister (throwable) | The held throw also leaves a small cloud: **1.33%** a second for **3 s**, bursting for **10%** when fire sets it off; squad bullets deal 10% less inside it, as in any cloud | 4%, 8 s, 30% |
+
+    "Small" is the strength and the life, not the size: an add-on fire and cloud keep the full radius (**50 px**, **70 px**), because the radius is the one hit circle every fire, slick and cloud check shares. An add-on's numbers are fixed at the throw or the hit and use no Mk, no card level and no extra RNG draw (the Incendiary Mk III burst roll is the held card's only).
+  - **Fire is fire.** An Incendiary add-on's burn lights an unlit Oil Bomb slick, a Toxin Canister cloud and a full Tar Moat under the enemy exactly as the full card's hit does (the same `ignite`); a Molotov add-on's fire lights them as a Molotov fire does (it is a fire on `HordeState.fires`). A Toxin or Shock add-on lights nothing. The Oil Bomb's and Molotov's synergy lines count an add-on as held.
+  - **Scripted player** (`squadPick`, ID-097): an add-on offer ranks as the card it adds ranks in `SQUAD_PICKS`; it is never the "replaces" last-place rank. Balance is not re-run here (ID-357).
 
   **Throws are carried, not endless (ID-178):** each survivor carries up
   to **3** throws (`CARD.throws.carry`); a throw uses one, and one comes
@@ -2466,7 +2489,7 @@ spacing real hordes have (see the ID-077 note below).
   first card shown is picked on opening; a filter keeps the pick while it shows it, else picks the first card
   shown): the picture (grey with a padlock while locked), the name, rarity and category, then a **Description**
   block with the effect (a levelled card every level, with "Lv 1:", "Lv 2:", "Lv Max:" in a muted semibold lead,
-  as its offer card spells it, with the Research Center's Mk numbers; a locked card shows its effect too) and an
+  as its offer card spells it, with the Research Center's Mk numbers; a locked card shows its effect too; an ammo or throwable card adds one more line led "Add-on:" with what it does as an add-on, ID-350) and an
   **Unlock** block: "Unlocked" or "Locked", then how. An unlocked card says how it was unlocked: "In every card
   pool from the start", "Unlocked by beating Horde 10", "Unlocked by beating Horde 20 on Nightmare", "Unlocked by
   researching Wall Machine Gun". A locked card gives the condition in plain words, one rule for every line (no

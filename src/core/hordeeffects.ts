@@ -55,7 +55,8 @@ export const taken = (s: Pick<HordeState, 'time'>, e: Enemy, dmg: number): numbe
  */
 export function ignite(s: HordeState, e: Enemy): void {
   e.burnUntil = s.time + CARD.burn.seconds;
-  e.burnDps = burnDpsOf(s);
+  // An Incendiary add-on (ID-350) burns at its own rate: no level, no Mk.
+  e.burnDps = took(s, 'incendiary-rounds') ? burnDpsOf(s) : CARD.addOn.burn * shamblerHp(s);
   for (const slick of slicksUnder(s, e)) lightSlick(s, slick);
   for (const c of s.clouds ?? []) if (inOne(c, e)) c.litAt ??= s.time;
   const strip = s.moat ? moatStrip(s) : null;

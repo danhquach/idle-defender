@@ -20,7 +20,15 @@ import {
   took,
 } from './hordelookup.ts';
 import { popOn } from './hordepops.ts';
-import type { Defender, Enemy, Grenade, HordeState, Slick, Throwable } from './hordetypes.ts';
+import type {
+  Defender,
+  Enemy,
+  Grenade,
+  HordeState,
+  Slick,
+  Throwable,
+  UpgradeId,
+} from './hordetypes.ts';
 
 /**
  * Throw targets' crowds (ID-329): the living enemies filed in cells `radius` wide, so
@@ -82,6 +90,19 @@ export function heldThrowable(s: Pick<HordeState, 'taken'>): Throwable | null {
   return took(s, 'toxin-canister') ? 'canister' : null;
 }
 
+const THROW_OF: Readonly<Partial<Record<UpgradeId, Throwable>>> = {
+  'frag-grenades': 'frag',
+  flashbang: 'flashbang',
+  molotov: 'molotov',
+  'toxin-canister': 'canister',
+};
+
+/** The throwable slot's add-on (ID-350) as the item it throws, or null with none. */
+export function addOnThrowable(s: Pick<HordeState, 'addOn'>): Throwable | null {
+  const id = s.addOn?.throw;
+  return id === undefined ? null : (THROW_OF[id] ?? null);
+}
+
 /**
  * The throwable slot (design §8, ID-139): when due, the survivor on the line nearest the
  * target who still carries a throw throws the card held, at the enemy outside the camp,
@@ -141,6 +162,9 @@ export function throwHeld(s: HordeState): void {
       ...(item === 'molotov' && mk > 0 ? { dmg: TECH_FX.mk.fire[mk - 1]! } : {}),
     });
   }
+  // The slot's add-on (ID-350) rides on the throw and lands where it lands.
+  const plus = addOnThrowable(s);
+  if (plus !== null) s.grenades[s.grenades.length - 1]!.plus = plus;
   s.feats.push({ kind: 'throw', by: aim.by, at: s.time });
   if (carried(thrower) === CARD.throws.carry) thrower.throwBackAt = s.time + c.every;
   thrower.throws = carried(thrower) - 1;
@@ -292,19 +316,81 @@ function landItem(s: HordeState, g: Grenade, item: Exclude<Throwable, 'frag'>): 
     });
     return;
   }
-  const reach = g.reach ?? CARD.flashbang.radius;
+  flashAt(s, g.x, g.y, g.reach ?? CARD.flashbang.radius, seconds, g.reach);
+}
+
+/**
+ * A Flashbang's landing at `(x, y)` (ID-139): a white pop `radius` px wide (the card's own when
+ * absent) and every enemy within `reach` it can stun is stunned for `seconds`. The Flashbang add-on
+ * (ID-350) lands the same way at its own seconds.
+ */
+function flashAt(
+  s: HordeState,
+  x: number,
+  y: number,
+  reach: number,
+  seconds: number,
+  radius?: number,
+): void {
   s.blasts.push({
     skill: 'flashbang',
-    x: g.x,
-    y: g.y,
+    x,
+    y,
     at: s.time,
-    ...(g.reach !== undefined ? { radius: g.reach } : {}),
+    ...(radius !== undefined ? { radius } : {}),
   });
   for (const e of s.enemies) {
     if (e.hp <= 0 || !flashable(s, e)) continue;
-    if (Math.hypot(e.x - g.x, e.y - g.y) > reach + EPS) continue;
+    if (Math.hypot(e.x - x, e.y - y) > reach + EPS) continue;
     e.dazedUntil = s.time + seconds;
     e.stunnedUntil = Math.max(e.stunnedUntil, e.dazedUntil);
+  }
+}
+
+/**
+ * The throwable slot's add-on landing beside the held throw's own (ID-350), with the numbers of
+ * `CARD.addOn`: Frag bursts within the Frag radius (armour ignored), Flashbang stuns within its
+ * radius, Molotov leaves a small fire and Canister a small cloud, both at the full radius. A fire
+ * is a fire on `s.fires`, so it lights a slick, a cloud and the moat as any Molotov fire does.
+ */
+function landPlus(s: HordeState, g: Grenade): void {
+  const fx = CARD.addOn;
+  switch (g.plus) {
+    case 'frag': {
+      const damage = fx.frag * shamblerHp(s);
+      for (const e of s.enemies) {
+        if (e.hp <= 0 || Math.hypot(e.x - g.x, e.y - g.y) > CARD.frag.radius + EPS) continue;
+        const dmg = taken(s, e, damage);
+        popOn(s, e, dmg);
+        e.hp = Math.max(0, e.hp - dmg);
+      }
+      // The held throw is gone on landing, so the burst is drawn as a bomb's fireball of the Frag
+      // radius (not an 'ignite' one, which counts toward IGNITE_CAP).
+      s.blasts.push({ skill: 'airstrike', x: g.x, y: g.y, at: s.time, radius: CARD.frag.radius });
+      break;
+    }
+    case 'flashbang':
+      flashAt(s, g.x, g.y, CARD.flashbang.radius, fx.flash);
+      break;
+    case 'molotov':
+      s.fires.push({
+        x: g.x,
+        y: g.y,
+        at: s.time,
+        until: s.time + fx.fire.seconds,
+        factor: fx.fire.burn / CARD.molotov.burn,
+      });
+      break;
+    case 'canister':
+      (s.clouds ??= []).push({
+        x: g.x,
+        y: g.y,
+        at: s.time,
+        until: s.time + fx.cloud.seconds,
+        share: fx.cloud.share,
+        burst: fx.cloud.burst,
+      });
+      break;
   }
 }
 
@@ -324,6 +410,7 @@ export function blowFrags(s: HordeState): void {
     g.burst = true;
     if (g.item !== undefined) {
       landItem(s, g, g.item);
+      landPlus(s, g);
       continue;
     }
     // The burst and reach are the ones it was thrown with (ID-284).
@@ -336,6 +423,7 @@ export function blowFrags(s: HordeState): void {
         e.hp = Math.max(0, e.hp - dmg);
       }
     }
+    landPlus(s, g);
   }
 }
 

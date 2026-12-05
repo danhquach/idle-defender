@@ -49,11 +49,11 @@ const GOLDEN: Record<string, string> = {
   'h20-L40-won': 'b1487f6:19854',
   'h30-L27-lost': '9fd4f989:48696',
   'h30-L70-won': 'e28e35e2:19936',
-  'h4-L4-won': 'b3eeadfd:16964',
+  'h4-L4-won': '7eeecccf:16940',
   'h45-L40-lost': 'ff99cd49:67750',
-  'h5-L5-won': 'bc342cdc:18507',
-  'h50-L150-won': '4e52a1b9:20045',
-  'h50-L45-lost': 'fb875175:48920',
+  'h5-L5-won': 'c79d4477:18782',
+  'h50-L150-won': '504df428:20023',
+  'h50-L45-lost': '3332dd47:49168',
   // ID-286: every entry re-recorded locally (Node 25): Toxin Canister joins every fight's offer pool (the
   // pool is in the state's text; a played fight also reshuffles). With it left out of `SQUAD_CARDS` the
   // ID-285 values below reproduce exactly (4ee18ea1:11963 for h1, 4ce48d19:13596 for the replay), so the
@@ -72,10 +72,13 @@ const GOLDEN: Record<string, string> = {
   // one card offered from the start (no hurt-survivor gate), so the offers (and the RNG) shift.
   // ID-352: every entry re-recorded locally (Node 25): Patch Up and Field Repairs became Repair Crew (rare,
   // offered for a hurt survivor too, and it heals), so the offers (and the RNG) shift.
+  // ID-350: h4-L4, h5-L5, h50-L150, h50-L45 and replay re-recorded locally (Node 25): a slot that holds a card
+  // offers its other cards as add-ons, never as swaps, so the offers (and the RNG) shift. The other entries and
+  // NODE_22's two (h20-L18, h20-L40) are unchanged.
   // ID-355: h20-L40, h30-L27, h5-L5 and h50-L45 re-recorded locally (Node 25): their plays pick Long Sight or
   // Speed Loaders, whose far crit and first-shot bonus change those fights. With both bonuses set to 0 every
   // entry above reproduces exactly. NODE_22's h20-L40 entry is dropped until CI's Node 22 value is filled in.
-  'replay-won': '498c517:13699',
+  'replay-won': '4fcde605:13729',
 };
 
 /**

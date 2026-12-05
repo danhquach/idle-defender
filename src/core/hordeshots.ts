@@ -69,6 +69,7 @@ import {
   EPS,
   farCrit,
   hasTech,
+  holds,
   loadersFirst,
   magazineOf,
   mkOf,
@@ -79,6 +80,7 @@ import {
   type PerkView,
   reloadIn,
   scavengeOf,
+  shamblerHp,
   took,
 } from './hordelookup.ts';
 import { popOn } from './hordepops.ts';
@@ -662,21 +664,24 @@ function cardHit(
   ignore: number,
   rng: Rng,
 ): void {
-  if (took(s, 'incendiary-rounds')) {
+  // An add-on (ID-350) acts beside the held card, but Mk III's burst and chain are the held card's.
+  if (holds(s, 'incendiary-rounds')) {
     ignite(s, e);
     // Incendiary Mk III (ID-295): the roll is drawn only here, so no other fight's RNG moves.
     if (mkOf(s, 'incendiary-rounds') === 2 && chance(rng, CARD.burn.burst.chance)) {
       igniteBurst(s, b, e);
     }
   }
-  if (took(s, 'shock-rounds')) shock(s, e);
+  if (holds(s, 'shock-rounds')) shock(s, e);
   if (mkOf(s, 'shock-rounds') === 2) chain(s, b, e, dealt, ignore);
   // Toxin Rounds (ID-285): a hit on an enemy still standing restarts its poison at the card's
   // numbers now; it never stacks. No slick or moat lights (the poison is not fire).
-  if (took(s, 'toxin-rounds') && e.hp > 0) {
+  // A Toxin add-on (ID-350) poisons at its own rate and carries no burst.
+  if (holds(s, 'toxin-rounds') && e.hp > 0) {
+    const card = took(s, 'toxin-rounds');
     e.toxUntil = s.time + CARD.toxin.seconds;
-    e.toxDps = toxDpsOf(s);
-    e.toxBurst = toxBurstOf(s);
+    e.toxDps = card ? toxDpsOf(s) : CARD.addOn.toxin * shamblerHp(s);
+    e.toxBurst = card ? toxBurstOf(s) : undefined;
   }
   // Piercing Rounds Mk III (ID-296): a hit on an enemy still standing adds a bleed stack, each
   // enemy a bullet goes through too; at the cap the oldest stack goes. No RNG.
@@ -822,9 +827,11 @@ function shock(s: HordeState, e: Enemy): void {
   if (e.hp <= 0 || stunned(s, e)) return;
   if (e.shockUntil !== undefined && s.time < e.shockUntil + CARD.shock.immune - EPS) return;
   const heavy = CARD.shock.heavyKinds.includes(e.kind);
-  const secs =
-    mkTimes(s, 'shock-rounds', TECH_FX.mk.shock, atLevel(s, 'shock-rounds', CARD.shock.seconds)) *
-    (heavy ? CARD.shock.heavy : 1);
+  // A Shock add-on (ID-350) paralyses for its own time: no level, no Mk.
+  const base = took(s, 'shock-rounds')
+    ? mkTimes(s, 'shock-rounds', TECH_FX.mk.shock, atLevel(s, 'shock-rounds', CARD.shock.seconds))
+    : CARD.addOn.shock;
+  const secs = base * (heavy ? CARD.shock.heavy : 1);
   e.shockUntil = s.time + secs;
   e.stunnedUntil = Math.max(e.stunnedUntil, e.shockUntil);
 }

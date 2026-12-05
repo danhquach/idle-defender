@@ -19,10 +19,10 @@ import {
   type TechBranch,
   type TechId,
 } from './data.ts';
-import { cardLevel, perkFactor, perkScale, squadCanCrit, took } from './hordelookup.ts';
+import { cardLevel, holds, perkFactor, perkScale, squadCanCrit, took } from './hordelookup.ts';
 import { rebuildWire, resizeWire, standing } from './horde.ts';
 import { wallFront } from './hordefield.ts';
-import type { Card, HordeState, Layer, Post, UpgradeId } from './hordetypes.ts';
+import type { AddOnSlot, Card, HordeState, Layer, Post, UpgradeId } from './hordetypes.ts';
 import type { Refusal } from './refusal.ts';
 import { chance, pick, rngFrom, type Rng } from './rng.ts';
 
@@ -270,12 +270,31 @@ export const THROWABLE_CARDS: readonly UpgradeId[] = [
   'toxin-canister',
 ];
 const SLOTS = [AMMO_CARDS, THROWABLE_CARDS] as const;
+const SLOT_NAMES = ['ammo', 'throw'] as const satisfies readonly AddOnSlot[];
+
+/** The add-on slot (ID-350) card `id` belongs to, or null for a card outside both slots. */
+export const slotOf = (id: UpgradeId): AddOnSlot | null =>
+  SLOT_NAMES[SLOTS.findIndex((cards) => cards.includes(id))] ?? null;
 
 /** The other card of `id`'s slot held while `id` isn't (picking `id` would replace it), or null. */
 export function replaces(state: Pick<HordeState, 'taken'>, id: UpgradeId): UpgradeId | null {
   const slot = SLOTS.find((cards) => cards.includes(id));
   if (!slot || took(state, id)) return null;
   return slot.find((other) => other !== id && took(state, other)) ?? null;
+}
+
+/**
+ * The held card of `id`'s slot that `id` would be the add-on of (ID-350), or null: `id` is not
+ * held, the slot holds another card, and the slot has no add-on yet. Every offer of such a card is
+ * an add-on, never a swap.
+ */
+export function addOnFor(
+  state: Pick<HordeState, 'taken' | 'addOn'>,
+  id: UpgradeId,
+): UpgradeId | null {
+  const held = replaces(state, id);
+  const slot = slotOf(id);
+  return held && slot && state.addOn?.[slot] === undefined ? held : null;
 }
 
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];
@@ -340,6 +359,10 @@ export function eligible(state: HordeState, id: UpgradeId): boolean {
   const u = UPGRADES[id];
   if (state.banned.includes(id)) return false;
   if (state.cardPool && !state.cardPool.includes(id)) return false;
+  // A slot that holds another card offers this one only as its add-on (ID-350), never as a swap:
+  // once the slot has its add-on nothing of it is offered. It works whenever the held card does,
+  // so the crowd gate below does not apply.
+  if (replaces(state, id)) return addOnFor(state, id) !== null;
   // A mode card (ID-222) comes only through a fight's card pool (never the full game's),
   // and only when the fight has what it answers.
   if (isModeCard(id) && (!state.cardPool || !modeCardRelevant(state, id))) return false;
@@ -431,17 +454,13 @@ export function synergyOf(state: HordeState, id: UpgradeId): Synergy | null {
   if (id === 'ricochet' && state.taken.includes('piercing-rounds')) return 'ricochet-pierce';
   if (id === 'piercing-rounds' && state.taken.includes('ricochet')) return 'pierce-ricochet';
   // Both of Oil Bomb's pairings held (ID-181): one line names both.
-  if (
-    id === 'oil-bomb' &&
-    state.taken.includes('incendiary-rounds') &&
-    state.taken.includes('molotov')
-  )
+  if (id === 'oil-bomb' && holds(state, 'incendiary-rounds') && holds(state, 'molotov'))
     return 'oil-both';
   // Oil Bomb + Incendiary Rounds (ID-132): its text names the pairing; the line says it is on.
-  if (id === 'oil-bomb' && state.taken.includes('incendiary-rounds')) return 'oil-incendiary';
+  if (id === 'oil-bomb' && holds(state, 'incendiary-rounds')) return 'oil-incendiary';
   if (id === 'incendiary-rounds' && state.taken.includes('oil-bomb')) return 'incendiary-oil';
   // Oil Bomb + Molotov (ID-181): a fire overlapping the slick lights it.
-  if (id === 'oil-bomb' && state.taken.includes('molotov')) return 'oil-molotov';
+  if (id === 'oil-bomb' && holds(state, 'molotov')) return 'oil-molotov';
   if (id === 'molotov' && state.taken.includes('oil-bomb')) return 'molotov-oil';
   return null;
 }
@@ -562,7 +581,8 @@ function rollCard(rng: Rng, state: HordeState, shown: readonly Card[]): Card | n
   const tech = state.tech ?? [];
   const w = tech.length === 0 ? [] : offerWeights(left, tech);
   const weights = tech.length === 0 ? undefined : new Map(left.map((id, i) => [id, w[i]!]));
-  return { kind: 'upgrade', id: rollUpgrade(rng, left, state.wave, weights) };
+  const id = rollUpgrade(rng, left, state.wave, weights);
+  return addOnFor(state, id) ? { kind: 'upgrade', id, addOn: true } : { kind: 'upgrade', id };
 }
 
 /**
@@ -693,13 +713,25 @@ export function chooseCard(state: HordeState, index: number): HordeState {
     if (!s.tookPart.includes(spec!.id)) s.tookPart.push(spec!.id);
     post.defenderId = spec!.id;
   } else {
-    applyUpgrade(s, card.id);
+    if (card.addOn) takeAddOn(s, card.id);
+    else applyUpgrade(s, card.id);
     // A timed horde's wire follows the crowd at a pick too, wear kept (ID-336); Barbed Wire rebuilds.
     if (s.timed && card.id !== 'barbed-wire') resizeWire(s);
   }
   s.offer = null;
   levelUp(s, rngFrom(s.rng));
   return s;
+}
+
+/**
+ * Takes card `id` as its slot's add-on (ID-350): the held card, its levels and its Mk stay as they
+ * are; the slot has no other add-on afterwards. Throws when `id` is not an add-on now. Mutates `s`.
+ */
+function takeAddOn(s: HordeState, id: UpgradeId): void {
+  const slot = slotOf(id);
+  if (!slot || addOnFor(s, id) === null)
+    throw new RangeError(`chooseCard: no add-on slot for ${id}`);
+  (s.addOn ??= {})[slot] = id;
 }
 
 /** How often repeatable card `id` was picked this horde (ID-097). */
@@ -717,7 +749,8 @@ export function grantCard(s: HordeState, id: UpgradeId): void {
 function applyUpgrade(s: HordeState, id: UpgradeId): void {
   const segments = s.layers.flatMap((l) => l.segments);
   // The one ammo slot (ID-097), and the throwable slot (ID-139): the other card of the
-  // slot and its levels are gone. What it already threw lands as it was.
+  // slot and its levels are gone. What it already threw lands as it was. Since ID-350 no offer
+  // swaps (a held slot offers add-ons), so this runs only for a card placed outside an offer.
   const other = replaces(s, id);
   if (other) {
     s.taken = s.taken.filter((t) => t !== other);

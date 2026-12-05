@@ -847,6 +847,7 @@ export function createHud(
     heldTip.replaceChildren(
       el('strong', 'hud-held-tip-title', card.title),
       el('span', 'hud-held-tip-effect', card.effect),
+      ...(card.addOn ? [el('span', 'hud-held-tip-addon', card.addOn.line)] : []),
       ...(card.cost ? [el('span', 'hud-held-tip-cost', card.cost)] : []),
       ...(card.live ? [el('span', 'hud-held-tip-live', card.live.text)] : []),
       el('span', 'hud-held-tip-kind', card.kind),
@@ -895,6 +896,14 @@ export function createHud(
         img.src = ART_URLS[CARD_ICON[c.id]] ?? '';
         img.alt = '';
         chip.append(img);
+        // The slot's add-on (ID-350) as a small second icon on the chip's upper left.
+        if (c.addOn) {
+          const add = el('img', 'hud-held-addon');
+          add.src = ART_URLS[CARD_ICON[c.addOn.id]] ?? '';
+          add.alt = '';
+          add.dataset.addon = c.addOn.id;
+          chip.append(add);
+        }
         // A running cost's countdown (ID-137) takes the badge's place, in the warning colour.
         if (c.badge) {
           chip.append(
@@ -1849,9 +1858,10 @@ export function createHud(
       const { title, body, kind, synergy, pitch, spoken } = cardText(card, state);
       const rarity = card.kind === 'upgrade' ? ` hud-card-${UPGRADES[card.id].rarity}` : '';
       const swap = pitch?.replace ? ' hud-card-swap' : '';
+      const addOn = card.kind === 'upgrade' && card.addOn ? ' hud-card-addon' : '';
       const button = el(
         'button',
-        `hud-card hud-card-${card.kind}${rarity}${swap} hud-card-has-art`,
+        `hud-card hud-card-${card.kind}${rarity}${swap}${addOn} hud-card-has-art`,
       );
       button.type = 'button';
       button.setAttribute('aria-label', `${i + 1}. ${spoken}`);
@@ -2163,6 +2173,8 @@ export function createHud(
       const heldKey = squad
         ? JSON.stringify([
             state.taken.map((id) => [id, state.cardLevels[id]]),
+            // An add-on (ID-350) shows on its held card's chip.
+            state.addOn ?? null,
             Math.ceil(repairsLeft(state)),
             // Adrenaline's boost (ID-245): its size and each second of its countdown.
             rushLive(state),
