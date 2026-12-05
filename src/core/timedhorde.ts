@@ -112,6 +112,25 @@ export function shapeTotal(seconds: number, surges: number): number {
   return sum;
 }
 
+const shares = new Map<string, number>();
+
+/** The share of a horde's enemies sent inside its surges: the curve's weight there over its total. Memoised. */
+export function surgeShare(seconds: number, surges: number): number {
+  if (surges === 0) return 0;
+  const key = `${seconds}:${surges}`;
+  const known = shares.get(key);
+  if (known !== undefined) return known;
+  let sum = 0;
+  const steps = Math.round(seconds / STEP);
+  for (let k = 0; k < steps; k++) {
+    const t = k * STEP;
+    if (inSurge(seconds, surges, t)) sum += shape(seconds, surges, t) * STEP;
+  }
+  const share = sum / shapeTotal(seconds, surges);
+  shares.set(key, share);
+  return share;
+}
+
 /** Enemies a second at clock time `t`; 0 once the clock is out. */
 export const spawnRate = (c: TimedClock, t: number): number =>
   t >= c.seconds - EPS

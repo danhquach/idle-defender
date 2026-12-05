@@ -5,6 +5,7 @@ import { repairSegment } from './base.ts';
 import { chooseCard, postUsable, replaces, skipOffer } from './cards.ts';
 import { available, finishHorde, newGame, recover, startHorde, type GameState } from './game.ts';
 import { layoutOf, tick, tickInPlace } from './horde.ts';
+import { windingUp } from './hordeboss.ts';
 import { took } from './hordelookup.ts';
 import type { Card, HordeState, Outcome, UpgradeId } from './hordetypes.ts';
 import {
@@ -324,6 +325,25 @@ export function useSkills(s: HordeState): HordeState {
 }
 
 /**
+ * The scripted player's boss focus on the clock (ID-341): while a boss winds up Toxic Bomb the
+ * squad's guns are on it (`focusId`), so the throw can break (its counter); once the wind-up is
+ * over the focus is let go. Timed fights only: a wave fight never sets a focus, so no wave
+ * digest moves. Sets the one field on `s` and reads the rest.
+ */
+export function focusToxicBoss(s: HordeState): void {
+  if (!s.timed) return;
+  const boss = s.enemies.find(
+    (e) => e.hp > 0 && e.horror && !e.elite && windingUp(s, e) === 'toxic',
+  );
+  if (boss) s.focusId = boss.id;
+  else if (s.focusId !== null && s.enemies.find((e) => e.id === s.focusId)?.horror)
+    s.focusId = null;
+}
+
+/** How often (fight s) the player looks while a boss with Toxic Bomb is on the field on the clock. */
+const TOXIC_LOOK_STEP = 0.5;
+
+/**
  * Plays horde-only Horde `hordeNumber` (the next new one by default, or a beaten one to
  * farm, ID-098) to the end with the scripted player (ID-066): it takes cards by
  * `squadPick` and uses its picked skills (`useSkills`, ID-102). With `watch`, also how
@@ -339,12 +359,19 @@ export function playSquadHorde(
   noTraits = false,
   /** Test only (ID-238): the horde without its theme, the plain horde of its number. */
   noTheme = false,
+  /**
+   * Test and tool only (ID-341, `tools/timed-probe.mjs`): called with the fight after every look
+   * (with `watch`, every `WATCH_EVERY` fight s). Read-only: it must not touch the state, so a
+   * watched fight is the one not watched and no digest moves.
+   */
+  observe?: (s: HordeState) => void,
 ): HordeState {
   let s = startSquadHorde(game, seed, 0, hordeNumber, noTheme);
   if (noTraits) s.noTraits = true;
   const baseStep = s.skills.length > 0 ? SQUAD_SKILL_USE.look : 60;
   const look = (): void => {
     if (watch) watch.nearest = Math.min(watch.nearest, nearestEnemy(s));
+    observe?.(s);
   };
   // Whether `s` came from our own tick, so nothing else holds it and the next tick can
   // skip the copy (`tickInPlace`). A card pick or a skill makes a state that may share
@@ -358,10 +385,14 @@ export function playSquadHorde(
       s = s.offer.length === 0 ? skipOffer(s) : chooseCard(s, squadPick(s));
       owned = false;
     } else {
+      focusToxicBoss(s);
       const next = useRepairsIfLow(useSkills(s));
       // Watching ticks each look in slices (ID-105): the player still looks to use its skills
       // every `step`, so watching never changes how it plays.
-      const step = lookStep(next, baseStep);
+      const toxic =
+        next.timed !== undefined &&
+        next.enemies.some((e) => e.horror?.skills.includes('toxic') && !e.elite);
+      const step = lookStep(next, toxic ? Math.min(baseStep, TOXIC_LOOK_STEP) : baseStep);
       const slices = watch ? Math.ceil(step / WATCH_EVERY) : 1;
       s = owned && next === s ? tickInPlace(s, step / slices) : tick(next, step / slices);
       owned = true;

@@ -1,7 +1,7 @@
 // Squad Power and Recommended Power (ID-098, design §11 Farming): one number for the
 // squad's strength, and one for what each horde-only horde asks, so a stuck player can
 // see how far short they are. Advice only: it never blocks a start. Pure.
-import { INJURY_BAND, POWER, SQUAD_CAP, SWARM, type EnemyKind } from './data.ts';
+import { INJURY_BAND, POWER, SQUAD_CAP, SWARM, TIMED, type EnemyKind } from './data.ts';
 import type { GameState } from './game.ts';
 import {
   fitFor,
@@ -12,6 +12,7 @@ import {
   survivorPower,
 } from './hordeonly.ts';
 import { hordeSeconds } from './pacing.ts';
+import { speedScale, timedHordes, timedSeconds } from './timedhorde.ts';
 import { MODES, modeBosses, type Mode } from './modes.ts';
 import { classOf, fitOfSquad, type Fit } from './traits.ts';
 import { enemyHp, swarmWave, waveCount, waveMix, waveSize } from './waves.ts';
@@ -32,6 +33,8 @@ export const squadPower = (game: Pick<GameState, 'roster'>): number =>
  * meets more (ID-224, `squadHpScale`).
  */
 export function hordeHp(n: number, mode: Mode = 'normal', size: number = SQUAD_CAP): number {
+  // On the clock (ID-341) it is `hordeKindHp`'s sum, so the two can never disagree.
+  if (timedHordes()) return hordeKindHp(n, mode, size).reduce((sum, [, hp]) => sum + hp, 0);
   const scale = squadHpScale(n, size) * MODES[mode].hpScale;
   const waves = waveCount(n);
   let total = 0;
@@ -82,9 +85,17 @@ export function recommendedPower(
   mode: Mode = 'normal',
   size: number = SQUAD_CAP,
 ): number {
-  const boss = modeBosses(mode, n - MODES[mode].offset).some((b) => !b.elite)
-    ? POWER.rec.boss * MODES[mode].recBoss
-    : 1;
+  const isBoss = modeBosses(mode, n - MODES[mode].offset).some((b) => !b.elite);
+  if (timedHordes()) {
+    // The clock's own fit (ID-341, `POWER.rec.timed`): HP over the clock, walking faster by horde.
+    const rec = POWER.rec.timed;
+    const bossFactor = isBoss ? rec.boss * MODES[mode].recBoss * TIMED.recBoss[mode] : 1;
+    const stage = rec.early[n - 1] ?? rec.late * rec.rise ** (n - rec.early.length);
+    return Math.round(
+      (stage * bossFactor * rec.k * speedScale(n) * hordeHp(n, mode, size)) / timedSeconds(isBoss),
+    );
+  }
+  const boss = isBoss ? POWER.rec.boss * MODES[mode].recBoss : 1;
   // Hordes 1 to 10 by `early`, past Horde 10 by `late` (ID-136).
   const stage = POWER.rec.early[n - 1] ?? POWER.rec.late;
   return Math.round(stage * boss * POWER.rec.k * (hordeHp(n, mode, size) / hordeSeconds(n)));

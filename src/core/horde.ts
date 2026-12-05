@@ -712,7 +712,13 @@ function spawnTimed(s: HordeState, rng: Rng): void {
   s.swarm = inSurge(c.seconds, c.surges, t);
   s.bosses.forEach((b, i) => {
     if (b.id !== null || b.at === undefined || t < b.at - EPS) return;
-    bringBoss(s, b, i, rng, enemyHp(b.kind, s.hordeNumber, b.wave, s.hpScale));
+    bringBoss(
+      s,
+      b,
+      i,
+      rng,
+      enemyHp(b.kind, s.hordeNumber, b.wave, s.hpScale) * (b.elite ? 1 : TIMED.bossHp),
+    );
   });
   if (clockOut(s)) {
     if (c.dropped === undefined && c.sent < c.total) {
@@ -1233,7 +1239,8 @@ function move(s: HordeState): Moves {
   const wire = barbedWire(s);
   const wireSlow = wire === null ? 0 : atLevel(s, 'barbed-wire', CARD.wire.slow);
   // A timed horde (ID-337): every kind walks faster by horde, and no walk passes `speedMax`.
-  const walk = walkOf(s);
+  // `TIMED.rush` (ID-341): once the clock is out every enemy walks that much faster (2 as it ships).
+  const walk = walkOf(s) * (clockOut(s) ? TIMED.rush : 1);
   const maxWalk = TIMED.speedMax * STEP;
   let last: Enemy | null = null;
   for (const e of s.enemies) {
