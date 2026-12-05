@@ -67,6 +67,12 @@ describe('late HP growth (ID-099)', () => {
   });
 
   it('makes Recommended Power rise, Horde 1 to 60, a boss horde a spike (ID-102)', () => {
+    // The dips between neighbours, named so a new one fails by number (ID-342); a horde after a boss horde is not counted.
+    const dips: number[] = [];
+    for (let n = 2; n <= 60; n++)
+      if ((n - 1) % HORROR.every !== 0 && recommendedPower(n) <= recommendedPower(n - 1))
+        dips.push(n);
+    expect(dips).toEqual([6, 16, 18]);
     for (let n = 2; n <= 60; n++) {
       // On the clock (ID-341) the fitted early table dips a little between neighbours (Horde 6 asks
       // less than Horde 5), so growth is held ten hordes apart.

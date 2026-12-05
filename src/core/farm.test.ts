@@ -560,6 +560,10 @@ describe('Squad Power and Recommended Power (ID-098)', () => {
   });
 
   it("Recommended Power grows with the horde's enemy HP; a boss horde is a spike (ID-102)", () => {
+    // The dips between neighbours, named so a new one fails by number (ID-342).
+    const hpDips: number[] = [];
+    for (let n = 2; n <= 55; n++) if (hordeHp(n) <= hordeHp(n - 1)) hpDips.push(n);
+    expect(hpDips).toEqual([14, 18, 21, 22, 26, 31, 41, 51]);
     for (let n = 1; n < 45; n++) {
       // On the clock (ID-341) the fitted early table dips a little between neighbours (Horde 6 asks
       // less than Horde 5), so growth is held ten hordes apart.
