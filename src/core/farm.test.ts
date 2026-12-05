@@ -1,6 +1,5 @@
 // ID-098: farming beaten hordes. Replays, first-clear and replay drops, the bad-luck
 // guarantee, gun levels, a replay's and a loss's XP, and Squad Power.
-import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import {
   dropCanBeat,
@@ -18,6 +17,7 @@ import {
   FARM,
   HORROR,
   POWER,
+  TIMED,
   BASE_RARITY_ORDER,
   RARITY_ORDER,
   SQUAD_CAP,
@@ -42,15 +42,10 @@ import {
   weakestHeld,
 } from './hordeonly.ts';
 import { createRng } from './rng.ts';
-import {
-  hordeHp,
-  hordeSeconds,
-  powerBand,
-  recommendedPower,
-  squadPower,
-  survivorPower,
-} from './squadpower.ts';
+import { MODES } from './modes.ts';
+import { hordeHp, powerBand, recommendedPower, squadPower, survivorPower } from './squadpower.ts';
 import { gunWorth, ratedDps, xpForLevel } from './stats.ts';
+import { speedScale, timedSeconds } from './timedhorde.ts';
 
 const NOW = 1_700_000_000_000;
 
@@ -490,6 +485,12 @@ describe('an upgrade counts the survivor’s level and profession (ID-152)', () 
 describe('XP from replays and losses (ID-098)', () => {
   const xpOf = (g: GameState, s: HordeState): number => squadXpGains(g, s)[0]!.xp;
   const win = (n: number): number => Math.floor(hordeXp(n) * 2);
+  /** `s` lost with the clock at `held` whole stages (a timed loss pays its share, ID-336). */
+  const lostHolding = (s: HordeState, held: number): HordeState => ({
+    ...s,
+    outcome: 'lost' as const,
+    time: (held * s.timed!.seconds) / s.waveCount,
+  });
 
   it("a replay pays that horde's XP, half when more than 3 below the highest beaten", () => {
     const g = farmGame(1, 10);
@@ -501,23 +502,24 @@ describe('XP from replays and losses (ID-098)', () => {
   it('a loss on a far-down replay pays its share of the halved XP', () => {
     const g = farmGame(1, 10);
     const s = startSquadHorde(g, 1, NOW, 5);
-    const lost = { ...s, outcome: 'lost' as const, wave: s.waveCount };
+    // On the clock a loss pays for the stages held: one short of all of them.
+    const lost = lostHolding(s, s.waveCount - 1);
     expect(xpOf(g, lost)).toBe(
       Math.floor((hordeXp(5) * 2 * FARM.farXp * 0.25 * (s.waveCount - 1)) / s.waveCount),
     );
   });
 
-  it("a loss pays 25% of a win's XP times the waves cleared share; 0 waves → 0", () => {
+  it("a loss pays 25% of a win's XP times the stages held share; 0 stages → 0", () => {
     const g = farmGame(1, 6);
     const s = startSquadHorde(g, 1, NOW, 6);
-    const lost = (wave: number) => ({ ...s, outcome: 'lost' as const, wave });
-    expect(xpOf(g, lost(1))).toBe(0);
-    expect(xpOf(g, lost(3))).toBe(Math.floor((hordeXp(6) * 2 * 0.25 * 2) / s.waveCount));
-    const after = finishSquadHorde(g, lost(3));
-    expect(after.roster[0]!.xp).toBe(xpOf(g, lost(3)));
+    const lost = (held: number) => lostHolding(s, held);
+    expect(xpOf(g, lost(0))).toBe(0);
+    expect(xpOf(g, lost(2))).toBe(Math.floor((hordeXp(6) * 2 * 0.25 * 2) / s.waveCount));
+    const after = finishSquadHorde(g, lost(2));
+    expect(after.roster[0]!.xp).toBe(xpOf(g, lost(2)));
     expect(after.hordeNumber).toBe(6);
-    expect(finishSquadHorde(g, lost(1))).toBe(g);
-    expect(squadResult(g, lost(3)).gains[0]!.xp).toBe(xpOf(g, lost(3)));
+    expect(finishSquadHorde(g, lost(0))).toBe(g);
+    expect(squadResult(g, lost(2)).gains[0]!.xp).toBe(xpOf(g, lost(2)));
   });
 });
 
@@ -558,22 +560,34 @@ describe('Squad Power and Recommended Power (ID-098)', () => {
   });
 
   it("Recommended Power grows with the horde's enemy HP; a boss horde is a spike (ID-102)", () => {
+    // The dips between neighbours, named so a new one fails by number (ID-342).
+    const hpDips: number[] = [];
+    for (let n = 2; n <= 55; n++) if (hordeHp(n) <= hordeHp(n - 1)) hpDips.push(n);
+    expect(hpDips).toEqual([14, 18, 21, 22, 26, 31, 41, 51]);
     for (let n = 1; n < 45; n++) {
-      expect(hordeHp(n + 1), `Horde ${n + 1}`).toBeGreaterThan(hordeHp(n));
+      // On the clock (ID-341) the fitted early table dips a little between neighbours (Horde 6 asks
+      // less than Horde 5), so growth is held ten hordes apart.
+      expect(hordeHp(n + 10), `Horde ${n + 10}`).toBeGreaterThan(hordeHp(n));
+      expect(recommendedPower(n + 10), `Horde ${n + 10}`).toBeGreaterThan(recommendedPower(n));
       const boss = n % HORROR.every === 0;
       // Past a boss horde, the next may ask for less than it, but more than the one before it.
-      const before = boss ? recommendedPower(n - 1) : recommendedPower(n);
-      expect(recommendedPower(n + 1), `Horde ${n + 1}`).toBeGreaterThan(before);
+      const before = boss ? recommendedPower(n - 1) : undefined;
+      if (before !== undefined)
+        expect(recommendedPower(n + 1), `Horde ${n + 1}`).toBeGreaterThan(before);
     }
-    // Past Horde 10, × `late` (ID-136); Horde 10 itself by `early`.
-    const { k, late, boss } = POWER.rec;
-    expect(recommendedPower(12)).toBe(Math.round((late * k * hordeHp(12)) / hordeSeconds(12)));
-    expect(recommendedPower(20)).toBe(
-      Math.round((late * boss * k * hordeHp(20)) / hordeSeconds(20)),
-    );
-    expect(recommendedPower(10)).toBe(
-      Math.round((POWER.rec.early[9]! * boss * k * hordeHp(10)) / hordeSeconds(10)),
-    );
+    // Past the fitted early table, × `late` (ID-136); a horde inside it by its own `early` entry.
+    const { k, late, rise, early, boss } = POWER.rec.timed;
+    const asked = (n: number, isBoss: boolean): number => {
+      const stage = early[n - 1] ?? late * rise ** (n - early.length);
+      const bossFactor = isBoss ? boss * MODES.normal.recBoss * TIMED.recBoss.normal : 1;
+      return Math.round(
+        (stage * bossFactor * k * speedScale(n) * hordeHp(n)) / timedSeconds(isBoss),
+      );
+    };
+    expect(recommendedPower(12)).toBe(asked(12, false));
+    expect(recommendedPower(20)).toBe(asked(20, true));
+    expect(recommendedPower(10)).toBe(asked(10, true));
+    expect(recommendedPower(40)).toBe(asked(40, true));
   });
 
   it('a new game (one survivor, a pistol) is green at Horde 1, which it always wins', () => {

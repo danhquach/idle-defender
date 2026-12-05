@@ -1,6 +1,6 @@
 // Survivor chatter on a timed horde (ID-339, design "Timed hordes" part 6): a surge beaten, the
 // clock running out, and the last enemy in overtime; the wave path's "wave cleared" stays off.
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   CHAT_LINES,
   chatter,
@@ -9,17 +9,14 @@ import {
   type ChatEvent,
   type ChatState,
 } from './chatter.ts';
-import { STEP, TIMED_HORDES } from '../core/data.ts';
+import { STEP } from '../core/data.ts';
 import { newHorde } from '../core/horde.ts';
 import type { HordeState } from '../core/hordetypes.ts';
-import { setTimedHordes } from '../core/timedhorde.ts';
 import { enemy, setup } from '../core/testing.ts';
-
-afterEach(() => setTimedHordes(TIMED_HORDES));
 
 /** A timed Horde 5 (one surge, 54-60 s) with one survivor, nothing to spawn, nobody firing. */
 function fight(): HordeState {
-  const s = newHorde(1, { ...setup(), hordeNumber: 5, harder: true, timed: true });
+  const s = newHorde(1, { ...setup(), hordeNumber: 5, harder: true });
   s.toSpawn = 0;
   s.defenders[0]!.nextShotAt = 1e9;
   return s;

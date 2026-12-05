@@ -33,7 +33,6 @@ import { autoBestGunOf } from '../core/autobestgun.ts';
 import { techOf } from '../core/techtree.ts';
 import {
   advance,
-  effHorde,
   localHorde,
   localOf,
   MODE_IDS,
@@ -58,8 +57,7 @@ import {
 } from './text/index.ts';
 import { levelOf } from '../core/stats.ts';
 import { classOf } from '../core/traits.ts';
-import { horrorAbility, waveCount } from '../core/waves.ts';
-import { timedHordes } from '../core/timedhorde.ts';
+import { horrorAbility } from '../core/waves.ts';
 import { gotInAt, heldChip, holdLine } from './hudclock.ts';
 import { classLine, matchupsOpen } from './statlines.ts';
 import { askLine, noJoinText } from './joining.ts';
@@ -451,13 +449,9 @@ export function squadStart(game: GameState, picked: number = localHorde(game)): 
         .join(', ')}`,
       ...(bench ? [bench] : []),
       ...asking.map(askLine),
-      // The clock path (ID-339) says how long to hold; a boss horde is the picker's test (`horrorAbility`),
-      // the same horde core gives bosses (`bosses.some(!elite)`); the wave path how many waves.
-      `${
-        timedHordes()
-          ? holdLine(horrorAbility(now.horde) !== null)
-          : `${waveCount(effHorde(modeOf(game), now.horde))} waves. Hold the wall.`
-      } ${SQUAD_LOSS_RULE}`,
+      // How long to hold; a boss horde is the picker's test (`horrorAbility`), the same horde core
+      // gives bosses (`bosses.some(!elite)`).
+      `${holdLine(horrorAbility(now.horde) !== null)} ${SQUAD_LOSS_RULE}`,
       ...(goal?.note ? [goal.note] : []),
       ...(next ? [next] : []),
     ],
@@ -485,8 +479,8 @@ export function squadStart(game: GameState, picked: number = localHorde(game)): 
 }
 
 /** A loss's XP, as its chip and line say it (ID-098). */
-export const lossXpText = (xp: number, timed = false): string =>
-  xp > 0 ? `+${xp} XP each` : timed ? 'No XP: no stage held' : 'No XP: no wave cleared';
+export const lossXpText = (xp: number): string =>
+  xp > 0 ? `+${xp} XP each` : 'No XP: no stage held';
 
 /** The finale's result title (ID-127): the ending screen before Endless. */
 export const EVACUATION_TITLE = 'The evacuation is called';
@@ -642,7 +636,7 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
         chips: [
           // The ending names the horde its title doesn't (ID-127).
           ...(ending ? [{ text: `${name} held`, tone: 'ok' as const }] : []),
-          { text: s.timed ? heldChip(s) : `${s.waveCount}/${s.waveCount} waves`, tone: 'ok' },
+          { text: heldChip(s), tone: 'ok' },
           // A theme's first clear and its gun (ID-238), always in the header, with the theme's icon.
           ...(beaten
             ? [
@@ -708,11 +702,7 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
     };
   }
   const inner = [...s.breaches].sort((a, b) => b.column - a.column).at(-1);
-  const where = inner
-    ? s.timed
-      ? `They got in ${gotInAt(s, inner)}`
-      : `They got in during wave ${inner.wave} of ${s.waveCount}`
-    : 'They got in';
+  const where = inner ? `They got in ${gotInAt(s, inner)}` : 'They got in';
   const bossLost = lostBossLines(s);
   const xp = gains[0]?.xp ?? 0;
   // The horde that was lost is what Retry offers (ID-238), so it is the one warned about.
@@ -724,7 +714,7 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
     lines: [
       `${where} · nobody left standing`,
       ...bossLost,
-      lossXpText(xp, s.timed !== undefined),
+      lossXpText(xp),
       ...(xp > 0 ? gains.map(squadXpLine) : []),
       ...(xp > 0 && benchXp ? [benchXp] : []),
       SQUAD_NO_DROP,
@@ -740,9 +730,9 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
     debrief: {
       kind: 'lost',
       chips: [
-        // The clock path (ID-339): how long it held, before what that paid.
-        ...(s.timed ? [{ text: heldChip(s), tone: 'warn' as const }] : []),
-        { text: lossXpText(xp, s.timed !== undefined), tone: 'warn' },
+        // How long it held, before what that paid (ID-339).
+        { text: heldChip(s), tone: 'warn' as const },
+        { text: lossXpText(xp), tone: 'warn' },
         ...(benchXp ? [{ text: benchXp, tone: 'warn' as const }] : []),
         { text: SQUAD_NO_DROP, tone: 'warn' },
       ],

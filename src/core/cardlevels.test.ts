@@ -281,22 +281,7 @@ describe('levels (ID-097)', () => {
       true,
     );
     expect(wireMax(1, last)).toBeGreaterThan(CARD.wire.durability[0]);
-    // ID-128: a rebuild with enemies still standing (horde-only waves overlap) is sized for
-    // them too, never under the wave's own size.
-    const hard = newHorde(1, { ...setup(), hordeNumber: 15, harder: true });
-    hard.wave = waveCount(15) - 1;
-    hard.taken = ['barbed-wire'];
-    hard.cardLevels = { 'barbed-wire': 1 };
-    const wave = waveSize(15, hard.wave, true) * (hard.swarm ? SWARM.size : 1);
-    hard.toSpawn = wave;
-    for (let i = 0; i < 40; i++) enemy(hard, { x: 1200 });
-    enemy(hard, { x: 1200, hp: 0 });
-    rebuildWire(hard);
-    expect(hard.wire.every((r) => r.max === wireMax(1, wave + 40))).toBe(true);
-    hard.toSpawn = 0;
-    rebuildWire(hard);
-    expect(hard.wire.every((r) => r.max === wireMax(1, wave))).toBe(true);
-    // Only there: the full game's rows (a pick mid-wave) stay sized for the wave.
+    // The full game's rows (a pick mid-wave) stay sized for the wave, however many stand.
     const full = newHorde(1, { ...setup(), hordeNumber: 15 });
     full.wave = waveCount(15);
     full.taken = ['barbed-wire'];

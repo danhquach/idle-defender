@@ -2,13 +2,12 @@
 // player at a share of Recommended Power, 20 seeds (seed = s x 101), results kept like any balance
 // file's. Met targets are asserted; a target the pass missed is a `todo` with its measured numbers
 // and is NOT passed: it is the PM's ruling (see the PR).
-import './on.ts';
 import { describe, expect, it } from 'vitest';
-import { BOSS_SKILL } from '../../data.ts';
-import type { Mode } from '../../modes.ts';
-import { cacheFor } from '../cache.ts';
-import { SEEDS } from '../shared.ts';
-import { atRecommended, watched, type Watched } from './shared.ts';
+import { BOSS_SKILL } from '../data.ts';
+import type { Mode } from '../modes.ts';
+import { cacheFor } from './cache.ts';
+import { SEEDS } from './shared.ts';
+import { atRecommended, watched, type Watched } from './clock.ts';
 
 const keep = cacheFor(import.meta.url);
 

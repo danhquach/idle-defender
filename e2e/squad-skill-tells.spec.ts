@@ -1,6 +1,6 @@
 /// <reference types="node" />
 // ID-340: a Hell boss's bar carries five skills, the squad skill last. On a timed fight (started from the
-// debug panel's "Timed hordes" switch, muted, on a page clock the test runs by hand) the bar stays whole at
+// debug panel, muted, on a page clock the test runs by hand) the bar stays whole at
 // desktop 16:10, 16:9 and 21:9, iPad and phone sizes: the five skills in the name with the squad skill
 // (Toxic Bomb, Howl or Fling) never cut to an ellipsis, and again while each squad skill's word shows in
 // the bar's pill during its wind-up. Each size is measured with Verdana and 0.03em letter-spacing forced on
@@ -93,9 +93,7 @@ async function boot(page: Page, width: number, height: number, save: string): Pr
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.locator('.research-button').waitFor();
   await page.locator('.debug-badge').click();
-  await press(page, 'Timed hordes');
   await page.clock.runFor(500);
-  await expect(page.locator('.debug-panel button', { hasText: 'Timed hordes: on' })).toHaveCount(1);
   await page.evaluate(() => {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(

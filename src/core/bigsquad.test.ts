@@ -1,11 +1,17 @@
 // A bigger squad's late Normal (ID-224): a squad above SQUAD_CAP meets steeper enemy HP over
 // Hordes 31–50, and Recommended Power asks the same of it, from one squad count.
-import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { recruit } from './camp.ts';
-import { SQUAD_BIG_HP, SQUAD_CAP, SQUAD_CAP_MAX, SQUAD_HP_GROWTH } from './data.ts';
+import { SQUAD_BIG_HP, SQUAD_CAP, SQUAD_CAP_MAX, SQUAD_HP_GROWTH, TIMED } from './data.ts';
 import { newGame, type GameState } from './game.ts';
-import { bigSquadHp, researchHp, squadHpScale, squadSize, startSquadHorde } from './hordeonly.ts';
+import {
+  bigSquadHp,
+  researchHp,
+  squadHpScale,
+  squadSize,
+  startSquadHorde,
+  timedTune,
+} from './hordeonly.ts';
 import { effHorde, MODES, type Mode } from './modes.ts';
 import { hordeHp, recommendedPower } from './squadpower.ts';
 
@@ -76,8 +82,12 @@ describe('bigger squad late HP (ID-224)', () => {
     expect(squadSize(game(10, 2, 50))).toBe(SQUAD_CAP_MAX);
     expect(squadSize(game(4, 2, 50))).toBe(4);
     const benched = startSquadHorde(game(10, 0, 50), 1, 0);
-    // The fight also carries the research HP ramp (ID-265), which Recommended Power does not.
-    expect(benched.hpScale).toBeCloseTo(squadHpScale(50) * researchHp(50), 12);
+    // The fight also carries the research HP ramp (ID-265), which Recommended Power does not, and the
+    // clock's own tune (ID-341), whose size term is 1 for a squad of SQUAD_CAP.
+    expect(benched.hpScale).toBeCloseTo(
+      squadHpScale(50) * timedTune(50, 'normal') * researchHp(50) ** TIMED.researchHp,
+      12,
+    );
   });
 
   it('starts the fight at the HP Recommended Power expects (and the research ramp), from the same count', () => {
@@ -92,7 +102,10 @@ describe('bigger squad late HP (ID-224)', () => {
         const eff = effHorde(mode, local);
         const s = startSquadHorde(g, 1, 0);
         expect(s.hpScale, `${mode} ${n}`).toBeCloseTo(
-          squadHpScale(eff, squadSize(g)) * MODES[mode].hpScale * researchHp(eff),
+          squadHpScale(eff, squadSize(g)) *
+            MODES[mode].hpScale *
+            timedTune(eff, mode, squadSize(g)) *
+            researchHp(eff) ** TIMED.researchHp,
           12,
         );
       }
@@ -105,8 +118,9 @@ describe('bigger squad late HP (ID-224)', () => {
     }
     for (const n of [10, 20, 30])
       expect(recommendedPower(n, 'normal', 8)).toBe(recommendedPower(n));
-    // Every enemy and boss HP takes the scale once, so the horde's HP moves by the factor alone
-    // (to 2 places: `enemyHp` rounds each enemy to a whole HP).
+    // Every enemy and boss HP takes the scale once, and the clock's tune once more (`TIMED.bigHp`), so the
+    // horde's HP moves by the factor to that power alone (to 2 places: `enemyHp` rounds each enemy to a
+    // whole HP).
     for (const [mode, local] of [
       ['normal', 50],
       ['nightmare', 10],
@@ -114,7 +128,7 @@ describe('bigger squad late HP (ID-224)', () => {
     ] as const) {
       const eff = effHorde(mode, local);
       expect(hordeHp(eff, mode, 8) / hordeHp(eff, mode), `${mode}`).toBeCloseTo(
-        bigSquadHp(eff, 8),
+        bigSquadHp(eff, 8) ** TIMED.bigHp,
         2,
       );
     }

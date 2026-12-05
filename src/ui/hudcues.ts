@@ -4,7 +4,6 @@ import { scorched, underFire } from '../core/hordeeffects.ts';
 import { windingUp } from '../core/hordeboss.ts';
 import type { Enemy, HordeState } from '../core/hordetypes.ts';
 import { clockOf, surgeSpans } from '../core/timedhorde.ts';
-import { swarmWave } from '../core/waves.ts';
 import { wholeLeft } from './hudstatus.ts';
 import { bossNameParts, SKILL_NAME } from './hudbase.ts';
 
@@ -104,40 +103,25 @@ export function bossCue(s: Pick<HordeState, 'time'>, e: Enemy): BossSkill | null
   return best;
 }
 
-/** How long "Swarm!" shows once a swarm wave's enemies start coming (ID-099), in s. */
+/** How long "Swarm!" shows once a surge's enemies start coming (ID-099, ID-339), in s. */
 export const SWARM_CUE = 3;
 export interface SwarmCue {
-  /** `'incoming'` in the break before the wave, `'hit'` once its enemies start coming. */
+  /** `'incoming'` in the seconds before the surge, `'hit'` once its enemies start coming. */
   phase: 'incoming' | 'hit';
   title: string;
-  /** The whole seconds left to the wave while it is incoming, else ''. */
+  /** The whole seconds left to the surge while it is incoming, else ''. */
   count: string;
 }
-/**
- * The swarm banner (ID-121): through the break before a swarm wave, "Swarm incoming" with
- * the seconds to go; then "Swarm!" for the wave's first `SWARM_CUE` s; else none.
- */
-export function swarmCue(
-  s: Pick<HordeState, 'swarm' | 'outcome' | 'time' | 'breakUntil' | 'timed'>,
-): SwarmCue | null {
-  if (s.timed) return surgeCue(s);
-  if (!s.swarm || s.outcome !== 'fighting') return null;
-  if (s.time < s.breakUntil) {
-    const count = String(Math.max(1, Math.ceil(s.breakUntil - s.time - 1e-9)));
-    return { phase: 'incoming', title: 'Swarm incoming', count };
-  }
-  return s.time < s.breakUntil + SWARM_CUE ? { phase: 'hit', title: 'Swarm!', count: '' } : null;
-}
-/** The seconds of "Swarm incoming" before a surge on the clock (ID-339), as the wave path's break. */
+/** The seconds of "Swarm incoming" before a surge on the clock (ID-339). */
 export const SURGE_WARN = 3;
 /**
- * A timed horde's banner (ID-339): "Swarm incoming" with 3, 2, 1 over the `SURGE_WARN` s before
- * each surge, then "Swarm!" for its first `SWARM_CUE` s; else none.
+ * The swarm banner (ID-121, ID-339): "Swarm incoming" with 3, 2, 1 over the `SURGE_WARN` s before
+ * each surge, then "Swarm!" for its first `SWARM_CUE` s; else none. The full game has no swarms.
  */
-function surgeCue(s: Pick<HordeState, 'outcome' | 'time' | 'timed'>): SwarmCue | null {
-  if (s.outcome !== 'fighting') return null;
+export function swarmCue(s: Pick<HordeState, 'outcome' | 'time' | 'timed'>): SwarmCue | null {
+  if (!s.timed || s.outcome !== 'fighting') return null;
   const t = clockOf(s);
-  for (const [from] of surgeSpans(s.timed!.seconds, s.timed!.surges)) {
+  for (const [from] of surgeSpans(s.timed.seconds, s.timed.surges)) {
     if (t >= from - SURGE_WARN && t < from) {
       const count = String(Math.max(1, Math.ceil(from - t - 1e-9)));
       return { phase: 'incoming', title: 'Swarm incoming', count };
@@ -146,36 +130,18 @@ function surgeCue(s: Pick<HordeState, 'outcome' | 'time' | 'timed'>): SwarmCue |
   }
   return null;
 }
-/** How long the red edge glow flashes once a swarm wave's enemies start coming (ID-175), in s. */
-export const SWARM_EDGE = 8;
-/** Whether the swarm's red edge glow shows (ID-175): its wave's first `SWARM_EDGE` s, timed apart from the banner. */
-export function swarmEdge(
-  s: Pick<HordeState, 'swarm' | 'outcome' | 'time' | 'breakUntil' | 'timed'>,
-): boolean {
-  // A surge (ID-339) is 6 s, shorter than the glow: it lasts as long as the surge.
-  if (s.timed) return s.swarm && s.outcome === 'fighting';
-  return (
-    s.swarm &&
-    s.outcome === 'fighting' &&
-    s.time >= s.breakUntil &&
-    s.time < s.breakUntil + SWARM_EDGE
-  );
+/** Whether the swarm's red edge glow shows (ID-175, ID-339): as long as the surge (6 s, shorter than the old wave glow). */
+export function swarmEdge(s: Pick<HordeState, 'swarm' | 'outcome' | 'timed'>): boolean {
+  return s.timed !== undefined && s.swarm && s.outcome === 'fighting';
 }
 /**
- * The swarm marker (ID-121): from the break before a swarm wave until it ends, that is
- * until the last of its enemies is down. Horde-only waves overlap, so the counter can move
- * on to the next wave while a swarm's enemies still stand: the marker stays for them.
+ * The swarm marker (ID-121, ID-339): while a surge is on, and until the last enemy that came
+ * in one is down. The full game has no swarms.
  */
 export function swarmMarker(
-  s: Pick<HordeState, 'swarm' | 'outcome' | 'harder' | 'hordeNumber' | 'enemies' | 'timed'>,
+  s: Pick<HordeState, 'swarm' | 'outcome' | 'enemies' | 'timed'>,
 ): boolean {
   if (s.outcome !== 'fighting') return false;
   if (s.swarm) return true;
-  // A timed horde (ID-339): until the last enemy that came in a surge is down. Its enemies
-  // carry the stage in `wave`, which the wave path's swarm test below must never read.
-  if (s.timed) return s.enemies.some((e) => e.hp > 0 && e.surge === true);
-  if (s.harder !== true) return false;
-  return s.enemies.some(
-    (e) => e.hp > 0 && e.wave !== undefined && swarmWave(s.hordeNumber, e.wave),
-  );
+  return s.timed !== undefined && s.enemies.some((e) => e.hp > 0 && e.surge === true);
 }

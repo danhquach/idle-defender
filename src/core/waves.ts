@@ -44,7 +44,7 @@ export const HP_GROWTH = 1.17;
  * Enemy HP's factor in the full game's Hordes 1, 2 and 3 on top of the growth (ID-097), so
  * the first hordes are sure wins; 1 from Horde 4 on.
  */
-export const EARLY_HP: readonly number[] = [1, 0.9, 0.85];
+const EARLY_HP: readonly number[] = [1, 0.9, 0.85];
 
 /** The full game's HP factor for a horde: `HP_GROWTH` per horde, eased by `EARLY_HP` in Hordes 1–3. */
 export const baseScale = (hordeNumber: number): number =>
@@ -164,16 +164,18 @@ export function horrorAbility(hordeNumber: number): HorrorAbility | null {
 }
 
 /**
- * A boss or mini-boss a horde brings (ID-099): its kind, skills, the wave it comes with
- * (at that wave's first spawn), its HP as a multiple of its kind's, and whether it is an
- * elite (a mini-boss) rather than a Mutated Horror.
+ * A boss or mini-boss a horde brings (ID-099): its kind, skills, the stage it comes with (the
+ * wave of the full game, the clock's stage on the clock: its HP is that stage's), its HP as a
+ * multiple of its kind's, and whether it is an elite (a mini-boss) rather than a Mutated Horror.
+ * `at` is the seconds into a timed horde's clock it comes at (ID-336), set when the horde starts.
  */
 export interface BossSpec {
   kind: EnemyKind;
   skills: BossSkill[];
-  wave: number;
+  stage: number;
   hp: number;
   elite: boolean;
+  at?: number;
 }
 
 /**
@@ -188,7 +190,7 @@ export function hordeBosses(hordeNumber: number, harder: boolean): BossSpec[] {
   const last = waveCount(hordeNumber);
   const ability = horrorAbility(hordeNumber);
   if (!harder) {
-    return ability ? [{ kind: 'horror', skills: [ability], wave: last, hp: 1, elite: false }] : [];
+    return ability ? [{ kind: 'horror', skills: [ability], stage: last, hp: 1, elite: false }] : [];
   }
   if (ability) {
     const k = hordeNumber / HORROR.every;
@@ -196,15 +198,15 @@ export function hordeBosses(hordeNumber: number, harder: boolean): BossSpec[] {
     return set.slice(0, Math.min(k, BOSSES.max)).map((pair) => ({
       kind: 'horror' as const,
       skills: [...pair],
-      wave: last,
+      stage: last,
       hp: BOSSES.hp,
       elite: false,
     }));
   }
-  const elite = (i: number, wave: number): BossSpec => ({
+  const elite = (i: number, stage: number): BossSpec => ({
     kind: ELITE.kinds[i % ELITE.kinds.length]!,
     skills: [ELITE.skills[i % ELITE.skills.length]!],
-    wave,
+    stage,
     hp: ELITE.hp,
     elite: true,
   });

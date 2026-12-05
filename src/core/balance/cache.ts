@@ -16,7 +16,6 @@ import {
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { threadId } from 'node:worker_threads';
-import { timedHordes } from '../timedhorde.ts';
 
 const CORE = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** Git-ignored; outside node_modules, so `npm ci` keeps it. */
@@ -93,11 +92,7 @@ export function cacheFor(testFile: string, root = CACHE_DIR): <T>(key: string, p
   return (key, play) => cached(root, file, key, play);
 }
 
-function cached<T>(root: string, file: string, wanted: string, play: () => T): T {
-  // The timed flag is flipped in memory (ID-341), which the source fingerprint does not see: with
-  // it on, the key (and so the entry's name and its stored key) carries it, so a wave-path result
-  // is never replayed as a timed one. With it off the key is the caller's, byte for byte.
-  const key = timedHordes() ? `${wanted}\0timed` : wanted;
+function cached<T>(root: string, file: string, key: string, play: () => T): T {
   const dir = folder(root);
   const path = join(dir, `${sha(`${file}\0${key}`)}.json`);
   if (process.env.BALANCE_CACHE !== 'off') {

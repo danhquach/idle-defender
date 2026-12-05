@@ -1,6 +1,5 @@
 // ID-264: a game without the Tier 4 cards plays byte for byte as it did before them. The digests
 // are of the finished horde's whole state (its RNG position included), recorded on main.
-import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { squadAt } from './balance/shared.ts';
 import type { TechId } from './data.ts';
@@ -66,28 +65,32 @@ const ARMS: Record<string, { n: number; level: number; tech?: TechId[] }> = {
  * entry is dropped until CI's Node 22 value is filled in. The other arms are unchanged.
  * ID-357: bare-h9 and empty-h9 re-recorded (Node 25): their plays pick Barbed Wire, whose level 1 and 2
  * slow and bleed were tuned down; their NODE_22 entries are taken from CI.
+ * ID-342: every arm re-recorded (Node 25): the file no longer forces the wave path, so the arms are the
+ * clock's plays (the shipping fight since ID-343). The claim they pin is unchanged: no Tier 4 key, and the
+ * same RNG position, without the Tier 4 cards. The new values were taken on origin/main (16572f2) with the
+ * wave-path import removed, before this ticket's code changes. Their NODE_22 entries are dropped until
+ * CI's Node 22 values are filled in.
+ * ID-342 (commit 2): the digests re-recorded once more, for the boss field `wave` becoming `stage` (one
+ * character longer per boss entry); each equals the value above with `stage` read back as `wave`, and
+ * the RNG positions are unchanged.
  */
 const RECORDED: Record<string, [string, number]> = {
-  'bare-h4': ['94226f3:5317', 1889432106],
-  'bare-h9': ['29ecf4be:7233', 1620602782],
-  'empty-h9': ['29ecf4be:7233', 1620602782],
-  'tier13-h4': ['326a5729:5636', 1272749036],
-  'tier13-h9': ['55d01a28:6855', 3143956386],
+  'bare-h4': ['bb0b6124:5341', 2575216582],
+  'bare-h9': ['10883229:6448', 1666388609],
+  'empty-h9': ['10883229:6448', 1666388609],
+  'tier13-h4': ['874fa5b6:5656', 3210383049],
+  'tier13-h9': ['58c7de44:7353', 565150366],
 };
 
 /**
- * CI's runtime (Node 22 on x64): the digests that differ there, as in golden-normal.test.ts. The
+ * CI's runtime (Node 22 on x64): the digests that differ there, as in golden-timed.test.ts. The
  * RNG positions are the same; only float text in the state differs. Taken from the branch on CI.
  */
 const NODE_22: Record<string, [string, number]> = {
-  // ID-352: taken from the branch on CI after the re-record above (the old entries went stale).
-  // ID-353: bare-h9 and empty-h9 re-taken from CI after their Node 25 values changed.
-  // ID-355: tier13-h9 taken from CI after its Node 25 value changed.
-  // ID-350: bare-h9 and empty-h9 taken from CI after their Node 25 values changed.
-  // ID-357: bare-h9 and empty-h9 taken from CI after their Node 25 values changed.
-  'bare-h9': ['2ba2eb9a:7228', 1620602782],
-  'empty-h9': ['2ba2eb9a:7228', 1620602782],
-  'tier13-h9': ['b412759e:6850', 3143956386],
+  // ID-342: taken from CI's Node 22 run after the stage rename.
+  'bare-h9': ['99b91c3e:6452', 1666388609],
+  'empty-h9': ['99b91c3e:6452', 1666388609],
+  'tier13-h9': ['b6d53451:7357', 565150366],
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

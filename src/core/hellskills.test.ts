@@ -153,7 +153,7 @@ describe('Shield', () => {
     s.bosses.push({
       kind: 'horror',
       skills: ['shield', 'roar'],
-      wave: 1,
+      stage: 1,
       hp: 1,
       elite: false,
       id: boss.id,

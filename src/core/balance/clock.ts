@@ -1,12 +1,12 @@
-// Fixtures of the timed twins (ID-341); a test fixture, never imported by game code. The shared
+// Fixtures of the clock's pressure test (ID-341); a test fixture, never imported by game code. The shared
 // `balance/shared.ts` and `refplayer.ts` are not edited: the clock's own helpers live here.
-import type { GameState } from '../../game.ts';
-import type { HordeState } from '../../hordetypes.ts';
-import { effHorde, type Mode } from '../../modes.ts';
-import { playSquadHorde } from '../../sim.ts';
-import { recommendedPower, squadPower } from '../../squadpower.ts';
-import { clockOf, overtimeOf } from '../../timedhorde.ts';
-import { squadAbove, squadAt, withRef } from '../shared.ts';
+import type { GameState } from '../game.ts';
+import type { HordeState } from '../hordetypes.ts';
+import { effHorde, type Mode } from '../modes.ts';
+import { playSquadHorde } from '../sim.ts';
+import { recommendedPower, squadPower } from '../squadpower.ts';
+import { clockOf, overtimeOf } from '../timedhorde.ts';
+import { squadAbove, squadAt, withRef } from './shared.ts';
 
 /** Seconds of the clock in one window of the wall-damage log (design part 7, Pressure). */
 export const WINDOW = 15;

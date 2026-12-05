@@ -1,19 +1,12 @@
-// ID-341: the timed twin of golden-normal.test.ts. Digests of a fresh timed horde, a played one, its
+// ID-341: digests of a fresh timed horde, a played one, its
 // finish and result and the recommended power, recorded after the balance pass's last data.ts edit
-// (Node 25 on arm64; Node 22's values are taken from CI where they differ). It runs on the shipping
-// default (the flag is on since ID-343, asserted below), so any change to the clock path's numbers fails
-// here. golden-normal.test.ts forces the flag off and its digests are unchanged.
-import { beforeAll, describe, expect, it } from 'vitest';
+// (Node 25 on arm64; Node 22's values are taken from CI where they differ), so any change to the clock
+// path's numbers fails here. ID-342 re-recorded them once, for the boss field `wave` becoming `stage`.
+import { describe, expect, it } from 'vitest';
 import { finishSquadHorde, squadResult, startSquadHorde } from './hordeonly.ts';
 import { playSquadHorde } from './sim.ts';
 import { hordeHp, recommendedPower, squadPower } from './squadpower.ts';
-import { timedHordes } from './timedhorde.ts';
 import { squadAt } from './balance/shared.ts';
-
-// ID-343: the shipping default, not a forced flag.
-beforeAll(() => {
-  expect(timedHordes()).toBe(true);
-});
 
 /** FNV-1a over the JSON text: enough to tell any change in the numbers. */
 function digest(value: unknown): string {
@@ -43,30 +36,32 @@ const CASES: [number, number][] = [
 
 const GOLDEN: Record<string, string> = {
   'h1-L1-won': '2eb7094e:12025',
-  'h10-L9-won': 'f6ccc56c:20066',
-  'h20-L18-lost': '9532e9f4:37117',
-  'h20-L40-won': '36a6a833:20451',
-  'h30-L27-lost': 'bff7c412:43691',
-  'h30-L70-won': '39e0ffe2:20195',
-  'h4-L4-won': 'ae4602ab:17042',
-  'h45-L40-lost': 'f6a58f88:43618',
-  'h5-L5-won': '95591e13:18874',
-  'h50-L150-won': '3d13ae93:20362',
-  'h50-L45-lost': 'f55bd20e:44617',
-  'replay-won': 'fed33244:13806',
+  'h10-L9-won': '2bae0daa:20068',
+  'h20-L18-lost': 'bfa55cac:37121',
+  'h20-L40-won': '684a15b:20455',
+  'h30-L27-lost': '47b848f8:43697',
+  'h30-L70-won': '28f8dba:20201',
+  'h4-L4-won': '7f438a29:17044',
+  'h45-L40-lost': '8e44dc7e:43622',
+  'h5-L5-won': 'b299af95:18876',
+  'h50-L150-won': '23f65fc3:20368',
+  'h50-L45-lost': 'c9c55a2c:44623',
+  'replay-won': '6e7c1731:13807',
 };
 
 /**
  * CI's runtime (Node 22 on x64): the digests that differ there, taken from the branch on CI.
- * ID-357: every case re-recorded on Node 25 after the card rework (ID-350 – ID-356) merged with the
- * timed path; the Node 22 entries taken from this branch on CI. ID-343: only h1 changed (TIMED.earlyHp[0]); its
- * Node 22 value, if it differs from Node 25's, comes from CI in a follow-up commit.
+ * ID-342: every case but h1 re-recorded on Node 25 for the boss field `wave` becoming `stage` (each
+ * boss entry is one character longer; every digest with its `stage` read back as `wave` equals the
+ * one it replaces, shown before the change). The Node 22 entries (h20-L18, h20-L40, h50-L150, h50-L45)
+ * are dropped until CI's Node 22 values are filled in.
  */
 const NODE_22: Record<string, string> = {
-  'h20-L18-lost': '1f6630ca:37120',
-  'h20-L40-won': 'cb2d16bb:20455',
-  'h50-L150-won': '206e6837:20362',
-  'h50-L45-lost': '4733d552:44617',
+  // ID-342: taken from CI's Node 22 run after the stage rename.
+  'h20-L18-lost': 'cb39fcf2:37124',
+  'h20-L40-won': 'bed2251b:20459',
+  'h50-L45-lost': '1e015592:44623',
+  'h50-L150-won': '2e9b0019:20368',
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

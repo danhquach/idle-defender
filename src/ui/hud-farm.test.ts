@@ -2,7 +2,6 @@
 // ID-098 Farming, UI half: the horde picker on the start and result screens, Squad Power
 // against Recommended Power, the drop tile's kind, gun level wherever the gun shows, and
 // the replay and loss result screens. Text reaches the page only through textContent.
-import '../core/testing-waves.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { type OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
@@ -11,7 +10,7 @@ import { newGame, type GameState } from '../core/game.ts';
 import { joiners, squadResult, startSquadHorde, type SquadDrop } from '../core/hordeonly.ts';
 import { noJoinText } from './joining.ts';
 import { injuryBand, powerBand, recommendedPower, squadPower } from '../core/squadpower.ts';
-import { horrorAbility, waveCount } from '../core/waves.ts';
+import { horrorAbility } from '../core/waves.ts';
 import { BAND_WORD, gunLabel, levelLabel } from './hudbase.ts';
 import { createHud, INJURY_LEAD, INJURY_TIP, INJURY_TONE, INJURY_WORD } from './hud.ts';
 import {
@@ -24,6 +23,7 @@ import {
   squadScreen,
   squadStart,
 } from './hudsquad.ts';
+import { clockChip, heldChip, holdLine } from './hudclock.ts';
 import { hordePicker, PICKER_HORDES, powerLine } from './hudpickers.ts';
 import { levelName } from './text/index.ts';
 
@@ -40,12 +40,11 @@ function squadGame(n: number, horde: number, stash: OwnedWeapon[] = []): GameSta
     armoury: stash,
   };
 }
-/** Horde `n` of `g` fought to `outcome` (a loss with `wave` reached). */
-const fought = (g: GameState, n: number, outcome: 'won' | 'lost', wave = 1) => ({
-  ...startSquadHorde(g, 1, NOW, n),
-  outcome,
-  wave,
-});
+/** Horde `n` of `g` fought to `outcome` (a loss with the clock stopped after `held` whole stages). */
+const fought = (g: GameState, n: number, outcome: 'won' | 'lost', held = 0) => {
+  const s = startSquadHorde(g, 1, NOW, n);
+  return { ...s, outcome, time: (held * s.timed!.seconds) / s.waveCount };
+};
 const gun = (uid: string, level?: number): OwnedWeapon => ({
   uid,
   base: 'rifle',
@@ -197,19 +196,19 @@ describe('the start screen (ID-098)', () => {
     expect(s.button).toBe('Start Normal 5');
     expect(s.picker!.value).toBe(5);
     expect(s.picker!.retitle).toBe(true);
-    expect(s.debrief!.chips.map((c) => c.text)).toContain(`${waveCount(5)} waves`);
+    expect(s.debrief!.chips.map((c) => c.text)).toContain(clockChip(false));
   });
 
-  it('a picked beaten horde makes it a replay: its title, waves, button', () => {
+  it('a picked beaten horde makes it a replay: its title, clock, button', () => {
     const g = squadGame(2, 5);
     const s = squadStart(g, 3);
     expect(s.title).toBe('Normal 3');
     expect(s.button).toBe('Replay Normal 3');
     expect(s.picker!.value).toBe(3);
     expect(s.debrief!.chips.map((c) => c.text)).toEqual(
-      expect.arrayContaining(['Replay', `${waveCount(3)} waves`, `Squad 2/${SQUAD_CAP}`]),
+      expect.arrayContaining(['Replay', clockChip(false), `Squad 2/${SQUAD_CAP}`]),
     );
-    expect(s.lines.join(' ')).toContain(`${waveCount(3)} waves`);
+    expect(s.lines.join(' ')).toContain(holdLine(false));
   });
 
   it('on the page: the select lists every option, the Power line follows the pick, and Start is relabelled', () => {
@@ -356,13 +355,15 @@ describe('result screens and the picker (ID-098)', () => {
 
   it('a loss: the same horde is picked, the button says Retry, and the loss pays its small XP', () => {
     const g = squadGame(3, 6);
-    const lost = fought(g, 6, 'lost', 3);
+    const lost = fought(g, 6, 'lost', 2);
     const s = squadScreen(g, lost);
     expect(s.picker!.value).toBe(6);
     expect(s.button).toBe('Retry Normal 6');
     const xp = squadResult(g, lost).gains[0]!.xp;
     expect(xp).toBeGreaterThan(0);
-    expect(s.debrief!.chips[0]).toEqual({ text: `+${xp} XP each`, tone: 'warn' });
+    // The clock's held chip leads, the XP chip follows it.
+    expect(s.debrief!.chips[0]).toEqual({ text: heldChip(lost), tone: 'warn' });
+    expect(s.debrief!.chips[1]).toEqual({ text: `+${xp} XP each`, tone: 'warn' });
     expect(s.lines).toContain(`+${xp} XP each`);
     expect(s.lines.join('\n')).not.toContain('No XP on a loss');
     // Every survivor still has a card (ID-196: it shows no XP, the chip says it).
@@ -371,17 +372,18 @@ describe('result screens and the picker (ID-098)', () => {
     expect(s.lines.join('\n')).not.toMatch(/New survivor/);
   });
 
-  it('a loss with no wave cleared pays nothing, and says so sensibly', () => {
+  it('a loss holding no stage pays nothing, and says so sensibly', () => {
     const g = squadGame(2, 6);
-    const s = squadScreen(g, fought(g, 6, 'lost', 1));
-    expect(lossXpText(0)).toBe('No XP: no wave cleared');
-    expect(s.debrief!.chips[0]!.text).toBe('No XP: no wave cleared');
+    const s = squadScreen(g, fought(g, 6, 'lost', 0));
+    expect(lossXpText(0)).toBe('No XP: no stage held');
+    // The held chip leads on the clock, the XP chip follows it.
+    expect(s.debrief!.chips[1]!.text).toBe('No XP: no stage held');
     expect(s.debrief!.cards).toHaveLength(2);
   });
 
   it('a loss retried from a beaten horde keeps that horde picked and labelled Retry', () => {
     const g = squadGame(2, 9);
-    const s = squadScreen(g, fought(g, 5, 'lost', 2));
+    const s = squadScreen(g, fought(g, 5, 'lost', 1));
     expect(s.picker!.value).toBe(5);
     expect(s.button).toBe('Retry Normal 5');
     expect(s.picker!.options.find((o) => o.horde === 9)!.button).toBe('Start Normal 9');
@@ -390,7 +392,7 @@ describe('result screens and the picker (ID-098)', () => {
   it('on the page after a loss: pick an easier horde and the button says Replay', () => {
     const { h, button, choose, select } = page();
     const g = squadGame(2, 6);
-    h.showResult(squadScreen(g, fought(g, 6, 'lost', 3)));
+    h.showResult(squadScreen(g, fought(g, 6, 'lost', 2)));
     expect(select().value).toBe('6');
     expect(button().textContent).toMatch(/^Retry Normal 6/);
     choose(2);

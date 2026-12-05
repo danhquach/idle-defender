@@ -2763,7 +2763,7 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
     in turn after the middle one's (an odd horde's two always differ in kind):
     Horde 11 brings two, Horde 12 one (an elite Brute with Regen).
     *(ID-335, horde-only build: mini-bosses come at 40% and 75% of the clock, and no spawn waits for them; see §11 Timed hordes.)*
-  - **Shorter fights (ID-128).** From Horde 6 (`SQUAD_PACE`, when the
+  - **Shorter fights (ID-128; retired in ID-342, the clock replaced it).** As it was: from Horde 6 (`SQUAD_PACE`, when the
     squad is full) enemies spawn 0.6 s apart (0.8 s in the full game and
     before Horde 6), and the next wave comes before the field is clear (since
     ID-171 the overlap ramps: see the pacing table below; from Horde 8 it comes
@@ -2774,7 +2774,7 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
     for a clear as before: with overlap a lone pistol was buried at Horde 1
     whatever its HP (0–30 of 60 seeds won with first-card picks; 60 of 60 on
     main and now).
-    - **Wave pacing table (ID-171).** Spawn gap, break and overlap now live in
+    - **Wave pacing table (ID-171; only `FULL_PACE` is left since ID-342).** Spawn gap, break and overlap lived in
       one table, `SQUAD_PACE` in `src/core/pacing.ts` (`FULL_PACE` for the full
       game): each row holds from its horde on, so a horde that comes too slow
       or too fast is retuned by editing one row. `overlap` is a share from 0 to
@@ -2789,7 +2789,7 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
       0.25 and 0.6 first moved it to Horde 8, 11/20). Recommended Power still
       counts only spawn time, so a partial overlap's longer fight makes it ask
       slightly more than needed.
-    - **Retuning it (ID-172).** `npm run tune:pacing -- [--apply] [from] [to]
+    - **Retuning it (ID-172; the tool is gone since ID-342).** `npm run tune:pacing -- [--apply] [from] [to]
       [candidates]` (default Hordes 5–8, 16 candidates, Node 22.6 or later)
       plays the horde-only balance test's 20 seeds and prints, for each horde,
       first-try wins and losses, injured a try, wall loss and the injury
@@ -5609,7 +5609,7 @@ the last stage. A stage is never shown; it only keeps today's per-wave numbers w
 
 | Rule today (where) | Timed horde |
 |---|---|
-| A horde is 5–10 waves with a 3 s break (`waveCount`, `SQUAD_PACE`, `advanceWave`; §4, §9) | A clock and one spawn curve (sections 1–2). `SQUAD_PACE`, overlap and `npm run tune:pacing` retire with the cleanup ticket |
+| A horde is 5–10 waves with a 3 s break (`waveCount`, `SQUAD_PACE`, `advanceWave`; §4, §9) | A clock and one spawn curve (sections 1–2). `SQUAD_PACE`, overlap and `npm run tune:pacing` retired in ID-342 |
 | Wave size and its growth (`waveSize`, `WAVE_GROWTH`) | `TIMED.rate` rows |
 | Enemy HP ×1.10 a wave (`enemyHp`) | Flat in a horde: × `TIMED.hpMid` |
 | "This wave's Shambler HP" (`shamblerHp`): Incendiary, Toxin, Frag, Molotov, Oil Bomb, Toxin Canister, the ignite burst, the wire's and Piercing's bleed, Spiked Wall, the Airstrike | **This horde's Shambler HP**: one number a fight, on the same curve. Early picks hit a little harder than today, late ones a little softer |
@@ -5734,8 +5734,8 @@ firing-line, guns, heavy-rounds, horror, lead — stay untwinned, only `startSqu
     `hell`: Hell 30 at 130% won 3 of 5, not 4; `squad-power`: Horde 10 at 70% won 2 of 5, not 1; `squad8`: the floor is 0.2
     of the seeds, not 0.3, and the 0.95 cap is gone, as the squad of 8 won 20 of 20 at Horde 30).
 
-**The switch (ID-343, #684), as built.** `TIMED_HORDES` is now **on**: the shipping build plays every horde on the clock. Off is the
-fallback until T7 (#683) removes the wave path, and `TIMED_HORDES` is read only by `core/timedhorde.ts` (the in-memory switch's default),
+**The switch (ID-343, #684), as built.** `TIMED_HORDES` is now **on**: the shipping build plays every horde on the clock. Off was the
+fallback until T7 (#683, ID-342: the flag, the wave path and the fixtures named here are gone, see "Cleanup" below), and `TIMED_HORDES` was read only by `core/timedhorde.ts` (the in-memory switch's default),
 so "switch off" is the same as "constant false". The wave path stays held: `golden-normal.test.ts` and `rec-wave-golden.test.ts` force
 the flag off in a `beforeAll` with their digests unchanged (the proof that flipping back restores the old fight); `golden-timed.test.ts`
 reads the shipping default; the 19 horde-only wave balance files and `cache.test.ts` import `balance/off.ts` first (the twins' `on.ts`
@@ -5767,6 +5767,8 @@ the full game's `resultScreen`, which the horde-only build never calls (`app.ts`
     (re-pinned), Barbed Wire and Speed Loaders level order (re-pinned), farming (re-pinned)).
 
 #### 8. The split (filed: T1–T7 are #677–#683, the switch is #684)
+
+*As built (ID-342): the flag, `HordeSetup.timed`, the debug switch and the dark-launch rules below are gone; this is the plan as it ran.*
 
 In dependency order, one at a time: T1–T6, then the **switch** (#684), then T7. T1–T6 land **dark**
 behind one flag: the shipping build keeps waves until the switch turns the flag on.
@@ -5805,7 +5807,9 @@ behind one flag: the shipping build keeps waves until the switch turns the flag 
 | T5 | **UI and art: the squad skills' tells.** Poses, glow colours, the cloud, the daze mark, the flung enemy, sounds, boss-bar words, Help (each skill and its counter; for Howl: a Flashbang or any stun delays it) | Each tell readable at 1x and 5x and with Reduce motion; art reviewed before use; a layout test with five skills on a bar, on a timed fight through the debug switch |
 | T6 | **Balance: re-baseline the timed path.** The flag on inside the balance tests and golden digests; **the shipping default stays OFF**; section 7's pass; Recommended Power; digests | Every balance file green with its target kept, the wave-path files and digests unchanged; every target of section 7 met and reported with its hordes and seeds; hours to Normal 50 before and after; Node 22 digests from CI; the numbers that moved written into this section and `data.ts`; the measured table of wins before and after in the PR |
 | Switch | **Turn the flag ON** (#684), after T1–T6. `TIMED_HORDES` defaults to on; the debug switch becomes a no-op | Golden digests re-recorded for the new default (Node 22 from CI); every balance file green with the flag on; the full e2e layout suite green; **no "wave" left in the horde-only build's player text** (a test pins it); flipping the default back to OFF restores the old fight unchanged (wave-path digests match) |
-| T7 | **Cleanup, after the switch.** Until then the old wave path is the fallback. Remove the horde-only wave path, **only what the full game does not share**: `SQUAD_PACE`, `swarmWave`, `wavesCleared`, `tune:pacing`, the HUD's wave path where the full game does not use it, the `timed` option, the `TIMED_HORDES` flag and the debug switch. `waves.ts`'s `waveCount`, `waveSize`, `enemyHp` and the full game's `FULL_PACE` stay. The code map; this section marked "as built" | No dead export (lint); **one deliberate re-record** of the golden digests (the option's key leaves the state, and `BossSpec.wave` is renamed `stage` with the boss entries' `at` folded into the spec), with each golden case's outcome, held seconds, overtime and kills unchanged; `docs/architecture.md` rows for `waves.ts`, `pacing.ts`, `horde.ts`, `hordeboss.ts`, `timedhorde.ts` updated |
+| T7 | **Cleanup (as built in ID-342, #683: see "Cleanup" below).** Until then the old wave path is the fallback. Remove the horde-only wave path, **only what the full game does not share**: `SQUAD_PACE`, `swarmWave`, `wavesCleared`, `tune:pacing`, the HUD's wave path where the full game does not use it, the `timed` option, the `TIMED_HORDES` flag and the debug switch. `waves.ts`'s `waveCount`, `waveSize`, `enemyHp` and the full game's `FULL_PACE` stay. The code map; this section marked "as built" | No dead export (lint); **one deliberate re-record** of the golden digests (the option's key leaves the state, and `BossSpec.wave` is renamed `stage` with the boss entries' `at` folded into the spec), with each golden case's outcome, held seconds, overtime and kills unchanged; `docs/architecture.md` rows for `waves.ts`, `pacing.ts`, `horde.ts`, `hordeboss.ts`, `timedhorde.ts` updated |
+
+**Cleanup (ID-342, #683), as built.** The horde-only build is always the clock now. Gone: `TIMED_HORDES`, `timedHordes()` / `setTimedHordes()` and `HordeSetup.timed` (`harder` means the clock; the state's `timed` stays as the clock itself and the full game's discriminator); the wave side of `researchOf`, `hordeKindHp`, `hordeHp`, `recommendedPower`, `startSquadHorde`'s `hpScale` and `gunDps`, and of the loss XP; `SQUAD_PACE`, `wavePace`, `nextWaveDue`, `hordeSeconds` and `Pace.overlap` (`FULL_PACE` stays: the full game's waves clear the field before the next); the swarm waves of the wave path; `POWER.rec`'s wave fit (`k`, `early`, `late`, `boss`, `swarm`; `rec.timed` stays); the HUD's horde-only wave text (the corner's line, the squad screens, the swarm banner, glow and marker's wave forms, the sound cue of a wave swarm); the debug panel's "Timed hordes" switch ("Jump to 0:00" stays); `testing-waves.ts`, `balance/off.ts`, `balance/timed/on.ts`, `golden-normal.test.ts`, `rec-wave-golden.test.ts`, `tune:pacing` and its tool. Kept, because something shipping reads it: `swarmWave` and `waveSize`'s `harder` argument (the clock's XP budget, `timedhorde.ts` `todayXp`), `wavesCleared` (the full game's chatter), `waveCount`, `enemyHp`, `hordeBosses`, `advanceWave` and the full game's wave HUD. The wave-path originals of the 19 balance files were deleted and their clock twins moved up under the original names (`balance/timed/shared.ts` became `balance/clock.ts`); the CI matrix is now three clock groups, the full game's guns and firing line, and the rest. `BossSpec.wave` is `stage` (its HP stage; the full game's wave of arrival) and carries the arrival time `at` that the state's boss entries used to add. That is the one deliberate re-record: every digest was recorded before and after, with `stage` read back as `wave`, and the 11 golden cases, the replay, the 3 full-game fights, the 300 Recommended Power and horde-HP cells per mode and the 5 Tier 4 arms are equal (outcome, held seconds, overtime, kills, XP and RNG positions too); the files hold the new digests, one character longer per boss entry, and Node 22's entries of `golden-timed.test.ts` wait for CI. `rec-clock-golden.test.ts` replaces the wave path's golden for Recommended Power and horde HP.
 
 **Built (ID-339, T4).** Each screen reads the fight's `timed` (the squad screen and picker the in-memory switch), all in `ui/hudclock.ts`. The corner's line is "0:42 · 31 on the field" (the horde is the badge beside it, so no "Horde 23" in the line), "Swarm · 0:18 · 31 on the field" while a surge's enemies stand (`Enemy.surge`, set when one spawns inside a surge), and in overtime "Clear the field · N left" in the warning colour; the thin bar under it fills with the clock. On the phone shell (a touch screen 540 px tall or less) the corner has about 100 px for the line, so it reads "0:42 · 31 left", "Swarm · 0:18" and "0:00 · 3 left", and the bar is left out. The surge's banner counts 3, 2, 1 over the 3 s before each surge, then "Swarm!" for its first 3 s; the red edge glow and the siren start with the surge. The XP bar is left out once the fight has had its last pick (`TIMED.picks`): "Lv 7 · picks done". The horde picker's chip reads "1:00 clock" ("1:30 clock" for a boss horde) in place of "10 waves". Chatter gains a surge beaten and the clock out. A loss's result chip reads "Held 1:30 · fell in overtime" once the clock was out (else "Held 0:42 of 1:00"), and the squad screen says "They got in during overtime" (else "They got in at 0:42"). On the phone shell the boss bars start a quarter of the way across, right of the wall and its survivors, in compact rows. The boss bars and the fast-forward hint are hidden while a result or start panel shows, and the bars sit 8 px lower under 1280 px and are narrower under 1060 px (the wave path had the bars over the corner's Power row and the speeds, found by this layout test).
 
@@ -7223,8 +7227,7 @@ original outline.
   scripted player; the tests in `src/core/balance/` hold the targets (Horde 1
   always won, Hordes 1–2 in 3–5 minutes, difficulty rising, a win paying
   for its repairs, a camp that doesn't build stalling by Horde 5), and
-  `npm run balance` (Node 22.6 or later) prints the full table for tuning;
-  `npm run tune:pacing` searches the wave pacing table (§9, ID-172).
+  `npm run balance` (Node 22.6 or later) prints the full table for tuning.
   Scrap and slots (ID-179, `data.ts`): `SQUAD_SCRAP` { base 10, perHorde 5 },
   `SQUAD_SLOT_COSTS` [500, 1,200], `STASH_SLOT` { add 10, costs [150, 250, 400,
   600] }, `SQUAD_LINE_WIDE` (the 7 and 8 fill orders); `SQUAD_CAP` (6) and

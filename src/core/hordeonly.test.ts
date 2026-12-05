@@ -1,6 +1,5 @@
 // The horde-only build (ID-066): the new game, the squad on the wall, survivors joining up
 // to the cap, loss and retry, no professions, and the fight's limits (cards, cash, perks).
-import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { rollWeapon, type OwnedWeapon } from './armoury.ts';
 import { squadBase } from './base.ts';
@@ -366,7 +365,10 @@ describe('after a horde (ID-066)', () => {
     expect(lost.layers[0]!.segments.some((seg) => seg.hp < seg.maxHp)).toBe(true);
     const back = finishSquadHorde(g, lost);
     expect(back.hordeNumber).toBe(8);
-    expect(back.roster).toEqual(g.roster);
+    // On the clock a loss pays the XP of the stages held; nothing else about the roster moves.
+    expect(back.roster.map((d) => ({ ...d, xp: 0 }))).toEqual(
+      g.roster.map((d) => ({ ...d, xp: 0 })),
+    );
     const again = startSquadHorde(back, 2, NOW);
     expect(again.hordeNumber).toBe(8);
     expect(again.defenders.map((d) => d.hp)).toEqual(again.defenders.map((d) => d.maxHp));
@@ -549,7 +551,8 @@ describe('the firing line (ID-068)', () => {
     expect(SQUAD_SPAWN_X).toBeGreaterThan(front);
     let s = startSquadHorde(squadGame(1), 7, NOW);
     expect(s.spawnX).toBe(SQUAD_SPAWN_X);
-    s = tick(s, STEP);
+    // The clock's spawn curve starts slow: step until the first enemy has come.
+    for (let i = 0; i < 1200 && s.enemies.length === 0; i++) s = tick(s, STEP);
     expect(s.enemies.length).toBeGreaterThan(0);
     for (const e of s.enemies) expect(e.x).toBeLessThanOrEqual(SQUAD_SPAWN_X);
     expect(s.enemies[0]!.x).toBeGreaterThan(SQUAD_SPAWN_X - 10);

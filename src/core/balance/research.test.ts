@@ -1,6 +1,6 @@
 // Balance: the Research Center (ID-263, retuned in ID-265).
 // A fully researched tree never turns a comfortable win into a loss. The cases
-// are the golden test's winning Normal hordes (golden-normal.test.ts), each played unresearched
+// are the golden test's winning Normal hordes (golden-timed.test.ts), each played unresearched
 // and with every Research Center node, on three seeds; researching must not lose one the bare squad
 // wins, and over all the fights it must win at least as many. Hordes 4 and 9 (the knife-edges)
 // are probed separately, not asserted here.
@@ -10,7 +10,6 @@
 // helps: both players face the ramp, and at a little under Recommended Power the reference player
 // wins more than one with none. That skipping research is harder than before holds by construction
 // (the ramp is above 1 from Horde 31, pinned by researchHp(40) === factor in research-hp.test.ts).
-import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TECH_IDS } from '../data.ts';
 import type { Mode } from '../modes.ts';

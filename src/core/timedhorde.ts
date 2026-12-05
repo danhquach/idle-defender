@@ -1,7 +1,7 @@
 // A timed horde's maths (ID-336, design "Timed hordes"): the clock, the spawn curve, surges, stages,
 // the win, arrivals, the live cap and the XP scale. Pure: imports only data and waves, and types.
 // `horde.ts` calls it and holds the state-mutating spawn and advance (`spawnTimed`, `advanceClock`).
-import { ENEMIES, type EnemyKind, STEP, SWARM, TIMED, TIMED_HORDES, type ThemeId } from './data.ts';
+import { ENEMIES, type EnemyKind, STEP, SWARM, TIMED, type ThemeId } from './data.ts';
 import type { HordeState, TimedClock } from './hordetypes.ts';
 import {
   type BossSpec,
@@ -17,14 +17,6 @@ import {
 /** Fight-time slack for comparing the clock with a boundary (float drift over thousands of steps). */
 const EPS = 1e-9;
 
-// The in-memory switch (design "The flag"): `TIMED_HORDES` is its default and a reload
-// returns to it. Only `startSquadHorde` reads it; the debug panel sets it. Never saved.
-let on: boolean = TIMED_HORDES;
-export const timedHordes = (): boolean => on;
-export function setTimedHordes(value: boolean): void {
-  on = value;
-}
-
 /** The clock's length: a boss horde's longer. */
 export const timedSeconds = (boss: boolean): number =>
   boss ? TIMED.seconds.boss : TIMED.seconds.horde;
@@ -37,7 +29,7 @@ function rowFor<T extends { from: number }>(rows: readonly T[], n: number): T {
 }
 
 /** Enemies a second Horde `n`'s budget is built on (today's average). */
-export const timedRate = (n: number): number => rowFor(TIMED.rate, n).rate;
+const timedRate = (n: number): number => rowFor(TIMED.rate, n).rate;
 
 /** The factor on a horde's enemy HP, flat through the clock (the mean of today's wave factor). */
 export const hpMid = (n: number): number => rowFor(TIMED.hpMid, n).x;
@@ -181,12 +173,12 @@ export const overtimeOf = (s: Pick<HordeState, 'time' | 'timed'>): number =>
  * share of the clock, the last wave's later than the middle one's.
  */
 export function arrivalAt(
-  b: Pick<BossSpec, 'elite' | 'wave'>,
+  b: Pick<BossSpec, 'elite' | 'stage'>,
   lastWave: number,
   seconds: number,
 ): number {
   if (!b.elite) return TIMED.bossAt;
-  return (b.wave >= lastWave ? TIMED.elite.last : TIMED.elite.mid) * seconds;
+  return (b.stage >= lastWave ? TIMED.elite.last : TIMED.elite.mid) * seconds;
 }
 
 /** Room under the live cap. */

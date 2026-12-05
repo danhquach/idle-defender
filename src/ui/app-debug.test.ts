@@ -287,21 +287,17 @@ describe('debug mode on (ID-197)', () => {
     );
   });
 
-  it('Timed hordes: on by default, a press changes nothing, jump to 0:00 and win through the panel, still on after a reload (ID-336, ID-343)', async () => {
+  it('a fight is timed: pause, jump to 0:00 and win through the panel, still timed after a reload (ID-336, ID-342)', async () => {
     const { type, press, panel, resultUp, resultTitle } = boot('?debug=1');
     const lastFight = (t = tick) => vi.mocked(t).mock.lastCall![0];
     type('Squad size', '3');
     press('Squad', 'Set');
-    const timedButton = () =>
-      [...panel()!.querySelectorAll('button')].find((b) =>
+    // The panel has no switch for it any more: the clock is the only way a squad horde runs.
+    expect(
+      [...panel()!.querySelectorAll('button')].some((b) =>
         b.textContent!.startsWith('Timed hordes'),
-      )!;
-    expect(timedButton().textContent).toBe('Timed hordes: on');
-    expect(timedButton().getAttribute('aria-pressed')).toBe('true');
-    // A press is a no-op: the label and aria-pressed stay on, and the next fight is still timed.
-    press('Clock', 'Timed hordes: on');
-    expect(timedButton().textContent).toBe('Timed hordes: on');
-    expect(timedButton().getAttribute('aria-pressed')).toBe('true');
+      ),
+    ).toBe(false);
     type('Horde', '5');
     press('Horde', 'Start');
     step();
@@ -318,20 +314,15 @@ describe('debug mode on (ID-197)', () => {
     expect(press('End', 'Win')).toBe('Win forced');
     for (let i = 0; i < 1000 && !resultUp(); i++) step();
     expect(resultTitle()).toMatch(/^Normal 5 - /);
-    // The switch is in memory only: neither save slot holds it.
+    // Neither save slot holds anything about it.
     for (const key of [SAVE_KEY, DEBUG_SAVE_KEY]) {
       expect(localStorage.getItem(key) ?? '').not.toMatch(/timed/i);
     }
-    // A reload: modules load again, the switch is still on and the next fight is a timed fight.
+    // A reload: modules load again and the next fight is a timed fight.
     vi.resetModules();
     const fresh = await import('./app.ts');
     const freshHorde = await import('../core/horde.ts');
     const again = boot('?debug=1', true, fresh.start);
-    const btn = [...again.panel()!.querySelectorAll('button')].find((b) =>
-      b.textContent!.startsWith('Timed hordes'),
-    )!;
-    expect(btn.textContent).toBe('Timed hordes: on');
-    expect(btn.getAttribute('aria-pressed')).toBe('true');
     again.type('Horde', '5');
     again.press('Horde', 'Start');
     step();

@@ -1,16 +1,15 @@
 // @vitest-environment jsdom
-// The horde-only HUD (ID-066): the minimal top bar (horde, waves cleared, enemies left)
+// The horde-only HUD (ID-066): the minimal top bar (horde, the clock, enemies on the field)
 // with the fight XP bar, no shop row, and the start, result and ending screens. Text
 // reaches the page only through textContent.
-import '../core/testing-waves.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import { LEVELS_REWORKED } from './build.ts';
 import { BENCH_XP_SHARE, RADIO_HORDES, SQUAD_CAP, SQUAD_XP_RATE } from '../core/data.ts';
-import { hordeXp, newGame, type GameState, type RosterDefender } from '../core/game.ts';
+import { hordeXp, newGame, startHorde, type GameState, type RosterDefender } from '../core/game.ts';
 import { squadResult, startSquadHorde } from '../core/hordeonly.ts';
 import { xpForLevel } from '../core/stats.ts';
-import { horrorAbility, waveCount, xpToNext } from '../core/waves.ts';
+import { horrorAbility, xpToNext } from '../core/waves.ts';
 import {
   benchXpText,
   EVACUATION_TITLE,
@@ -24,15 +23,8 @@ import {
 } from './hudsquad.ts';
 import { createHud } from './hud.ts';
 import { defenderLabel } from './hudbase.ts';
-import {
-  enemiesLeft,
-  squadStatus,
-  SWAP_NOTE,
-  swapNote,
-  SWAPS_TIP,
-  swapsText,
-  xpBar,
-} from './hudstatus.ts';
+import { clockChip, clockLine, fieldCount, holdLine } from './hudclock.ts';
+import { squadStatus, SWAP_NOTE, swapNote, SWAPS_TIP, swapsText, xpBar } from './hudstatus.ts';
 import { powerLine } from './hudpickers.ts';
 import type { Swap } from '../core/hordetypes.ts';
 import { ART_URLS } from './sprites.ts';
@@ -55,6 +47,11 @@ const ended = (g: GameState, outcome: 'won' | 'lost') => ({
   ...startSquadHorde(g, 1, NOW),
   outcome,
 });
+/** The next horde of `g` lost with the clock stopped after `held` whole stages (a loss pays for those). */
+const lostHolding = (g: GameState, held: number) => {
+  const s = ended(g, 'lost');
+  return { ...s, time: (held * s.timed!.seconds) / s.waveCount };
+};
 
 describe('the horde-only top bar (ID-066)', () => {
   it('names the horde only, and nothing of cash, bank or perks', () => {
@@ -71,13 +68,6 @@ describe('the horde-only top bar (ID-066)', () => {
       expect(squadStatus(t)).toBe('Normal 3');
     }
     expect(squadStatus(startSquadHorde(squadGame(1, 10), 1, NOW))).toMatch(/^Normal 10 \(boss\)/);
-  });
-
-  it('counts the living enemies on the field and those still to come', () => {
-    const s = startSquadHorde(squadGame(1), 1, NOW);
-    const e = { ...s.enemies[0]!, hp: 5 } as (typeof s.enemies)[number];
-    const dead = { ...e, hp: 0 };
-    expect(enemiesLeft({ enemies: [e, dead], toSpawn: 4 })).toBe(5);
   });
 
   it('the XP bar: the fight level and the XP into it', () => {
@@ -125,7 +115,7 @@ describe('bench XP on the result panel (ID-206)', () => {
 
   it('a loss that paid XP shows the bench line too; with none earned, no line', () => {
     const g = benched();
-    const h = { ...ended(g, 'lost'), wave: 6 };
+    const h = lostHolding(g, 4);
     const lost = squadScreen(g, h);
     expect(lost.lines.some((l) => /^Bench \+\d+ XP$/.test(l))).toBe(true);
     expect(squadScreen(g, ended(g, 'lost')).lines.join(' ')).not.toMatch(/Bench/);
@@ -139,7 +129,7 @@ describe('bench XP on the result panel (ID-206)', () => {
         xp: i === 0 ? xpForLevel(2) - 1 : 0,
       })),
     };
-    const h = { ...ended(g, 'lost'), wave: 6 };
+    const h = lostHolding(g, 4);
     const s = squadScreen(g, h);
     expect(s.debrief!.cards!.map((c) => c.name)).toEqual([
       recruit(1).name,
@@ -164,7 +154,7 @@ describe('the horde-only screens (ID-066)', () => {
     expect(screen.lines[0]).toBe(
       `Squad 2/${SQUAD_CAP}: ${recruit(1).name} (level 2), ${recruit(2).name} (level 2)`,
     );
-    expect(screen.lines[1]).toBe(`${waveCount(4)} waves. Hold the wall. ${SQUAD_LOSS_RULE}`);
+    expect(screen.lines[1]).toBe(`${holdLine(false)} ${SQUAD_LOSS_RULE}`);
     expect(screen.button).toBe('Start Normal 4');
     expect(screen.camp.offers).toEqual([]);
     expect(squadStart(squadGame(1, 10)).title).toBe('Normal 10');
@@ -271,11 +261,11 @@ describe('the horde-only screens (ID-066)', () => {
   it('the start screen has no radio pill, then Endless and the best horde (ID-127, ID-196)', () => {
     const chips = (horde: number, picked?: number): string[] =>
       squadStart(squadGame(1, horde), picked).debrief!.chips.map((c) => c.text);
-    // The campaign: waves and squad only, from the first horde to the finale.
+    // The campaign: the clock and squad only, from the first horde to the finale.
     for (const horde of [1, 10, 11, 21, 30]) {
       expect(chips(horde)).toEqual([
         ...(horrorAbility(horde) ? ['Boss horde'] : []),
-        `${waveCount(horde)} waves`,
+        clockChip(horrorAbility(horde) !== null),
         `Squad 1/${SQUAD_CAP}`,
       ]);
     }
@@ -317,7 +307,7 @@ describe('the horde-only screens (ID-066)', () => {
     const g = squadGame(3, 6);
     const screen = squadScreen(g, ended(g, 'lost'));
     expect(screen.title).toBe('Normal 6 - Camp has fallen');
-    // No wave cleared: no XP (ID-098).
+    // No stage held: no XP (ID-098).
     expect(screen.lines).toContain(lossXpText(0));
     expect(screen.button).toBe('Retry Normal 6');
     expect(screen.lines.join(' ')).not.toMatch(/Food|Medicine|Repair/);
@@ -374,65 +364,57 @@ describe('the horde-only HUD on the page (ID-066)', () => {
     }
   });
 
-  it('warns of a swarm wave: countdown, then the alarm, and the red wave line throughout (ID-121)', () => {
+  it('warns of a surge: countdown, then the alarm, and the red clock line while it stands (ID-121, ID-339)', () => {
     const { root, h } = hud(true);
     const s = startSquadHorde({ ...squadGame(1, 5), skillPick: [] }, 1, NOW);
+    s.enemies = [];
     const banner = root.querySelector<HTMLElement>('.hud-swarm')!;
     const count = root.querySelector<HTMLElement>('.hud-swarm-count')!;
     const edge = root.querySelector<HTMLElement>('.hud-swarm-edge')!;
     const line = root.querySelector<HTMLElement>('.hud-corner-wave')!;
-    const calm = { ...s, swarm: false, wave: 6, enemies: [] };
+    // Horde 5's surge starts at 54 s on the clock; the cue counts the 3 s before it.
+    const calm = { ...s, swarm: false, time: 40 };
     h.update(calm);
     expect([banner.hidden, edge.hidden]).toEqual([true, true]);
-    expect(line.textContent).toMatch(/^Wave 6\//);
+    expect(line.textContent).toBe(clockLine(calm, false));
     expect(line.classList.contains('hud-corner-wave-swarm')).toBe(false);
-    // The break before wave 7, a swarm.
-    const swarm = { ...calm, wave: 7, swarm: true, time: 10, breakUntil: 12.5 };
-    h.update(swarm);
+    // The warning before the surge.
+    const warn = { ...calm, time: 51 };
+    h.update(warn);
     expect(banner.hidden).toBe(false);
     expect(banner.textContent).toBe('Swarm incoming3');
     expect(banner.getAttribute('role')).toBe('status');
     expect(count.getAttribute('aria-hidden')).toBe('true');
     expect([count.hidden, edge.hidden]).toEqual([false, true]);
     expect(banner.classList.contains('hud-swarm-hit')).toBe(false);
-    expect(line.textContent).toMatch(/^Swarm · Wave 7\//);
-    expect(line.classList.contains('hud-corner-wave-swarm')).toBe(true);
-    // It hits: bigger banner, edge glow, no count.
-    h.update({ ...swarm, time: 12.5 });
+    // It hits: bigger banner, edge glow, no count, the red marker on the line.
+    const hit = { ...calm, swarm: true, time: 54 };
+    h.update(hit);
     expect(banner.textContent).toBe('Swarm!');
     expect([banner.hidden, count.hidden, edge.hidden]).toEqual([false, true, false]);
     expect(banner.classList.contains('hud-swarm-hit')).toBe(true);
-    // The banner goes after 3 s; the edge glow keeps flashing to 8 s (ID-175).
-    h.update({ ...swarm, time: 16 });
+    expect(line.textContent).toBe(clockLine(hit, true));
+    expect(line.textContent).toMatch(/^Swarm · /);
+    expect(line.classList.contains('hud-corner-wave-swarm')).toBe(true);
+    // The banner goes after 3 s; the edge glow lasts as long as the surge (ID-175).
+    h.update({ ...hit, time: 57.5 });
     expect([banner.hidden, edge.hidden]).toEqual([true, false]);
-    h.update({ ...swarm, time: 20.4 });
-    expect(edge.hidden).toBe(false);
-    // Past its first 8 s: only the marker stays.
-    h.update({ ...swarm, time: 20.5 });
+    // The surge over, one of its enemies still standing: only the marker stays.
+    const straggler = { ...calm, time: 58 };
+    const e = enemy(straggler, { surge: true });
+    h.update(straggler);
     expect([banner.hidden, edge.hidden]).toEqual([true, true]);
     expect(line.classList.contains('hud-corner-wave-swarm')).toBe(true);
-    // The next break, a swarm again: back to the steady warning.
-    h.update({ ...swarm, time: 30, breakUntil: 31 });
-    expect(banner.classList.contains('hud-swarm-hit')).toBe(false);
-    expect(banner.textContent).toBe('Swarm incoming1');
-    // Normal 9 (swarms on waves 4 and 9): the counter on to wave 5 with a wave-4 enemy still
-    // standing, so the marker stays.
-    const next = { ...calm, hordeNumber: 9, waveCount: waveCount(9), wave: 5, enemies: [] };
-    const straggler = enemy(next, { wave: 4 });
-    h.update(next);
-    expect(line.textContent).toMatch(/^Swarm · Wave 5\//);
-    expect(line.classList.contains('hud-corner-wave-swarm')).toBe(true);
-    // The wave over, its last enemy down: the marker clears.
-    straggler.hp = 0;
-    h.update(next);
+    // Its last enemy down: the marker clears.
+    e.hp = 0;
+    h.update(straggler);
     expect(line.classList.contains('hud-corner-wave-swarm')).toBe(false);
     h.update(calm);
     expect([banner.hidden, edge.hidden]).toEqual([true, true]);
-    expect(line.classList.contains('hud-corner-wave-swarm')).toBe(false);
     expect(line.textContent).not.toContain('Swarm');
   });
 
-  it('has no cash shop, and shows the horde corner: badge, wave line and the fight XP bar (ID-098)', () => {
+  it('has no cash shop, and shows the horde corner: badge, clock line and the fight XP bar (ID-098)', () => {
     const { root, h } = hud(true);
     const s = startSquadHorde({ ...squadGame(2, 2), skillPick: [] }, 1, NOW);
     h.update(s);
@@ -442,8 +424,8 @@ describe('the horde-only HUD on the page (ID-066)', () => {
     const corner = root.querySelector<HTMLElement>('.hud-corner')!;
     expect(corner.hidden).toBe(false);
     expect(corner.title).toBe(squadStatus(s));
-    // One enemy count and one wave figure on screen, tooltips included (ID-167): nothing
-    // can disagree with them, or go stale beside them.
+    // One field count and one clock figure on screen, tooltips included (ID-167): nothing can
+    // disagree with them, or go stale beside them. No wave figure at all on the clock.
     const said = () =>
       [
         root.textContent ?? '',
@@ -452,42 +434,40 @@ describe('the horde-only HUD on the page (ID-066)', () => {
           e.getAttribute('aria-label') ?? '',
         ]),
       ].join(' | ');
-    expect(said().match(/\d[\d,]* left(?![a-z])/g)).toEqual([
-      `${enemiesLeft(s).toLocaleString('en-US')} left`,
-    ]);
-    expect(said().match(/Waves?(?: cleared)? \d+\//g)).toEqual(['Wave 1/']);
-    // A big wave: still one count, in one format.
-    h.update({ ...s, toSpawn: 1234 });
-    const big = enemiesLeft({ ...s, toSpawn: 1234 }).toLocaleString('en-US');
+    expect(said().match(/\d[\d,]* on the field/g)).toEqual([`${fieldCount(s)} on the field`]);
+    expect(said().match(/\d:\d\d left/g)).toEqual(['1:00 left']);
+    expect(said()).not.toMatch(/Waves?(?: cleared)? \d+\//);
+    // A big crowd: still one count, in one format.
+    const crowd = { ...s, enemies: [...s.enemies] };
+    for (let i = 0; i < 1234; i++) enemy(crowd, {});
+    h.update(crowd);
+    const big = fieldCount(crowd).toLocaleString('en-US');
     expect(big).toContain(',');
-    expect(said().match(/\d[\d,]* left(?![a-z])/g)).toEqual([`${big} left`]);
+    expect(said().match(/\d[\d,]* on the field/g)).toEqual([`${big} on the field`]);
     h.update(s);
     expect(root.querySelector('.hud-badge-label')!.textContent).toBe('Normal');
     expect(root.querySelector('.hud-badge-num')!.textContent).toBe('2');
     expect(root.querySelector('.hud-badge')!.classList.contains('hud-badge-boss-on')).toBe(false);
-    expect(root.querySelector('.hud-corner-wave')!.textContent).toBe(
-      `Wave 1/${s.waveCount} · ${enemiesLeft(s).toLocaleString('en-US')} left`,
-    );
+    expect(root.querySelector('.hud-corner-wave')!.textContent).toBe(clockLine(s, false));
     expect(root.querySelector('.hud-xp-label')!.textContent).toBe(xpBar(s).text);
     const meter = root.querySelector<HTMLMeterElement>('.hud-xp-meter')!;
     expect(meter.max).toBe(xpBar(s).max);
     expect(meter.getAttribute('aria-label')).toBe(xpBar(s).label);
   });
 
-  it('a boss horde marks its badge; the wave line caps at the last wave and follows the fight', () => {
+  it('a boss horde marks its badge; the clock line reads its longer clock and follows the fight', () => {
     const { root, h } = hud(true);
     const s = startSquadHorde(squadGame(1, RADIO_HORDES[0]), 1, NOW);
-    h.update({ ...s, wave: s.waveCount, toSpawn: 3, enemies: [] });
+    h.update(s);
     expect(root.querySelector('.hud-badge')!.classList.contains('hud-badge-boss-on')).toBe(true);
     expect(root.querySelector('.hud-badge')!.getAttribute('aria-label')).toBe(
       `Normal ${RADIO_HORDES[0]}, boss horde`,
     );
-    expect(root.querySelector('.hud-corner-wave')!.textContent).toBe(
-      `Wave ${s.waveCount}/${s.waveCount} · 3 left`,
-    );
-    h.update({ ...s, wave: s.waveCount, toSpawn: 674248, enemies: [] });
-    expect(root.querySelector('.hud-corner-wave')!.textContent).toMatch(/ · 674,248 left$/);
-    h.update({ ...s, wave: s.waveCount, outcome: 'won', toSpawn: 0, enemies: [] });
+    expect(root.querySelector('.hud-corner-wave')!.textContent).toBe(clockLine(s, false));
+    expect(root.querySelector('.hud-corner-wave')!.textContent).toMatch(/^1:30 · /);
+    // The clock out, nobody left: "Clear the field · 0 left".
+    const out = { ...s, time: s.timed!.seconds + 5, enemies: [] };
+    h.update(out);
     expect(root.querySelector('.hud-corner-wave')!.textContent).toMatch(/ · 0 left$/);
   });
 
@@ -525,7 +505,9 @@ describe('the horde-only HUD on the page (ID-066)', () => {
     expect(root.querySelector<HTMLElement>('.hud-shop')!.hidden).toBe(false);
     expect(root.querySelector('.hud-corner')).toBeNull();
     expect(root.querySelector('.hud-corner-bar')).toBeNull();
-    h.update(startSquadHorde(squadGame(2, 2), 1, NOW));
+    // ID-342: the full game's own horde (`startHorde`), not a squad horde, which has no wave line.
+    const full = { ...newGame('full', 1), hordeNumber: 2 };
+    h.update(startHorde(full, 1, full.roster[0]!.id, 0, 0));
     expect(root.querySelector('.hud-fight-bar')!.textContent).toMatch(/^Horde 2 · Wave 1\//);
   });
 

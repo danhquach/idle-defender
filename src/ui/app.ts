@@ -74,7 +74,6 @@ import {
 } from '../core/debug.ts';
 import { advanceResearch } from '../core/research.ts';
 import { replaceInjured, skipReplace } from '../core/replace.ts';
-import { timedHordes } from '../core/timedhorde.ts';
 import { buy } from '../core/shop.ts';
 import {
   autoLookDue,
@@ -2012,7 +2011,6 @@ export function start(root: HTMLElement, art: Art): void {
       cards: fighting ? cardsOpen(horde!) : [],
       speed: debugSpeed,
       held,
-      timed: timedHordes(),
     };
   }
   function debugActions(): DebugActions {
@@ -2068,8 +2066,6 @@ export function start(root: HTMLElement, art: Art): void {
       pause: () => {
         if (horde?.outcome === 'fighting') hold(!held);
       },
-      // ID-343: the clock ships on, so the switch does nothing (the button stays on until #683 removes it).
-      timed: () => {},
       win: () => fight(winNow),
       jump: () => fight(jumpToZero),
       lose: () => fight(loseNow),

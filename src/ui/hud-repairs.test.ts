@@ -27,7 +27,7 @@ function mount(squad: boolean) {
 
 /** A fight with a Field Repairs charge (a Repair Crew pick, ID-352) and the wall hurt. */
 function hurt(): HordeState {
-  const s = newHorde(1, { ...setup(), skills: [...SKILL_IDS] });
+  const s = newHorde(1, { ...setup(), harder: true, skills: [...SKILL_IDS] });
   s.toSpawn = 0;
   s.repairsReady = true;
   const seg = s.layers[0]!.segments.find((g) => g.kind !== null)!;
@@ -45,7 +45,7 @@ const spoken = (b: HTMLElement): string =>
 
 describe('the Field Repairs button (ID-231)', () => {
   it('view model: hidden, ready, counting, used and full-wall states', () => {
-    const none = newHorde(1, setup());
+    const none = newHorde(1, { ...setup(), harder: true });
     expect(repairsButton(none).hidden).toBe(true);
     const ready = repairsButton(hurt());
     expect(ready).toMatchObject({ hidden: false, label: 'Field Repairs', disabled: false });
@@ -101,7 +101,9 @@ describe('the Field Repairs button (ID-231)', () => {
     for (const squad of [false, true]) {
       const { hud, button } = mount(squad);
       expect(button.hidden).toBe(true);
-      hud.update(squad ? startSquadHorde(newGame(), 1, NOW) : newHorde(1, setup()));
+      hud.update(
+        squad ? startSquadHorde(newGame(), 1, NOW) : newHorde(1, { ...setup(), harder: true }),
+      );
       expect(button.hidden).toBe(true);
       const s = squad ? { ...startSquadHorde(newGame(), 1, NOW), repairsReady: true } : hurt();
       if (squad) {
@@ -143,7 +145,9 @@ describe('the Field Repairs button (ID-231)', () => {
     expect(button.classList.contains('hud-repairs-cost')).toBe(false);
     // Ready (card held, wall hurt): shown, plain. Absent (card not held): no button at all.
     expect(repairsButton(hurt())).toMatchObject({ hidden: false, spent: false, running: false });
-    expect(repairsButton(newHorde(1, setup()))).toMatchObject({ hidden: true });
+    expect(repairsButton(newHorde(1, { ...setup(), harder: true }))).toMatchObject({
+      hidden: true,
+    });
   });
 
   it('is usable during a card pick, and a click goes to the app', () => {

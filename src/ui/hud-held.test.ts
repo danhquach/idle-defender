@@ -29,7 +29,7 @@ function mount(squad = true) {
 
 /** A fresh horde holding `levels`, picked in the order given. */
 const holding = (levels: Partial<Record<UpgradeId, number>>): HordeState => ({
-  ...newHorde(1, setup()),
+  ...newHorde(1, { ...setup(), harder: true }),
   taken: Object.keys(levels) as UpgradeId[],
   cardLevels: levels,
 });
@@ -124,14 +124,14 @@ describe('heldCards (ID-113)', () => {
   });
 
   it('is empty before any pick', () => {
-    expect(heldCards(newHorde(1, setup()))).toEqual([]);
+    expect(heldCards(newHorde(1, { ...setup(), harder: true }))).toEqual([]);
   });
 });
 
 describe('the held cards strip (ID-113)', () => {
   it('stays hidden until a card is held', () => {
     const { hud, strip } = mount();
-    hud.update(newHorde(1, setup()));
+    hud.update(newHorde(1, { ...setup(), harder: true }));
     expect(strip.hidden).toBe(true);
   });
 

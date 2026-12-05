@@ -1,7 +1,7 @@
 // ID-338: timed hordes, boss scaling and the three squad skills (design "Timed hordes" part 5, row T3).
 // On a timed horde every repeating boss skill's clock shortens by horde (the wind-up stays 1.2 s),
 // later bosses carry one squad skill (Toxic Bomb, Howl, Fling) that aims at the survivors, and each
-// has its counter. With timed off nothing changes (golden-normal.test.ts proves the digests).
+// has its counter. The full game (no clock) is untouched by them.
 import { describe, expect, it } from 'vitest';
 import { buildTurret, newBase } from './base.ts';
 import { chooseCard, eligible } from './cards.ts';
@@ -39,7 +39,7 @@ import { hordeBosses } from './waves.ts';
 
 /** Horde n under the harder rules, timed, nothing more to spawn, nobody firing. */
 function quiet(n = 1, over: Partial<HordeSetup> = {}): HordeState {
-  const s = newHorde(1, { ...setup(), hordeNumber: n, harder: true, timed: true, ...over });
+  const s = newHorde(1, { ...setup(), hordeNumber: n, harder: true, ...over });
   s.timed!.sent = s.timed!.total;
   s.toSpawn = 0;
   for (const d of s.defenders) d.nextShotAt = 1e9;
@@ -53,9 +53,7 @@ function run(s: HordeState, seconds: number): HordeState {
 const one = (s: HordeState, id: number): Enemy => s.enemies.find((e) => e.id === id)!;
 /** The skills each of horde n's Mutated Horrors carries when it is fought timed. */
 const skillsAt = (n: number, bosses = hordeBosses(n, true)): BossSkill[][] =>
-  newHorde(1, { ...setup(), hordeNumber: n, harder: true, timed: true, bosses }).bosses.map(
-    (b) => b.skills,
-  );
+  newHorde(1, { ...setup(), hordeNumber: n, harder: true, bosses }).bosses.map((b) => b.skills);
 const squadOf = (skills: BossSkill[]): BossSkill[] =>
   skills.filter((k) => (BOSS_SQUAD_SKILLS as readonly BossSkill[]).includes(k));
 const modeSkills = (mode: Mode, local: number): BossSkill[][] =>
@@ -225,7 +223,7 @@ describe('who has which skill (part 5)', () => {
     let seen = 0;
     for (let n = 1; n <= 200; n++) {
       const bosses = hordeBosses(n, true);
-      const s = newHorde(1, { ...setup(), hordeNumber: n, harder: true, timed: true, bosses });
+      const s = newHorde(1, { ...setup(), hordeNumber: n, harder: true, bosses });
       for (const b of s.bosses.filter((x) => x.elite)) {
         seen++;
         expect(squadOf(b.skills), 'Horde ' + n).toEqual([]);
@@ -236,8 +234,8 @@ describe('who has which skill (part 5)', () => {
     // A list mixing the two leaves the mini-boss alone.
     const mixed = withSquadSkills(
       [
-        { kind: 'brute', skills: ['roar'], wave: 5, hp: 4, elite: true },
-        { kind: 'horror', skills: ['brood', 'roar'], wave: 10, hp: 4, elite: false },
+        { kind: 'brute', skills: ['roar'], stage: 5, hp: 4, elite: true },
+        { kind: 'horror', skills: ['brood', 'roar'], stage: 10, hp: 4, elite: false },
       ],
       50,
     );
@@ -246,9 +244,9 @@ describe('who has which skill (part 5)', () => {
   });
 
   it('"first boss only" counts real bosses: a mini-boss listed first never takes it', () => {
-    const elite = { kind: 'brute', skills: ['roar'], wave: 5, hp: 4, elite: true } as const;
+    const elite = { kind: 'brute', skills: ['roar'], stage: 5, hp: 4, elite: true } as const;
     const boss = (skills: BossSkill[]) =>
-      ({ kind: 'horror', skills, wave: 10, hp: 4, elite: false }) as const;
+      ({ kind: 'horror', skills, stage: 10, hp: 4, elite: false }) as const;
     // Normal 20 (first boss only): the elite first, then two bosses; only the first boss gets one.
     const out = withSquadSkills(
       [{ ...elite, skills: ['roar'] }, boss(['brood', 'roar']), boss(['slab', 'plates'])],
@@ -265,10 +263,10 @@ describe('who has which skill (part 5)', () => {
     expect(forty.map((b) => squadOf(b.skills))).toEqual([['fling'], [], ['toxic']]);
   });
 
-  it('timed off: no squad skill at any horde, the bosses as hordeBosses has them', () => {
+  it('the full game: no squad skill at any horde, the bosses as hordeBosses has them', () => {
     for (let n = 10; n <= 200; n += 10) {
-      const s = newHorde(1, { ...setup(), hordeNumber: n, harder: true });
-      expect(s.bosses.map((b) => b.skills)).toEqual(hordeBosses(n, true).map((b) => b.skills));
+      const s = newHorde(1, { ...setup(), hordeNumber: n });
+      expect(s.bosses.map((b) => b.skills)).toEqual(hordeBosses(n, false).map((b) => b.skills));
       expect(JSON.stringify(s)).not.toMatch(/"(toxic|howl|fling)"/);
     }
   });
@@ -866,7 +864,7 @@ describe('stun and Suppressing Fire on each squad skill', () => {
 describe('Gas Masks’ offer rule', () => {
   const pooled = (skills: BossSkill[]): HordeState => {
     const s = newHorde(1, { ...setup(), cards: [...SQUAD_CARDS, ...MODE_CARDS] });
-    s.bosses = [{ kind: 'horror', skills, wave: 1, hp: 1, elite: false, id: null }];
+    s.bosses = [{ kind: 'horror', skills, stage: 1, hp: 1, elite: false, id: null }];
     return s;
   };
   it('Poison pool or Toxic Bomb; not Howl, Fling or neither', () => {
@@ -878,9 +876,9 @@ describe('Gas Masks’ offer rule', () => {
   });
 });
 
-describe('with timed off nothing is added', () => {
-  it('a wave-path boss fight carries no squad key and no scaled clock', () => {
-    const s = newHorde(1, { ...setup(), hordeNumber: 50, harder: true });
+describe('the full game adds nothing', () => {
+  it('a boss fight carries no squad key and no scaled clock', () => {
+    const s = newHorde(1, { ...setup(), hordeNumber: 50 });
     s.toSpawn = 0;
     for (const d of s.defenders) d.nextShotAt = 1e9;
     const boss = horror(s, ['charge', 'roar'], {}, { nextAt: 1 });

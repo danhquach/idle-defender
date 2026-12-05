@@ -2,7 +2,6 @@
 // Patrols I-III (trip times at send, the map Reroll's price) and Bargain Crafting I-II (craft
 // price, blueprint salvage). Each reads its own research (the fight's `tech` for XP, the camp's for
 // the between-horde actions); an unresearched game is as it was.
-import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { recruit } from './camp.ts';
 import { blueprintCount, craftAmounts, craftOdds, rollBlueprint, withBlueprint } from './craft.ts';
@@ -25,7 +24,6 @@ import {
   type TechId,
 } from './data.ts';
 import { hordeXp, newGame, type GameState } from './game.ts';
-import { wavesCleared } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
 import {
   benchXpGains,
@@ -39,6 +37,7 @@ import {
   winScrap,
 } from './hordeonly.ts';
 import { rerollCost, sendMapPatrol, takeReport, timeLeft, tripMs, withMap } from './scout.ts';
+import { stagesHeld } from './timedhorde.ts';
 import { xpForLevel } from './stats.ts';
 import { cleanTech } from './techtree.ts';
 
@@ -198,8 +197,15 @@ describe('Field Training: survivor XP from a horde', () => {
     const far = { ...won(g, 10), tech: FT };
     const farRaw = hordeXp(10) * SQUAD_XP_RATE * FARM.farXp;
     expect(xps(g, far)[0]).toBe(Math.floor((farRaw * 130) / 100));
-    const lost: HordeState = { ...won(g, 31), outcome: 'lost' as const, wave: 3, tech: FT };
-    const cleared = wavesCleared(lost);
+    const started = won(g, 31);
+    // On the clock a loss pays for the stages held: here the clock stopped three stages in.
+    const lost: HordeState = {
+      ...started,
+      outcome: 'lost' as const,
+      time: (3 * started.timed!.seconds) / started.waveCount,
+      tech: FT,
+    };
+    const cleared = stagesHeld(lost);
     expect(cleared).toBeGreaterThan(0);
     const lossRaw = (hordeXp(31) * SQUAD_XP_RATE * FARM.lossXp * cleared) / lost.waveCount;
     expect(xps(g, lost)[0]).toBe(Math.floor((lossRaw * 130) / 100));

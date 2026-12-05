@@ -1,7 +1,7 @@
 // ID-337: timed hordes, speed and armour by horde (design "Timed hordes" part 4, row T2). On a
 // timed horde every kind walks faster from Horde 10 (cap ×1.5, no walk above 180 px/s after every
 // buff) and a Brute's and a Horror's armour and its minimum grow by the gun level's step from
-// Horde 8. With `timed` off nothing changes (golden-normal.test.ts proves the digests).
+// Horde 8. The full game (no clock) is unchanged.
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
 import {
@@ -29,13 +29,12 @@ import { armourOf, armourScale, speedScale, walkOf } from './timedhorde.ts';
 const ROW = 4.5 * SEGMENT_HEIGHT;
 const BIG = 1e6;
 
-/** Horde `n` under the harder rules, timed or not; nobody fires and nothing more spawns. */
+/** Horde `n` on the clock, or the full game's wave fight; nobody fires and nothing more spawns. */
 function fight(n: number, timed: boolean, over: Partial<HordeSetup> = {}): HordeState {
   const s = newHorde(1, {
     ...setup(),
     hordeNumber: n,
-    harder: true,
-    ...(timed ? { timed } : {}),
+    ...(timed ? { harder: true } : {}),
     ...over,
   });
   for (const d of s.defenders) d.nextShotAt = 1e9;

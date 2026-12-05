@@ -1,10 +1,8 @@
 // ID-265: the Research Center's HP ramp (SQUAD_RESEARCH_HP) scales the fight only. Hordes up to
 // its start, and Recommended Power everywhere, are the numbers they were before it.
-import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
-import { CARD, SQUAD_RESEARCH_HP, TECH_IDS } from './data.ts';
-import { hordeKindHp, researchHp, squadHpScale, startSquadHorde } from './hordeonly.ts';
-import { hordeSeconds } from './pacing.ts';
+import { CARD, SQUAD_RESEARCH_HP, TECH_IDS, TIMED } from './data.ts';
+import { hordeKindHp, researchHp, squadHpScale, startSquadHorde, timedTune } from './hordeonly.ts';
 import { effHorde, MODES } from './modes.ts';
 import { hordeHp, recommendedPower } from './squadpower.ts';
 import { inMode, squad, squadAt } from './balance/shared.ts';
@@ -21,7 +19,7 @@ describe('the research HP ramp (ID-265)', () => {
 
   it('leaves Hordes 1 to 20 as they were: HP scale and Recommended Power, to the bit', () => {
     // Recorded on Node 25; Node 22's pow differs in the last bit, so the constants are pinned to
-    // 12 digits. The fight's own scale is checked to the bit below, and golden-normal pins the fights.
+    // 12 digits. The fight's own scale is checked to the bit below, and golden-timed pins the fights.
     expect(squadHpScale(1)).toBe(0.8);
     expect(squadHpScale(5)).toBeCloseTo(2.0736, 12);
     expect(squadHpScale(10)).toBeCloseTo(2.3560850018304, 12);
@@ -29,23 +27,32 @@ describe('the research HP ramp (ID-265)', () => {
     expect(squadHpScale(19)).toBeCloseTo(6.103519255528565, 12);
     expect(squadHpScale(20)).toBeCloseTo(6.46973041086028, 12);
     expect(squadHpScale(20, 8)).toBe(squadHpScale(20));
-    expect([1, 10, 15, 20].map((n) => recommendedPower(n))).toEqual([18, 1899, 4038, 6653]);
+    // On the clock (ID-341): Recommended Power is the clock's, and the fight's scale carries the clock's
+    // own tune and the research ramp's clock power, which is 1 up to the ramp's start.
+    expect([1, 10, 15, 20].map((n) => recommendedPower(n))).toEqual([12, 2817, 4846, 8841]);
     for (const n of [1, 10, 15, 20]) {
       const s = startSquadHorde(squadAt(n, 10), 1, 0);
-      expect(s.hpScale).toBe(squadHpScale(n, s.defenders.length) * MODES.normal.hpScale);
+      expect(s.hpScale).toBe(
+        squadHpScale(n, s.defenders.length) *
+          MODES.normal.hpScale *
+          timedTune(n, 'normal', s.defenders.length) *
+          researchHp(n) ** TIMED.researchHp,
+      );
     }
   });
 
   it('keeps Recommended Power and the horde HP the bare player faces, ramp or not', () => {
-    expect(recommendedPower(30)).toBe(13673);
-    expect(recommendedPower(40)).toBe(24486);
-    expect(recommendedPower(50)).toBe(43847);
-    expect(recommendedPower(40, 'normal', 8)).toBe(27530);
-    expect(recommendedPower(50, 'normal', 8)).toBe(55435);
-    expect(recommendedPower(60, 'nightmare', 8)).toBe(111203);
-    expect(recommendedPower(80, 'nightmare', 8)).toBe(369330);
-    expect(hordeHp(40)).toBe(1708891.3);
-    expect(hordeHp(50)).toBe(3060174.6000000006);
+    // The clock's numbers (ID-341); the horde HP to 2 places, as the clock's HP goes through pow, whose
+    // last bit differs on Node 22.
+    expect(recommendedPower(30)).toBe(21210);
+    expect(recommendedPower(40)).toBe(41783);
+    expect(recommendedPower(50)).toBe(81633);
+    expect(recommendedPower(40, 'normal', 8)).toBe(52824);
+    expect(recommendedPower(50, 'normal', 8)).toBe(130477);
+    expect(recommendedPower(60, 'nightmare', 8)).toBe(337235);
+    expect(recommendedPower(80, 'nightmare', 8)).toBe(1216985);
+    expect(hordeHp(40)).toBeCloseTo(527562.57, 2);
+    expect(hordeHp(50)).toBeCloseTo(944824.79, 2);
   });
 
   it('scales the fight past the ramp start, in Normal and held through Nightmare', () => {
@@ -56,7 +63,10 @@ describe('the research HP ramp (ID-265)', () => {
       const eff = effHorde(mode, local);
       const s = startSquadHorde(game, 1, 0, local);
       expect(s.hpScale).toBe(
-        squadHpScale(eff, s.defenders.length) * MODES[mode].hpScale * researchHp(eff),
+        squadHpScale(eff, s.defenders.length) *
+          MODES[mode].hpScale *
+          timedTune(eff, mode, s.defenders.length) *
+          researchHp(eff) ** TIMED.researchHp,
       );
       expect(researchHp(eff)).toBe(SQUAD_RESEARCH_HP.factor);
     }
@@ -69,6 +79,9 @@ describe('the research HP ramp (ID-265)', () => {
       (sum, [, hp]) => sum + hp,
       0,
     );
-    expect(s.gunDps).toBe((CARD.wallGun.share * demand * researchHp(45)) / hordeSeconds(45));
+    // The demand is over the clock's seconds, and the ramp enters at its clock power.
+    expect(s.gunDps).toBe(
+      (CARD.wallGun.share * (demand * researchHp(45) ** TIMED.researchHp)) / s.timed!.seconds,
+    );
   });
 });

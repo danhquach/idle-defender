@@ -1,5 +1,4 @@
-// Balance: Vests & Medkits (ID-354; Kevlar Vests and First Aid Kits, ID-131, in one card; its numbers
-// were kept in ID-357's balance pass) keeps survivors on the line alive (see
+// Balance: Kevlar Vests and First Aid Kits (ID-131) keep survivors on the line alive (see
 // shared.ts). Survivors take no hits until an enemy is in the camp, so a fight the squad
 // wins cleanly never tests them: Horde 15 with its expected squad (level 19 Military Carbines;
 // level 20 before ID-135, whose Carbine burst made the same squad a little stronger)
@@ -8,7 +7,6 @@
 // start, against the same fights without it: at max each card leaves fewer survivors injured
 // and wins at least as many. Horde 15 is a themed horde (ID-238; Crawl for a seed-0 save): this
 // measures the cards, not a theme, so it plays the plain Horde 15 as before.
-import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { chooseCard } from '../cards.ts';
 import type { GameState } from '../game.ts';

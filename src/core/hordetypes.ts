@@ -110,15 +110,11 @@ export interface HordeSetup {
   /** Where enemies spawn along `x` (ID-068); `FIELD.right` when absent. */
   spawnX?: number;
   /**
-   * The horde-only build's harder hordes (ID-099): swarm waves, several bosses with two
-   * skills each, mini-bosses and a growing brood. The full game's rules when absent.
+   * The horde-only build's timed hordes (ID-099, ID-336, design "Timed hordes"): a clock and one
+   * spawn curve, several bosses with two skills each, mini-bosses and a growing brood. The full
+   * game's waves when absent.
    */
   harder?: boolean;
-  /**
-   * A timed horde (ID-336, design "Timed hordes"): a clock and one spawn curve in place of
-   * waves. Read from the in-memory timed switch (`timedHordes()`, default `TIMED_HORDES`) by `startSquadHorde`; the wave path when absent.
-   */
-  timed?: boolean;
   /**
    * The horde-only build's skills (ID-100): no cash, so they run on cooldown only, and
    * each use works `power` times as hard (`SQUAD_SKILLS.solo` for one picked alone). The
@@ -952,11 +948,7 @@ export interface HordeState {
    * This horde's bosses and mini-boss (design §9, ID-099), fixed by its number; `id` is the
    * enemy's once it has come (with the first spawn of its wave), null before.
    */
-  bosses: (BossSpec & {
-    id: number | null;
-    /** Seconds into a timed horde's clock it comes at (ID-336; `wave` stays its HP stage). */
-    at?: number;
-  })[];
+  bosses: (BossSpec & { id: number | null })[];
   /** The harder hordes' rules (ID-099, `HordeSetup.harder`). */
   harder?: true;
   /** A timed horde's clock (ID-336, `core/timedhorde.ts`); absent on the wave path. */

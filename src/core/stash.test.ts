@@ -1,7 +1,6 @@
 // ID-067: every horde-only win drops a gun, seeded from the horde's seed and banded by horde
 // number; the stash holds STASH_CAP and throws the weakest away; a survivor's gun is picked
 // from the stash between hordes, the old one going back.
-import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import {
   DROP_GUNS,
@@ -188,9 +187,31 @@ describe('seeded from the horde seed (ID-067)', () => {
     );
   });
 
+  /**
+   * Horde 1's squad: one survivor with a levelled Military Rifle, so the fight is won on the clock (ID-342:
+   * a lone survivor with a pistol loses it).
+   */
+  function lone(): GameState {
+    const g = squadGame(1);
+    return {
+      ...g,
+      roster: [
+        {
+          ...g.roster[0]!,
+          xp: xpForLevel(10),
+          loadout: {
+            primary: rollWeapon(createRng(1), 'h1', 'rifle', 'military', 10),
+            secondary: null,
+            item: null,
+          },
+        },
+      ],
+    };
+  }
+
   /** Horde 1 played out as the game loop does at `speed` (ID-062's test, horde-only). */
   function play(speed: number): HordeState {
-    let s = startSquadHorde(squadGame(1), 7, NOW);
+    let s = startSquadHorde(lone(), 7, NOW);
     for (let frames = 0; s.outcome === 'fighting'; frames++) {
       s = s.offer || s.replace ? answerOffer(s) : tick(s, (1 / 20) * speed);
       if (frames > 100_000) throw new Error('never ended');
@@ -201,7 +222,7 @@ describe('seeded from the horde seed (ID-067)', () => {
   it('a replay drops the same weapon at 1×, 3× and 5×', () => {
     const [one, three, five] = [1, 3, 5].map(play);
     expect(one!.outcome).toBe('won');
-    const g = squadGame(1);
+    const g = lone();
     const drop = squadDrop(g, one!);
     expect(drop).not.toBeNull();
     for (const run of [three!, five!]) {

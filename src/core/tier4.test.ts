@@ -1,5 +1,4 @@
 // ID-264: what the three Tier 4 cards do in a fight, each against its absent twin, and how they are offered.
-import './testing-waves.ts';
 import { describe, expect, it } from 'vitest';
 import { chooseCard, offerWeights, rollOffer } from './cards.ts';
 import { CARD, STEP, TECH_FX, TECH_IDS, WEAPONS, type TechId } from './data.ts';
@@ -11,7 +10,6 @@ import { wallFront } from './hordefield.ts';
 import type { Bullet, HordeState, UpgradeId } from './hordetypes.ts';
 import { hordeKindHp, SQUAD_CARDS, startSquadHorde, techCards } from './hordeonly.ts';
 import { hordeHp } from './squadpower.ts';
-import { hordeSeconds } from './pacing.ts';
 import { squadAt } from './balance/shared.ts';
 import { createRng } from './rng.ts';
 import { enemy, setup } from './testing.ts';
@@ -53,7 +51,7 @@ describe('Wall Machine Gun', () => {
       const game = { ...squadAt(n, n), tech: ALL };
       const size = game.roster.length;
       const s = startSquadHorde(game, 1, 0, n, true);
-      const want = (CARD.wallGun.share * hordeHp(n, 'normal', size)) / hordeSeconds(n);
+      const want = (CARD.wallGun.share * hordeHp(n, 'normal', size)) / s.timed!.seconds;
       expect(Math.abs(s.gunDps! - want) / want).toBeLessThan(1e-9);
       // Another seed, and a second start of the same seed: the same number, and the same state.
       expect(startSquadHorde(game, 99, 0, n, true).gunDps).toBe(s.gunDps);
@@ -68,7 +66,10 @@ describe('Wall Machine Gun', () => {
       (sum, [, hp]) => sum + hp,
       0,
     );
-    expect(withTheme.gunDps).toBeCloseTo((CARD.wallGun.share * demand) / hordeSeconds(9), 9);
+    expect(withTheme.gunDps).toBeCloseTo(
+      (CARD.wallGun.share * demand) / withTheme.timed!.seconds,
+      9,
+    );
     expect('gunDps' in startSquadHorde({ ...squadAt(9, 9), tech: ['reinforced-wall'] }, 1, 0)).toBe(
       false,
     );

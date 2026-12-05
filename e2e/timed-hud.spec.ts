@@ -2,9 +2,8 @@
 // ID-339: a timed horde's HUD and result screens (design "Timed hordes", part 1 and 6) stay whole at
 // desktop 16:10, 16:9 and 21:9, iPad (landscape and portrait) and phone sizes: mid-clock, in the
 // surge's 3-2-1 warning and its banner, at 0:00 ("Jump to 0:00"), in overtime, with three boss bars,
-// and on the win and the loss screens. The fight is a real one, started from the debug panel with
-// its "Timed hordes" switch pressed there (a no-op since ID-343: the clock is the default), muted, on a page clock
-// the test runs by hand. The default-path test at the end never presses it and asserts the page's text has no "wave". Each size is measured with Verdana and 0.03em letter-spacing forced on (the Linux fonts of
+// and on the win and the loss screens. The fight is a real one, started from the debug panel, muted, on a page
+// clock the test runs by hand. The default-path test at the end asserts the page's text has no "wave". Each size is measured with Verdana and 0.03em letter-spacing forced on (the Linux fonts of
 // CI are wider than the Mac's), and a line that should not be cut keeps 10 px of room.
 // `SHOTS_DIR=<dir>` also saves a JPEG of each state (the designer review's screenshots).
 import { expect, test, type Page } from '@playwright/test';
@@ -65,7 +64,7 @@ const setField = (page: Page, label: string, value: number): Promise<void> =>
     [label, String(value)],
   );
 
-async function boot(page: Page, width: number, height: number, pressSwitch = true): Promise<void> {
+async function boot(page: Page, width: number, height: number): Promise<void> {
   await page.setViewportSize({ width, height });
   await pauseClock(page, T0);
   await page.addInitScript((raw) => {
@@ -85,11 +84,8 @@ async function boot(page: Page, width: number, height: number, pressSwitch = tru
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.locator('.research-button').waitFor();
   await page.locator('.debug-badge').click();
-  // The switch, through the panel (on on every load since ID-343, so a press changes nothing).
-  if (pressSwitch) await press(page, 'Timed hordes');
   // The panel redraws on the next frames of the (paused) page clock.
   await page.clock.runFor(500);
-  await expect(page.locator('.debug-panel button', { hasText: 'Timed hordes: on' })).toHaveCount(1);
   await page.evaluate(() => {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(
@@ -439,8 +435,7 @@ const noWave = async (page: Page, what: string): Promise<void> => {
   expect(text, `${what}: no "wave" in the page`).not.toMatch(/\bwaves?\b/i);
 };
 
-// ID-343: the default path. Nothing presses the "Timed hordes" button, so the clock on screen is the
-// shipping default; the page's text never says "wave" at the camp, mid-clock, in overtime, on a win
+// ID-343: the default path: the clock on screen is the shipping fight; the page's text never says "wave" at the camp, mid-clock, in overtime, on a win
 // and on a loss. Desktop 16:10, 16:9, 21:9, iPad and phone.
 const DEFAULT_SHAPES = SHAPES.filter(([n]) =>
   [
@@ -458,11 +453,7 @@ for (const [name, width, height, touch] of DEFAULT_SHAPES) {
       page,
     }) => {
       test.setTimeout(100_000);
-      await boot(page, width, height, false);
-      // On without a press.
-      await expect(
-        page.locator('.debug-panel button', { hasText: 'Timed hordes: on' }),
-      ).toHaveCount(1);
+      await boot(page, width, height);
       await noWave(page, 'the camp');
 
       await start(page, SURGE_HORDE);

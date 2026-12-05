@@ -28,7 +28,6 @@ import {
   SHIELD,
   SPEWER,
   STEP,
-  SWARM,
   SWOLLEN,
   TECH_FX,
   TIMED,
@@ -38,7 +37,7 @@ import {
   WALL,
 } from './data.ts';
 import { isGun, professionOf, toolOf } from './loadout.ts';
-import { nextWaveDue, wavePace } from './pacing.ts';
+import { FULL_PACE } from './pacing.ts';
 import { openReplace } from './replace.ts';
 import {
   arrivalAt,
@@ -60,7 +59,6 @@ import {
   enemyHp,
   hordeBosses,
   kindFor,
-  swarmWave,
   themeKind,
   themeScale,
   waveCount,
@@ -179,13 +177,12 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     line = [],
     spawnX,
     harder = false,
-    timed = false,
     freeSkills,
     tech = [],
     bosses: given = hordeBosses(hordeNumber, harder),
   } = setup;
   // A timed horde's bosses (ID-338) carry the squad skills their horde earns.
-  const bosses = timed ? withSquadSkills(given, hordeNumber) : given;
+  const bosses = harder ? withSquadSkills(given, hordeNumber) : given;
   if (freeSkills && !(Number.isInteger(freeSkills.power) && freeSkills.power >= 1)) {
     throw new RangeError(`newHorde: bad skill power ${freeSkills.power}`);
   }
@@ -237,7 +234,7 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
   }
   startPost.defenderId = start.id;
   // A timed horde (ID-336) sends its whole budget on one clock; the wave path sends wave 1's.
-  const clock = timed
+  const clock = harder
     ? newClock(
         hordeNumber,
         bosses.some((b) => !b.elite),
@@ -246,13 +243,7 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     : undefined;
   const toSpawn = clock
     ? clock.total
-    : waveEnemies({
-        hordeNumber,
-        wave: 1,
-        harder,
-        swarm: harder && swarmWave(hordeNumber, 1),
-        ...(theme ? { theme } : {}),
-      });
+    : waveEnemies({ hordeNumber, wave: 1, ...(theme ? { theme } : {}) });
   return {
     time: 0,
     acc: 0,
@@ -339,7 +330,7 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     ...(harder ? { harder: true as const } : {}),
     ...(clock ? { timed: clock } : {}),
     ...(freeSkills ? { freeSkills: { power: freeSkills.power } } : {}),
-    swarm: clock ? inSurge(clock.seconds, clock.surges, 0) : harder && swarmWave(hordeNumber, 1),
+    swarm: clock ? inSurge(clock.seconds, clock.surges, 0) : false,
     slabs: [],
     outcome: 'fighting',
   };
@@ -675,20 +666,19 @@ function bringBoss(
 function spawn(s: HordeState, rng: Rng): void {
   if (due(s.time, s.breakUntil)) {
     s.bosses.forEach((b, i) => {
-      if (b.id !== null || b.wave !== s.wave) return;
+      if (b.id !== null || b.stage !== s.wave) return;
       bringBoss(s, b, i, rng);
     });
   }
-  const interval = wavePace(s.hordeNumber, s.harder === true).interval;
   // A themed wave (ID-238) sends `count` times as many, so each comes that much sooner.
-  const scale = s.theme ? themeScale(s.theme, s.hordeNumber, s.swarm) : null;
-  const gap = (s.swarm ? interval / SWARM.size : interval) / (scale?.count ?? 1);
+  const scale = s.theme ? themeScale(s.theme, s.hordeNumber, false) : null;
+  const gap = FULL_PACE.interval / (scale?.count ?? 1);
   while (s.toSpawn > 0 && due(s.time, s.nextSpawnAt) && due(s.time, s.breakUntil)) {
     // Shamblers only (the tutorial) roll nothing, so its seeds play as before.
     const kind = s.theme
       ? themeKind(s.theme, rng())
       : waveMix(s.hordeNumber).length > 1
-        ? kindFor(s.hordeNumber, rng(), s.swarm)
+        ? kindFor(s.hordeNumber, rng())
         : 'shambler';
     const r = ENEMIES[kind].radius;
     const e = place(s, kind, s.spawnX ?? FIELD.right, int(rng, r, FIELD.height - r));
@@ -717,7 +707,7 @@ function spawnTimed(s: HordeState, rng: Rng): void {
       b,
       i,
       rng,
-      enemyHp(b.kind, s.hordeNumber, b.wave, s.hpScale) * (b.elite ? 1 : TIMED.bossHp),
+      enemyHp(b.kind, s.hordeNumber, b.stage, s.hpScale) * (b.elite ? 1 : TIMED.bossHp),
     );
   });
   if (clockOut(s)) {
@@ -1025,10 +1015,7 @@ function killXp(s: HordeState, e: Enemy): number {
     return whole;
   }
   if (!s.theme || e.horror || e.elite || e.wave === undefined) return base;
-  const owed =
-    base *
-      themeScale(s.theme, s.hordeNumber, s.harder === true && swarmWave(s.hordeNumber, e.wave)).xp +
-    (s.xpCarry ?? 0);
+  const owed = base * themeScale(s.theme, s.hordeNumber, false).xp + (s.xpCarry ?? 0);
   const whole = Math.floor(owed + 1e-9);
   s.xpCarry = owed - whole;
   return whole;
@@ -1766,14 +1753,14 @@ function drop(s: HordeState): void {
 
 /**
  * Waves cleared (ID-128): every wave up to it has all come, and none of their enemies
- * stand. Horde-only waves overlap, so this can be behind the wave reached; the full
- * game's, which wait for a clear, it is the wave before the current one until it is won.
+ * stand. The full game's waves wait for a clear, so it is the wave before the current one
+ * until it is won.
  */
 export function wavesCleared(
   s: Pick<HordeState, 'outcome' | 'wave' | 'waveCount' | 'toSpawn' | 'enemies' | 'bosses'>,
 ): number {
   if (s.outcome === 'won') return s.waveCount;
-  const pending = s.toSpawn > 0 || s.bosses.some((b) => b.id === null && b.wave <= s.wave);
+  const pending = s.toSpawn > 0 || s.bosses.some((b) => b.id === null && b.stage <= s.wave);
   let cleared = pending ? s.wave - 1 : s.wave;
   for (const e of s.enemies) if (e.hp > 0) cleared = Math.min(cleared, (e.wave ?? s.wave) - 1);
   return Math.max(0, cleared);
@@ -1781,11 +1768,8 @@ export function wavesCleared(
 
 function advanceWave(s: HordeState): void {
   if (s.toSpawn > 0) return;
-  // Horde-only waves overlap (ID-128): the next may come before a clear, as far as the
-  // horde's pacing lets it (ID-171, `Pace.overlap`).
-  const pace = wavePace(s.hordeNumber, s.harder === true);
-  const due = s.wave < s.waveCount ? nextWaveDue(pace, s.enemies.length, waveEnemies(s)) : false;
-  if (s.enemies.length > 0 && !due) return;
+  // The next wave comes once the field is clear.
+  if (s.enemies.length > 0) return;
   if (s.wave >= s.waveCount) {
     // A boss horde is won once its bosses have come and gone (design §2).
     if (s.bosses.some((b) => b.id === null)) return;
@@ -1793,11 +1777,10 @@ function advanceWave(s: HordeState): void {
     return;
   }
   // A mini-boss's wave waits for it (ID-099).
-  if (s.bosses.some((b) => b.id === null && b.wave <= s.wave)) return;
+  if (s.bosses.some((b) => b.id === null && b.stage <= s.wave)) return;
   s.wave += 1;
-  s.swarm = s.harder === true && swarmWave(s.hordeNumber, s.wave);
   s.toSpawn = waveEnemies(s);
-  s.breakUntil = s.time + pace.break;
+  s.breakUntil = s.time + FULL_PACE.break;
   // The break resizes every wire row for the new wave, wear kept (ID-133).
   resizeWire(s);
   for (const row of s.wire) row.hit = [];
@@ -1823,13 +1806,11 @@ function advanceClock(s: HordeState): void {
   for (const row of s.wire) row.hit = [];
 }
 
-/** Enemies the current wave sends: twice as many in a swarm wave (ID-102). */
-function waveEnemies(
-  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'swarm' | 'theme'> & { harder?: boolean },
-): number {
-  const plain = waveSize(s.hordeNumber, s.wave, s.harder === true) * (s.swarm ? SWARM.size : 1);
+/** Enemies the current wave sends. */
+function waveEnemies(s: Pick<HordeState, 'hordeNumber' | 'wave' | 'theme'>): number {
+  const plain = waveSize(s.hordeNumber, s.wave);
   // A themed wave (ID-238) keeps the plain wave's HP over more or fewer enemies.
-  return s.theme ? Math.round(plain * themeScale(s.theme, s.hordeNumber, s.swarm).count) : plain;
+  return s.theme ? Math.round(plain * themeScale(s.theme, s.hordeNumber, false).count) : plain;
 }
 
 /**
@@ -1844,9 +1825,8 @@ export function wireMax(level: number, enemies: number, factor = 1): number {
 }
 
 /**
- * A Barbed Wire row's full durability now: for the current wave and the card's level (ID-123),
- * or for every enemy still to face when more: horde-only waves may overlap (ID-128, ID-171),
- * so a new wave's wire also meets the last one's still standing.
+ * A Barbed Wire row's full durability now: for the current wave and the card's level (ID-123);
+ * a timed horde's, for the crowd and what is due soon.
  */
 function wireFull(s: HordeState): number {
   // A timed horde (ID-336): the enemies standing plus those due in the next `CARD.wire.window` s.
@@ -1857,11 +1837,9 @@ function wireFull(s: HordeState): number {
       hasTech(s, 'thick-coils') ? TECH_FX.wireHp : 1,
     );
   }
-  const overlap = wavePace(s.hordeNumber, s.harder === true).overlap > 0;
-  const facing = overlap ? s.toSpawn + s.enemies.filter((e) => e.hp > 0).length : 0;
   return wireMax(
     cardLevel(s, 'barbed-wire'),
-    Math.max(waveEnemies(s), facing),
+    waveEnemies(s),
     // Thick Coils (ID-263).
     hasTech(s, 'thick-coils') ? TECH_FX.wireHp : 1,
   );

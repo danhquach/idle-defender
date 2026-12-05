@@ -55,9 +55,10 @@ jobs:
     # A normal run takes a few minutes; a hung simulation must not hold the runner for hours.
     # A job may name its own limit (`timeout`); the rest stop at 15 minutes.
     timeout-minutes: ${{ matrix.timeout || 15 }}
-    # The unit tests run in 14 jobs at once (ID-105, ID-149, ID-152, ID-218, ID-238, ID-247, ID-302, ID-323): a test file runs on one
-    # worker, so the slowest balance files set the time and get jobs of their own. (ID-146 removed the
-    # stats files, ID-125's slowest, and their job.)
+    # The unit tests run in 5 jobs at once (ID-105 to ID-323 split them finer; ID-342 folded the wave-path
+    # originals into the clock's files, so three clock groups, the full game's two files and the rest): a test
+    # file runs on one worker, so the slowest balance files set the time. (ID-146 removed the stats files,
+    # ID-125's slowest, and their job.)
     # The last job runs every other file, so a new test file always runs somewhere; a file
     # named here that no longer exists fails its job ("No test files found").
     strategy:
@@ -65,182 +66,74 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # ID-153: the late hordes play 16 campaigns, 4 before (this whole job took 2.5 minutes
-          # on main with the cache, about 5 without); each campaign is about 20 s, so about 10
-          # minutes uncached now. The job has 25 for headroom.
-          - id: late-hordes
-            name: Unit (late hordes, guns)
-            tests: src/core/balance/late-hordes.test.ts src/core/balance/guns.test.ts
-            timeout: 25
-          - id: horde-only
-            name: Unit (horde-only, Squad Power)
-            tests: src/core/balance/horde-only.test.ts src/core/balance/squad-power.test.ts
-          # ID-149: the professions test plays 60 seeds and the Barbed Wire check 6
-          # campaigns, too slow to share the last job. ID-152: together they ran past the
-          # 15-minute limit (about 14 minutes before), so each has a job of its own. Since
-          # ID-147 the professions file alone takes 13 to 15+ minutes (main was cancelled at
-          # 15), so its job has 25 (ID-150). It ran past 25 too (ID-323), so its off-gun test
-          # now has the job below.
-          - id: professions
-            name: Unit (professions)
-            tests: src/core/balance/professions.test.ts
-            timeout: 25
-          # ID-323: its second test (a fighting job off its guns) moved to its own file and job, so
-          # the two halves of the 60-seed file stop sharing one worker and the 25 minutes.
-          - id: professions-offgun
-            name: Unit (professions, off gun)
-            tests: src/core/balance/professions-offgun.test.ts
-            timeout: 25
-          - id: wire
-            name: Unit (wire)
-            tests: src/core/balance/wire.test.ts
-          # ID-218: the difficulty modes play 20 seeds through Nightmare 1–30 and three
-          # overpowered checks (about 4.5 minutes on one local worker, uncached); sharing the
-          # last job ran it past 15 minutes, so it has a job of its own with headroom.
-          - id: modes
-            name: Unit (modes)
-            tests: src/core/balance/modes.test.ts
-            timeout: 25
-          # ID-222: Hell plays 20 seeds through Hell 1–30 with its new boss skills and its own
-          # hold-level search; the same reason as the modes job, a job of its own.
-          - id: hell
-            name: Unit (hell)
-            tests: src/core/balance/hell.test.ts
-            timeout: 25
-          # ID-238: the themed-hordes balance file plays 20 seeds on each of four themes through
-          # Normal 25, Nightmare 15, Hell 15 and 20 campaigns (about 8 minutes on one local worker,
-          # uncached); sharing the last job ran it past 15 minutes, so it has a job of its own.
-          - id: themes
-            name: Unit (themes)
-            tests: src/core/balance/themes.test.ts
-            timeout: 25
-          # ID-247: the gun-parity balance file plays 20 seeds on four hordes, a 10-of-20 bisect
-          # and five squads each (about 7 minutes on one local worker, uncached); a job of its own.
-          - id: gun-parity
-            name: Unit (gun parity)
-            tests: src/core/balance/gun-parity.test.ts
-            timeout: 25
-          # ID-247: the enemy-traits balance file (ID-237) bisects hold levels for five squads on
-          # two hordes; uncached it took 10.5 minutes in the last job and ran that job past 15
-          # minutes, so it has a job of its own.
-          - id: traits
-            name: Unit (traits)
-            tests: src/core/balance/traits.test.ts
-            timeout: 25
-          # ID-265: the research file plays the stuck guard (five hordes, 20 seeds) and the skip-research
-          # metric (12 squads, 20 seeds, played twice), about 580 fights on top of its older 42; the
-          # last job also runs the older balance files (bare, cards, farming, horror, ...), which take
-          # about 6 minutes together uncached (one local worker, cache off; ID-265), so with the
-          # research file out of it that job stays well inside its 15. A job of its own.
-          - id: research
-            name: Unit (research)
-            tests: src/core/balance/research.test.ts
-            timeout: 25
-          # ID-302: the older balance files the last job ran ran it past 15 minutes on main pushes
-          # (uncached: 14.7, 10.8, 13.4, then past 15 after #607, #608, #612 and #614; a cancelled
-          # job saves no cache, so main kept failing). One-worker times on main after #612:
-          # throwables 6.4 min, farming 4.7, cards 3.8, squad8 3.8, cards-under-power 3.7,
-          # survivor-cards 3.5, epic-cards 2.4, firing-line 1.1. Two jobs of four files, each
-          # about 14.7 minutes uncached (timeout 25), skipped like the others when the simulation
-          # is unchanged. The last job keeps its default 15: the rest is about 7 minutes.
-          - id: older-a
-            name: Unit (throwables, power cards, firing line)
+          # ID-342: the balance files that play the horde-only build run on the clock (ID-341, ID-343 made it
+          # the shipping fight); the wave-path originals and their `timed/` twins became one set. The groups
+          # keep the ones the twins were measured in (ID-341; local one-worker times: a 450 s, b 358 s, c about
+          # 330 s); each limit is at least 1.7 x (2 x local), so a runner twice as slow still passes.
+          - id: clock-a
+            name: Unit (clock A, themes, gun parity, research, throwables)
             tests: >-
+              src/core/balance/themes.test.ts
+              src/core/balance/gun-parity.test.ts
+              src/core/balance/research.test.ts
               src/core/balance/throwables.test.ts
+            timeout: 30
+          - id: clock-b
+            name: Unit (clock B, professions, traits, horde-only, late hordes)
+            tests: >-
+              src/core/balance/professions.test.ts
+              src/core/balance/professions-offgun.test.ts
+              src/core/balance/traits.test.ts
+              src/core/balance/horde-only.test.ts
+              src/core/balance/late-hordes.test.ts
+              src/core/balance/squad-power.test.ts
+            timeout: 25
+          - id: clock-c
+            name: Unit (clock C, cards, wire, modes, Hell, farming, pressure)
+            tests: >-
+              src/core/balance/cards.test.ts
+              src/core/balance/epic-cards.test.ts
               src/core/balance/cards-under-power.test.ts
               src/core/balance/survivor-cards.test.ts
-              src/core/balance/firing-line.test.ts
-            timeout: 25
-          - id: older-b
-            name: Unit (farming, cards, squad 8, epic cards)
-            tests: >-
+              src/core/balance/wire.test.ts
+              src/core/balance/modes.test.ts
+              src/core/balance/hell.test.ts
               src/core/balance/farming.test.ts
-              src/core/balance/cards.test.ts
               src/core/balance/squad8.test.ts
-              src/core/balance/epic-cards.test.ts
+              src/core/balance/pressure.test.ts
             timeout: 25
-          # ID-341: the timed twins (src/core/balance/timed/), the horde-only balance files played with
-          # the clock on. Local one-worker times: a 450 s, b 358 s, c about 330 s; each limit is at least
-          # 1.7 x (2 x local), so a runner twice as slow still passes.
-          - id: timed-a
-            name: Unit (timed twins A, themes, gun parity, research, throwables)
-            tests: >-
-              src/core/balance/timed/themes.test.ts
-              src/core/balance/timed/gun-parity.test.ts
-              src/core/balance/timed/research.test.ts
-              src/core/balance/timed/throwables.test.ts
-            timeout: 30
-          - id: timed-b
-            name: Unit (timed twins B, professions, traits, horde-only, late hordes)
-            tests: >-
-              src/core/balance/timed/professions.test.ts
-              src/core/balance/timed/professions-offgun.test.ts
-              src/core/balance/timed/traits.test.ts
-              src/core/balance/timed/horde-only.test.ts
-              src/core/balance/timed/late-hordes.test.ts
-              src/core/balance/timed/squad-power.test.ts
-            timeout: 25
-          - id: timed-c
-            name: Unit (timed twins C, cards, wire, modes, Hell, farming, pressure)
-            tests: >-
-              src/core/balance/timed/cards.test.ts
-              src/core/balance/timed/epic-cards.test.ts
-              src/core/balance/timed/cards-under-power.test.ts
-              src/core/balance/timed/survivor-cards.test.ts
-              src/core/balance/timed/wire.test.ts
-              src/core/balance/timed/modes.test.ts
-              src/core/balance/timed/hell.test.ts
-              src/core/balance/timed/farming.test.ts
-              src/core/balance/timed/squad8.test.ts
-              src/core/balance/timed/refplayer.test.ts
-              src/core/balance/timed/pressure.test.ts
+          # ID-153: the full game's guns and firing-line files (the only balance files that play the wave
+          # path; the other full-game ones, bare, campaign, heavy rounds, horror and lead, run in the last job).
+          - id: full-game
+            name: Unit (guns, firing line)
+            tests: src/core/balance/guns.test.ts src/core/balance/firing-line.test.ts
             timeout: 25
           - id: rest
             name: Lint, build, other unit
             checks: true
             tests: >-
-              --exclude src/core/balance/late-hordes.test.ts
-              --exclude src/core/balance/guns.test.ts
-              --exclude src/core/balance/horde-only.test.ts
-              --exclude src/core/balance/squad-power.test.ts
+              --exclude src/core/balance/themes.test.ts
+              --exclude src/core/balance/gun-parity.test.ts
+              --exclude src/core/balance/research.test.ts
+              --exclude src/core/balance/throwables.test.ts
               --exclude src/core/balance/professions.test.ts
               --exclude src/core/balance/professions-offgun.test.ts
+              --exclude src/core/balance/traits.test.ts
+              --exclude src/core/balance/horde-only.test.ts
+              --exclude src/core/balance/late-hordes.test.ts
+              --exclude src/core/balance/squad-power.test.ts
+              --exclude src/core/balance/cards.test.ts
+              --exclude src/core/balance/epic-cards.test.ts
+              --exclude src/core/balance/cards-under-power.test.ts
+              --exclude src/core/balance/survivor-cards.test.ts
               --exclude src/core/balance/wire.test.ts
               --exclude src/core/balance/modes.test.ts
               --exclude src/core/balance/hell.test.ts
-              --exclude src/core/balance/themes.test.ts
-              --exclude src/core/balance/gun-parity.test.ts
-              --exclude src/core/balance/traits.test.ts
-              --exclude src/core/balance/research.test.ts
-              --exclude src/core/balance/throwables.test.ts
               --exclude src/core/balance/farming.test.ts
-              --exclude src/core/balance/cards.test.ts
               --exclude src/core/balance/squad8.test.ts
-              --exclude src/core/balance/cards-under-power.test.ts
-              --exclude src/core/balance/survivor-cards.test.ts
-              --exclude src/core/balance/epic-cards.test.ts
+              --exclude src/core/balance/pressure.test.ts
+              --exclude src/core/balance/guns.test.ts
               --exclude src/core/balance/firing-line.test.ts
-              --exclude src/core/balance/timed/themes.test.ts
-              --exclude src/core/balance/timed/gun-parity.test.ts
-              --exclude src/core/balance/timed/research.test.ts
-              --exclude src/core/balance/timed/throwables.test.ts
-              --exclude src/core/balance/timed/professions.test.ts
-              --exclude src/core/balance/timed/professions-offgun.test.ts
-              --exclude src/core/balance/timed/traits.test.ts
-              --exclude src/core/balance/timed/horde-only.test.ts
-              --exclude src/core/balance/timed/late-hordes.test.ts
-              --exclude src/core/balance/timed/squad-power.test.ts
-              --exclude src/core/balance/timed/cards.test.ts
-              --exclude src/core/balance/timed/epic-cards.test.ts
-              --exclude src/core/balance/timed/cards-under-power.test.ts
-              --exclude src/core/balance/timed/survivor-cards.test.ts
-              --exclude src/core/balance/timed/wire.test.ts
-              --exclude src/core/balance/timed/modes.test.ts
-              --exclude src/core/balance/timed/hell.test.ts
-              --exclude src/core/balance/timed/farming.test.ts
-              --exclude src/core/balance/timed/squad8.test.ts
-              --exclude src/core/balance/timed/refplayer.test.ts
-              --exclude src/core/balance/timed/pressure.test.ts
     steps:
       - name: Balance skipped
         if: env.RUN != 'true'

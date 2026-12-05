@@ -44,7 +44,7 @@ describe('the Mutated Horror (ID-024)', () => {
     s.wave = s.waveCount;
     s.toSpawn = 0;
     s.bosses = [
-      { kind: 'horror', skills: [ability], wave: s.waveCount, hp: 1, elite: false, id: null },
+      { kind: 'horror', skills: [ability], stage: s.waveCount, hp: 1, elite: false, id: null },
     ];
     for (const spec of s.bench) {
       const post = s.posts.find(

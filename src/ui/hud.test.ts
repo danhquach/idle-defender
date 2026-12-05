@@ -11,21 +11,11 @@ import {
   type GameState,
 } from '../core/game.ts';
 import { ARMOURY_CAP } from '../core/data.ts';
-import { newHorde, tick } from '../core/horde.ts';
+import { newHorde } from '../core/horde.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import { buildTurret } from '../core/base.ts';
 import { BROOD_BOSS, enemy, horror, setup } from '../core/testing.ts';
-import {
-  bossBars,
-  bossCue,
-  FIRE_TAG,
-  SCORCH_TAG,
-  swarmCue,
-  swarmEdge,
-  swarmMarker,
-  SWARM_CUE,
-  SWARM_EDGE,
-} from './hudcues.ts';
+import { bossBars, bossCue, FIRE_TAG, SCORCH_TAG } from './hudcues.ts';
 import { bossFates, bossName, defenderLabel } from './hudbase.ts';
 import { clockTime, payoutText, resultScreen, stockText } from './hudresult.ts';
 import { fallingText, shopButtons, skillButtons, statusText } from './hudstatus.ts';
@@ -71,7 +61,7 @@ describe('hud', () => {
     a!.id = first.id;
     b!.id = second.id;
     expect(bossBars(s).map((x) => x.label)).toEqual([
-      'Mutated Horror (Slab Throw, Roar) · Slab Throw! · 4,000/4,000',
+      'Mutated Horror (Slab Throw, Roar, Toxic Bomb) · Slab Throw! · 4,000/4,000',
       'Mutated Horror (Charge, Armour Plates) · 500/4,000',
     ]);
     expect(bossName({ kind: 'swollen', skills: ['plates'], elite: true })).toBe(
@@ -79,7 +69,7 @@ describe('hud', () => {
     );
     s.enemies = s.enemies.filter((e) => e.id !== second.id);
     expect(bossFates(s)).toEqual([
-      { name: 'Mutated Horror (Slab Throw, Roar)', dead: false },
+      { name: 'Mutated Horror (Slab Throw, Roar, Toxic Bomb)', dead: false },
       { name: 'Mutated Horror (Charge, Armour Plates)', dead: true },
     ]);
   });
@@ -136,100 +126,6 @@ describe('hud', () => {
     });
     e.horror!.next.brood = 1.5;
     expect(bossBars({ ...s, time: 1 })[0]).toMatchObject({ cue: 'Brood!', winding: true });
-  });
-
-  it('warns of a swarm wave with a countdown, then shows "Swarm!" as it hits (ID-099, ID-121)', () => {
-    const s = newHorde(1, setup());
-    expect(swarmCue(s)).toBeNull();
-    s.swarm = true;
-    s.breakUntil = 10;
-    const incoming = (count: string) => ({ phase: 'incoming', title: 'Swarm incoming', count });
-    // The whole break before it (WAVE_BREAK = 3 s) counts down 3, 2, 1.
-    expect(swarmCue({ ...s, time: 7 })).toEqual(incoming('3'));
-    expect(swarmCue({ ...s, time: 7.5 })).toEqual(incoming('3'));
-    expect(swarmCue({ ...s, time: 8 })).toEqual(incoming('2'));
-    expect(swarmCue({ ...s, time: 9.99 })).toEqual(incoming('1'));
-    const hit = { phase: 'hit', title: 'Swarm!', count: '' };
-    expect(swarmCue({ ...s, time: 10 })).toEqual(hit);
-    expect(swarmCue({ ...s, time: 10 + SWARM_CUE - 0.1 })).toEqual(hit);
-    expect(swarmCue({ ...s, time: 10 + SWARM_CUE })).toBeNull();
-    expect(swarmCue({ ...s, time: 9, outcome: 'lost' })).toBeNull();
-    expect(swarmCue({ ...s, time: 10, outcome: 'won' })).toBeNull();
-  });
-
-  it("flashes the swarm edge glow for the wave's first 8 s, apart from the banner (ID-175)", () => {
-    const s = newHorde(1, setup());
-    s.breakUntil = 10;
-    expect(swarmEdge({ ...s, time: 10 })).toBe(false);
-    s.swarm = true;
-    expect(SWARM_EDGE).toBe(8);
-    expect(SWARM_EDGE).toBeGreaterThan(SWARM_CUE);
-    expect(swarmEdge({ ...s, time: 9.99 })).toBe(false);
-    expect(swarmEdge({ ...s, time: 10 })).toBe(true);
-    expect(swarmEdge({ ...s, time: 10 + SWARM_CUE })).toBe(true);
-    expect(swarmCue({ ...s, time: 10 + SWARM_CUE })).toBeNull();
-    expect(swarmEdge({ ...s, time: 10 + SWARM_EDGE - 0.01 })).toBe(true);
-    expect(swarmEdge({ ...s, time: 10 + SWARM_EDGE })).toBe(false);
-    expect(swarmEdge({ ...s, time: 11, outcome: 'won' })).toBe(false);
-    expect(swarmEdge({ ...s, time: 11, outcome: 'lost' })).toBe(false);
-  });
-
-  it('marks a swarm wave from its break to its end (ID-121)', () => {
-    const s = newHorde(1, setup());
-    expect(swarmMarker(s)).toBe(false);
-    s.swarm = true;
-    s.breakUntil = 10;
-    // Through the break, the hit and the rest of the wave alike.
-    for (const time of [8, 10, 12, 999])
-      expect(swarmMarker({ ...s, time } as HordeState)).toBe(true);
-    expect(swarmMarker({ ...s, outcome: 'lost' })).toBe(false);
-    expect(swarmMarker({ ...s, outcome: 'won' })).toBe(false);
-  });
-
-  it('keeps the swarm marker while the swarm wave’s enemies stand, after the counter moves on (ID-121)', () => {
-    // Horde 5: wave 7 is a swarm, wave 8 isn't; horde-only waves overlap.
-    const s = newHorde(1, { ...setup(), hordeNumber: 5, harder: true });
-    Object.assign(s, { wave: 8, swarm: false, enemies: [] });
-    expect(swarmMarker(s)).toBe(false);
-    const calm = enemy(s, { wave: 8 });
-    expect(swarmMarker(s)).toBe(false);
-    const straggler = enemy(s, { wave: 7 });
-    expect(swarmMarker(s)).toBe(true);
-    // Its last enemy down: the swarm wave has ended.
-    straggler.hp = 0;
-    expect(swarmMarker(s)).toBe(false);
-    s.enemies = s.enemies.filter((e) => e !== straggler);
-    expect(swarmMarker(s)).toBe(false);
-    expect(calm.wave).toBe(8);
-    // The full game has no swarms.
-    expect(swarmMarker({ ...s, harder: undefined, enemies: [{ ...straggler, hp: 5 }] })).toBe(
-      false,
-    );
-  });
-
-  it('warns through the real break before a horde-only swarm wave (ID-121)', () => {
-    // Horde 5's wave 6 sends its last enemy and is cleared (taken off the field here); wave
-    // 7, a swarm, then has its break.
-    let s = newHorde(1, { ...setup(), hordeNumber: 5, harder: true });
-    Object.assign(s.defenders[0]!, { hp: 1e9, maxHp: 1e9, nextShotAt: 1e9 });
-    Object.assign(s, { wave: 6, swarm: false, toSpawn: 1, bosses: [], offer: null });
-    expect(swarmCue(s)).toBeNull();
-    for (let i = 0; i < 200 && s.wave === 6; i++) {
-      s.enemies = [];
-      s = tick(s, 0.05);
-      if (s.wave === 6) expect(swarmCue(s)).toBeNull();
-    }
-    expect(s.wave).toBe(7);
-    expect(s.swarm).toBe(true);
-    const seen: string[] = [];
-    while (s.time < s.breakUntil + SWARM_CUE + 0.5) {
-      const cue = swarmCue(s);
-      const now = cue ? `${cue.phase}${cue.count}` : 'none';
-      if (seen.at(-1) !== now) seen.push(now);
-      expect(swarmMarker(s)).toBe(true);
-      s = tick(s, 0.05);
-    }
-    expect(seen).toEqual(['incoming3', 'incoming2', 'incoming1', 'hit', 'none']);
   });
 
   it('shows the boss bar only while a Mutated Horror is on the field (ID-024)', () => {
@@ -480,7 +376,7 @@ describe('hud', () => {
 
     it('a boss horde names its Mutated Horror: dead on a win, still standing on a loss (ID-024)', () => {
       const { game, s } = ended('won');
-      s.bosses = [{ kind: 'horror', skills: ['charge'], wave: 10, hp: 1, elite: false, id: 7 }];
+      s.bosses = [{ kind: 'horror', skills: ['charge'], stage: 10, hp: 1, elite: false, id: 7 }];
       s.injured[0]!.by = 'horror';
       const won = resultScreen(game, s, NOW).lines;
       expect(won[0]).toBe(`All ${s.waveCount} waves cleared · the Mutated Horror (Charge) is dead`);
@@ -489,7 +385,7 @@ describe('hud', () => {
       const lost = ended('lost');
       // Not come yet: not named.
       lost.s.bosses = [
-        { kind: 'horror', skills: ['regen'], wave: 10, hp: 1, elite: false, id: null },
+        { kind: 'horror', skills: ['regen'], stage: 10, hp: 1, elite: false, id: null },
       ];
       expect(resultScreen(lost.game, lost.s, NOW).lines.join('\n')).not.toMatch(/Horror/);
       lost.s.bosses[0]!.id = 99;

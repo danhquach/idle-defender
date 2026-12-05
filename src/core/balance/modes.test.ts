@@ -11,7 +11,6 @@
 // ID-265: every squad plays with the Research Center nodes the reference player owns at that
 // horde (`withRef`, 65% of the Scrap earned), against the research HP ramp
 // (`SQUAD_RESEARCH_HP`). Nightmare 1's hold-level window (15–70%; floor 30% before ID-284: 4 of 20 at gun level 53; 20% before ID-285: 3 of 20 at 52) is the known knife-edge.
-import './off.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GameState } from '../game.ts';
 import { finishSquadHorde } from '../hordeonly.ts';

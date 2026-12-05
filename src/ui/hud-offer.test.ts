@@ -27,7 +27,10 @@ function mount(onChoose: (i: number) => void = noop, onReroll: () => void = noop
 
 const offer = (...ids: (typeof UPGRADE_IDS)[number][]): Card[] =>
   ids.map((id) => ({ kind: 'upgrade', id }));
-const withOffer = (o: Card[] | null): HordeState => ({ ...newHorde(1, setup()), offer: o });
+const withOffer = (o: Card[] | null): HordeState => ({
+  ...newHorde(1, { ...setup(), harder: true }),
+  offer: o,
+});
 
 /** The system's reduced-motion setting, as `matchMedia` reports it. */
 function motion(reduce: boolean): void {

@@ -1,9 +1,8 @@
-// ID-336: timed hordes, core (design "Timed hordes" parts 1-3, 6, 8). With the flag off nothing
-// changes (golden-normal.test.ts proves the digests); on, a horde is a clock and one spawn curve.
-import { afterEach, describe, expect, it } from 'vitest';
+// ID-336: timed hordes, core (design "Timed hordes" parts 1-3, 6, 8): a horde is a clock and one spawn curve.
+import { describe, expect, it } from 'vitest';
 import { chooseCard, levelUp, rarityOdds, rollOffer, skipOffer, UPGRADES } from './cards.ts';
 import { jumpToZero } from './debug.ts';
-import { CARD, ENEMIES, WALL, FALL_WARNING, STEP, SWARM, TIMED, TIMED_HORDES } from './data.ts';
+import { CARD, ENEMIES, WALL, FALL_WARNING, STEP, SWARM, TIMED } from './data.ts';
 import { breach } from './hordefield.ts';
 import { newHorde, tick, tickInPlace, wireMax } from './horde.ts';
 import { startSquadHorde, squadXpGains } from './hordeonly.ts';
@@ -22,7 +21,6 @@ import {
   newClock,
   overtimeOf,
   picksTarget,
-  setTimedHordes,
   shape,
   shapeTotal,
   spawnRate,
@@ -31,7 +29,6 @@ import {
   surgeCount,
   surgeSpans,
   timedBudget,
-  timedHordes,
   timedHp,
   timedSeconds,
   wireCrowd,
@@ -39,7 +36,7 @@ import {
 } from './timedhorde.ts';
 import { rngFrom } from './rng.ts';
 
-import { themeScale, waveCount, xpToNext } from './waves.ts';
+import { enemyHp, themeScale, waveCount, xpToNext } from './waves.ts';
 import { squadAt } from './balance/shared.ts';
 
 // ID-341 moved the shipping ramp's peak to 0.8 of the clock (`TIMED.ramp.peakAt`) and the Horror's
@@ -49,11 +46,9 @@ import { squadAt } from './balance/shared.ts';
 (TIMED.ramp as { peakAt: number }).peakAt = 1;
 (TIMED as { bossAt: number }).bossAt = 30;
 
-afterEach(() => setTimedHordes(TIMED_HORDES));
-
 /** A timed Horde `n` under the harder rules; the first defender never fires and cannot fall. */
 function timedFight(n = 1, over: Partial<HordeSetup> = {}, seed = 1): HordeState {
-  const s = newHorde(seed, { ...setup(), hordeNumber: n, harder: true, timed: true, ...over });
+  const s = newHorde(seed, { ...setup(), hordeNumber: n, harder: true, ...over });
   s.defenders[0]!.nextShotAt = 1e9;
   Object.assign(s.defenders[0]!, { hp: 1e9, maxHp: 1e9 });
   return s;
@@ -75,35 +70,14 @@ function tally(s: HordeState, mid?: (s: HordeState) => void): Set<number> {
   return seen;
 }
 
-describe('the flag (ID-336, ID-343)', () => {
-  it('is on by default (the shipping state) and a fight has timed state and boss arrival times', () => {
-    expect(TIMED_HORDES).toBe(true);
-    expect(timedHordes()).toBe(true);
+describe('a squad fight (ID-336, ID-343)', () => {
+  it('has timed state and boss arrival times', () => {
     for (const n of [1, 5, 10]) {
       const s = startSquadHorde(squadAt(n, 1), 3, 0, n);
       expect(s.timed).toBeDefined();
       expect(s.bosses.every((b) => b.at !== undefined)).toBe(true);
     }
-  });
-
-  it('off (the fallback until #683) gives no timed state and no boss arrival time', () => {
-    setTimedHordes(false);
-    for (const n of [1, 5, 10]) {
-      const s = startSquadHorde(squadAt(n, 1), 3, 0, n);
-      expect('timed' in s).toBe(false);
-      expect(s.bosses.some((b) => 'at' in b)).toBe(false);
-    }
-    setTimedHordes(TIMED_HORDES);
-  });
-
-  it('the switch makes the next squad fight timed, and only that', () => {
-    setTimedHordes(true);
-    const s = startSquadHorde(squadAt(5, 1), 3, 0, 5);
-    expect(s.timed?.total).toBe(84);
-    expect(s.bosses.every((b) => b.at !== undefined)).toBe(true);
-    setTimedHordes(false);
-    expect(startSquadHorde(squadAt(5, 1), 3, 0, 5).timed).toBeUndefined();
-    setTimedHordes(TIMED_HORDES);
+    expect(startSquadHorde(squadAt(5, 1), 3, 0, 5).timed?.total).toBe(84);
   });
 });
 
@@ -504,32 +478,21 @@ describe('arrivals and boss HP', () => {
     expect(at(5)).toEqual([0.4 * 60]);
     expect(at(11)).toEqual([0.4 * 60, 0.75 * 60]);
     expect(at(20)).toEqual([30, 30]);
-    expect(arrivalAt({ elite: false, wave: 10 }, 10, 90)).toBe(30);
+    expect(arrivalAt({ elite: false, stage: 10 }, 10, 90)).toBe(30);
   });
 
-  it.each([4, 5, 11, 20])(
-    'gives a boss or elite its stage HP in Horde %i, as the wave path does',
-    (n) => {
-      const timed = timedFight(n);
-      timed.timed!.skip = 100;
-      run(timed, STEP);
-      const waves = newHorde(1, { ...setup(), hordeNumber: n, harder: true });
-      waves.defenders[0]!.nextShotAt = 1e9;
-      Object.assign(waves.defenders[0]!, { hp: 1e9, maxHp: 1e9 });
-      expect(timed.bosses.every((b) => b.id !== null)).toBe(true);
-      for (const [i, b] of waves.bosses.entries()) {
-        const w = newHorde(1, { ...setup(), hordeNumber: n, harder: true });
-        w.defenders[0]!.nextShotAt = 1e9;
-        w.wave = b.wave;
-        w.swarm = false;
-        tickInPlace(w, STEP);
-        const today = w.enemies.find((e) => e.horror?.boss === i)!;
-        const now = timed.enemies.find((e) => e.horror?.boss === i)!;
-        expect(now.maxHp, `boss ${i}`).toBe(today.maxHp);
-        expect(now.hp).toBe(now.maxHp);
-      }
-    },
-  );
+  it.each([4, 5, 11, 20])('gives a boss or elite its stage HP in Horde %i', (n) => {
+    const timed = timedFight(n);
+    timed.timed!.skip = 100;
+    run(timed, STEP);
+    expect(timed.bosses.every((b) => b.id !== null)).toBe(true);
+    for (const [i, b] of timed.bosses.entries()) {
+      const now = timed.enemies.find((e) => e.horror?.boss === i)!;
+      const stageHp = enemyHp(b.kind, n, b.stage, timed.hpScale) * (b.elite ? 1 : TIMED.bossHp);
+      expect(now.maxHp, `boss ${i}`).toBe(Math.round(stageHp * b.hp));
+      expect(now.hp).toBe(now.maxHp);
+    }
+  });
 });
 
 describe('stages, rarity, loss share', () => {
@@ -599,7 +562,6 @@ describe('stages, rarity, loss share', () => {
   });
 
   it('pays a lost fight 25% x stages held / stages of a win', () => {
-    setTimedHordes(true);
     const game = squadAt(11, 1);
     const won = startSquadHorde(game, 5, 0, 11);
     won.outcome = 'won';
@@ -673,7 +635,7 @@ describe('field repairs, breach, clock', () => {
     expect(repairsLock(held)).toMatchObject({ ok: false, code: 'horde-over' });
   });
 
-  it('records the clock at a crossing on a timed fight, none on the wave path', () => {
+  it('records the clock at a crossing on a timed fight, none on the full game’s wave fight', () => {
     const cross = (s: HordeState): HordeState['breaches'] => {
       const line = s.layers[0]!.x + WALL.depth;
       const e = enemy(s, { x: line - 5, y: 100 });
@@ -684,7 +646,7 @@ describe('field repairs, breach, clock', () => {
     s.timed!.skip = 7.5;
     s.time = 2;
     expect(cross(s)[0]!.time).toBe(9.5);
-    const w = newHorde(1, { ...setup(), harder: true });
+    const w = newHorde(1, setup());
     expect(cross(w).length).toBe(1);
     expect('time' in w.breaches[0]!).toBe(false);
   });
@@ -699,7 +661,7 @@ describe('field repairs, breach, clock', () => {
 });
 
 describe('the surge tag (ID-339)', () => {
-  it('marks the enemies that come inside a surge, and only those; the wave path never does', () => {
+  it('marks the enemies that come inside a surge, and only those; the full game never does', () => {
     const s = timedFight(5);
     const first = new Set<number>();
     const tagged = new Set<number>();
@@ -717,7 +679,7 @@ describe('the surge tag (ID-339)', () => {
     }
     expect(tagged.size).toBeGreaterThan(0);
     expect(tagged.size).toBeLessThan(first.size);
-    const wave = newHorde(1, { ...setup(), hordeNumber: 5, harder: true });
+    const wave = newHorde(1, { ...setup(), hordeNumber: 5 });
     run(wave, 5);
     expect(wave.enemies.some((e) => e.surge)).toBe(false);
   });
@@ -746,7 +708,7 @@ describe('the shipping ramp (ID-341)', () => {
 
 describe('the scripted player’s Toxic Bomb focus (ID-341)', () => {
   it('does nothing on a wave fight, focuses a boss in its wind-up and lets go after it', () => {
-    const wave = newHorde(1, { ...setup(), hordeNumber: 10, harder: true });
+    const wave = newHorde(1, { ...setup(), hordeNumber: 10 });
     horror(wave, 'toxic', {}, { nextAt: wave.time + 0.5 });
     focusToxicBoss(wave);
     expect(wave.focusId).toBeNull();

@@ -1,7 +1,6 @@
 // ID-238 (design §9, "Themed hordes"): which hordes are themed, which theme a horde brings
 // (a pure pick from the save's seed), that a themed horde keeps the plain horde's total HP and
 // XP, the first-clear reward, and the campaign's Genes.
-import './testing-waves.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -11,7 +10,6 @@ import {
   FARM,
   SQUAD_CAP,
   STASH_CAP,
-  SWARM,
   THEME,
   THEME_IDS,
   THEMES,
@@ -45,7 +43,8 @@ import {
 import { unlucky } from './sim.ts';
 import { fitContext } from './traits.ts';
 import { hordeHp, recommendedPower } from './squadpower.ts';
-import { isThemed, themeKind, themeMix, themeScale, waveSize } from './waves.ts';
+import { timedBudget } from './timedhorde.ts';
+import { isThemed, themeKind, themeMix, themeScale } from './waves.ts';
 import { squad, withTheme } from './balance/shared.ts';
 import type { OwnedWeapon } from './armoury.ts';
 
@@ -248,18 +247,17 @@ describe('a themed horde at equal total HP', () => {
     }
   });
 
-  it('wave 1 of a themed horde has the themed count (newHorde and the later waves agree)', () => {
+  it('a themed horde’s clock sends the themed count (newHorde and the later waves agree)', () => {
     for (const id of ['stampede', 'ironwall'] as const) {
       const game = withTheme(squad(15, 5), 'normal', 15, id);
       const themed = startSquadHorde(game, 3, 0);
       const plain = startSquadHorde(game, 3, 0, 15, true);
       expect(themed.theme).toBe(id);
       expect('theme' in plain).toBe(false);
-      const swarm = themed.swarm ? SWARM.size : 1;
-      const want = Math.round(
-        waveSize(15, 1, true) * swarm * themeScale(id, 15, themed.swarm).count,
-      );
+      // On the clock (ID-341) the budget carries the theme's count: all of it is one pool to send.
+      const want = timedBudget(15, false, themeScale(id, 15, false).count);
       expect(themed.toSpawn).toBe(want);
+      expect(themed.timed!.total).toBe(want);
       expect(themed.toSpawn).not.toBe(plain.toSpawn);
       // The wire's first row is sized for it (as for a plain horde of that many).
       expect(themed.wire[0]!.max).toBeGreaterThan(0);
