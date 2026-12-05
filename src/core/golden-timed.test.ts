@@ -62,7 +62,13 @@ const GOLDEN: Record<string, string> = {
  * cases each) and the replay on Node 25: the Horde 10 row is h10-L9-won. h1, h4, h5 and h45 did not move. The Node 22 entries are
  * dropped until CI's values are filled in.
  */
-const NODE_22: Record<string, string> = {};
+const NODE_22: Record<string, string> = {
+  // ID-364: taken from CI's Node 22 run after the boss-wall change.
+  'h20-L18-lost': '84fb7e3a:42042',
+  'h20-L40-won': '51fd309b:20237',
+  'h50-L45-lost': '1f0e719:43867',
+  'h50-L150-won': '5dce5b1a:20304',
+};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);
