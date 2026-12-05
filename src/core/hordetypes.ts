@@ -683,6 +683,8 @@ export interface Grenade {
   dmg?: number;
   /** Toxin Canister (ID-286): the explosion's share of a Shambler's HP, level and Mk, fixed at the throw. */
   burstDmg?: number;
+  /** The throwable slot's add-on (ID-350), fixed at the throw: it also lands where this does. */
+  plus?: Throwable;
   by: string;
   fromX: number;
   fromY: number;
@@ -732,7 +734,15 @@ export interface Mods {
   /** Spread cone factor (ID-320, Long Sight); absent until one is picked, so a game without it is unchanged. */
   spread?: number;
 }
-export type Card = { kind: 'upgrade'; id: UpgradeId } | { kind: 'recruit'; defender: DefenderSpec };
+/**
+ * One card of an offer: an upgrade, or a recruit from the bench. `addOn` (ID-350) marks an upgrade
+ * offered as the add-on of its slot's held card; `id` is still the card's own.
+ */
+export type Card =
+  { kind: 'upgrade'; id: UpgradeId; addOn?: true } | { kind: 'recruit'; defender: DefenderSpec };
+
+/** The two slots that take an add-on (ID-350): the squad's ammo card and its throwable. */
+export type AddOnSlot = 'ammo' | 'throw';
 export type Outcome = 'fighting' | 'won' | 'lost';
 export interface HordeState {
   time: number;
@@ -808,6 +818,11 @@ export interface HordeState {
    * ammo card replaces it.
    */
   cardLevels: Partial<Record<UpgradeId, number>>;
+  /**
+   * The add-on each slot took this horde (ID-350): the id is the add-on card's own. Absent until one
+   * is taken; the held card keeps its levels, and a slot with an add-on offers none other.
+   */
+  addOn?: Partial<Record<AddOnSlot, UpgradeId>>;
   /**
    * Survivors whose auto medkit (Vests & Medkits, ID-354) has fired this fight, by defender id:
    * once each, and a survivor swapped in has not used theirs. Absent = none.

@@ -272,7 +272,8 @@ const SQUAD_PICKS: readonly UpgradeId[] = [
  */
 export function squadPick(s: Pick<HordeState, 'offer' | 'taken'>): number {
   const rank = (c: Card): number => {
-    if (c.kind === 'upgrade' && replaces(s, c.id)) return SQUAD_PICKS.length + 1;
+    // An add-on (ID-350) ranks as the card it adds; only a swap goes last.
+    if (c.kind === 'upgrade' && !c.addOn && replaces(s, c.id)) return SQUAD_PICKS.length + 1;
     const i = c.kind === 'upgrade' ? SQUAD_PICKS.indexOf(c.id) : -1;
     return i < 0 ? SQUAD_PICKS.length : i;
   };

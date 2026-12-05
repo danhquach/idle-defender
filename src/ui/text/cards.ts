@@ -158,6 +158,54 @@ const fragText = (tech: readonly TechId[]): string =>
 
 /** A share as a percent, to one decimal when not whole: 25%, 7.5%. */
 const pct = (x: number): string => `${Number((x * 100).toFixed(1))}%`;
+
+/** The add-on cards in one word (ID-350), for "Add-on: Shock for your Incendiary". */
+export const ADDON_NAME: Readonly<Partial<Record<UpgradeId, string>>> = {
+  'incendiary-rounds': 'Incendiary',
+  'shock-rounds': 'Shock',
+  'toxin-rounds': 'Toxin',
+  'frag-grenades': 'Frag',
+  flashbang: 'Flashbang',
+  molotov: 'Molotov',
+  'toxin-canister': 'Canister',
+};
+
+/** What each card does as its slot's add-on (ID-350), from `CARD.addOn`; 48 characters at most. */
+export const ADDON_TEXT: Readonly<Partial<Record<UpgradeId, string>>> = {
+  'incendiary-rounds': `Burns ${pct(CARD.addOn.burn)} Shambler HP/s for ${CARD.burn.seconds} s`,
+  'shock-rounds': `Hits paralyse for ${CARD.addOn.shock} s`,
+  'toxin-rounds': `Poisons ${pct(CARD.addOn.toxin)} Shambler HP/s for ${CARD.toxin.seconds} s; no burst`,
+  'frag-grenades': `Throw also bursts: ${pct(CARD.addOn.frag)} Shambler HP`,
+  flashbang: `Throw also stuns ${CARD.addOn.flash} s within ${CARD.flashbang.radius} px`,
+  molotov: `Throw also leaves a fire: ${pct(CARD.addOn.fire.burn)} HP/s for ${CARD.addOn.fire.seconds} s`,
+  'toxin-canister': `Throw also leaves a cloud: ${pct(CARD.addOn.cloud.share)} HP/s for ${CARD.addOn.cloud.seconds} s`,
+};
+
+/**
+ * An add-on card's name in full (ID-350): "Add-on: Shock for your Incendiary", as a screen reader hears it.
+ * The offer card is one size with a one-line name (ID-310), so it splits this: `addOnName` and `addOnHeld`.
+ */
+export const addOnTitle = (id: UpgradeId, held: UpgradeId): string =>
+  `Add-on: ${ADDON_NAME[id] ?? CARD_NAME[id]} for your ${ADDON_NAME[held] ?? CARD_NAME[held]}`;
+
+/** The name line of an add-on offer card (ID-350): "Shock add-on". */
+export const addOnName = (id: UpgradeId): string => `${ADDON_NAME[id] ?? CARD_NAME[id]} add-on`;
+
+/** The line under it, where a card says its rarity (ID-350): "For your Incendiary". */
+export const addOnHeld = (held: UpgradeId): string =>
+  `For your ${ADDON_NAME[held] ?? CARD_NAME[held]}`;
+
+/** What picking `id` as an add-on gives (ID-350), as its offer card spells it. */
+export const addOnPitch = (id: UpgradeId): CardPitch => ({
+  tag: 'Add-on',
+  tagSpoken: 'Add-on',
+  effect: null,
+  text: ADDON_TEXT[id] ?? CARD_TEXT[id],
+});
+
+/** A held card's add-on line for its chip's tip (ID-350): "Add-on: Shock. Hits paralyse for 0.1 s". */
+export const addOnLine = (id: UpgradeId): string =>
+  `Add-on: ${ADDON_NAME[id] ?? CARD_NAME[id]}. ${ADDON_TEXT[id] ?? CARD_TEXT[id]}`;
 /** A factor with at most 2 decimals and no trailing zeros: 1.33, 1.67, 2. */
 const factor = (x: number): string => String(Number(x.toFixed(2)));
 
@@ -366,6 +414,7 @@ export function cardPitch(state: HordeState, id: UpgradeId): CardPitch {
     tag = `Lv ${held} → ${to}`;
     tagSpoken = `Level ${held} to ${to === 'Max' ? 'max' : to}`;
   }
+  // Only a card shown as a plain upgrade over a held slot swaps (ID-350: an offer never does).
   const other = replaces(state, id);
   const out: CardPitch = { tag, tagSpoken, effect, text };
   if (other) {

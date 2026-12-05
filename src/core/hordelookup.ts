@@ -41,6 +41,17 @@ export function boost(
 export const took = (state: Pick<HordeState, 'taken'>, id: UpgradeId): boolean =>
   state.taken.includes(id);
 
+/**
+ * Whether card `id` is the add-on its slot took this horde (ID-350). An add-on acts beside the held
+ * card but is never in `taken`, so no Mk (`mkOf`) and no card level reach it.
+ */
+export const addedOn = (state: Pick<HordeState, 'addOn'>, id: UpgradeId): boolean =>
+  state.addOn?.ammo === id || state.addOn?.throw === id;
+
+/** Whether card `id` is held, or is its slot's add-on (ID-350). */
+export const holds = (state: Pick<HordeState, 'taken' | 'addOn'>, id: UpgradeId): boolean =>
+  took(state, id) || addedOn(state, id);
+
 /** Whether Research Center node `id` is researched for this fight (ID-263); false with none. */
 export const hasTech = (state: Pick<HordeState, 'tech'>, id: TechId): boolean =>
   state.tech?.includes(id) === true;
