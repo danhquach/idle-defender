@@ -24,6 +24,7 @@ import { newHorde, tick, wavesCleared } from './horde.ts';
 import { radiusOf } from './hordefield.ts';
 import type { HordeState } from './hordetypes.ts';
 import { squadHpScale, startSquadHorde, timedTune } from './hordeonly.ts';
+import { MODE_IDS, MODES } from './modes.ts';
 import { hordeHp, recommendedPower } from './squadpower.ts';
 import { timedBudget, timedHp } from './timedhorde.ts';
 import { enemy, horror, setup } from './testing.ts';
@@ -72,16 +73,36 @@ describe('late HP growth (ID-099)', () => {
     for (let n = 2; n <= 60; n++)
       if ((n - 1) % HORROR.every !== 0 && recommendedPower(n) <= recommendedPower(n - 1))
         dips.push(n);
-    expect(dips).toEqual([6, 16, 18]);
+    expect(dips).toEqual([16, 18]);
     for (let n = 2; n <= 60; n++) {
-      // On the clock (ID-341) the fitted early table dips a little between neighbours (Horde 6 asks
-      // less than Horde 5), so growth is held ten hordes apart.
+      // On the clock (ID-341) Recommended Power dips a little between some neighbours (Hordes 16 and 18 ask
+      // less than the horde before), so growth is held ten hordes apart.
       if (n > 10)
         expect(recommendedPower(n), `Horde ${n}`).toBeGreaterThan(recommendedPower(n - 10));
       // Past a boss horde, the next may ask for less than it, but more than the one before.
       if ((n - 1) % HORROR.every === 0)
         expect(recommendedPower(n), `Horde ${n}`).toBeGreaterThan(recommendedPower(n - 2));
     }
+  });
+});
+
+describe('Recommended Power steps (ID-360)', () => {
+  it('no step from one horde to the next asks more than twice, bar the named exceptions', () => {
+    // Per mode, over its effective hordes (a mode's horde is past its offset). Horde 30 is the one exception: the
+    // rate step (2.1 to 2.3) and the third surge land on a boss horde, so its HP alone steps x1.96 and no fit
+    // short of boss 1.5 (squads at Recommended then win 3 to 6 of 20) brings it to 2x. It is capped at 2.25.
+    // Hell's boss hordes (10, 20, 30, 40, 50) step 2.34 to 2.62 through its own boss factors (`MODES.hell.recBoss`),
+    // a Hell fit that no Normal ticket moves; they are pinned by number with a cap, so a new one fails.
+    const CAP = { normal: 2.25, nightmare: 2, hell: 2.65 };
+    const over: Record<string, number[]> = { normal: [], nightmare: [], hell: [] };
+    for (const mode of MODE_IDS) {
+      for (let n = MODES[mode].offset + 2; n <= 150; n++) {
+        const step = recommendedPower(n, mode) / recommendedPower(n - 1, mode);
+        expect(step, `${mode} ${n - MODES[mode].offset}`).toBeLessThanOrEqual(CAP[mode]);
+        if (step > 2) over[mode]!.push(n - MODES[mode].offset);
+      }
+    }
+    expect(over).toEqual({ normal: [30], nightmare: [], hell: [10, 20, 30, 40, 50] });
   });
 });
 

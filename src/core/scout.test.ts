@@ -673,3 +673,21 @@ describe('the Safe line and a patrol out’s own rating (ID-246)', () => {
     expect(teamRating(patrolRatio({ ...p, power: line * 0.99 }))).toBe('risky');
   });
 });
+
+describe('patrols follow Recommended Power (ID-360)', () => {
+  it('pins what a patrol asks at best horde 1, 5 and 8 (the Hordes 1-8 refit moved it on purpose)', () => {
+    // A team of 1000 power against each danger: its ratio is 1000 over `need` survivors at Recommended / SQUAD_CAP.
+    const ratios = [1, 5, 8].map((best) =>
+      DANGER_IDS.map((d) => Number(teamRatio(1000, d, best).toFixed(2))),
+    );
+    expect(ratios).toEqual([
+      [166.67, 83.33, 55.56],
+      [11.41, 5.7, 3.8],
+      [3.51, 1.76, 1.17],
+    ]);
+    // The ask is the horde's Recommended: it rises with the best horde from 1 to 8.
+    const asks = [1, 5, 8].map((best) => safePower('risky', best));
+    expect(asks[0]!).toBeLessThan(asks[1]!);
+    expect(asks[1]!).toBeLessThan(asks[2]!);
+  });
+});

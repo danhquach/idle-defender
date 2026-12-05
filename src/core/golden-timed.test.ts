@@ -35,17 +35,17 @@ const CASES: [number, number][] = [
 ];
 
 const GOLDEN: Record<string, string> = {
-  'h1-L1-won': '2eb7094e:12025',
-  'h10-L9-won': '2bae0daa:20068',
-  'h20-L18-lost': 'bfa55cac:37121',
-  'h20-L40-won': '684a15b:20455',
-  'h30-L27-lost': '47b848f8:43697',
-  'h30-L70-won': '28f8dba:20201',
-  'h4-L4-won': '7f438a29:17044',
+  'h1-L1-won': '2dd3522c:12025',
+  'h10-L9-won': 'a6ddb695:20068',
+  'h20-L18-lost': 'd355e7ad:37121',
+  'h20-L40-won': 'ea62a9c2:20455',
+  'h30-L27-lost': '1282308e:43697',
+  'h30-L70-won': '7df76af0:20201',
+  'h4-L4-won': '4fa6ba10:17044',
   'h45-L40-lost': '8e44dc7e:43622',
-  'h5-L5-won': 'b299af95:18876',
-  'h50-L150-won': '23f65fc3:20368',
-  'h50-L45-lost': 'c9c55a2c:44623',
+  'h5-L5-won': 'bbdae9b5:18875',
+  'h50-L150-won': '5e4bec6d:20368',
+  'h50-L45-lost': '7d7f5736:44623',
   'replay-won': '6e7c1731:13807',
 };
 
@@ -55,14 +55,11 @@ const GOLDEN: Record<string, string> = {
  * boss entry is one character longer; every digest with its `stage` read back as `wave` equals the
  * one it replaces, shown before the change). The Node 22 entries (h20-L18, h20-L40, h50-L150, h50-L45)
  * are dropped until CI's Node 22 values are filled in.
+ * ID-360: the Recommended Power refit (Hordes 1-8, boss 1.7) re-recorded h1, h4, h5, h10, h20, h30 and h50
+ * on Node 25: only their `rec` moved (h45 and the replay, which carry the same fights, are unchanged), so no
+ * fight moved. The Node 22 entries are dropped again until CI's values are filled in.
  */
-const NODE_22: Record<string, string> = {
-  // ID-342: taken from CI's Node 22 run after the stage rename.
-  'h20-L18-lost': 'cb39fcf2:37124',
-  'h20-L40-won': 'bed2251b:20459',
-  'h50-L45-lost': '1e015592:44623',
-  'h50-L150-won': '2e9b0019:20368',
-};
+const NODE_22: Record<string, string> = {};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);
