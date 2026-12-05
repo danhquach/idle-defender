@@ -9,7 +9,7 @@ import { newHorde, tick, tickInPlace, wireMax } from './horde.ts';
 import { startSquadHorde, squadXpGains } from './hordeonly.ts';
 import type { HordeSetup, HordeState } from './hordetypes.ts';
 import { repairsLock, repairsState } from './skills.ts';
-import { summarise } from './sim.ts';
+import { focusToxicBoss, summarise } from './sim.ts';
 import { enemy, horror, setup } from './testing.ts';
 import {
   arrivalAt,
@@ -38,8 +38,16 @@ import {
   xpScale,
 } from './timedhorde.ts';
 import { rngFrom } from './rng.ts';
+
 import { themeScale, waveCount, xpToNext } from './waves.ts';
 import { squadAt } from './balance/shared.ts';
+
+// ID-341 moved the shipping ramp's peak to 0.8 of the clock (`TIMED.ramp.peakAt`) and the Horror's
+// arrival to 50 s (`TIMED.bossAt`), both in data.ts. These tests pin the curve's maths at the
+// design's starting values (peak at the end, mean 1; a Horror at 30 s), so the file runs at
+// peakAt 1 and bossAt 30; the file is its own module graph, so nothing else sees it.
+(TIMED.ramp as { peakAt: number }).peakAt = 1;
+(TIMED as { bossAt: number }).bossAt = 30;
 
 afterEach(() => setTimedHordes(TIMED_HORDES));
 
@@ -700,5 +708,43 @@ describe('the surge tag (ID-339)', () => {
     const wave = newHorde(1, { ...setup(), hordeNumber: 5, harder: true });
     run(wave, 5);
     expect(wave.enemies.some((e) => e.surge)).toBe(false);
+  });
+});
+
+describe('the shipping ramp (ID-341)', () => {
+  it('at peakAt 0.8 and bossAt 50 the spawn rate still sums to the horde’s total, and the Horror comes at 50 s', () => {
+    const ramp = TIMED.ramp as { peakAt: number };
+    const keep = [ramp.peakAt, TIMED.bossAt] as const;
+    ramp.peakAt = 0.8;
+    (TIMED as { bossAt: number }).bossAt = 50;
+    try {
+      // A clock length no other test uses, so the memoised curve totals are this ramp's.
+      const c = { ...newClock(30, true), seconds: 77, surges: 3, total: 500 };
+      let sum = 0;
+      for (let k = 0; k < Math.round(77 / STEP); k++) sum += spawnRate(c, k * STEP) * STEP;
+      expect(sum).toBeCloseTo(500, 6);
+      expect(spawnRate(c, 0.8 * 77)).toBeGreaterThan(spawnRate(c, 0));
+      expect(TIMED.bossAt).toBe(50);
+    } finally {
+      ramp.peakAt = keep[0];
+      (TIMED as { bossAt: number }).bossAt = keep[1];
+    }
+  });
+});
+
+describe('the scripted player’s Toxic Bomb focus (ID-341)', () => {
+  it('does nothing on a wave fight, focuses a boss in its wind-up and lets go after it', () => {
+    const wave = newHorde(1, { ...setup(), hordeNumber: 10, harder: true });
+    horror(wave, 'toxic', {}, { nextAt: wave.time + 0.5 });
+    focusToxicBoss(wave);
+    expect(wave.focusId).toBeNull();
+
+    const s = timedFight(10);
+    const boss = horror(s, 'toxic', {}, { nextAt: s.time + 0.5 });
+    focusToxicBoss(s);
+    expect(s.focusId).toBe(boss.id);
+    boss.horror!.next.toxic = s.time + 99;
+    focusToxicBoss(s);
+    expect(s.focusId).toBeNull();
   });
 });

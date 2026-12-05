@@ -445,6 +445,22 @@ export const POWER = {
     late: 1.2,
     swarm: 2,
     boss: 1.12,
+    /**
+     * Recommended Power's own fit on the clock (ID-341), the same five numbers: `recommendedPower`
+     * reads these while the timed flag is on, and `rec` above while it is off, so refitting one
+     * never moves the other. Refitted by the balance pass; `boss` is 1.8 with `TIMED.bossAt` 50.
+     */
+    timed: {
+      k: 3,
+      early: [
+        0.3, 0.6, 2, 2.1, 1.9, 1.7, 1.25, 1.1, 1.75, 1.25, 1.25, 1.25, 1.25, 1.25, 1.4,
+      ] as number[],
+      late: 0.96,
+      /** `late` compounds by this a horde past the last `early` horde (1 = flat, as the wave path's): the clock's difficulty rises faster than its HP does. */
+      rise: 1,
+      swarm: 2,
+      boss: 1.8,
+    },
   },
   close: 0.15,
   /**
@@ -1234,7 +1250,7 @@ export const TIMED = {
     { from: 9, x: 1.71 },
     { from: 11, x: 1.8 },
   ],
-  ramp: { lo: 0.5, hi: 1.5, peakAt: 1 },
+  ramp: { lo: 0.5, hi: 1.5, peakAt: 0.8 },
   surge: {
     seconds: 6,
     rate: 2,
@@ -1247,7 +1263,7 @@ export const TIMED = {
     boss: 1,
   },
   elite: { mid: 0.4, last: 0.75 },
-  bossAt: 30,
+  bossAt: 50,
   liveCap: 300,
   picks: { horde: 6, boss: 9, every: 10 },
   speed: { from: 10, step: 0.0125, cap: 1.5 },
@@ -1255,6 +1271,23 @@ export const TIMED = {
   armour: { from: 8, step: GUN_LEVEL_DAMAGE },
   bossClock: { step: 0.05, floor: 0.6 },
   squadSkill: { from: 2, all: 4 },
+  /**
+   * The balance pass's timed-only levers (ID-341), each on the clock
+   * path only, because the constant it adjusts also feeds the wave path (a change there would move
+   * every wave digest): `earlyHp`, a factor on enemy HP by horde (the last holds), in place of
+   * `SQUAD_EARLY_HP`'s; `modeHp`, a factor on a mode's `hpScale`; `recBoss`, on its `recBoss`;
+   * `bigHp`, the exponent on the bigger squad's HP factor (`SQUAD_BIG_HP`; 2 on the clock);
+   * `researchHp`, the same on the research ramp (`SQUAD_RESEARCH_HP`); `bossHp`, a factor on a
+   * boss's HP (`BOSSES.hp`; a mini-boss keeps its own); `rush`, a speed factor on every
+   * enemy once the clock is out (design part 3).
+   */
+  earlyHp: [0.7, 1, 1, 1, 1.5, 1.3, 1.2, 1.15, 1.05, 1, 1] as readonly number[],
+  modeHp: { normal: 1, nightmare: 1.3, hell: 2 } as Readonly<Record<'normal' | HigherMode, number>>,
+  recBoss: { normal: 1, nightmare: 1, hell: 1 } as Readonly<Record<'normal' | HigherMode, number>>,
+  bigHp: 2,
+  researchHp: 3,
+  bossHp: 1,
+  rush: 2,
 } as const;
 
 /**

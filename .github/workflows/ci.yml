@@ -159,6 +159,42 @@ jobs:
               src/core/balance/squad8.test.ts
               src/core/balance/epic-cards.test.ts
             timeout: 25
+          # ID-341: the timed twins (src/core/balance/timed/), the horde-only balance files played with
+          # the clock on. Local one-worker times: a 450 s, b 358 s, c about 330 s; each limit is at least
+          # 1.7 x (2 x local), so a runner twice as slow still passes.
+          - id: timed-a
+            name: Unit (timed twins A, themes, gun parity, research, throwables)
+            tests: >-
+              src/core/balance/timed/themes.test.ts
+              src/core/balance/timed/gun-parity.test.ts
+              src/core/balance/timed/research.test.ts
+              src/core/balance/timed/throwables.test.ts
+            timeout: 30
+          - id: timed-b
+            name: Unit (timed twins B, professions, traits, horde-only, late hordes)
+            tests: >-
+              src/core/balance/timed/professions.test.ts
+              src/core/balance/timed/professions-offgun.test.ts
+              src/core/balance/timed/traits.test.ts
+              src/core/balance/timed/horde-only.test.ts
+              src/core/balance/timed/late-hordes.test.ts
+              src/core/balance/timed/squad-power.test.ts
+            timeout: 25
+          - id: timed-c
+            name: Unit (timed twins C, cards, wire, modes, Hell, farming, pressure)
+            tests: >-
+              src/core/balance/timed/cards.test.ts
+              src/core/balance/timed/epic-cards.test.ts
+              src/core/balance/timed/cards-under-power.test.ts
+              src/core/balance/timed/survivor-cards.test.ts
+              src/core/balance/timed/wire.test.ts
+              src/core/balance/timed/modes.test.ts
+              src/core/balance/timed/hell.test.ts
+              src/core/balance/timed/farming.test.ts
+              src/core/balance/timed/squad8.test.ts
+              src/core/balance/timed/refplayer.test.ts
+              src/core/balance/timed/pressure.test.ts
+            timeout: 25
           - id: rest
             name: Lint, build, other unit
             checks: true
@@ -184,6 +220,27 @@ jobs:
               --exclude src/core/balance/survivor-cards.test.ts
               --exclude src/core/balance/epic-cards.test.ts
               --exclude src/core/balance/firing-line.test.ts
+              --exclude src/core/balance/timed/themes.test.ts
+              --exclude src/core/balance/timed/gun-parity.test.ts
+              --exclude src/core/balance/timed/research.test.ts
+              --exclude src/core/balance/timed/throwables.test.ts
+              --exclude src/core/balance/timed/professions.test.ts
+              --exclude src/core/balance/timed/professions-offgun.test.ts
+              --exclude src/core/balance/timed/traits.test.ts
+              --exclude src/core/balance/timed/horde-only.test.ts
+              --exclude src/core/balance/timed/late-hordes.test.ts
+              --exclude src/core/balance/timed/squad-power.test.ts
+              --exclude src/core/balance/timed/cards.test.ts
+              --exclude src/core/balance/timed/epic-cards.test.ts
+              --exclude src/core/balance/timed/cards-under-power.test.ts
+              --exclude src/core/balance/timed/survivor-cards.test.ts
+              --exclude src/core/balance/timed/wire.test.ts
+              --exclude src/core/balance/timed/modes.test.ts
+              --exclude src/core/balance/timed/hell.test.ts
+              --exclude src/core/balance/timed/farming.test.ts
+              --exclude src/core/balance/timed/squad8.test.ts
+              --exclude src/core/balance/timed/refplayer.test.ts
+              --exclude src/core/balance/timed/pressure.test.ts
     steps:
       - name: Balance skipped
         if: env.RUN != 'true'
