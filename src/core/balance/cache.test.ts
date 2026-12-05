@@ -9,9 +9,12 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setTimedHordes } from '../timedhorde.ts';
 import { cacheFor } from './cache.ts';
 
 let root: string;
@@ -19,6 +22,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'balance-cache-'));
 });
 afterEach(() => {
+  setTimedHordes(false);
   vi.unstubAllEnvs();
   rmSync(root, { recursive: true, force: true });
 });
@@ -171,6 +175,30 @@ describe('balance results cache (ID-142)', () => {
     keep('o', play);
     expect(play).toHaveBeenCalledTimes(3);
     expect(JSON.parse(readFileSync(entry(), 'utf8'))).toEqual({ key: 'o', value: 1 });
+  });
+
+  it('with the timed flag off an entry is where and what it always was (ID-341)', () => {
+    const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
+    const file = sha(readFileSync(fileURLToPath(import.meta.url), 'utf8'));
+    const { keep, play } = setup(7);
+    keep('plain', play);
+    expect(entry().split('/').at(-1)).toBe(`${sha(`${file}\0plain`)}.json`);
+    expect(readFileSync(entry(), 'utf8')).toBe('{"key":"plain","value":7}');
+  });
+
+  it('a timed result and a wave result of one key never share an entry (ID-341)', () => {
+    const keep = cacheFor(import.meta.url, root);
+    expect(keep('same', () => 'wave')).toBe('wave');
+    setTimedHordes(true);
+    expect(keep('same', () => 'timed')).toBe('timed');
+    expect(keep('same', () => 'again')).toBe('timed');
+    setTimedHordes(false);
+    expect(keep('same', () => 'again')).toBe('wave');
+    const [sim] = readdirSync(root);
+    const stored = readdirSync(join(root, sim!)).map(
+      (name) => (JSON.parse(readFileSync(join(root, sim!, name), 'utf8')) as { key: string }).key,
+    );
+    expect(stored.sort()).toEqual(['same', 'same\0timed']);
   });
 
   it("drops older simulation code's results", () => {
