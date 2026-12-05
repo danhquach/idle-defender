@@ -62,9 +62,15 @@ const GOLDEN: Record<string, string> = {
  * cases each) and the replay on Node 25: the Horde 10 row is h10-L9-won. h1, h4, h5 and h45 did not move. The Node 22 entries are
  * dropped until CI's values are filled in.
  * ID-366 (#736): the 150 s / 210 s clocks, `clockHp`, the last surge at 3x and the refitted Recommended Power re-recorded every case
- * on Node 25 (same outcomes: the keys did not change). The Node 22 entries are dropped until CI's values are filled in.
+ * on Node 25 (same outcomes: the keys did not change). The Node 22 entries below are taken from this ticket's CI.
  */
-const NODE_22: Record<string, string> = {};
+const NODE_22: Record<string, string> = {
+  'h20-L18-lost': 'cb73921c:40946',
+  'h20-L40-won': '7e81b77a:20005',
+  'h45-L40-lost': 'df1a52c6:59024',
+  'h50-L150-won': 'c6274f66:20317',
+  'h50-L45-lost': 'dcb65ca0:45389',
+};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);

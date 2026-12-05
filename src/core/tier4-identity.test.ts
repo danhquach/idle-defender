@@ -90,7 +90,10 @@ const RECORDED: Record<string, [string, number]> = {
  * RNG positions are the same; only float text in the state differs. Taken from the branch on CI.
  */
 const NODE_22: Record<string, [string, number]> = {
-  // ID-366: dropped until CI's Node 22 values are filled in (the 150 s clock re-recorded every arm).
+  // ID-366: taken from CI after the 150 s clock re-recorded every arm.
+  'bare-h9': ['2233d0c8:6552', 1172427724],
+  'empty-h9': ['2233d0c8:6552', 1172427724],
+  'tier13-h9': ['ba126db3:6692', 4079172083],
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */
