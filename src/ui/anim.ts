@@ -24,6 +24,17 @@ export interface Crack {
   r: number;
 }
 
+/**
+ * A flung enemy's landing (ID-340): where and when it came down on the wall, drawn as a dust burst
+ * for `FLING_DUST.time` s of fight time.
+ */
+export interface Dust {
+  x: number;
+  y: number;
+  at: number;
+}
+export const FLING_DUST = { time: 0.7 } as const;
+
 /** How a sprite is moved off its spot: px at zoom 1, radians clockwise about its feet. */
 export interface Pose {
   dx: number;
@@ -34,6 +45,14 @@ export interface Pose {
   alpha: number;
   /** How white it flashes, 0…1. */
   flash: number;
+}
+
+/** Where a boss held an enemy when it let go: the boss's ground spot and the fists' offset from it, px at zoom 1. */
+export interface HeldSpot {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
 }
 
 export const STILL: Readonly<Pose> = { dx: 0, lift: 0, rot: 0, sx: 1, sy: 1, alpha: 1, flash: 0 };
@@ -301,6 +320,15 @@ export class Animator {
   corpses: Corpse[] = [];
   /** Armour Plates that broke (ID-211), kept while their pieces show. */
   cracks: Crack[] = [];
+  /** Each enemy a boss's Fling has in the air (ID-340) and the dust of those that landed. */
+  private air = new Set<number>();
+  dusts: Dust[] = [];
+  /**
+   * Where a boss held each enemy it has lifted (ID-340), by the enemy's id: the boss's spot and the fists'
+   * offset from it, so the throw leaves the fists. Per fight (ids restart each fight), and the renderer
+   * drops the ones no longer held or flying.
+   */
+  held = new Map<number, HeldSpot>();
 
   observe(scene: {
     time: number;
@@ -308,6 +336,8 @@ export class Animator {
     defenders: readonly Pick<Defender, 'id' | 'hp' | 'x' | 'y'>[];
     shots: readonly Shot[];
     bursts?: readonly { id: number }[];
+    /** Enemies a boss's Fling has thrown (ID-340): out of `enemies` while they fly, not dead. */
+    flung?: readonly { enemy: Pick<Enemy, 'id'> }[];
     pace?: number;
     focusId?: number | null;
   }): void {
@@ -327,6 +357,9 @@ export class Animator {
       this.corpses = [];
       this.plates.clear();
       this.cracks = [];
+      this.air.clear();
+      this.dusts = [];
+      this.held.clear();
     }
     const dt = Number.isFinite(this.time) ? t - this.time : 0;
     this.time = t;
@@ -335,8 +368,16 @@ export class Animator {
       enemies.set(e.id, { ...this.seen(this.enemies.get(e.id), e, t, dt), enemy: e });
     }
     const burst = new Set(scene.bursts?.map((b) => b.id));
+    // A flung enemy is in the air, not dead (ID-340): no body falls, and its landing kicks up dust.
+    const flying = new Set(scene.flung?.map((f) => f.enemy.id));
+    for (const id of this.air) {
+      const landed = scene.enemies.find((e) => e.id === id);
+      if (!flying.has(id) && landed) this.dusts.push({ x: landed.x, y: landed.y, at: t });
+    }
+    this.air = flying;
+    this.dusts = this.dusts.filter((d) => t - d.at < FLING_DUST.time);
     for (const [id, was] of this.enemies) {
-      if (!enemies.has(id) && !burst.has(id)) {
+      if (!enemies.has(id) && !burst.has(id) && !flying.has(id)) {
         this.corpses.push({ enemy: was.enemy, at: t, litAt: this.lit.get(id) ?? NEVER });
       }
     }

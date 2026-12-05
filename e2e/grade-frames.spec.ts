@@ -117,7 +117,8 @@ async function open(
     hasTouch: touch,
     isMobile: touch,
     reducedMotion: 'reduce',
-    baseURL: 'http://localhost:4399',
+    // The config's port (playwright.config.ts): E2E_PORT, else 4399.
+    baseURL: `http://localhost:${Number(process.env.E2E_PORT) || 4399}`,
   });
   opened.push(ctx);
   const page = await ctx.newPage();

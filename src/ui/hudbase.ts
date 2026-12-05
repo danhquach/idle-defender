@@ -3,6 +3,7 @@
 import { gunPower, gunSalvage, isOwned, type Held, type OwnedWeapon } from '../core/armoury.ts';
 import { type Camp, type Room } from '../core/camp.ts';
 import {
+  BOSS_SQUAD_SKILLS,
   HELL_SKILLS,
   type EnemyKind,
   type GunClass,
@@ -25,6 +26,7 @@ import { affixLines, levelName, hordeName, PROFESSION_NAME, MODE_NAME } from './
 import { type InjuryBand, type PowerBand } from '../core/squadpower.ts';
 import { type FitBand } from '../core/traits.ts';
 import { type BossSpec } from '../core/waves.ts';
+import { heldLine } from './hudclock.ts';
 import { type Speed } from '../storage/settings.ts';
 import { type ArtId } from './sprites.ts';
 
@@ -237,11 +239,36 @@ export const SKILL_NAME: Readonly<Record<BossSkill, string>> = {
  * an ellipsis, it is an old skill that goes and never the new one.
  */
 export const bossName = (b: Pick<BossSpec, 'kind' | 'skills' | 'elite'>): string => {
-  const hell = (k: BossSkill): number =>
-    (HELL_SKILLS as readonly BossSkill[]).includes(k) ? 0 : 1;
-  const skills = [...b.skills].sort((x, y) => hell(x) - hell(y));
-  return `${b.elite ? 'Elite ' : ''}${ENEMY_NAME[b.kind]} (${skills.map((k) => SKILL_NAME[k]).join(', ')})`;
+  const { head, tail } = bossNameParts(b);
+  return head + tail;
 };
+
+/**
+ * A boss's name in two parts (ID-340): the squad skill (Toxic Bomb, Howl, Fling) is listed last, and the
+ * bar's ellipsis (ID-222) cuts only `head`, so `tail`, " Howl)", always shows whole. `head + tail` is
+ * `bossName`; a boss with no squad skill has an empty `tail`.
+ */
+export function bossNameParts(b: Pick<BossSpec, 'kind' | 'skills' | 'elite'>): {
+  head: string;
+  tail: string;
+} {
+  const rank = (k: BossSkill): number =>
+    (HELL_SKILLS as readonly BossSkill[]).includes(k)
+      ? 0
+      : (BOSS_SQUAD_SKILLS as readonly BossSkill[]).includes(k)
+        ? 2
+        : 1;
+  const skills = [...b.skills].sort((x, y) => rank(x) - rank(y));
+  const names = (list: BossSkill[]): string => list.map((k) => SKILL_NAME[k]).join(', ');
+  const squad = skills.filter((k) => rank(k) === 2);
+  const rest = skills.filter((k) => rank(k) !== 2);
+  const open = `${b.elite ? 'Elite ' : ''}${ENEMY_NAME[b.kind]} (`;
+  if (squad.length === 0) return { head: `${open}${names(rest)})`, tail: '' };
+  return {
+    head: `${open}${names(rest)}${rest.length > 0 ? ',' : ''}`,
+    tail: `${rest.length > 0 ? ' ' : ''}${names(squad)})`,
+  };
+}
 
 /** The bosses and mini-boss that came this horde, in order, each with whether it died (ID-099). */
 export function bossFates(
@@ -254,9 +281,11 @@ export function bossFates(
 
 /** A win's first line: "All 10 waves cleared · the Mutated Horror (Brood, Roar) is dead". */
 export const clearedLine = (s: HordeState): string =>
-  [`All ${s.waveCount} waves cleared`, ...bossFates(s).map((f) => `the ${f.name} is dead`)].join(
-    ' · ',
-  );
+  [
+    // A timed horde (ID-339): "Held 1:00 · cleared in 0:14 more".
+    s.timed ? heldLine(s) : `All ${s.waveCount} waves cleared`,
+    ...bossFates(s).map((f) => `the ${f.name} is dead`),
+  ].join(' · ');
 
 /** A loss's boss lines: "The Mutated Horror (Brood, Roar) still stood", or "… died". */
 export const lostBossLines = (s: HordeState): string[] =>

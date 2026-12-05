@@ -3,6 +3,8 @@
 // text written here, picked with its own seeded random source, so the fight's rolls
 // (and its replay from a seed) are untouched.
 import { wavesCleared } from '../core/horde.ts';
+import { clockOut } from '../core/timedhorde.ts';
+import { swarmMarker } from './hudcues.ts';
 import type { Defender, HordeState } from '../core/hordetypes.ts';
 import { pick, rngFrom, type RngState } from '../core/rng.ts';
 import type { ChatterLevel } from '../storage/settings.ts';
@@ -16,6 +18,8 @@ export type ChatEvent =
   | 'boss'
   | 'won'
   | 'cleared'
+  | 'surge'
+  | 'clockOut'
   | 'lastEnemy'
   | 'crit'
   | 'streak'
@@ -73,6 +77,12 @@ export const CHAT_LINES: Readonly<
     boss: ['Big one. Focus fire.', 'Heavy contact.', 'Big target. Steady.'],
     won: ['The camp holds.', 'That was the horde.', 'All clear. Good work.'],
     cleared: ['Wave clear. Reload.', 'Clear. Reset.', 'Catch your breath.'],
+    surge: ['Swarm broken. Reload.', 'That surge is done.', 'They thinned out.'],
+    clockOut: [
+      "Clock's out. Clear the field.",
+      'No more coming. Finish them.',
+      'Mop up what is left.',
+    ],
     lastEnemy: ['One left.', 'Last contact.', 'Finish it.'],
     crit: ['Clean shot.', 'Centre mass.', 'Good hit.'],
     streak: ['Three down.', 'Keep it steady.', 'Good rhythm.'],
@@ -97,6 +107,8 @@ export const CHAT_LINES: Readonly<
     boss: ['Finally, a real fight!', 'Ooh, a big one!', 'The bigger they are…'],
     won: ['Never in doubt!', "Told you we'd win!", "Who's the best? Us!"],
     cleared: ['Bring the next lot!', "That's it?", 'More! I want more!'],
+    surge: ['Is that your swarm?!', 'Surge? What surge?!', 'Easy! Send more!'],
+    clockOut: ["Time's up! Mine now!", 'Clean up time!', 'Last ones! Who wants them?!'],
     lastEnemy: ["Last one's mine!", 'Save that one for me!', 'Run while you can!'],
     crit: ['Called it!', 'Right in the face!', 'Did you see that?!'],
     streak: ["I'm unstoppable!", "Count 'em!", "Keep 'em coming!"],
@@ -115,6 +127,12 @@ export const CHAT_LINES: Readonly<
     boss: ['What is THAT?!', 'Nope. Nope. Nope.', "We're gonna die!"],
     won: ['We… we made it?', "I'm alive! I'm alive!", 'Is it over?'],
     cleared: ['Is that all of them?', 'Please be all of them…', 'Quick, reload!'],
+    surge: ['It… it stopped?', 'Was that the worst?!', 'Quick, reload!'],
+    clockOut: [
+      'Is the clock really out?',
+      'Why are they still here?!',
+      'Just finish them, please!',
+    ],
     lastEnemy: ['Just one more…', 'Get it, get it!', 'Last one, please!'],
     crit: ['I hit it?!', 'Whoa, did you see?!', 'Lucky! So lucky!'],
     streak: ['They keep coming!', 'Is this good?!', 'How many is that?!'],
@@ -143,6 +161,8 @@ export const CHAT_RANK: Readonly<Record<ChatEvent, number>> = {
   boss: 10,
   won: 9,
   cleared: 9,
+  surge: 9,
+  clockOut: 9,
   lastEnemy: 8,
   crit: 7,
   streak: 7,
@@ -356,7 +376,20 @@ function events(c: ChatState, prev: HordeState, next: HordeState): [Defender, Ch
   // A wave just cleared with the field empty (ID-128: by `wavesCleared`, since the next
   // wave is already on its way in the same step, and horde-only waves overlap).
   const cleared =
-    prev.enemies.length > 0 && next.enemies.length === 0 && wavesCleared(next) > wavesCleared(prev);
+    !next.timed &&
+    prev.enemies.length > 0 &&
+    next.enemies.length === 0 &&
+    wavesCleared(next) > wavesCleared(prev);
+  // A timed horde (ID-339): a surge beaten, or the clock just out ("clear the field").
+  const call =
+    next.timed && next.outcome === 'fighting'
+      ? clockOut(next) && !clockOut(prev)
+        ? 'clockOut'
+        : swarmMarker(prev) && !swarmMarker(next)
+          ? 'surge'
+          : null
+      : null;
+  if (call && standing.length > 0) note(pick(rngFrom(c.rng), standing), call);
   if (
     (prev.outcome === 'fighting' && next.outcome === 'won') ||
     (cleared && next.outcome !== 'lost')

@@ -107,6 +107,10 @@
   --color-mark-edge: #1b1a18;
   --color-mark-ammo-empty: #4a443a;
   --color-mark-roar: rgb(255 176 32 / 55%);
+  /* The squad skills in Help (ID-340), as renderbase.ts draws their wind-up glows (WIND_COLOUR). */
+  --color-mark-toxic: #2fd6b8;
+  --color-mark-howl: #b48cff;
+  --color-mark-fling: #ff7ac8;
   /* Damage numbers in Help (ID-262), as renderbase.ts draws them (COLOR.pop*). */
   --color-pop-hit: #f4f1ea;
   --color-pop-crit: #ffd23f;
@@ -1398,6 +1402,13 @@ button[data-card='tar-moat'] .hud-held-icon,
 }
 
 .hud-debrief .hud-picker:empty {
+  display: none;
+}
+
+/* The boss bars and the fast-forward hint have nothing to say under a result or start panel: on an iPad
+   the panel covered the third bar (ID-339; both paths), and the hint sat on the bars' frame. */
+.hud:has(.hud-debrief:not([hidden])) .hud-boss,
+.hud:has(.hud-boss:not([hidden])) .hud-skip-chip {
   display: none;
 }
 
@@ -2849,10 +2860,21 @@ button[data-card='tar-moat'] .hud-held-icon,
 }
 
 .hud-boss-name {
+  display: flex;
   flex: 1;
+  min-width: 0;
+}
+
+/* The ellipsis cuts the head only; the squad skill listed last (ID-340) always shows whole. */
+.hud-boss-name-head {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.hud-boss-name-tail {
+  flex: none;
+  white-space: pre;
 }
 
 /* The skill it is using (ID-099): a pill that never pushes the HP out. */
@@ -3032,7 +3054,8 @@ button[data-card='tar-moat'] .hud-held-icon,
    and the held cards' strip share their band: both keep clear of the speeds' 160 px. */
 @media (min-width: 641px) and (max-width: 1060px) {
   .hud-boss {
-    width: min(480px, calc(100% - 352px));
+    /* Its padding and border come on top of the width (ID-339): 392px keeps 12px clear of the speeds. */
+    width: min(480px, calc(100% - 392px));
   }
 
   .hud-held {
@@ -3297,6 +3320,7 @@ button[data-card='tar-moat'] .hud-held-icon,
 
 /* The wave line, and the swaps left at its end (ID-148). */
 .hud-corner-top {
+  position: relative;
   display: flex;
   gap: var(--space-8);
   align-items: baseline;
@@ -3324,6 +3348,37 @@ button[data-card='tar-moat'] .hud-held-icon,
 .hud-corner-wave-swarm {
   color: var(--color-danger-text);
   font-weight: 800;
+}
+
+/* A timed horde's clock (ID-339): the wave line becomes the countdown, in the warning colour once
+   the clock is out ("Clear the field"), with a thin bar under it in the XP row's spare 3px. */
+.hud-corner-wave-overtime {
+  color: var(--color-warn);
+  font-weight: 800;
+}
+
+.hud-corner-clock {
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  height: 3px;
+  border-radius: 1px;
+  background: var(--color-border-strong);
+}
+
+.hud-corner-clock[hidden] {
+  display: none;
+}
+
+.hud-corner-clock-fill {
+  height: 100%;
+  border-radius: 1px;
+  background: var(--color-accent);
+}
+
+.hud-corner-clock-out .hud-corner-clock-fill {
+  background: var(--color-warn);
 }
 
 .hud-corner-row {
@@ -3449,6 +3504,31 @@ button[data-card='tar-moat'] .hud-held-icon,
 /* Hell's fourth boss (ID-218). */
 .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(4):not([hidden])) ~ .hud-warning {
   top: calc(212px + var(--hud-held-push));
+}
+
+/* Under 1280px the boss bars (centred, 506px with their border) reach left of the corner's right
+   edge (up to 364px), over its Power row (ID-339; the wave path had it too): they sit 8px lower,
+   with the warning stack under them. */
+@media (min-width: 641px) and (max-width: 1279px) {
+  .hud-boss {
+    top: calc(48px + var(--hud-held-push));
+  }
+
+  .hud-boss:not([hidden]) ~ .hud-warning {
+    top: calc(100px + var(--hud-held-push));
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(2):not([hidden])) ~ .hud-warning {
+    top: calc(140px + var(--hud-held-push));
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(3):not([hidden])) ~ .hud-warning {
+    top: calc(180px + var(--hud-held-push));
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(4):not([hidden])) ~ .hud-warning {
+    top: calc(220px + var(--hud-held-push));
+  }
 }
 
 /* The world map (ID-028): fills the screen left of the build panel. Places sit at
@@ -4751,6 +4831,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
 /* The fight marks in Help (ID-168): a swatch drawn like the mark, in the field's colour. */
 .menu-marks,
+.menu-skills,
 .menu-pops {
   display: flex;
   flex-direction: column;
@@ -4763,6 +4844,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 }
 
 .menu-marks li,
+.menu-skills li,
 .menu-pops li {
   display: flex;
   align-items: baseline;
@@ -4770,6 +4852,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 }
 
 .menu-marks b,
+.menu-skills b,
 .menu-pops b {
   color: var(--color-text);
 }
@@ -4798,6 +4881,29 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   height: 10px;
   border: 2px solid var(--color-mark-roar);
   border-radius: 50%;
+}
+
+/* The squad skills' rings (ID-340): a ring in each skill's wind-up colour. */
+.menu-mark-toxic,
+.menu-mark-howl,
+.menu-mark-fling {
+  height: 10px;
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+.menu-mark-toxic {
+  border-color: var(--color-mark-toxic);
+  border-style: dashed;
+}
+
+.menu-mark-howl {
+  border-color: var(--color-mark-howl);
+}
+
+.menu-mark-fling {
+  border-color: var(--color-mark-fling);
+  background: var(--color-mark-fling);
 }
 
 /* A sample damage number (ID-262): its fight colour on the fight's dark edge; size says weak or resist too. */
@@ -9372,7 +9478,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 
   .hud-xp-meter,
-  .hud-power-meter {
+  .hud-power-meter,
+  .hud-corner-clock {
     display: none;
   }
 
@@ -9434,11 +9541,29 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 
   /* --- Under the strip: the boss bars, the warning and the toast, set outright. --- */
+  /* Right of the wall and its survivors (the wall stands about a fifth of the way across; their
+     bubbles reach further, under the bars), and left of the speeds: three bars no longer cover the
+     top survivor. Compact rows (ID-339; the wave path's bars had the same frame). */
   .hud-boss {
     top: 24px;
-    gap: var(--space-4);
-    width: min(420px, calc(100vw - 96px));
-    padding: var(--space-4) var(--space-10);
+    left: 25vw;
+    gap: 2px;
+    width: min(420px, calc(75vw - 78px));
+    padding: 2px var(--space-8);
+    transform: none;
+  }
+
+  .hud-boss-row {
+    gap: 0;
+  }
+
+  .hud-boss-label {
+    font-size: 0.65rem;
+    line-height: 1.2;
+  }
+
+  .hud-boss-hp {
+    height: 6px;
   }
 
   .hud-toast {
@@ -9456,19 +9581,19 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 
   .hud-boss:not([hidden]) ~ .hud-warning {
-    top: 76px;
+    top: 56px;
   }
 
   .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(2):not([hidden])) ~ .hud-warning {
-    top: 116px;
+    top: 77px;
   }
 
   .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(3):not([hidden])) ~ .hud-warning {
-    top: 156px;
+    top: 98px;
   }
 
   .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(4):not([hidden])) ~ .hud-warning {
-    top: 196px;
+    top: 119px;
   }
 
   .hud-swarm,
@@ -10613,6 +10738,11 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     overflow-x: hidden;
     overflow-y: auto;
     padding: var(--space-4) var(--space-8) var(--space-6);
+  }
+
+  /* A panel that has been put away stays put away: the rule below would show it again. */
+  .hud-panel.hud-cards[hidden] {
+    display: none;
   }
 
   .hud-cards:has(> .hud-offer-actions) {

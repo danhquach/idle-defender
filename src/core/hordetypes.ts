@@ -153,6 +153,8 @@ export interface Enemy {
   horror?: HorrorClock;
   /** A mini-boss (ID-099): drawn `ELITE.size` times as big, its body too. */
   elite?: true;
+  /** Came in a surge (ID-339, timed hordes only): the top bar reads "Swarm" until all of them are down. */
+  surge?: true;
   /** A boss's Roar (ID-099): fight time it moves faster until; absent = never roared at. */
   roarUntil?: number;
   /** Incendiary Rounds (design §8): fight time it burns until; absent or 0 = not burning. */

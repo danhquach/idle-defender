@@ -403,12 +403,19 @@ export function drawWindUp(
   size: number,
   clock: number,
   cam: Camera,
+  strong = false,
 ): void {
-  const r = ENEMY.shadow * size * (1.6 + 0.8 * wind.k) * cam.zoom;
+  const r = ENEMY.shadow * size * (1.6 + 0.8 * wind.k) * (strong ? 1.35 : 1) * cam.zoom;
   const cy = feet.sy - r * 1.3;
   const pulse = 0.85 + 0.15 * Math.sin(clock * 18);
   const glow = ctx.createRadialGradient(feet.sx, cy, 0, feet.sx, cy, r);
-  glow.addColorStop(0, withAlpha(WIND_COLOUR[wind.skill], (0.35 + 0.55 * wind.k) * pulse));
+  glow.addColorStop(
+    0,
+    withAlpha(
+      WIND_COLOUR[wind.skill],
+      Math.min(1, (0.35 + 0.55 * wind.k) * pulse * (strong ? 1.5 : 1)),
+    ),
+  );
   glow.addColorStop(1, withAlpha(WIND_COLOUR[wind.skill], 0));
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';

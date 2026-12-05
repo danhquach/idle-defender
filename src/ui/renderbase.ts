@@ -55,6 +55,9 @@ export const COLOR = {
   reload: '#ffc94d',
   /** A reload pie's ring: the plate text's colour, see-through. */
   reloadRing: 'rgba(216, 212, 204, 0.7)',
+  /** The same pie on a survivor a boss's Howl holds (ID-340): grey, a reload that gives no shot. */
+  reloadGrey: '#8a8f98',
+  reloadGreyRing: 'rgba(138, 143, 152, 0.8)',
   hpBack: '#c43b3b',
   hpFill: '#5ec24a',
   /** A wall segment's flash as a blow lands (ID-072): warm, so it shows on a pale concrete top. */
@@ -283,6 +286,9 @@ export type Scene = Pick<
       | 'clouds'
       | 'globs'
       | 'pools'
+      | 'drums'
+      | 'fumes'
+      | 'flung'
       | 'leaving'
       | 'rush'
       | 'moat'
@@ -633,10 +639,12 @@ export const WIND_COLOUR: Readonly<Record<BossSkill, string>> = {
   enrage: '#ff2a2a',
   shield: '#5cc8ff',
   poison: '#b6e03a',
-  // The squad skills (ID-338): placeholders until the UI ticket picks each tell's colour.
-  toxic: '#7bd88f',
-  howl: '#c9a0ff',
-  fling: '#e0b080',
+  // The squad skills (ID-338, ID-340): teal, violet and pink, apart from the amber Roar, the red
+  // and blue Hell skills and the greens of Brood, Regen and Poison; each also has its own boss-bar
+  // word and shape (a drum's ring, a pulsing ring, an outlined enemy), so colour is never the cue.
+  toxic: '#2fd6b8',
+  howl: '#b48cff',
+  fling: '#ff7ac8',
 };
 
 /** `img` lying flat on the ground at `(x, y)`, `2r` across, squashed by the camera's tilt. */

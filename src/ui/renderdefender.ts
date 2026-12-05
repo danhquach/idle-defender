@@ -214,7 +214,8 @@ export function reloadShare(
 
 /**
  * A reload pie (ID-078) just over a defender's name plate: a dark disc in a pale ring,
- * whose wedge fills clockwise from the top as the reload runs.
+ * whose wedge fills clockwise from the top as the reload runs. `grey` (a survivor a boss's Howl
+ * holds, ID-340): the wedge and ring in grey, so a reload that runs on reads as no shot to come.
  */
 export function drawReloadPie(
   ctx: CanvasRenderingContext2D,
@@ -222,6 +223,7 @@ export function drawReloadPie(
   share: number,
   z0: number,
   cam: Camera,
+  grey = false,
 ): void {
   const { at, lift } = tagSpot(d, z0, cam);
   const p = project(at, cam);
@@ -235,7 +237,7 @@ export function drawReloadPie(
   ctx.fill();
   if (share > 0) {
     const start = -Math.PI / 2;
-    ctx.fillStyle = COLOR.reload;
+    ctx.fillStyle = grey ? COLOR.reloadGrey : COLOR.reload;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, r, start, start + share * Math.PI * 2);
@@ -243,7 +245,7 @@ export function drawReloadPie(
     ctx.fill();
   }
   // A pale ring, so even an empty disc reads on the dark ground.
-  ctx.strokeStyle = COLOR.reloadRing;
+  ctx.strokeStyle = grey ? COLOR.reloadGreyRing : COLOR.reloadRing;
   ctx.lineWidth = edge;
   ctx.beginPath();
   ctx.arc(cx, cy, r + edge / 2, 0, Math.PI * 2);

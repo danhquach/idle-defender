@@ -121,6 +121,8 @@ import {
   scrapNowText,
 } from './hudstatus.ts';
 import { FIRE_TAG, SCORCH_TAG, swarmMarker, bossBars, swarmCue, swarmEdge } from './hudcues.ts';
+import { clockFill, clockLabel, clockLine } from './hudclock.ts';
+import { clockOut } from '../core/timedhorde.ts';
 import {
   JOIN_YES,
   JOIN_NO,
@@ -339,7 +341,14 @@ export function createHud(
   swapsChip.title = SWAPS_TIP;
   swapsChip.hidden = true;
   const waveRow = el('div', 'hud-corner-top');
-  waveRow.append(waveLine, swapsChip);
+  // A timed horde's clock (ID-339): a thin bar under the line, filling as the clock runs.
+  const clockBar = el('div', 'hud-corner-clock');
+  clockBar.setAttribute('role', 'meter');
+  clockBar.setAttribute('aria-valuemin', '0');
+  const clockFillEl = el('div', 'hud-corner-clock-fill');
+  clockBar.append(clockFillEl);
+  clockBar.hidden = true;
+  waveRow.append(waveLine, swapsChip, clockBar);
   // "X takes over from Y" after a mid-fight swap (ID-148), on fight time.
   const swapNoteEl = el('div', 'hud-toast hud-swap-note');
   swapNoteEl.setAttribute('role', 'status');
@@ -380,7 +389,11 @@ export function createHud(
     // Name, skill tag and HP in their own spans, so a tag never pushes the HP out.
     const label = el('div', 'hud-boss-label');
     label.id = `hud-boss-label-${i}`;
+    // The name in two spans (ID-340): the ellipsis cuts the head only, so the squad skill shows whole.
     const name = el('span', 'hud-boss-name');
+    const nameHead = el('span', 'hud-boss-name-head');
+    const nameTail = el('span', 'hud-boss-name-tail');
+    name.append(nameHead, nameTail);
     const cue = el('span', 'hud-boss-cue');
     cue.hidden = true;
     // Suppressing Fire (ID-235): a tag by the HP while the boss is under fire.
@@ -399,7 +412,7 @@ export function createHud(
     row.append(label, meter);
     row.hidden = true;
     boss.append(row);
-    return { row, name, cue, fire, scorch, hpText, meter };
+    return { row, name, nameHead, nameTail, cue, fire, scorch, hpText, meter };
   });
   boss.hidden = true;
   // The swarm banner (ID-121): its title, and the countdown while the wave is incoming.
@@ -2055,9 +2068,28 @@ export function createHud(
         );
         // A swarm wave reads "Swarm" in red, in words too so it's never colour alone (ID-121).
         const swarmOn = swarmMarker(state);
-        const wave = `${state.theme ? `${THEME_NAME[state.theme]} · ` : ''}${swarmOn ? 'Swarm · ' : ''}Wave ${Math.min(state.wave, state.waveCount)}/${state.waveCount} · ${thousands(enemiesLeft(state))} left`;
+        // The clock path (ID-339) or the wave path, by the fight's `timed`.
+        const clock = state.timed !== undefined;
+        const wave = clock
+          ? clockLine(state, swarmOn, isShortTouch(window))
+          : `${state.theme ? `${THEME_NAME[state.theme]} · ` : ''}${swarmOn ? 'Swarm · ' : ''}Wave ${Math.min(state.wave, state.waveCount)}/${state.waveCount} · ${thousands(enemiesLeft(state))} left`;
         if (waveLine.textContent !== wave) waveLine.textContent = wave;
-        waveLine.classList.toggle('hud-corner-wave-swarm', swarmOn);
+        const overtime = clock && clockOut(state);
+        waveLine.classList.toggle('hud-corner-wave-swarm', swarmOn && !overtime);
+        waveLine.classList.toggle('hud-corner-wave-overtime', overtime);
+        clockBar.hidden = !clock;
+        if (clock) {
+          const f = clockFill(state);
+          const width = `${((100 * f.value) / f.max).toFixed(1)}%`;
+          if (clockFillEl.style.width !== width) clockFillEl.style.width = width;
+          clockBar.classList.toggle('hud-corner-clock-out', overtime);
+          const set = (name: string, value: string): void => {
+            if (clockBar.getAttribute(name) !== value) clockBar.setAttribute(name, value);
+          };
+          set('aria-valuemax', String(f.max));
+          set('aria-valuenow', String(Math.floor(f.value)));
+          set('aria-label', clockLabel(state));
+        }
         const swaps = swapsText(state);
         swapsChip.hidden = swaps === null;
         if (swaps !== null && swapsChip.textContent !== swaps) swapsChip.textContent = swaps;
@@ -2075,6 +2107,7 @@ export function createHud(
           swapNoteEl.textContent = noteShown;
         }
         const x = xpBar(state);
+        xpMeter.hidden = x.done === true;
         if (xpLabel.textContent !== x.text) xpLabel.textContent = x.text;
         xpMeter.max = x.max;
         xpMeter.value = x.value;
@@ -2090,7 +2123,8 @@ export function createHud(
         r.row.hidden = !b;
         if (!b) return;
         if (r.name.textContent !== b.name) {
-          r.name.textContent = b.name;
+          r.nameHead.textContent = b.nameHead;
+          r.nameTail.textContent = b.nameTail;
           // Three or four skills (ID-218) may not fit a narrow bar: the tooltip names them all.
           r.name.title = b.name;
         }

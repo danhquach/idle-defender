@@ -3,9 +3,10 @@ import { BOSS_SKILL, HORROR, type BossSkill } from '../core/data.ts';
 import { scorched, underFire } from '../core/hordeeffects.ts';
 import { windingUp } from '../core/hordeboss.ts';
 import type { Enemy, HordeState } from '../core/hordetypes.ts';
+import { clockOf, surgeSpans } from '../core/timedhorde.ts';
 import { swarmWave } from '../core/waves.ts';
 import { wholeLeft } from './hudstatus.ts';
-import { bossName, SKILL_NAME } from './hudbase.ts';
+import { bossNameParts, SKILL_NAME } from './hudbase.ts';
 
 /**
  * One boss bar per boss or mini-boss on the field, in the horde's order (ID-099): its name
@@ -17,7 +18,8 @@ export function bossBars(s: HordeState): BossBar[] {
     .sort((a, b) => a.horror!.boss - b.horror!.boss)
     .map((e) => {
       const hp = wholeLeft(e.hp);
-      const name = bossName(s.bosses[e.horror!.boss]!);
+      const { head, tail } = bossNameParts(s.bosses[e.horror!.boss]!);
+      const name = head + tail;
       const skill = bossCue(s, e);
       const cue = skill ? `${SKILL_NAME[skill]}!` : null;
       const fire = underFire(s, e);
@@ -25,6 +27,8 @@ export function bossBars(s: HordeState): BossBar[] {
       const hpText = `${hp.toLocaleString('en-US')}/${e.maxHp.toLocaleString('en-US')}`;
       return {
         name,
+        nameHead: head,
+        nameTail: tail,
         cue,
         winding: skill !== null && windingUp(s, e) === skill,
         fire,
@@ -51,6 +55,9 @@ export const SCORCH_TAG = 'Scorched';
 /** One boss bar: its name and skills, the skill it is using (a tag), its HP; `label` says it all. */
 export interface BossBar {
   name: string;
+  /** `name` in two (ID-340): the ellipsis cuts `nameHead` only; `nameTail` (the squad skill) shows whole. */
+  nameHead: string;
+  nameTail: string;
   cue: string | null;
   /** The cue is a wind-up (about to happen), not an effect under way. */
   winding: boolean;
@@ -78,6 +85,10 @@ const CUE_HOLD: Readonly<Partial<Record<BossSkill, number>>> = {
   enrage: 2,
   shield: 2,
   poison: BOSS_SKILL.poison.flight + BOSS_SKILL.poison.seconds,
+  // The squad skills (ID-340): a cloud while it lies, the stun while it holds, the flight and landing.
+  toxic: BOSS_SKILL.toxic.flight + BOSS_SKILL.toxic.seconds,
+  howl: BOSS_SKILL.howl.stun,
+  fling: BOSS_SKILL.fling.flight + 1,
 };
 
 /** The skill a boss bar names now: the one winding up, else the latest still in effect. */
@@ -107,8 +118,9 @@ export interface SwarmCue {
  * the seconds to go; then "Swarm!" for the wave's first `SWARM_CUE` s; else none.
  */
 export function swarmCue(
-  s: Pick<HordeState, 'swarm' | 'outcome' | 'time' | 'breakUntil'>,
+  s: Pick<HordeState, 'swarm' | 'outcome' | 'time' | 'breakUntil' | 'timed'>,
 ): SwarmCue | null {
+  if (s.timed) return surgeCue(s);
   if (!s.swarm || s.outcome !== 'fighting') return null;
   if (s.time < s.breakUntil) {
     const count = String(Math.max(1, Math.ceil(s.breakUntil - s.time - 1e-9)));
@@ -116,12 +128,32 @@ export function swarmCue(
   }
   return s.time < s.breakUntil + SWARM_CUE ? { phase: 'hit', title: 'Swarm!', count: '' } : null;
 }
+/** The seconds of "Swarm incoming" before a surge on the clock (ID-339), as the wave path's break. */
+export const SURGE_WARN = 3;
+/**
+ * A timed horde's banner (ID-339): "Swarm incoming" with 3, 2, 1 over the `SURGE_WARN` s before
+ * each surge, then "Swarm!" for its first `SWARM_CUE` s; else none.
+ */
+function surgeCue(s: Pick<HordeState, 'outcome' | 'time' | 'timed'>): SwarmCue | null {
+  if (s.outcome !== 'fighting') return null;
+  const t = clockOf(s);
+  for (const [from] of surgeSpans(s.timed!.seconds, s.timed!.surges)) {
+    if (t >= from - SURGE_WARN && t < from) {
+      const count = String(Math.max(1, Math.ceil(from - t - 1e-9)));
+      return { phase: 'incoming', title: 'Swarm incoming', count };
+    }
+    if (t >= from && t < from + SWARM_CUE) return { phase: 'hit', title: 'Swarm!', count: '' };
+  }
+  return null;
+}
 /** How long the red edge glow flashes once a swarm wave's enemies start coming (ID-175), in s. */
 export const SWARM_EDGE = 8;
 /** Whether the swarm's red edge glow shows (ID-175): its wave's first `SWARM_EDGE` s, timed apart from the banner. */
 export function swarmEdge(
-  s: Pick<HordeState, 'swarm' | 'outcome' | 'time' | 'breakUntil'>,
+  s: Pick<HordeState, 'swarm' | 'outcome' | 'time' | 'breakUntil' | 'timed'>,
 ): boolean {
+  // A surge (ID-339) is 6 s, shorter than the glow: it lasts as long as the surge.
+  if (s.timed) return s.swarm && s.outcome === 'fighting';
   return (
     s.swarm &&
     s.outcome === 'fighting' &&
@@ -135,10 +167,13 @@ export function swarmEdge(
  * on to the next wave while a swarm's enemies still stand: the marker stays for them.
  */
 export function swarmMarker(
-  s: Pick<HordeState, 'swarm' | 'outcome' | 'harder' | 'hordeNumber' | 'enemies'>,
+  s: Pick<HordeState, 'swarm' | 'outcome' | 'harder' | 'hordeNumber' | 'enemies' | 'timed'>,
 ): boolean {
   if (s.outcome !== 'fighting') return false;
   if (s.swarm) return true;
+  // A timed horde (ID-339): until the last enemy that came in a surge is down. Its enemies
+  // carry the stage in `wave`, which the wave path's swarm test below must never read.
+  if (s.timed) return s.enemies.some((e) => e.hp > 0 && e.surge === true);
   if (s.harder !== true) return false;
   return s.enemies.some(
     (e) => e.hp > 0 && e.wave !== undefined && swarmWave(s.hordeNumber, e.wave),

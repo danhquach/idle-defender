@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PANEL_SPACE } from './build.ts';
 import { BOSS_LOOK } from './renderenemy.ts';
-import { COLOR } from './renderbase.ts';
+import { COLOR, WIND_COLOUR } from './renderbase.ts';
 import { SHORT_TOUCH } from './landscape.ts';
 import { HUD_SPACE_SHORT } from './projection.ts';
 
@@ -489,6 +489,12 @@ describe('Help marks (ID-168)', () => {
     // The field strokes rgba(r, g, b, a); the token is rgb(r g b / a%).
     const [r, g, b, a] = /rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/.exec(BOSS_LOOK.roar)!.slice(1);
     expect(rgba('--color-mark-roar')).toEqual([+r!, +g!, +b!, +a!]);
+  });
+
+  it('each squad skill swatch uses its wind-up glow colour (ID-340)', () => {
+    expect(tokens.get('--color-mark-toxic')).toBe(WIND_COLOUR.toxic);
+    expect(tokens.get('--color-mark-howl')).toBe(WIND_COLOUR.howl);
+    expect(tokens.get('--color-mark-fling')).toBe(WIND_COLOUR.fling);
   });
 
   it('each damage number sample uses the colour the field draws it in (ID-262)', () => {
