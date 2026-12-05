@@ -169,15 +169,23 @@ export const overtimeOf = (s: Pick<HordeState, 'time' | 'timed'>): number =>
   s.timed ? Math.max(0, clockOf(s) - s.timed.seconds) : 0;
 
 /**
- * When a boss or mini-boss comes, in seconds: a Horror `TIMED.bossAt` in; a mini-boss at a
- * share of the clock, the last wave's later than the middle one's.
+ * When a boss or mini-boss comes, in seconds: the last Horror `TIMED.bossAt` in, each earlier one
+ * `TIMED.bossGap` before the next (ID-364), the first no sooner than `TIMED.bossFirst` (the gap
+ * squeezes evenly where `count` Horrors do not fit); a mini-boss at a share of the clock, the last
+ * wave's later than the middle one's. `index` is the boss's place among the `count` a horde brings.
  */
 export function arrivalAt(
   b: Pick<BossSpec, 'elite' | 'stage'>,
   lastWave: number,
   seconds: number,
+  index = 0,
+  count = 1,
 ): number {
-  if (!b.elite) return TIMED.bossAt;
+  if (!b.elite) {
+    const gap =
+      count > 1 ? Math.min(TIMED.bossGap, (TIMED.bossAt - TIMED.bossFirst) / (count - 1)) : 0;
+    return TIMED.bossAt - gap * (count - 1 - index);
+  }
   return (b.stage >= lastWave ? TIMED.elite.last : TIMED.elite.mid) * seconds;
 }
 

@@ -36,17 +36,17 @@ const CASES: [number, number][] = [
 
 const GOLDEN: Record<string, string> = {
   'h1-L1-won': '2dd3522c:12025',
-  'h10-L9-won': 'a6ddb695:20068',
-  'h20-L18-lost': 'd355e7ad:37121',
-  'h20-L40-won': 'ea62a9c2:20455',
-  'h30-L27-lost': '1282308e:43697',
-  'h30-L70-won': '7df76af0:20201',
+  'h10-L9-won': '3e85a0de:20009',
+  'h20-L18-lost': 'f59b12be:42043',
+  'h20-L40-won': '12708f23:20233',
+  'h30-L27-lost': 'd51bbb8c:44787',
+  'h30-L70-won': 'f52bb8c7:20133',
   'h4-L4-won': '4fa6ba10:17044',
   'h45-L40-lost': '8e44dc7e:43622',
   'h5-L5-won': 'bbdae9b5:18875',
-  'h50-L150-won': '5e4bec6d:20368',
-  'h50-L45-lost': '7d7f5736:44623',
-  'replay-won': '6e7c1731:13807',
+  'h50-L150-won': '62a984fa:20304',
+  'h50-L45-lost': '2691bcd:43867',
+  'replay-won': 'b55e7c9:13905',
 };
 
 /**
@@ -58,13 +58,16 @@ const GOLDEN: Record<string, string> = {
  * ID-360: the Recommended Power refit (Hordes 1-8, boss 1.7) re-recorded h1, h4, h5, h10, h20, h30 and h50
  * on Node 25: only their `rec` moved (h45 and the replay, which carry the same fights, are unchanged), so no
  * fight moved. The Node 22 entries are dropped again until CI's values are filled in.
+ * ID-364: `TIMED.bossHp` 0.4, the Horrors 15 s apart, `rec.timed.boss` 1.5 and `TIMED.modeHp` re-recorded h10, h20, h30 and h50 (both
+ * cases each) and the replay on Node 25: the Horde 10 row is h10-L9-won. h1, h4, h5 and h45 did not move. The Node 22 entries are
+ * dropped until CI's values are filled in.
  */
 const NODE_22: Record<string, string> = {
-  // ID-360: taken from CI's Node 22 run after the Recommended refit.
-  'h20-L18-lost': '6a76fba7:37124',
-  'h20-L40-won': 'e616d382:20459',
-  'h50-L45-lost': '30ef5058:44623',
-  'h50-L150-won': '3c16f6a7:20368',
+  // ID-364: taken from CI's Node 22 run after the boss-wall change.
+  'h20-L18-lost': '84fb7e3a:42042',
+  'h20-L40-won': '51fd309b:20237',
+  'h50-L45-lost': '1f0e719:43867',
+  'h50-L150-won': '5dce5b1a:20304',
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

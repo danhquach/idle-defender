@@ -183,6 +183,8 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
   } = setup;
   // A timed horde's bosses (ID-338) carry the squad skills their horde earns.
   const bosses = harder ? withSquadSkills(given, hordeNumber) : given;
+  const horrors = bosses.filter((b) => !b.elite).length;
+  let horror = -1;
   if (freeSkills && !(Number.isInteger(freeSkills.power) && freeSkills.power >= 1)) {
     throw new RangeError(`newHorde: bad skill power ${freeSkills.power}`);
   }
@@ -322,11 +324,17 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     grenades: [],
     tarBombs: [],
     slicks: [],
-    bosses: bosses.map((b) => ({
-      ...b,
-      id: null,
-      ...(clock ? { at: arrivalAt(b, waveCount(hordeNumber), clock.seconds) } : {}),
-    })),
+    bosses: bosses.map((b) => {
+      // Position among the Horrors (as withSquadSkills counts): a mini-boss never shifts a Horror's place.
+      if (!b.elite) horror++;
+      return {
+        ...b,
+        id: null,
+        ...(clock
+          ? { at: arrivalAt(b, waveCount(hordeNumber), clock.seconds, horror, horrors) }
+          : {}),
+      };
+    }),
     ...(harder ? { harder: true as const } : {}),
     ...(clock ? { timed: clock } : {}),
     ...(freeSkills ? { freeSkills: { power: freeSkills.power } } : {}),

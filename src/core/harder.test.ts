@@ -88,12 +88,11 @@ describe('late HP growth (ID-099)', () => {
 
 describe('Recommended Power steps (ID-360)', () => {
   it('no step from one horde to the next asks more than twice, bar the named exceptions', () => {
-    // Per mode, over its effective hordes (a mode's horde is past its offset). Horde 30 is the one exception: the
-    // rate step (2.1 to 2.3) and the third surge land on a boss horde, so its HP alone steps x1.96 and no fit
-    // short of boss 1.5 (squads at Recommended then win 3 to 6 of 20) brings it to 2x. It is capped at 2.25.
-    // Hell's boss hordes (10, 20, 30, 40, 50) step 2.34 to 2.62 through its own boss factors (`MODES.hell.recBoss`),
-    // a Hell fit that no Normal ticket moves; they are pinned by number with a cap, so a new one fails.
-    const CAP = { normal: 2.25, nightmare: 2, hell: 2.65 };
+    // Per mode, over its effective hordes (a mode's horde is past its offset). ID-364: with `TIMED.bossHp` 0.4 and
+    // `rec.timed.boss` 1.5, Normal Horde 30's step is 1.78 (it was 2.25) and no Normal step is over 2, so the exception is gone.
+    // Hell's Hordes 30 and 50 still step 2.016 (2.34 to 2.62 before ID-364); they are pinned by number with the old cap
+    // until #726 refits Hell's boss steps, so a new one fails.
+    const CAP = { normal: 2, nightmare: 2, hell: 2.65 };
     const over: Record<string, number[]> = { normal: [], nightmare: [], hell: [] };
     for (const mode of MODE_IDS) {
       for (let n = MODES[mode].offset + 2; n <= 150; n++) {
@@ -102,7 +101,23 @@ describe('Recommended Power steps (ID-360)', () => {
         if (step > 2) over[mode]!.push(n - MODES[mode].offset);
       }
     }
-    expect(over).toEqual({ normal: [30], nightmare: [], hell: [10, 20, 30, 40, 50] });
+    expect(over).toEqual({ normal: [], nightmare: [], hell: [30, 50] });
+  });
+
+  it('the step into a mode’s first horde is at most twice and falls by no more than a quarter', () => {
+    // ID-364 MISSED (owner #726): the step should not fall. With `modeHp` fitted to the first-try windows (Nightmare 1 and Hell 1
+    // sit mid-band), Recommended falls to 0.791x from Normal 50 into Nightmare 1 and 0.817x from Nightmare 50 into Hell 1
+    // (1.085 and 1.130 before); #726 refits Recommended's steps and tightens this bound.
+    for (const [from, to] of [
+      ['normal', 'nightmare'],
+      ['nightmare', 'hell'],
+    ] as const) {
+      const step =
+        recommendedPower(MODES[to].offset + 1, to) /
+        recommendedPower(MODES[from].offset + 50, from);
+      expect(step, `${from} 50 to ${to} 1`).toBeLessThanOrEqual(2);
+      expect(step, `${from} 50 to ${to} 1`).toBeGreaterThanOrEqual(0.75);
+    }
   });
 });
 
@@ -323,6 +338,23 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
     // No card offer in the way: just the bosses.
     Object.assign(t, { enemies: [], offer: null, xp: 0 });
     expect(tick(t, STEP).outcome).toBe('won');
+  });
+
+  it('the shipping Horde 30 brings its three Horrors at 20, 35 and 50 s (ID-364)', () => {
+    const s = newHorde(1, { ...setup(), hordeNumber: 30, harder: true });
+    expect(s.bosses.map((b) => b.at)).toEqual([20, 35, 50]);
+  });
+
+  it('a mini-boss listed first does not shift the Horrors’ stagger, and keeps its own time', () => {
+    const [horrorA, horrorB] = hordeBosses(20, true);
+    const mini = hordeBosses(5, true)[0]!;
+    const s = newHorde(1, {
+      ...setup(),
+      hordeNumber: 20,
+      harder: true,
+      bosses: [mini, horrorA!, horrorB!],
+    });
+    expect(s.bosses.map((b) => b.at)).toEqual([TIMED.elite.mid * 90, 35, 50]);
   });
 
   it('a mini-boss comes at its time, bigger', () => {
