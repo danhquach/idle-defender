@@ -47,8 +47,7 @@ describe('balance on the starting base, no building', () => {
     expect(runs.every((r) => r.outcome === 'won' && r.injured === 0)).toBe(true);
   });
 
-  // ID-357: skipped on card-rework — the card rework (ID-350–356) moved this result; ID-357 re-tunes and re-enables it. Last CI: 0.9 vs ≥ 0.95.
-  it.skip('Hordes 2 and 3 are won on every seed with two on the line: the first hordes are sure wins (ID-097)', () => {
+  it('Hordes 2 and 3 are won on every seed with two on the line: the first hordes are sure wins (ID-097)', () => {
     expect(winRate(byHorde.get(2)!)).toBe(1);
     // ID-285: seed 10 is never offered the recruit and the lone survivor falls in wave 4; with two
     // on the line Horde 3 is still a sure win.

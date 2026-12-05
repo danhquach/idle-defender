@@ -48,8 +48,7 @@ describe('Hell (ID-222, ID-225)', () => {
     }
   }, 3_600_000);
 
-  // ID-357: skipped on card-rework — the card rework (ID-350–356) moved this result; ID-357 re-tunes and re-enables it. Last CI: 0.1 vs ≥ 0.15.
-  it.skip('a squad that just holds Nightmare Horde 50 wins Hell Horde 1 at the first try on 15–80% of seeds (one-class Carbine replay, ID-237)', () => {
+  it('a squad that just holds Nightmare Horde 50 wins Hell Horde 1 at the first try on 15–80% of seeds (one-class Carbine replay, ID-237)', () => {
     const share = ends.filter((end) => end !== 1).length / ends.length;
     const msg = `gun level ${level}, ended at ${JSON.stringify(ends)}`;
     expect(share, msg).toBeGreaterThanOrEqual(0.15);

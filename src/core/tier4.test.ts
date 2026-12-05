@@ -287,11 +287,10 @@ describe('Shock Net', () => {
   });
 });
 
-describe('Barbed Wire numbers (ID-353)', () => {
-  it('slows 25 / 35 / 45% and bleeds 50% more than before: 0.6 / 1.2 / 1.8% a second', () => {
-    expect(CARD.wire.slow).toEqual([0.25, 0.35, 0.45]);
-    const old = [0.004, 0.008, 0.012];
-    CARD.wire.bleed.forEach((b, i) => expect(b).toBeCloseTo(old[i]! * 1.5, 9));
+describe('Barbed Wire numbers (ID-353, tuned in ID-357)', () => {
+  it('slows 20 / 30 / 45% and bleeds 0.3 / 0.7 / 1.8% a second', () => {
+    expect(CARD.wire.slow).toEqual([0.2, 0.3, 0.45]);
+    expect(CARD.wire.bleed).toEqual([0.003, 0.007, 0.018]);
   });
 });
 

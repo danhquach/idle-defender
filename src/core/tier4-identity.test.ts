@@ -63,11 +63,13 @@ const ARMS: Record<string, { n: number; level: number; tech?: TechId[] }> = {
  * ID-355: tier13-h9 re-recorded (Node 25): its play picks Long Sight or Speed Loaders, whose far crit and
  * first-shot bonus change the fight; with both set to 0 the value above reproduces exactly. Its NODE_22
  * entry is dropped until CI's Node 22 value is filled in. The other arms are unchanged.
+ * ID-357: bare-h9 and empty-h9 re-recorded (Node 25): their plays pick Barbed Wire, whose level 1 and 2
+ * slow and bleed were tuned down; their NODE_22 entries are dropped until CI's Node 22 values are filled in.
  */
 const RECORDED: Record<string, [string, number]> = {
   'bare-h4': ['94226f3:5317', 1889432106],
-  'bare-h9': ['ad8ee2c1:7120', 1244531900],
-  'empty-h9': ['ad8ee2c1:7120', 1244531900],
+  'bare-h9': ['29ecf4be:7233', 1620602782],
+  'empty-h9': ['29ecf4be:7233', 1620602782],
   'tier13-h4': ['326a5729:5636', 1272749036],
   'tier13-h9': ['55d01a28:6855', 3143956386],
 };
@@ -81,8 +83,7 @@ const NODE_22: Record<string, [string, number]> = {
   // ID-353: bare-h9 and empty-h9 re-taken from CI after their Node 25 values changed.
   // ID-355: tier13-h9 taken from CI after its Node 25 value changed.
   // ID-350: bare-h9 and empty-h9 taken from CI after their Node 25 values changed.
-  'bare-h9': ['f1126b4f:7115', 1244531900],
-  'empty-h9': ['f1126b4f:7115', 1244531900],
+  // ID-357: bare-h9 and empty-h9 dropped until CI's Node 22 values are filled in.
   'tier13-h9': ['b412759e:6850', 3143956386],
 };
 

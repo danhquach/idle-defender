@@ -1586,7 +1586,7 @@ export const CARD = {
    */
   sight: { spread: 0.02, spreadCap: 0.2, farCrit: 0.03, farCritCap: 0.3, far: 0.6 },
   /**
-   * Repair Crew (ID-352, starting values): a pick repairs every wall segment by `wall` of its max HP
+   * Repair Crew (ID-352; numbers kept in ID-357's balance pass): a pick repairs every wall segment by `wall` of its max HP
    * and heals every survivor on the line by `heal` of theirs. Its Field Repairs skill (ID-231), given
    * once Horde 20's boss is beaten, costs (ID-137) the squad's fire rate × `fireRate` for `seconds`
    * of fight time after the use.
@@ -1807,7 +1807,7 @@ export const CARD = {
     haze: 0.9,
   },
   /**
-   * Add-ons (ID-350; starting values, tuned by ID-357): while an ammo or throwable slot holds a card,
+   * Add-ons (ID-350; numbers kept in ID-357's balance pass): while an ammo or throwable slot holds a card,
    * its other cards are offered as one add-on of about a third of their level 1 effect, fixed at the
    * hit or the throw, with no card level and no Mk. Ammo: `burn` and `toxin` are shares of
    * Shambler HP a second (for the cards' own `seconds`; Toxin has no burst), `shock` is the
@@ -1838,14 +1838,14 @@ export const CARD = {
   wire: {
     from: 250,
     to: 400,
-    slow: [0.25, 0.35, 0.45],
+    slow: [0.2, 0.3, 0.45],
     durability: [10, 20, 30],
     perWave: 30,
     /** A timed horde's wire sizes to the enemies standing plus those due in this many seconds (ID-336). */
     window: 15,
     heal: [0.003, 0.006, 0.01],
     back: 0.25,
-    bleed: [0.006, 0.012, 0.018],
+    bleed: [0.003, 0.007, 0.018],
     wear: {
       shambler: 1,
       runner: 1,

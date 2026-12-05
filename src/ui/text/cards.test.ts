@@ -312,7 +312,7 @@ describe('the offer spells out each pick (ID-097)', () => {
   it('a card not held shows "New" and its level 1 effect', () => {
     expect(cardPitch(quiet(), 'barbed-wire')).toMatchObject({
       tag: 'New',
-      effect: { from: null, to: '25%', pre: 'Wire slows ' },
+      effect: { from: null, to: '20%', pre: 'Wire slows ' },
     });
   });
 
@@ -320,12 +320,12 @@ describe('the offer spells out each pick (ID-097)', () => {
     expect(cardPitch(at('barbed-wire', 1), 'barbed-wire')).toMatchObject({
       tag: 'Lv 1 → 2',
       tagSpoken: 'Level 1 to 2',
-      effect: { from: '25%', to: '35%' },
+      effect: { from: '20%', to: '30%' },
     });
     expect(cardPitch(at('barbed-wire', 2), 'barbed-wire')).toMatchObject({
       tag: 'Lv 2 → Max',
       tagSpoken: 'Level 2 to max',
-      effect: { from: '35%', to: '45%' },
+      effect: { from: '30%', to: '45%' },
     });
     expect(cardPitch(at('extended-mags', 1), 'extended-mags').effect).toMatchObject({
       from: '×1.33',
