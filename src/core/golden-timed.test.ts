@@ -59,9 +59,14 @@ const GOLDEN: Record<string, string> = {
 /**
  * CI's runtime (Node 22 on x64): the digests that differ there, taken from the branch on CI.
  * ID-357: every case re-recorded on Node 25 after the card rework (ID-350 – ID-356) merged with the
- * timed path; the Node 22 entries are dropped until CI's Node 22 values are filled in.
+ * timed path; the Node 22 entries taken from this branch on CI.
  */
-const NODE_22: Record<string, string> = {};
+const NODE_22: Record<string, string> = {
+  'h20-L18-lost': '1f6630ca:37120',
+  'h20-L40-won': 'cb2d16bb:20455',
+  'h50-L150-won': '206e6837:20362',
+  'h50-L45-lost': '4733d552:44617',
+};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);
