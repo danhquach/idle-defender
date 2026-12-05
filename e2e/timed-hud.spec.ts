@@ -392,9 +392,10 @@ for (const [name, width, height, touch] of SHAPES) {
             (await page.locator('.hud-swarm-title').textContent()) === 'Swarm!',
           'the surge banner',
         );
-        expect(await lineOf(page)).toMatch(
-          touch ? /^Swarm · \d:\d\d$/ : /^Swarm · \d:\d\d · \d+ on the field$/,
-        );
+        // The banner can show a frame before the line switches to its Swarm label (CI race): poll it.
+        await expect
+          .poll(() => lineOf(page), { timeout: 2000 })
+          .toMatch(touch ? /^Swarm · \d:\d\d$/ : /^Swarm · \d:\d\d · \d+ on the field$/);
         await whole(page, 'surge banner', touch);
         await shot(page, 'surge-banner', name);
       });
