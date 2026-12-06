@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
 
@@ -35,5 +36,33 @@ describe('HTML and code sinks', () => {
 
   it('allows text through textContent', async () => {
     expect(await errors("document.body.textContent = '<b>x</b>';")).toBe(0);
+  });
+});
+
+// The code map is read before every ticket, so its size costs every ticket time and context.
+// A module row names its owner file, its job and its key exports; history goes in git or the issue.
+const MAP_LINE_MAX = 800;
+// About 12% over the size when it was trimmed back to module level (ID-369).
+const MAP_SIZE_MAX = 60_000;
+
+describe('the code map stays at module level', () => {
+  const map = readFileSync(new URL('../docs/architecture.md', import.meta.url), 'utf8');
+
+  it(`has no line over ${MAP_LINE_MAX} characters`, () => {
+    const long = map
+      .split('\n')
+      .map((line, i) => ({ line: i + 1, length: line.length }))
+      .filter((l) => l.length > MAP_LINE_MAX);
+    expect(
+      long,
+      `docs/architecture.md lines over ${MAP_LINE_MAX} characters: ${long.map((l) => `${l.line} (${l.length})`).join(', ')}; history goes in git or the issue, not the code map`,
+    ).toEqual([]);
+  });
+
+  it(`is under ${MAP_SIZE_MAX} characters`, () => {
+    expect(
+      map.length,
+      `docs/architecture.md is ${map.length} characters, over ${MAP_SIZE_MAX}; history goes in git or the issue, not the code map`,
+    ).toBeLessThanOrEqual(MAP_SIZE_MAX);
   });
 });
