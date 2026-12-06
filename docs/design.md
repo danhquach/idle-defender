@@ -2390,6 +2390,8 @@ spacing real hordes have (see the ID-077 note below).
   with Concussion Rounds'; the held cards strip counts it down on the Repair Crew chip). One charge at a time: a pick while
   a charge is unused adds nothing; a pick after the use gives a new one. Unused it stays across waves and never
   carries to the next horde; refused on a full wall and once the horde is over. Before the unlock the card only repairs and heals.
+  The card's pitch names only what it restores (ID-324), as the Cards index line does: the charge is the skill's
+  own story, told by its button and the boss-beaten words, not the offer card.
   Spiked Walls (3 damage to an enemy per blow on the wall) is gone (ID-097):
   enemies rarely reached the wall, so it almost never did anything; Shock
   Rounds takes its place. (ID-263's Research Center brings a different Spiked Wall back, a

@@ -163,14 +163,17 @@ describe('card names and texts (ID-269)', () => {
       text: `Survivors +${heal} HP`,
       effect: { pre: 'Survivors +', to: `${heal} HP`, post: '' },
     });
-    // With Horde 20's boss beaten the pick names the Field Repairs charge too, and stays short.
+    // With Horde 20's boss beaten the pitch still names only the restore (ID-324): the
+    // Field Repairs charge the pick also gives is the skill's own story, told by its
+    // button — the Cards index line words this card the same way.
     const unlocked = { ...s, research: [...s.research, 'field-repairs' as const] };
-    expect(cardPitch(unlocked, 'repair-crew').text).toBe(`Survivors +${heal} HP + Field Repairs`);
-    expect(cardPitch(unlocked, 'repair-crew').effect!.post).toBe(' + Field Repairs');
+    expect(cardPitch(unlocked, 'repair-crew').text).toBe(`Survivors +${heal} HP`);
+    expect(cardPitch(unlocked, 'repair-crew').effect!.post).toBe('');
     for (const g of s.layers[0]!.segments) g.hp = 0;
     const both = cardPitch(unlocked, 'repair-crew').text;
-    expect(both).toMatch(/^Wall \+\d+ HP, survivors \+\d+ HP \+ Field Repairs$/);
+    expect(both).toMatch(/^Wall \+\d+ HP, survivors \+\d+ HP$/);
     expect(both.length).toBeLessThanOrEqual(48);
+    expect(both).not.toContain('Field Repairs');
     expect(cardPitch(s, 'repair-crew').text).not.toContain('Field Repairs');
   });
 
