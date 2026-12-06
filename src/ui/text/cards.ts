@@ -380,18 +380,17 @@ export function cardPitch(state: HordeState, id: UpgradeId): CardPitch {
   if (id === 'repair-crew') {
     // What it would restore, the HP in bold like any card's number: the wall's, then the survivors'.
     const { hp, segments, heal, survivors } = repairGain(state);
-    // Once Horde 20's boss is beaten the pick also gives a Field Repairs use (ID-352).
-    const skill = state.research.includes('field-repairs') ? ' + Field Repairs' : '';
+    // The pitch names only what the pick restores (ID-324): the Field Repairs charge a pick
+    // also gives once Horde 20's boss is beaten (ID-352) is the skill's own story, told by
+    // its button and the boss-beaten words — the Cards index line words this card the same way.
     // Short, so the longest case fits the one-size card on Linux fonts too (ID-310).
     if (segments > 0) {
-      const post = `${survivors > 0 ? `, survivors +${Math.round(heal)} HP` : ''}${skill}`;
+      const post = survivors > 0 ? `, survivors +${Math.round(heal)} HP` : '';
       effect = { pre: 'Wall +', from: null, to: `${Math.round(hp)} HP`, post };
       text = `Wall +${Math.round(hp)} HP${post}`;
     } else if (survivors > 0) {
-      effect = { pre: 'Survivors +', from: null, to: `${Math.round(heal)} HP`, post: skill };
-      text = `Survivors +${Math.round(heal)} HP${skill}`;
-    } else if (skill) {
-      text = `${text}${skill}`;
+      effect = { pre: 'Survivors +', from: null, to: `${Math.round(heal)} HP`, post: '' };
+      text = `Survivors +${Math.round(heal)} HP`;
     }
   }
   // Research Center (ID-263, ID-284): the constant texts are the unresearched numbers.
