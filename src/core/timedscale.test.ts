@@ -15,11 +15,10 @@ import {
   SCREAMER,
   SEGMENT_HEIGHT,
   STEP,
-  TECH_FX,
   TIMED,
-  type TechId,
   WEAPONS,
 } from './data.ts';
+import { TECH_FX, type TechId } from './techdata.ts';
 import { newHorde, tick, tickInPlace } from './horde.ts';
 import { hitDamage } from './hordeshots.ts';
 import type { Bullet, Enemy, HordeSetup, HordeState } from './hordetypes.ts';

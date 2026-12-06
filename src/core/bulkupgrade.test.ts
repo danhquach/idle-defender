@@ -6,15 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { gunStep, type OwnedWeapon } from './armoury.ts';
 import { recruit } from './camp.ts';
 import { planUpgradeSquad, squadGuns } from './bulkupgrade.ts';
-import {
-  GUN_UPGRADE,
-  SQUAD_CAP,
-  TECH,
-  TECH_TABS,
-  type Rarity,
-  type TechId,
-  type WeaponId,
-} from './data.ts';
+import { GUN_UPGRADE, SQUAD_CAP, type Rarity, type WeaponId } from './data.ts';
+import { TECH, TECH_TABS, type TechId } from './techdata.ts';
 import { newGame, type GameState } from './game.ts';
 import { squadOf, upgradeCost, upgradeGun } from './hordeonly.ts';
 

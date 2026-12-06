@@ -6,17 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { rollWeapon, type OwnedWeapon } from './armoury.ts';
 import { asAutoSalvage, autoSalvageOf, setAutoSalvage, splitSalvage } from './autosalvage.ts';
 import { recruit } from './camp.ts';
-import {
-  AUTO_SALVAGE,
-  RARITIES,
-  STASH_CAP,
-  TECH,
-  TECH_IDS,
-  TECH_TABS,
-  type AutoSalvage,
-  type Rarity,
-  type TechId,
-} from './data.ts';
+import { AUTO_SALVAGE, RARITIES, STASH_CAP, type AutoSalvage, type Rarity } from './data.ts';
+import { TECH, TECH_IDS, TECH_TABS, type TechId } from './techdata.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
 import {
   dropGuns,

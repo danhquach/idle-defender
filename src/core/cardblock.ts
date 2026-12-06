@@ -4,12 +4,12 @@
 // the offer, a Reroll's refill, a Ban's refill and the pick after a Skip all obey it. This module knows
 // no fight and no pool: the in-fight refusal is the app's, and the pool is passed in. Pure: no RNG, no
 // clock, no DOM.
-import { CARD_BLOCK } from './data.ts';
+import { CARD_BLOCK } from './techdata.ts';
 import type { GameState } from './game.ts';
 import type { UpgradeId } from './hordetypes.ts';
 import type { Refusal } from './refusal.ts';
 import { techOf } from './techtree.ts';
-import type { TechId } from './data.ts';
+import type { TechId } from './techdata.ts';
 
 /**
  * Cards merged into another (ID-351, ID-354, ID-352): an old save's block on one is a block on the card that

@@ -6,7 +6,7 @@
 // No scrollHeight checks (Linux fonts differ from macOS, see ID-285): boxes and Range rects only.
 import { expect, test, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
-import { TECH, TECH_GROUPS, TECH_IDS, TECH_TABS, type TechId } from '../src/core/data.ts';
+import { TECH, TECH_GROUPS, TECH_IDS, TECH_TABS, type TechId } from '../src/core/techdata.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
 import { encodeSave } from '../src/storage/save.ts';
 import { fmt, inside, openIntro, type Box } from './helpers.ts';

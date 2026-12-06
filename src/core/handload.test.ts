@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildTurret, newBase } from './base.ts';
 import { chooseCard } from './cards.ts';
-import { CARD, CRIT_DAMAGE, STEP, TOP_CRIT, TRAIT, type TechId, WEAPONS } from './data.ts';
+import { CARD, CRIT_DAMAGE, STEP, TOP_CRIT, TRAIT, WEAPONS } from './data.ts';
+import { type TechId } from './techdata.ts';
 import { gunCritDamage, type Held, type OwnedWeapon } from './armoury.ts';
 import { cardCritDamage } from './hordelookup.ts';
 import { newHorde, standing, tick } from './horde.ts';

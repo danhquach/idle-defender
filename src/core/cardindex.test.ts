@@ -12,7 +12,8 @@ import {
   UPGRADES,
 } from './cards.ts';
 import { CARD_INDEX_CATEGORIES, GATED_CARDS, cardIndex, type CardRow } from './cardindex.ts';
-import { BOSS_UNLOCKS, MODE_CARDS, MODE_UNLOCKS, TECH, TECH_CARD, TECH_IDS } from './data.ts';
+import { BOSS_UNLOCKS, MODE_CARDS, MODE_UNLOCKS } from './data.ts';
+import { TECH, TECH_CARD, TECH_IDS } from './techdata.ts';
 import { newGame, type GameState } from './game.ts';
 import type { UpgradeId } from './hordetypes.ts';
 import {

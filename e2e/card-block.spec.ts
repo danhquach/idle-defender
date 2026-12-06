@@ -10,7 +10,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
 import { UPGRADES } from '../src/core/cards.ts';
-import { TECH_IDS } from '../src/core/data.ts';
+import { TECH_IDS } from '../src/core/techdata.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
 import { BLOCK_POOL, SQUAD_CARDS } from '../src/core/hordeonly.ts';
 import { decodeSave, encodeSave } from '../src/storage/save.ts';

@@ -2,7 +2,8 @@
 // at a level, and what a pick would give (`cardPitch`). Core holds the cards' numbers (CARD,
 // UPGRADES' levels) and which synergy is on (`synergyOf`); the words live here.
 import { repairGain, replaces, synergyOf, UPGRADES, type Synergy } from '../../core/cards.ts';
-import { CARD, CARD_MAX_LEVEL, TECH_FX, type TechId } from '../../core/data.ts';
+import { CARD, CARD_MAX_LEVEL } from '../../core/data.ts';
+import { TECH_FX, type TechId } from '../../core/techdata.ts';
 import { cardLevel, type MkCard, took } from '../../core/hordelookup.ts';
 import type { HordeState, UpgradeId } from '../../core/hordetypes.ts';
 

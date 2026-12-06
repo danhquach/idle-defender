@@ -15,9 +15,9 @@ import {
   type EnemyKind,
   type GunBase,
   type Rarity,
-  type TechId,
   type ThemeId,
 } from '../data.ts';
+import { type TechId } from '../techdata.ts';
 import { newGame, type GameState } from '../game.ts';
 import { tickInPlace } from '../horde.ts';
 import type { HordeState } from '../hordetypes.ts';

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { UPGRADES } from '../core/cards.ts';
 import { cardIndex } from '../core/cardindex.ts';
-import { TECH_IDS } from '../core/data.ts';
+import { TECH_IDS } from '../core/techdata.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { createCardIndex } from './cardindex.ts';
 import { createMenu } from './menu.ts';

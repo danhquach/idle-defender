@@ -1,7 +1,8 @@
 // ID-264: what the three Tier 4 cards do in a fight, each against its absent twin, and how they are offered.
 import { describe, expect, it } from 'vitest';
 import { chooseCard, offerWeights, rollOffer } from './cards.ts';
-import { CARD, STEP, TECH_FX, TECH_IDS, WEAPONS, type TechId } from './data.ts';
+import { CARD, STEP, WEAPONS } from './data.ts';
+import { TECH_FX, TECH_IDS, type TechId } from './techdata.ts';
 import { hitDamage, netBand, WALL_GUN } from './hordeshots.ts';
 import { barbedWire, moatPhase, moatSlows, moatStrip, wireBand } from './hordeeffects.ts';
 import { newHorde, tick } from './horde.ts';

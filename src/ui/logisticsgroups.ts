@@ -8,7 +8,7 @@ import {
   type TechBranch,
   type TechGroup,
   type TechId,
-} from '../core/data.ts';
+} from '../core/techdata.ts';
 import type { LogisticsFolds } from '../storage/settings.ts';
 
 /** One group in the grid: its first grid row and how many rows it takes. */

@@ -1,7 +1,8 @@
 // ID-263: what each Research Center node does in a fight, each against its unresearched twin.
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
-import { CARD, SEGMENT_HEIGHT, STEP, TECH_FX, WEAPONS, type TechId } from './data.ts';
+import { CARD, SEGMENT_HEIGHT, STEP, WEAPONS } from './data.ts';
+import { TECH_FX, type TechId } from './techdata.ts';
 import { burnDpsOf, slickRadius, slicksUnder } from './hordeeffects.ts';
 import { hitDamage } from './hordeshots.ts';
 import { newHorde, tick, wireMax } from './horde.ts';

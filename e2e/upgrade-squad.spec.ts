@@ -9,7 +9,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { OwnedWeapon } from '../src/core/armoury.ts';
 import { recruit } from '../src/core/camp.ts';
-import type { TechId } from '../src/core/data.ts';
+import type { TechId } from '../src/core/techdata.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
 import { encodeSave } from '../src/storage/save.ts';
 import { fmt, gap, inside, intersect, openIntro, type Box } from './helpers.ts';

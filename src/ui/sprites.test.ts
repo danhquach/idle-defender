@@ -53,7 +53,7 @@ import {
   techArt,
   WIND_ART,
 } from './sprites.ts';
-import { TECH, TECH_IDS, TECH_TABS } from '../core/data.ts';
+import { TECH, TECH_IDS, TECH_TABS } from '../core/techdata.ts';
 import { DEATH } from './death.ts';
 import { SHOCK } from './rendereffects.ts';
 import { PROFESSION_NAME } from './text/index.ts';

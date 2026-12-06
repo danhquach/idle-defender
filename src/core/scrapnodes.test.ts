@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { recruit } from './camp.ts';
 import { BLUEPRINT_STREAM, CRAFT_STREAM } from './craft.ts';
-import { MAX_COUNT, TECH, TECH_FX, TECH_GROUPS, TECH_IDS, TECH_TABS, type TechId } from './data.ts';
+import { MAX_COUNT } from './data.ts';
+import { TECH, TECH_FX, TECH_GROUPS, TECH_IDS, TECH_TABS, type TechId } from './techdata.ts';
 import { newGame, type GameState } from './game.ts';
 import type { HordeState } from './hordetypes.ts';
 import {

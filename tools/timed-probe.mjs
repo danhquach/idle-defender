@@ -3,7 +3,7 @@
 //   nice -n 19 node --experimental-strip-types tools/timed-probe.mjs <spec.json>
 // Spec: { name, overrides?, scenarios, rec?, campaign?, parity?, hell?, hold?, out? }
 //   overrides deep-merged, in place, onto exported objects before anything is played, keyed
-//             "<module>.<export>" with module one of data, modes, hordeonly, squadpower, e.g.
+//             "<module>.<export>" with module one of data, techdata, modes, hordeonly, squadpower, e.g.
 //             { "data.TIMED": { "ramp": { "peakAt": 0.85 } } }; arrays merge by index
 //   scenarios [{ label, mode, n, share, seeds, ref?, size? }]: `ref` adds the reference player's research
 //             (`withRef`), `size` builds a squad of that many (default 6); the expected squad nearest `share` x Recommended
@@ -23,6 +23,7 @@ import * as data from '../src/core/data.ts';
 import * as hordeonly from '../src/core/hordeonly.ts';
 import * as modes from '../src/core/modes.ts';
 import * as squadpower from '../src/core/squadpower.ts';
+import * as techdata from '../src/core/techdata.ts';
 import {
   holdFrom,
   holdLevel,
@@ -41,7 +42,7 @@ import { playSquadCampaign, playSquadHorde } from '../src/core/sim.ts';
 import { clockOf, overtimeOf } from '../src/core/timedhorde.ts';
 
 const WINDOW = 15;
-const MODULES = { data, modes, hordeonly, squadpower };
+const MODULES = { data, techdata, modes, hordeonly, squadpower };
 
 const isObject = (v) => v !== null && typeof v === 'object';
 

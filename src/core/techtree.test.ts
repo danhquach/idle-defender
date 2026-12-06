@@ -1,6 +1,6 @@
 // ID-263: the Research Center's table and buying rules.
 import { describe, expect, it } from 'vitest';
-import { TECH, TECH_BRANCHES, TECH_CARD, TECH_IDS, TECH_TABS, type TechId } from './data.ts';
+import { TECH, TECH_BRANCHES, TECH_CARD, TECH_IDS, TECH_TABS, type TechId } from './techdata.ts';
 import { newGame, type GameState } from './game.ts';
 import {
   cleanTech,

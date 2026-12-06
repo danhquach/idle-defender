@@ -24,7 +24,6 @@ import {
   STEP,
   STRIKE_FLASH,
   SWOLLEN,
-  TECH_FX,
   TOP_CRIT,
   TRAIT,
   TURRET,
@@ -32,6 +31,7 @@ import {
   WALL,
   type Weapon,
 } from './data.ts';
+import { TECH_FX } from './techdata.ts';
 import { gunOf, isGun, isSidearm, meleeOf, professionOf, toolOf, weaponOf } from './loadout.ts';
 import { chance, type Rng } from './rng.ts';
 import {

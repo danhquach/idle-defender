@@ -2,7 +2,8 @@
 // panel between hordes and the HUD in a fight.
 import { campLevelOf, recruitArrivals, takeCampPick, type CampChoice } from '../core/camp.ts';
 import { banCard, banLock, chooseCard, rerollLock, rerollOffer, skipOffer } from '../core/cards.ts';
-import { FIELD, HORDE_ONLY, type SkillId, type TechId, type WeaponId } from '../core/data.ts';
+import { FIELD, HORDE_ONLY, type SkillId, type WeaponId } from '../core/data.ts';
+import { type TechId } from '../core/techdata.ts';
 import { researchTech } from '../core/techtree.ts';
 import type { OwnedWeapon } from '../core/armoury.ts';
 import { finishHorde, newGame, recover, startHorde, type GameState } from '../core/game.ts';

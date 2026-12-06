@@ -1,6 +1,6 @@
 // ID-345: the Logistics tab's collapsible groups, the layout (pure: no DOM, no storage).
 import { describe, expect, it } from 'vitest';
-import { TECH_GROUPS, TECH_TABS, type TechGroup, type TechId } from '../core/data.ts';
+import { TECH_GROUPS, TECH_TABS, type TechGroup, type TechId } from '../core/techdata.ts';
 import type { LogisticsFolds } from '../storage/settings.ts';
 import { groupCount, groupNodes, groupOf, groupRows } from './logisticsgroups.ts';
 

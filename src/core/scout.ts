@@ -20,12 +20,12 @@ import {
   MAP_REROLL,
   MAX_COUNT,
   SQUAD_CAP,
-  TECH_FX,
   type AreaId,
   type AreaLoot,
   type Danger,
   type WeaponId,
 } from './data.ts';
+import { TECH_FX } from './techdata.ts';
 import { techExtra } from './cards.ts';
 import { hordeXp, onMapPatrol, type GameState, type RosterDefender } from './game.ts';
 import {

@@ -11,10 +11,10 @@ import type {
   PerkId,
   ResearchId,
   SkillId,
-  TechId,
   ThemeId,
   Tracer,
 } from './data.ts';
+import type { TechId } from './techdata.ts';
 import type { Loadout } from './loadout.ts';
 import type { Refusal } from './refusal.ts';
 import type { RngState } from './rng.ts';

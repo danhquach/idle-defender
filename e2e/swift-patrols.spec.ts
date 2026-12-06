@@ -8,7 +8,7 @@
 // a patrol out on the Dangerous area. Real Chromium, muted, seeded.
 import { expect, test, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
-import type { TechId } from '../src/core/data.ts';
+import type { TechId } from '../src/core/techdata.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
 import { sendMapPatrol, withMap } from '../src/core/scout.ts';
 import { encodeSave } from '../src/storage/save.ts';

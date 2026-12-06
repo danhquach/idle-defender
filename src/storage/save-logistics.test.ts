@@ -1,8 +1,8 @@
 // ID-312: the Logistics nodes join `tech` with no version bump (read by id, as ID-285's were): they
 // load, a node whose prerequisite is missing is dropped, and the list cap follows the node count.
 import { describe, expect, it } from 'vitest';
-import type { TechId } from '../core/data.ts';
-import { TECH_IDS } from '../core/data.ts';
+import type { TechId } from '../core/techdata.ts';
+import { TECH_IDS } from '../core/techdata.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { decodeSave, encodeSave } from './save.ts';
 import { NOW } from './testing.ts';

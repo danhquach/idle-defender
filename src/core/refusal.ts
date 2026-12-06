@@ -14,9 +14,9 @@ import type {
   PlaceId,
   ResearchId,
   SkillId,
-  TechId,
   Tier,
 } from './data.ts';
+import type { TechId } from './techdata.ts';
 import type { QueueId } from './research.ts';
 
 /** What a too-small camp blocks (`letGoLock`): the words are the UI's. */

@@ -2,15 +2,8 @@
 // they have earned on research owns at a horde, for the balance tests to play with. A balance
 // fixture, never imported by game code. Deterministic, no RNG: the schedule is a closed form of
 // the horde, not a played campaign.
-import {
-  START_STOCK,
-  SQUAD_SLOT_COSTS,
-  STASH_SLOT,
-  TECH,
-  TECH_IDS,
-  TECH_TABS,
-  type TechId,
-} from '../data.ts';
+import { START_STOCK, SQUAD_SLOT_COSTS, STASH_SLOT } from '../data.ts';
+import { TECH, TECH_IDS, TECH_TABS, type TechId } from '../techdata.ts';
 import { winScrap } from '../hordeonly.ts';
 import { effHorde, MODE_IDS, MODE_UNLOCK_HORDE, type Mode } from '../modes.ts';
 

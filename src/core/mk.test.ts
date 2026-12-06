@@ -3,7 +3,8 @@
 // the same card; a Flashbang or Molotov not thrown by the held card gets no Mk.
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
-import { CARD, SEGMENT_HEIGHT, STEP, TECH_FX, WEAPONS, type TechId } from './data.ts';
+import { CARD, SEGMENT_HEIGHT, STEP, WEAPONS } from './data.ts';
+import { TECH_FX, type TechId } from './techdata.ts';
 import type { GameState } from './game.ts';
 import { burnDpsOf, fireDps } from './hordeeffects.ts';
 import {

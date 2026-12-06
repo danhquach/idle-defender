@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { squadAt } from './balance/shared.ts';
 import { chooseCard } from './cards.ts';
-import { CARD, STEP, type TechId } from './data.ts';
+import { CARD, STEP } from './data.ts';
+import { type TechId } from './techdata.ts';
 import type { GameState } from './game.ts';
 import { tick } from './horde.ts';
 import type { HordeState, UpgradeId } from './hordetypes.ts';

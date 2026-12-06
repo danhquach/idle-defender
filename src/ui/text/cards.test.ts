@@ -11,7 +11,8 @@ import {
   UPGRADES,
   type Synergy,
 } from '../../core/cards.ts';
-import { CARD, type TechId } from '../../core/data.ts';
+import { CARD } from '../../core/data.ts';
+import { type TechId } from '../../core/techdata.ts';
 import { newHorde } from '../../core/horde.ts';
 import type { HordeState, UpgradeId } from '../../core/hordetypes.ts';
 import { setup } from '../../core/testing.ts';

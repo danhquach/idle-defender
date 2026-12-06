@@ -14,7 +14,8 @@ import {
   THROWABLE_CARDS,
   UPGRADES,
 } from './cards.ts';
-import { CARD, SEGMENT_HEIGHT, STEP, WEAPONS, type TechId } from './data.ts';
+import { CARD, SEGMENT_HEIGHT, STEP, WEAPONS } from './data.ts';
+import { type TechId } from './techdata.ts';
 import { burning, moatStrip, poisoned, shocked } from './hordeeffects.ts';
 import { newHorde, tick } from './horde.ts';
 import { mkOf, shamblerHp } from './hordelookup.ts';

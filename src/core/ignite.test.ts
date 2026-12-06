@@ -3,7 +3,8 @@
 // rolls nothing and sets off no card effect, so it never bursts again. Only Mk III, only while the card is held.
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
-import { CARD, IGNITE_CAP, SEGMENT_HEIGHT, STEP, WEAPONS, type TechId } from './data.ts';
+import { CARD, IGNITE_CAP, SEGMENT_HEIGHT, STEP, WEAPONS } from './data.ts';
+import { type TechId } from './techdata.ts';
 import { burnDpsOf, burning, igniteBurstOf, moatStrip } from './hordeeffects.ts';
 import { newHorde, tick } from './horde.ts';
 import { shamblerHp } from './hordelookup.ts';

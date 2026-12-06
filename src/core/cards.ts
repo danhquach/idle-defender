@@ -8,17 +8,13 @@ import {
   RECRUIT_CHANCE,
   REROLL,
   RESEARCH_CARDS,
-  TECH,
-  TECH_CARD,
-  TECH_FX,
   WALL,
   type BossSkill,
   type CardRarity,
   type ModeCard,
   type ResearchCard,
-  type TechBranch,
-  type TechId,
 } from './data.ts';
+import { TECH, TECH_CARD, TECH_FX, type TechBranch, type TechId } from './techdata.ts';
 import { cardLevel, holds, perkFactor, perkScale, squadCanCrit, took } from './hordelookup.ts';
 import { rebuildWire, resizeWire, standing } from './horde.ts';
 import { wallFront } from './hordefield.ts';

@@ -6,7 +6,6 @@ import type { HordeState, Layer, Post } from '../core/hordetypes.ts';
 import {
   COLUMNS,
   ENEMY_RADIUS,
-  type TechId,
   FIELD,
   HORDE_ONLY,
   POST_OFFSET,
@@ -19,6 +18,7 @@ import {
   WALK_SPOTS,
   WALL,
 } from '../core/data.ts';
+import { type TechId } from '../core/techdata.ts';
 
 export interface Camera {
   x: number;

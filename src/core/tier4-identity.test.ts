@@ -2,7 +2,7 @@
 // are of the finished horde's whole state (its RNG position included), recorded on main.
 import { describe, expect, it } from 'vitest';
 import { squadAt } from './balance/shared.ts';
-import type { TechId } from './data.ts';
+import type { TechId } from './techdata.ts';
 import { playSquadHorde } from './sim.ts';
 import { startSquadHorde } from './hordeonly.ts';
 

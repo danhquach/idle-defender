@@ -9,13 +9,14 @@ import type {
   ShopItem,
   SkillId,
   Tier,
-  TechId,
   TrapKind,
   WeaponId,
   WEAPONS,
 } from '../core/data.ts';
+import type { TechId } from '../core/techdata.ts';
 import { baseOf } from '../core/armoury.ts';
-import { buildingsOf, TECH, TECH_TABS, type AreaId } from '../core/data.ts';
+import { buildingsOf, type AreaId } from '../core/data.ts';
+import { TECH, TECH_TABS } from '../core/techdata.ts';
 import type { DefenderSpec, TurretState, UpgradeId } from '../core/hordetypes.ts';
 import { isGun } from '../core/loadout.ts';
 import { SHEET } from './texture.ts';

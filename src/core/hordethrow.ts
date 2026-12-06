@@ -1,5 +1,6 @@
 // Throwables and mortars (ID-331): held items, throws, landings, frag and bomb damage.
-import { CARD, FIELD, SKILLS, TECH_FX, WALL } from './data.ts';
+import { CARD, FIELD, SKILLS, WALL } from './data.ts';
+import { TECH_FX } from './techdata.ts';
 import { flashable, gasBurstOf, howled, taken } from './hordeeffects.ts';
 import { wallFront } from './hordefield.ts';
 import {

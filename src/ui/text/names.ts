@@ -5,7 +5,6 @@ import { tripMsCut } from '../../core/scout.ts';
 import { MODE_UNLOCK_HORDE, modeBefore, type Mode } from '../../core/modes.ts';
 import {
   BAN,
-  CARD_BLOCK,
   BLUEPRINT,
   CARD,
   COMBINE_COUNT,
@@ -19,7 +18,6 @@ import {
   SQUAD_BONUS,
   SQUAD_CAP,
   SQUAD_JOIN,
-  TECH_FX,
   TOP_CRIT,
   AREAS,
   AUTO_SALVAGE,
@@ -43,10 +41,14 @@ import {
   type PlaceId,
   type Profession,
   type ResearchId,
+} from '../../core/data.ts';
+import {
+  CARD_BLOCK,
+  TECH_FX,
   type TechBranch,
   type TechGroup,
   type TechId,
-} from '../../core/data.ts';
+} from '../../core/techdata.ts';
 import { perkOfEntry, type QueueId } from '../../core/research.ts';
 import { RARITY_NAME } from './guns.ts';
 
