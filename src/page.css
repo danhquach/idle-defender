@@ -427,7 +427,7 @@ body {
    its narrowest (~325px with the badge) beside the speeds (266px) and the top row's 460px. */
 @media (min-width: 641px) and (max-width: 1060px) {
   .hud-speed {
-    top: 38px;
+    top: 44px;
     right: 12px;
   }
 
@@ -567,13 +567,14 @@ body {
 .research-button .camp-key,
 .map-button .camp-key {
   position: absolute;
-  right: -5px;
-  bottom: -7px;
+  /* Inside its own button, so it never crowds the next one (ID-367). */
+  right: 2px;
+  bottom: -10px;
   box-sizing: border-box;
   min-width: 14px;
   padding: 0 3px;
   background: var(--color-surface-sunken);
-  line-height: 12px;
+  line-height: 10px;
   text-align: center;
   pointer-events: none;
 }
@@ -1696,8 +1697,13 @@ button[data-card='tar-moat'] .hud-held-icon,
   flex: none;
   align-items: flex-end;
   justify-content: center;
-  height: 28px;
-  margin-top: calc(-28px - var(--scroll-gap));
+  /* Reaches down over the scroll box's bottom padding, so the cue sits in the card's edge, not on
+     the last line's text (ID-367). */
+  bottom: calc(-1 * var(--space-10));
+  height: 38px;
+  padding-bottom: var(--space-10);
+  box-sizing: border-box;
+  margin-top: calc(-38px - var(--scroll-gap));
   background: linear-gradient(to bottom, transparent, var(--color-panel-solid) 75%);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
@@ -2635,7 +2641,7 @@ button[data-card='tar-moat'] .hud-held-icon,
 /* It rides above the button's top edge, so even "✓ Auto E" never covers the label's top. */
 .hud-auto-pill {
   position: absolute;
-  top: -17px;
+  top: -22px;
   right: -4px;
   z-index: 1;
   display: inline-flex;
@@ -2766,8 +2772,8 @@ button[data-card='tar-moat'] .hud-held-icon,
   position: absolute;
   bottom: 100%;
   left: 50%;
-  /* Clear of the Auto pill, which rides 17 px above the bar. */
-  margin: 0 0 var(--space-20);
+  /* Clear of the Auto pill, which rides 22 px above the bar (ID-367). */
+  margin: 0 0 var(--space-24);
   padding: 2px var(--space-10);
   transform: translateX(-50%);
   border-radius: var(--radius-pill);
@@ -3309,7 +3315,7 @@ button[data-card='tar-moat'] .hud-held-icon,
   border-radius: var(--radius-md);
   background: var(--color-bar-bg);
   font-size: var(--text-xs);
-  line-height: 12px;
+  line-height: 11px;
 }
 
 .hud-corner-wave {
@@ -3326,10 +3332,16 @@ button[data-card='tar-moat'] .hud-held-icon,
   align-items: baseline;
   justify-content: space-between;
   min-width: 0;
+  /* The timed horde's bar (below) rides in this 3px gap, clear of the XP row's text (ID-367). */
+  margin-bottom: 3px;
 }
 
 .hud-corner-top .hud-corner-wave {
   min-width: 0;
+  /* The line is 11px tall, a font's descenders (g, p, y) reach past it: 2px of room under it, taken
+     back by the margin, so the overflow clip does not shave them (ID-367). */
+  padding-bottom: 2px;
+  margin-bottom: -2px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -3362,7 +3374,7 @@ button[data-card='tar-moat'] .hud-held-icon,
   right: 0;
   bottom: -3px;
   left: 0;
-  height: 3px;
+  height: 2px;
   border-radius: 1px;
   background: var(--color-border-strong);
 }
@@ -3938,23 +3950,39 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 @media (min-width: 641px) and (max-width: 929px) and (min-height: 541px),
   (min-width: 641px) and (max-width: 929px) and (pointer: fine) {
   body:not(:has(.camp-scrim:not([hidden]), .menu-scrim:not([hidden]))) .scrap-chip {
-    top: 71px;
+    top: 77px;
     right: calc(54px + var(--research-w));
   }
 
   body:not(:has(.camp-scrim:not([hidden]), .menu-scrim:not([hidden]))) .research-button {
-    top: 71px;
+    top: 77px;
     right: 54px;
   }
 
   body:not(:has(.camp-scrim:not([hidden]), .menu-scrim:not([hidden]))) .map-button {
-    top: 71px;
+    top: 77px;
     right: 12px;
   }
 
   /* "Fast-forward »" hangs under the speeds, onto the third row: the dashed 5× says it too. */
   .hud-skip-chip {
     display: none;
+  }
+
+  /* The boss bars (centred, 402px wide at 768px) reach under the chip's third row: they and what
+     stacks under them start below it (ID-367). */
+  .hud {
+    --hud-held-push: max(0px, var(--hud-held-bottom) - 40px, 72px);
+  }
+
+  /* The swarm banner takes that floor only under a boss's bars; otherwise it follows the held
+     strip alone, as at other widths. */
+  .hud-swarm {
+    top: calc(30% + max(0px, var(--hud-held-bottom) - 40px));
+  }
+
+  .hud-boss:not([hidden]) ~ .hud-swarm {
+    top: calc(30% + var(--hud-held-push));
   }
 }
 
@@ -4009,7 +4037,42 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
    height. */
 .camp-scrim {
   place-items: start center;
-  padding-top: 40px;
+  padding-top: 44px;
+}
+
+/* ID-367: the Menu hangs from under the top bar too, its key badges (which hang 10px under the
+   buttons) clear of its edge; a very tall menu (Cards on an iPad) was under the top bar at 16px.
+   On a short window the bottom gap gives the 4px back. The phone shell's own padding comes later
+   and wins. */
+.menu-scrim {
+  padding-top: 44px;
+}
+
+@media (max-height: 540px) and (pointer: fine) {
+  .menu-scrim {
+    padding-bottom: var(--space-6);
+  }
+
+  /* The Menu is 18 px shorter than with the 16 px gaps: the card details' padding and gaps give it
+     back, so a locked card's Unlock block still shows whole without a scroll on Linux's fonts. */
+  .menu-scrim .card-index-detail {
+    gap: var(--space-8);
+    padding: var(--space-8);
+  }
+
+  .menu-scrim .card-index-art {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* ID-367: an iPad's speeds hang at top 44px (4px under the key badges), where a sheet or the Menu would cover them
+   (the page behind is inert anyway): they step out of sight while one is open instead of
+   showing cut by its edge. A 70px top gap for the sheet would cost the Research chart its fit. */
+@media (min-width: 641px) and (max-width: 1060px) and (min-height: 541px) {
+  body:has(.camp-scrim:not([hidden]), .menu-scrim:not([hidden])) .hud-speed {
+    visibility: hidden;
+  }
 }
 
 .menu-scrim[hidden],
@@ -9448,11 +9511,13 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     flex-direction: row;
     align-items: center;
     justify-content: flex-start;
-    gap: 10px;
+    /* The gaps close from 8 px to 6 px by 600 px wide (no width query: the shell has none): on the
+       narrowest phone the held cards' share leaves the strip short of its Power line (ID-367). */
+    gap: clamp(6px, calc(100vw - 600px), 8px);
     width: auto;
     max-width: calc(100vw - 88px - 40px - var(--strip-held));
     height: 22px;
-    padding: 0 var(--space-4);
+    padding: 0 clamp(2px, calc(100vw - 600px), 4px);
     overflow: hidden;
     border: 0;
     background: transparent;
@@ -9460,10 +9525,22 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     line-height: 22px;
   }
 
-  /* The wave line gives way first (an ellipsis); the level and Power stay whole. */
+  /* The wave line keeps its enemy count whole ("1:19 · …" hid it on the smallest phone) and the
+     swaps chip drops the word "left" ("Swaps 3"); the Power label, last in the strip, is what an
+     overflow cuts (ID-367). */
   .hud-corner-top {
+    flex: none;
+    gap: clamp(6px, calc(100vw - 600px), 10px);
+    margin-bottom: 0;
+  }
+
+  .hud-swaps-word {
+    display: none;
+  }
+
+  .hud-corner-row.hud-power {
     flex: 0 1 auto;
-    gap: var(--space-6);
+    min-width: 0;
   }
 
   .hud-corner-row {
@@ -9475,6 +9552,13 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .hud-xp-label,
   .hud-power-label {
     flex: none;
+  }
+
+  .hud-power-label {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .hud-xp-meter,
@@ -9856,7 +9940,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 
   /* --- Sheets (ID-276): every window is one sheet between the rails, from the top edge, as tall
-     as its content, with a 28 px header and no footer. The rail's buttons are its tabs: the lit
+     as its content, with a 30 px header (2 px top padding, ID-367) and no footer. The rail's buttons are its tabs: the lit
      one closes it, another switches (app.ts), so the sheet has no x, Esc hint or Done and the
      tab strip is hidden but for the Weapons and Craft pills. Behind a sheet the page is inert
      except the rail (shield.ts); a confirmation still covers everything. Every header control
@@ -9897,9 +9981,10 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     align-items: flex-start;
     gap: var(--space-8);
     box-sizing: border-box;
-    height: 28px;
+    height: 30px;
     margin-bottom: 24px;
-    padding: 0 var(--space-8);
+    /* 2px under the sheet's top edge, so the pills' borders do not read as cut (ID-367). */
+    padding: 2px var(--space-8) 0;
     border-bottom: 1px solid var(--color-divider);
   }
 
@@ -10364,9 +10449,11 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .camp-scrim .camp-dialog[data-tab='logistics'] .camp-tabs .camp-tab {
     width: 112px;
     min-width: 112px;
-    font-size: 11px;
-    line-height: 13px;
+    padding-inline: var(--space-4);
+    font-size: 10px;
+    line-height: 12px;
     white-space: normal;
+    text-wrap: balance;
   }
 
   /* A sheet under 700 px (a 667, 640 or 568 px phone) has no room for the status line beside four
@@ -10626,6 +10713,33 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .camp-scrim .map-send,
   .camp-scrim .map-open-report {
     min-height: 44px;
+  }
+
+  /* One line on the narrowest card (ID-367): "Send a patrol" was three lines of one word. */
+  .camp-scrim .map-send {
+    padding-inline: var(--space-4);
+    font-size: 12px;
+    text-wrap: balance;
+  }
+
+  /* A drop wider than the card ("Blueprints 20%" at 568 px) puts its percentage under its name
+     instead of through the card's edge. */
+  .camp-scrim .map-drop {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  /* Tall enough for the two lines of a name over the danger tag's two. */
+  .camp-scrim .map-area .map-art {
+    aspect-ratio: 3 / 2;
+  }
+
+  /* The name wraps by whole words in two short lines that stay inside the picture, instead of
+     one cut with an ellipsis ("Hardware …"). */
+  .camp-scrim .map-area-name {
+    font-size: 12px;
+    line-height: 1.1;
+    white-space: normal;
   }
 
   /* The team out takes the button's 44 px, one member to a line, so the cards line up. */
@@ -10905,28 +11019,36 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 
   /* Narrow cards (a row under 560 px: about 148 px a card or less): beside the plate the name
-     was cut mid-word. Here the plate (36 px) shares its row with the rarity line only, and the
+     was cut mid-word. Here the plate (32 px) shares its row with the rarity line only, and the
      name, effect and warning take the card's full width under it, so a name wraps by whole
      words. By the card's row width, not the window's, so 640 and 641 px wide windows draw
      alike. Still a grid, so every part starts at the top (a block-flow button centres them).
      Every card is as tall as the longest words need at this width (ID-310), so each offer is
      one size; with the panel's padding the offer stays 200 px tall or less. */
   @container (max-width: 560px) {
+    /* A 32 px plate and 3 px rows (ID-367): the room the rarity line's two lines and Linux's wider
+       fonts need, so the longest words fit the 188 px card with 10 px to spare. */
     .hud-card.hud-card-has-art {
-      grid-template-columns: 36px minmax(0, 1fr);
+      grid-template-columns: 32px minmax(0, 1fr);
+      row-gap: 3px;
       min-height: 188px;
     }
 
     .hud-card-has-art > .hud-card-art {
       grid-row: 1;
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
     }
 
+    /* The rarity line beside the plate wraps by whole words in two short lines (ID-367): on one
+       line "RARE BEHAVIOUR" was cut off; a row of its own made the card a line too tall. */
     .hud-card-has-art > .hud-card-kind {
       grid-column: 2;
       grid-row: 1;
       align-self: center;
+      font-size: 10px;
+      line-height: 12px;
+      letter-spacing: 0;
     }
 
     .hud-card-has-art > .hud-card-title {
@@ -10946,8 +11068,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     }
 
     .hud-card-icon {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
     }
   }
 
@@ -10981,8 +11103,34 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     justify-content: flex-start;
   }
 
+  /* A stat that wraps to a new line never starts with its divider (ID-367): the divider is the
+     left border pulled under the row's clipped edge. */
+  .debrief-stats {
+    overflow: hidden;
+  }
+
+  .debrief-stat {
+    margin-left: -1px;
+  }
+
+  /* The chips centre on the 44 px Details button, so a boss chip's text is not top-aligned. */
+  .debrief-chips {
+    align-items: center;
+  }
+
   .debrief-chips .debrief-details {
     min-height: 44px;
+  }
+
+  /* Tighter chips: on the narrowest phone Details stays on the chips' row instead of wrapping onto
+     a 44 px row of its own, which left the horde card and Start 44 px less (ID-367). */
+  .debrief-chips {
+    column-gap: var(--space-4);
+  }
+
+  .debrief-chips .chip,
+  .debrief-chips .debrief-details {
+    padding-inline: var(--space-6);
   }
 
   .hud-debrief .hud-result-scroll {
@@ -11114,9 +11262,9 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     grid-column: 2;
     display: flex;
     flex-direction: column;
-    gap: var(--space-8);
+    gap: 0;
     min-height: 0;
-    padding: var(--space-8) var(--space-12);
+    padding: 0 var(--space-12) 1px;
     border-top: 0;
     border-left: 1px solid var(--color-divider);
   }
@@ -11129,14 +11277,69 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     flex: 0 1 auto;
     flex-wrap: nowrap;
     gap: var(--space-4);
-    min-height: 0;
+    /* Never shorter than its select (44 px) and the card's padding, so a header that wraps cannot
+       cut the select off (ID-367). */
+    min-height: 56px;
     padding: var(--space-4) var(--space-8);
     overflow-y: auto;
+    /* Its top edge sits on the header's divider: one line, not a double one (the border keeps its 1px). */
+    border-top-color: transparent;
   }
 
+  /* The skills and the starting pick share a row (the empty card slot beside the Airstrike), the
+     difficulty and the button each take a whole one: the column is a row or two shorter, so
+     Start and the horde card show whole (ID-367). */
   .hud-debrief .hud-start-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-8);
+    align-items: center;
     flex: none;
     margin-top: auto;
+  }
+
+  /* No kit slot (hidden): the skills take the whole row. */
+  .hud-debrief .hud-start-row:has(> .hud-kit-pick[hidden]) .hud-skill-pick {
+    grid-column: 1 / -1;
+  }
+
+  .hud-debrief .hud-mode-pick,
+  .hud-debrief .hud-start-row > .hud-button {
+    grid-column: 1 / -1;
+  }
+
+  .hud-debrief .hud-skill-pick {
+    grid-column: 1;
+  }
+
+  /* Start is the 44 px touch size here (52 px on a roomier screen), one more row for the card. */
+  .hud-debrief .hud-start-row > .hud-button {
+    min-height: 44px;
+    padding-block: var(--space-4);
+  }
+
+  /* In the narrower cell the option's icon, name and cooldown sit tighter, so none spills out. */
+  .hud-debrief .hud-skill-pick .hud-skill-option {
+    gap: var(--space-4);
+    padding-inline: var(--space-8);
+  }
+
+  /* No icon in the narrower cell (the fight's button keeps it): the name and the cooldown fit whole. */
+  .hud-debrief .hud-skill-pick .hud-skill-option-head .hud-icon {
+    display: none;
+  }
+
+  .hud-debrief .hud-skill-pick .hud-skill-option-name {
+    font-size: var(--text-sm);
+  }
+
+  .hud-debrief .hud-skill-pick .hud-skill-option-detail {
+    font-size: 10px;
+    line-height: 11px;
+  }
+
+  .hud-debrief .hud-kit-pick {
+    grid-column: 2;
   }
 
   .hud-debrief .hud-skill-pick > .hud-horde-label {
@@ -11214,6 +11417,12 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
      "…"), the level and DPS on one line under it. Three chips to a row. */
   /* The icon stays beside the words, which wrap by whole words in what is left: stacking
      the icon over them made a 667 px chip twice as tall and pushed its DPS under the cue. */
+  /* Chips at least 150 px wide (ID-367): three narrow ones left "Hand Cannon Lv 10 · 40.3 DPS"
+     one word to a line on the smallest phone. */
+  .gun-row {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+
   .tile.gun-chip {
     flex-wrap: nowrap;
     gap: var(--space-2) var(--space-4);
@@ -11680,6 +11889,17 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     margin-left: 140px;
   }
 
+  /* The count beside the tabs is set off by a divider, so "4/40" reads as the stash's, not the
+     Bench tab's (ID-367). */
+  .camp-scrim .inv-panel:has(.inv-tabs) .inv-stash-zone > .inv-stash-heading {
+    margin-left: 148px;
+  }
+
+  .camp-scrim .inv-panel:has(.inv-tabs) .inv-stash-zone .inv-stash-heading {
+    padding-left: var(--space-8);
+    border-left: 1px solid var(--color-divider);
+  }
+
   /* The word is for the eye only: the heading still reads "Stash 30/40" (the .sr-only pattern). */
   .camp-scrim .inv-panel:has(.inv-tabs) .inv-stash-word {
     position: absolute;
@@ -11879,7 +12099,13 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
       display: flex;
       align-items: center;
       min-height: 44px;
-      margin-left: 140px;
+      /* Clear of the Bench tab, so "8/40" reads as the stash's count, not the tab's (ID-367). */
+      margin-left: 148px;
+    }
+
+    /* Room for the selected gun's 3px ring, which the grid's edge clipped. */
+    .camp-scrim .inv-stash-zone .inv-grid {
+      padding: 5px;
     }
   }
 
@@ -12155,12 +12381,12 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   }
 
   .menu-scrim #menu-panel-settings .menu-check {
-    align-items: center;
+    align-items: flex-start;
     min-height: 44px;
   }
 
   .menu-scrim #menu-panel-settings .menu-check-box {
-    margin: 0;
+    margin: 4px 0 0;
   }
 
   .menu-scrim #menu-panel-settings .menu-select {

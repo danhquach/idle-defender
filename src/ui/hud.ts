@@ -104,7 +104,7 @@ import {
   LOCKED_NOTE,
   REPAIRS_KEY,
   squadStatus,
-  swapsText,
+  swapsLeftCount,
   swapNote,
   SWAP_NOTE,
   xpBar,
@@ -337,6 +337,9 @@ export function createHud(
   const swapsChip = el('span', 'hud-corner-swaps');
   swapsChip.title = SWAPS_TIP;
   swapsChip.hidden = true;
+  // "Swaps left 3": the word "left" is its own span, so the phone strip can drop it ("Swaps 3", ID-367).
+  const swapsNum = document.createTextNode('');
+  swapsChip.append('Swaps ', el('span', 'hud-swaps-word', 'left '), swapsNum);
   const waveRow = el('div', 'hud-corner-top');
   // A timed horde's clock (ID-339): a thin bar under the line, filling as the clock runs.
   const clockBar = el('div', 'hud-corner-clock');
@@ -2085,9 +2088,12 @@ export function createHud(
           set('aria-valuenow', String(Math.floor(f.value)));
           set('aria-label', clockLabel(state));
         }
-        const swaps = swapsText(state);
+        const swaps = swapsLeftCount(state);
         swapsChip.hidden = swaps === null;
-        if (swaps !== null && swapsChip.textContent !== swaps) swapsChip.textContent = swaps;
+        if (swaps !== null) {
+          const n = String(swaps);
+          if (swapsNum.data !== n) swapsNum.data = n;
+        }
         // Fight time holds it while paused; real time keeps it readable at 3× and 5×.
         const fresh = swapNote(state);
         const at = performance.now();
