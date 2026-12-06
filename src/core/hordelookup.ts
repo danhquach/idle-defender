@@ -1,15 +1,8 @@
 // Pure reads of the fight state (ID-331): due-time check, card / research / Mk / perk
 // lookups, shop buffs.
 import { gunCrit, type Held } from './armoury.ts';
-import {
-  type BuffId,
-  CARD,
-  CARD_MAX_LEVEL,
-  type PerkId,
-  SHOP,
-  TECH_FX,
-  type TechId,
-} from './data.ts';
+import { type BuffId, CARD, CARD_MAX_LEVEL, type PerkId, SHOP } from './data.ts';
+import { TECH_FX, type TechId } from './techdata.ts';
 import { gunOf, isGun } from './loadout.ts';
 import { levelScale } from './perks.ts';
 import { critChance, magazineBonus, reloadTime } from './stats.ts';

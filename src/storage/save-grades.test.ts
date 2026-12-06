@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { rollWeapon, type OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
-import type { TechId, WeaponId } from '../core/data.ts';
+import type { WeaponId } from '../core/data.ts';
+import type { TechId } from '../core/techdata.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { equipGun } from '../core/hordeonly.ts';
 import { createRng } from '../core/rng.ts';

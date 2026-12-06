@@ -3,7 +3,7 @@
 // the texts of a purchase. The buying rules are in core/techtree.test.ts; the app's confirm and
 // fight rules in app-research.test.ts. Text reaches the page only through textContent.
 import { describe, expect, it } from 'vitest';
-import { TECH, TECH_IDS, TECH_TABS, type TechId } from '../core/data.ts';
+import { TECH, TECH_IDS, TECH_TABS, type TechId } from '../core/techdata.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import {
   createResearchCenter,
@@ -23,7 +23,7 @@ import {
 import { flush } from './testing.ts';
 import { TECH_EFFECT } from './text/index.ts';
 import type { UpgradeId } from '../core/hordetypes.ts';
-import { CARD_BLOCK } from '../core/data.ts';
+import { CARD_BLOCK } from '../core/techdata.ts';
 import { BLOCK_POOL } from '../core/hordeonly.ts';
 import {
   BLOCK_FIGHT_NOTE,

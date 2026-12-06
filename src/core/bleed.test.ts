@@ -3,7 +3,8 @@
 // each with its own timer. Only Mk III, only while the card is held. Mk II and III raise the pierce chance.
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
-import { CARD, SEGMENT_HEIGHT, STEP, TECH_FX, WEAPONS, type TechId } from './data.ts';
+import { CARD, SEGMENT_HEIGHT, STEP, WEAPONS } from './data.ts';
+import { TECH_FX, type TechId } from './techdata.ts';
 import { bleedStacks } from './hordeeffects.ts';
 import { extraPierce, WALL_GUN } from './hordeshots.ts';
 import { newHorde, tick } from './horde.ts';

@@ -1,6 +1,6 @@
 // The Research Center's buying rules (ID-263): which nodes are open, what a purchase does,
 // and the allow-list the save reader uses. Pure: no RNG, no clock, no DOM. There is no refund.
-import { TECH, TECH_IDS, type TechId } from './data.ts';
+import { TECH, TECH_IDS, type TechId } from './techdata.ts';
 import type { GameState } from './game.ts';
 import { modeUnlocked, type ModeProgress } from './modes.ts';
 import type { Refusal } from './refusal.ts';

@@ -7,16 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { rollWeapon, type OwnedWeapon } from './armoury.ts';
 import { autoBestGunOf, setAutoBestGun } from './autobestgun.ts';
 import { recruit } from './camp.ts';
-import {
-  CRAFT,
-  TECH,
-  TECH_IDS,
-  TECH_TABS,
-  type AutoSalvage,
-  type Rarity,
-  type TechId,
-  type WeaponId,
-} from './data.ts';
+import { CRAFT, type AutoSalvage, type Rarity, type WeaponId } from './data.ts';
+import { TECH, TECH_IDS, TECH_TABS, type TechId } from './techdata.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
 import {
   answerJoin,

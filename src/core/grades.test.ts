@@ -13,17 +13,8 @@ import {
   type OwnedWeapon,
 } from './armoury.ts';
 import { recruit } from './camp.ts';
-import {
-  GRADES,
-  RARITIES,
-  RARITY_ORDER,
-  STASH_CAP,
-  TECH,
-  TECH_IDS,
-  WEAPONS,
-  type Rarity,
-  type TechId,
-} from './data.ts';
+import { GRADES, RARITIES, RARITY_ORDER, STASH_CAP, WEAPONS, type Rarity } from './data.ts';
+import { TECH, TECH_IDS, type TechId } from './techdata.ts';
 import { newGame, type GameState } from './game.ts';
 import { bossHorde } from './hordeboss.ts';
 import type { HordeState } from './hordetypes.ts';

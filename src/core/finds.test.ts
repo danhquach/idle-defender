@@ -7,18 +7,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { bonusWeights, firstClearWeights, rollSquadGun } from './armoury.ts';
 import { recruit } from './camp.ts';
 import { rollBlueprint } from './craft.ts';
-import {
-  BLUEPRINT,
-  SQUAD_BONUS,
-  SQUAD_CAP,
-  SQUAD_JOIN,
-  TECH,
-  TECH_FX,
-  TECH_GROUPS,
-  TECH_IDS,
-  TECH_TABS,
-  type TechId,
-} from './data.ts';
+import { BLUEPRINT, SQUAD_BONUS, SQUAD_CAP, SQUAD_JOIN } from './data.ts';
+import { TECH, TECH_FX, TECH_GROUPS, TECH_IDS, TECH_TABS, type TechId } from './techdata.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
 import type { HordeState } from './hordetypes.ts';
 import { createRng, chance } from './rng.ts';

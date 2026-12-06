@@ -7,7 +7,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
 import { BLUEPRINT_GUNS, withBlueprint } from '../src/core/craft.ts';
-import type { TechId } from '../src/core/data.ts';
+import type { TechId } from '../src/core/techdata.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
 import { encodeSave } from '../src/storage/save.ts';
 import { fmt, inside, intersect, openIntro, type Box } from './helpers.ts';

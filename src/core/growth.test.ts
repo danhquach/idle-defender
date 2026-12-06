@@ -16,13 +16,8 @@ import {
   FARM,
   MAP_REROLL,
   SQUAD_XP_RATE,
-  TECH,
-  TECH_FX,
-  TECH_GROUPS,
-  TECH_IDS,
-  TECH_TABS,
-  type TechId,
 } from './data.ts';
+import { TECH, TECH_FX, TECH_GROUPS, TECH_IDS, TECH_TABS, type TechId } from './techdata.ts';
 import { hordeXp, newGame, type GameState } from './game.ts';
 import type { HordeState } from './hordetypes.ts';
 import {

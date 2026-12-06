@@ -1,7 +1,7 @@
 // ID-263: researched nodes raise their cards' offer weight, capped, and change nothing without research.
 import { describe, expect, it } from 'vitest';
 import { offerWeights, rollOffer, TECH_AMMO_CARDS, TECH_CARDS, UPGRADE_IDS } from './cards.ts';
-import { TECH_FX, TECH_IDS, type TechId } from './data.ts';
+import { TECH_FX, TECH_IDS, type TechId } from './techdata.ts';
 import { newHorde } from './horde.ts';
 import type { HordeState, UpgradeId } from './hordetypes.ts';
 import { SQUAD_CARDS } from './hordeonly.ts';

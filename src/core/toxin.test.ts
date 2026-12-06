@@ -3,7 +3,8 @@
 // same HP on every living enemy within 50 px and poisons them, with no burst of its own: it never chains.
 import { describe, expect, it } from 'vitest';
 import { chooseCard, synergyOf } from './cards.ts';
-import { CARD, SEGMENT_HEIGHT, STEP, TECH_FX, WEAPONS, type TechId } from './data.ts';
+import { CARD, SEGMENT_HEIGHT, STEP, WEAPONS } from './data.ts';
+import { TECH_FX, type TechId } from './techdata.ts';
 import { mkOf, shamblerHp } from './hordelookup.ts';
 import { newHorde, tick } from './horde.ts';
 import { poisoned, toxBurstOf, toxDpsOf } from './hordeeffects.ts';

@@ -8,11 +8,11 @@ import {
   IGNITE_FLASH,
   SKILL_FLASH,
   STEP,
-  TECH_FX,
   TRAP_RESEARCH,
   TRAP_STRIP,
   TRAPS,
 } from './data.ts';
+import { TECH_FX } from './techdata.ts';
 import { hasWall, segmentAt, wallFront } from './hordefield.ts';
 import { atLevel, cardLevel, due, EPS, hasTech, mkTimes, shamblerHp, took } from './hordelookup.ts';
 import { popOn } from './hordepops.ts';

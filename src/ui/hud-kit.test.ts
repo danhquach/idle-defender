@@ -5,7 +5,7 @@
 // page only through textContent.
 import { describe, expect, it, vi } from 'vitest';
 import { recruit } from '../core/camp.ts';
-import type { TechId } from '../core/data.ts';
+import type { TechId } from '../core/techdata.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { createHud } from './hud.ts';
 import { kitPicker } from './hudpickers.ts';

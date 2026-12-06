@@ -5,7 +5,8 @@
 // save has none, and one marked so that carries the key is refused (it never wrote one).
 import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
-import { CARD_BLOCK, SQUAD_CAP } from '../core/data.ts';
+import { SQUAD_CAP } from '../core/data.ts';
+import { CARD_BLOCK } from '../core/techdata.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { cleanBlocks, toggleBlock } from '../core/cardblock.ts';
 import type { UpgradeId } from '../core/hordetypes.ts';

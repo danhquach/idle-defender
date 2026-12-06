@@ -13,7 +13,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
 import { cardIndex } from '../src/core/cardindex.ts';
-import { TECH_IDS } from '../src/core/data.ts';
+import { TECH_IDS } from '../src/core/techdata.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
 import { decodeSave, encodeSave } from '../src/storage/save.ts';
 import { fmt, gap, inside, openIntro, type Box } from './helpers.ts';

@@ -2,7 +2,8 @@
 // profession, level, gun), the confirm for leaving the screen without answering, the confirm
 // for letting a survivor go, and the lines said after each answer. Pure: no DOM.
 import type { OwnedWeapon } from '../core/armoury.ts';
-import { MAX_COUNT, SQUAD_CAP, type TechId } from '../core/data.ts';
+import { MAX_COUNT, SQUAD_CAP } from '../core/data.ts';
+import { type TechId } from '../core/techdata.ts';
 import type { GameState, RosterDefender } from '../core/game.ts';
 import { joinOdds, joiningOf, type NoJoin } from '../core/hordeonly.ts';
 import { levelOf } from '../core/stats.ts';

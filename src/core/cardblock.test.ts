@@ -19,7 +19,7 @@ import {
   UPGRADES,
 } from './cards.ts';
 import { recruit } from './camp.ts';
-import { CARD_BLOCK, TECH, TECH_IDS, TECH_TABS, type TechId } from './data.ts';
+import { CARD_BLOCK, TECH, TECH_IDS, TECH_TABS, type TechId } from './techdata.ts';
 import { newGame, type GameState } from './game.ts';
 import { tick } from './horde.ts';
 import type { HordeState, UpgradeId } from './hordetypes.ts';

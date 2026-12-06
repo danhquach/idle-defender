@@ -114,13 +114,11 @@ import {
   DANGER_IDS,
   MAP_DRAWS_MAX,
   MAP_PATROL,
-  TECH_FX,
-  TECH_IDS,
   THEME,
   THEME_IDS,
   THEMES,
-  type TechId,
 } from '../core/data.ts';
+import { TECH_FX, TECH_IDS, type TechId } from '../core/techdata.ts';
 import { themedSlotsBeaten } from '../core/themes.ts';
 import { cleanTech } from '../core/techtree.ts';
 import { asAutoSalvage } from '../core/autosalvage.ts';

@@ -13,7 +13,7 @@ import {
   type TechGroup,
   type TechId,
   type TechTab,
-} from '../core/data.ts';
+} from '../core/techdata.ts';
 import type { GameState } from '../core/game.ts';
 import type { ModeProgress } from '../core/modes.ts';
 import { blockCapOf, blocksOf, topTier } from '../core/cardblock.ts';

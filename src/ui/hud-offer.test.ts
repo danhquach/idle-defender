@@ -4,7 +4,8 @@
 // motion) and the panel takes no second pick meanwhile.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UPGRADE_IDS, UPGRADES } from '../core/cards.ts';
-import { CARD_MAX_LEVEL, TECH_IDS } from '../core/data.ts';
+import { CARD_MAX_LEVEL } from '../core/data.ts';
+import { TECH_IDS } from '../core/techdata.ts';
 import { newHorde } from '../core/horde.ts';
 import type { Card, HordeState } from '../core/hordetypes.ts';
 import { setup } from '../core/testing.ts';

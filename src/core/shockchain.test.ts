@@ -3,16 +3,8 @@
 // by one chain, nobody inside the camp is a target, and it is on only at Mk III with the card held.
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
-import {
-  ARC_CAP,
-  ARC_FLASH,
-  CARD,
-  SEGMENT_HEIGHT,
-  STEP,
-  TECH_FX,
-  WEAPONS,
-  type TechId,
-} from './data.ts';
+import { ARC_CAP, ARC_FLASH, CARD, SEGMENT_HEIGHT, STEP, WEAPONS } from './data.ts';
+import { TECH_FX, type TechId } from './techdata.ts';
 import { clearFight, newHorde, tick } from './horde.ts';
 import { hitDamage } from './hordeshots.ts';
 import type { Bullet, Enemy, HordeState, UpgradeId } from './hordetypes.ts';

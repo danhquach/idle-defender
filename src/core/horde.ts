@@ -29,13 +29,13 @@ import {
   SPEWER,
   STEP,
   SWOLLEN,
-  TECH_FX,
   TIMED,
   TIMED_SKILLS,
   TURRET,
   WALK_SPEED,
   WALL,
 } from './data.ts';
+import { TECH_FX } from './techdata.ts';
 import { isGun, professionOf, toolOf } from './loadout.ts';
 import { FULL_PACE } from './pacing.ts';
 import { openReplace } from './replace.ts';

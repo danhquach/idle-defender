@@ -1,7 +1,7 @@
 // Player settings (ID-039, ID-062): kept in this browser under their own key, outside the save
 // and the backup code. A stored value is untrusted on the way back in: only the exact
 // strings written here count, and anything else falls back to the default.
-import { TECH_GROUPS, type TechGroup } from '../core/data.ts';
+import { TECH_GROUPS, type TechGroup } from '../core/techdata.ts';
 import type { SaveStorage } from './save.ts';
 
 export const MOTION_KEY = 'idle-defender.reduce-motion';

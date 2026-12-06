@@ -8,7 +8,7 @@
 import { expect, test } from '@playwright/test';
 import { rollWeapon, type OwnedWeapon } from '../src/core/armoury.ts';
 import { recruit } from '../src/core/camp.ts';
-import type { TechId } from '../src/core/data.ts';
+import type { TechId } from '../src/core/techdata.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
 import { stashCap, winPay } from '../src/core/hordeonly.ts';
 import { createRng } from '../src/core/rng.ts';

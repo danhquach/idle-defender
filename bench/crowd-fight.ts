@@ -1,7 +1,8 @@
 // The crowd benchmarks' fight (ID-328, ID-329): a full squad on a late horde with every
 // research node and the effect cards, and a crowd held at N enemies. Shared by the drawn bench
 // (`bench/crowd.ts`) and the step bench (`bench/step.ts`). Never part of the game's build.
-import { CARD, FIELD, SQUAD_CAP_MAX, SQUAD_SPAWN_X, TECH_IDS } from '../src/core/data.ts';
+import { CARD, FIELD, SQUAD_CAP_MAX, SQUAD_SPAWN_X } from '../src/core/data.ts';
+import { TECH_IDS } from '../src/core/techdata.ts';
 import { reachHorde, setSquadSize, grantCard } from '../src/core/debug.ts';
 import { chooseCard } from '../src/core/cards.ts';
 import { newGame } from '../src/core/game.ts';

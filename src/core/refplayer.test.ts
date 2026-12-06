@@ -1,7 +1,7 @@
 // ID-265: the reference player's research schedule, pinned. The balance tests play it (balance/
 // refplayer.ts); a change to Scrap pay, slot prices or node costs moves this table on purpose.
 import { describe, expect, it } from 'vitest';
-import { TECH, TECH_IDS, TECH_TABS } from './data.ts';
+import { TECH, TECH_IDS, TECH_TABS } from './techdata.ts';
 import { MODE_IDS, MODE_UNLOCK_HORDE, type Mode } from './modes.ts';
 import {
   REF_EARNED_FLOOR,

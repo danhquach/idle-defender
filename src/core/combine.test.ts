@@ -3,14 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { affixCount, affixRange, gunPower, type OwnedWeapon } from './armoury.ts';
 import { recruit } from './camp.ts';
-import {
-  COMBINE_COUNT,
-  RARITY_ORDER,
-  STASH_CAP,
-  WEAPONS,
-  type Rarity,
-  type TechId,
-} from './data.ts';
+import { COMBINE_COUNT, RARITY_ORDER, STASH_CAP, WEAPONS, type Rarity } from './data.ts';
+import { type TechId } from './techdata.ts';
 import { newGame, type GameState } from './game.ts';
 import { combineGuns, combineSets, nextRarity } from './hordeonly.ts';
 

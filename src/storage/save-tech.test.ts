@@ -3,7 +3,7 @@
 // table order, with prerequisites closed, and cuts the list's size before any work.
 import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
-import { TECH, TECH_IDS, type TechId } from '../core/data.ts';
+import { TECH, TECH_IDS, type TechId } from '../core/techdata.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { cleanTech } from '../core/techtree.ts';
 import { decodeSave, encodeSave, SAVE_VERSION } from './save.ts';

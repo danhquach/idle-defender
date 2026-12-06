@@ -11,7 +11,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { rollWeapon } from '../src/core/armoury.ts';
 import { recruit } from '../src/core/camp.ts';
-import { TECH_IDS } from '../src/core/data.ts';
+import { TECH_IDS } from '../src/core/techdata.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
 import { createRng } from '../src/core/rng.ts';
 import { decodeSave, encodeSave } from '../src/storage/save.ts';

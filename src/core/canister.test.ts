@@ -4,7 +4,8 @@
 // deal 10% less into it. It adds no state key before a throw and draws no RNG.
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
-import { CARD, SEGMENT_HEIGHT, STEP, TECH_FX, WEAPONS, type TechId } from './data.ts';
+import { CARD, SEGMENT_HEIGHT, STEP, WEAPONS } from './data.ts';
+import { TECH_FX, type TechId } from './techdata.ts';
 import { gasBurstOf, inCloud } from './hordeeffects.ts';
 import { gasSeconds, mkOf, shamblerHp } from './hordelookup.ts';
 import { heldThrowable } from './hordethrow.ts';

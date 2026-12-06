@@ -3,7 +3,7 @@
 // purchase asks first and saves at once, buying waits for the end of a fight, and what is
 // researched reaches the next horde. Canvas and art are stand-ins.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TechId } from '../core/data.ts';
+import type { TechId } from '../core/techdata.ts';
 import { recruit } from '../core/camp.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { tick } from '../core/horde.ts';

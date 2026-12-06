@@ -3,7 +3,7 @@
 // only an exact card id of the slot whose unlock is researched, and reads anything else as none.
 import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
-import { TECH_IDS, type TechId } from '../core/data.ts';
+import { TECH_IDS, type TechId } from '../core/techdata.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { decodeSave, encodeSave, SAVE_VERSION } from './save.ts';
 import { exportCode, importCode } from './code.ts';

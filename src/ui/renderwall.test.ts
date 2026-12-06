@@ -3,15 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAVE_CUE } from '../core/hordeshots.ts';
 import type { Layer } from '../core/hordetypes.ts';
-import {
-  CARD,
-  CARD_MAX_LEVEL,
-  FIELD,
-  SEGMENT_HEIGHT,
-  SEGMENTS,
-  WALL,
-  type TechId,
-} from '../core/data.ts';
+import { CARD, CARD_MAX_LEVEL, FIELD, SEGMENT_HEIGHT, SEGMENTS, WALL } from '../core/data.ts';
+import { type TechId } from '../core/techdata.ts';
 import { Animator } from './anim.ts';
 import { project, TILT, WALL_CARD, wallPulse, RESEARCH_LOOK } from './projection.ts';
 import { WIRE } from './ground.ts';

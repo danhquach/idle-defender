@@ -8,7 +8,8 @@
 // the built game, muted, from a seeded save, at desktop 16:10, 16:9, 21:9, iPad and phone sizes.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
-import { STEP, type TechId } from '../src/core/data.ts';
+import { STEP } from '../src/core/data.ts';
+import { type TechId } from '../src/core/techdata.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
 import { tick } from '../src/core/horde.ts';
 import type { UpgradeId } from '../src/core/hordetypes.ts';

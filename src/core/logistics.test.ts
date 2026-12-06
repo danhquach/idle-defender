@@ -15,16 +15,8 @@ import {
   skipOffer,
 } from './cards.ts';
 import { recruit } from './camp.ts';
-import {
-  BAN,
-  REROLL,
-  TECH,
-  TECH_FX,
-  TECH_GROUPS,
-  TECH_IDS,
-  TECH_TABS,
-  type TechId,
-} from './data.ts';
+import { BAN, REROLL } from './data.ts';
+import { TECH, TECH_FX, TECH_GROUPS, TECH_IDS, TECH_TABS, type TechId } from './techdata.ts';
 import { newGame, type GameState } from './game.ts';
 import type { HordeState } from './hordetypes.ts';
 import { startSquadHorde } from './hordeonly.ts';

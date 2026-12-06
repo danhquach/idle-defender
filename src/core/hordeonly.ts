@@ -48,7 +48,6 @@ import {
 import {
   CARD,
   MODE_CARDS,
-  TECH_CARD,
   COLUMNS,
   COMBINE_COUNT,
   GRADES,
@@ -93,7 +92,6 @@ import {
   RADIO_HORDES,
   SQUAD_JOIN,
   SURVIVOR_COMBINE,
-  TECH_FX,
   THEME,
   THEME_IDS,
   THEMES,
@@ -105,9 +103,9 @@ import {
   type GradeId,
   type Rarity,
   type SkillId,
-  type TechId,
   type WeaponId,
 } from './data.ts';
+import { TECH_CARD, TECH_FX, type TechId } from './techdata.ts';
 import {
   equip,
   hordeXp,

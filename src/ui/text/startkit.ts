@@ -1,6 +1,6 @@
 // The starting pick's words (ID-284): the two buttons on the squad screen, its list and the rule
 // it carries. Pure: no DOM. A card's own name and numbers are `CARD_NAME` / `effectAt` (cards.ts).
-import type { TechId } from '../../core/data.ts';
+import type { TechId } from '../../core/techdata.ts';
 import type { UpgradeId } from '../../core/hordetypes.ts';
 import { CARD_NAME, cardLine } from './cards.ts';
 

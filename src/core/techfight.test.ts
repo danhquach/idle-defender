@@ -1,7 +1,7 @@
 // ID-263: research reaches every horde-only fight, and outlives a win, a mode change and a save.
 import { describe, expect, it } from 'vitest';
 import { squadAt } from './balance/shared.ts';
-import type { TechId } from './data.ts';
+import type { TechId } from './techdata.ts';
 import { finishSquadHorde, startSquadHorde } from './hordeonly.ts';
 import { setMode } from './modes.ts';
 import { researchTech } from './techtree.ts';

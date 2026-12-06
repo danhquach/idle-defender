@@ -1,7 +1,8 @@
 // ID-265: the Research Center's HP ramp (SQUAD_RESEARCH_HP) scales the fight only. Hordes up to
 // its start, and Recommended Power everywhere, are the numbers they were before it.
 import { describe, expect, it } from 'vitest';
-import { CARD, SQUAD_RESEARCH_HP, TECH_IDS, TIMED } from './data.ts';
+import { CARD, SQUAD_RESEARCH_HP, TIMED } from './data.ts';
+import { TECH_IDS } from './techdata.ts';
 import { hordeKindHp, researchHp, squadHpScale, startSquadHorde, timedTune } from './hordeonly.ts';
 import { effHorde, MODES, modeBosses, type Mode } from './modes.ts';
 import { hordeHp, recommendedPower } from './squadpower.ts';

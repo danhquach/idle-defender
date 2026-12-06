@@ -7,7 +7,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
 import { AMMO_CARDS, THROWABLE_CARDS, UPGRADE_IDS } from '../src/core/cards.ts';
-import { CARD_MAX_LEVEL, TECH_IDS } from '../src/core/data.ts';
+import { CARD_MAX_LEVEL } from '../src/core/data.ts';
+import { TECH_IDS } from '../src/core/techdata.ts';
 import { newGame, type GameState } from '../src/core/game.ts';
 import { newHorde } from '../src/core/horde.ts';
 import type { HordeState } from '../src/core/hordetypes.ts';

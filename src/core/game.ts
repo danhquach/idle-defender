@@ -41,10 +41,10 @@ import {
   type ResearchId,
   type SkillId,
   type Stock,
-  type TechId,
   type ThemeId,
   stockOf,
 } from './data.ts';
+import { type TechId } from './techdata.ts';
 import { baseAfter, newHorde } from './horde.ts';
 import { bossHorde } from './hordeboss.ts';
 import type { DefenderSpec, HordeState, Injury, UpgradeId } from './hordetypes.ts';

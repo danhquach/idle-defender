@@ -4434,7 +4434,7 @@ is unrelated: this feature is `tech` in the code.)
   researched, prerequisite missing, Scrap short. The top-bar button shows a dot while some open node is
   affordable and buying is allowed. A purchase made on a result screen leaves the finished horde as it
   was; the next horde has it.
-- **The tree** (`TECH`, `core/data.ts`; the costs add up to 25,800 Scrap, 9,300 of it Tiers 1 to 3):
+- **The tree** (`TECH`, `core/techdata.ts`; the costs add up to 25,800 Scrap, 9,300 of it Tiers 1 to 3):
 
 | Node | Branch · tier | Scrap | Needs | Effect |
 |---|---|---|---|---|

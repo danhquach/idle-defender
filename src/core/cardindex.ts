@@ -7,12 +7,11 @@ import {
   BOSS_UNLOCKS,
   MODE_CARDS,
   MODE_UNLOCKS,
-  TECH_CARD,
   type HigherMode,
   type ModeCard,
   type ResearchCard,
-  type TechId,
 } from './data.ts';
+import { TECH_CARD, type TechId } from './techdata.ts';
 import type { UpgradeId } from './hordetypes.ts';
 import { BLOCK_POOL, kitCards, squadUnlocks, techCards } from './hordeonly.ts';
 import { beatenIn, HIGHER_MODES, modeUnlocked, type ModeProgress } from './modes.ts';
