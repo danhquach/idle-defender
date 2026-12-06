@@ -125,7 +125,7 @@ describe('each ID-077 card makes a measurable difference (Horde 4, three survivo
     expect(none.wins).toBeLessThanOrEqual(SEEDS * 0.4);
   });
 
-  // ID-366 MISSED (owner #735): Barbed Wire is out of this one: on the 150 s clock it wins 0 / 0 / 20 of 20 at Lv 1 / 2 / 3 against none's 0
+  // ID-365 (#735), restated in design §11: Barbed Wire is out of this one: on the 150 s clock it wins 0 / 0 / 20 of 20 at Lv 1 / 2 / 3 against none's 0
   // (a cliff, the wire only holds once it is thick), so its own tests below guard its order and its reach.
   it.each(LEVELLED.filter((id) => id !== 'barbed-wire'))(
     '%s at level 1 wins more of the same fights than no card (ID-097)',
@@ -134,23 +134,19 @@ describe('each ID-077 card makes a measurable difference (Horde 4, three survivo
     },
   );
 
-  const levelsClimb = (id: UpgradeId, slack3 = 0): void => {
+  const levelsClimb = (id: UpgradeId): void => {
     // ID-341 MISSED: the title says "more", the check is "at least as many": on the clock a level ties the one below
     // on some seeds (speed-loaders 12/12, extended-mags 14/14).
     expect(of(id, 2).wins).toBeGreaterThanOrEqual(of(id, 1).wins);
-    expect(of(id, 3).wins + slack3).toBeGreaterThanOrEqual(of(id, 2).wins);
+    expect(of(id, 3).wins).toBeGreaterThanOrEqual(of(id, 2).wins);
   };
-  it.each(LEVELLED.filter((id) => id !== 'barbed-wire' && id !== 'speed-loaders'))(
+  // ID-365 (#735): Speed Loaders is back in: 5 / 6 / 13 of 20 at Lv 1 / 2 / 3 on the 150 s clock (12 / 15 / 12 before it), so Lv 3 wins most. Headroom: Lv 2 over Lv 1 by 1 win (tight: one seed flips it, and Node 22 could), Lv 3 over Lv 2 by 7.
+  it.each(LEVELLED.filter((id) => id !== 'barbed-wire'))(
     '%s: each level wins more of the same fights than the one below (ID-097)',
     (id) => {
       levelsClimb(id);
     },
   );
-  // ID-343 MISSED: the title says each level wins more; 12 / 15 / 12 of 20 at Lv 1 / 2 / 3 on the clock (30 / 45 / 42 of
-  // 60 seeds: Lv 3 is 3 of 60 under Lv 2, inside sampling noise), so Lv 3 may win up to 3 fewer than Lv 2 (card follow-up drafted for the PM to file); Lv 2 still
-  // wins at least as many as Lv 1.
-  it('speed-loaders: level 2 wins at least as many as level 1, level 3 at most 3 fewer than level 2 (ID-097)', () =>
-    levelsClimb('speed-loaders', 3));
 
   // Wins of 20 are noisy (±2) and can tie: each level wins at least as many as the one
   // below. In this short Horde 4 fight levels 1 and 2 can kill about as far out (163.1 and
@@ -174,7 +170,7 @@ describe('each ID-077 card makes a measurable difference (Horde 4, three survivo
   // ID-236: the wire heals and cuts now, but it must not beat the damage cards outright: at
   // each level it wins no more than the best levelled damage card at that level, give or take
   // the ±2 noise of wins of 20 (the ticket's 5–12% bleed won 20 of 20 at every level).
-  // ID-366 MISSED (owner #735): Lv 3 may be 5 over, not 2: 20 of 20 against the best damage card's 15 (Aim for the Head) on the 150 s clock,
+  // ID-365 (#735), restated in design §11: Lv 3 may be 5 over, not 2: 20 of 20 against the best damage card's 15 (Aim for the Head) on the 150 s clock,
   // where Lv 1 and 2 win none; the ticket's bleed won 20 of 20 at every level, which is still what this refuses.
   it('Barbed Wire at each level wins no more fights than the best damage card at that level, ±2 (ID-236)', () => {
     for (const lv of LEVELS) {
@@ -187,7 +183,7 @@ describe('each ID-077 card makes a measurable difference (Horde 4, three survivo
     }
   });
 
-  // ID-366 MISSED (owner #735): at least 3 px, not 5: measured on the 150 s clock, against none's 170.0 px, Speed Loaders 173.3, Extended Mags
+  // ID-365 (#735), restated in design §11: at least 3 px, not 5: measured on the 150 s clock, against none's 170.0 px, Speed Loaders 173.3, Extended Mags
   // 173.4, Barbed Wire 194.3 and Aim for the Head 184.9 (the first two were over 175 on the 60 s clock).
   it.each(LEVELLED)(
     '%s at max kills further out from the wall, by at least 3 px on average',
@@ -196,7 +192,7 @@ describe('each ID-077 card makes a measurable difference (Horde 4, three survivo
     },
   );
 
-  // ID-366 MISSED (owner #735): Frag Grenades wins 20 of 20 against none's 0 but kills 36 px nearer the wall (133.6 against 170.0 px): the
+  // ID-365 (#735), restated in design §11: Frag Grenades wins 20 of 20 against none's 0 but kills 36 px nearer the wall (133.6 against 170.0 px): the
   // blast takes the crowd where it bunches, at the wall, on the longer clock. The reach check is Concussion Rounds' (181.7).
   it.each(UNIQUE)('%s wins more of the same fights', (id) => {
     expect(of(id).wins).toBeGreaterThan(none.wins);
@@ -208,7 +204,7 @@ describe('each ID-077 card makes a measurable difference (Horde 4, three survivo
   it.each(LEVELS)(
     'Shock Rounds at level %i holds enemies further from the wall (kills at least 3 px further out) and wins more',
     (lv) => {
-      // ID-366 MISSED (owner #735): 3 px, not 5: measured 175.2, 173.7 and 174.0 px against none's 170.0 on the 150 s clock.
+      // ID-365 (#735), restated in design §11: 3 px, not 5: measured 175.2, 173.7 and 174.0 px against none's 170.0 on the 150 s clock.
       expect(of('shock-rounds', lv).killedAt).toBeGreaterThanOrEqual(none.killedAt + 3);
       // ID-341 MISSED: the title says "wins more"; measured 7, 7 and 5 of 20 against none's 7 on the clock (Shock Rounds
       // slows the line, not the clock), so the check is "no more than 2 fewer".
@@ -222,7 +218,7 @@ describe('each ID-077 card makes a measurable difference (Horde 4, three survivo
     'Toxin Rounds at level %i wins more than no card and kills further out (ID-285)',
     (lv) => {
       expect(of('toxin-rounds', lv).wins).toBeGreaterThan(none.wins);
-      // ID-366 MISSED (owner #735): only Lv 3 kills further out than none on the 150 s clock (178.0 against 170.0 px); Lv 1 and 2 kill nearer
+      // ID-365 (#735), restated in design §11: only Lv 3 kills further out than none on the 150 s clock (178.0 against 170.0 px); Lv 1 and 2 kill nearer
       // (151.9 and 166.7: the poison finishes enemies as they reach the wall), so those two check the climb below.
       if (lv === 3) expect(of('toxin-rounds', lv).killedAt).toBeGreaterThan(none.killedAt);
     },
@@ -244,7 +240,7 @@ describe('each ID-077 card makes a measurable difference (Horde 4, three survivo
 
   // Kill distance, not wins: a paralysis only holds enemies back, and wins of 20 are noisy.
   it('Shock Rounds: each level holds enemies further out than the one below (ID-097)', () => {
-    // ID-366 MISSED (owner #735): 175.2, 173.7 and 174.0 px on the 150 s clock: no order, so no level may sit more than 2 px under the one below.
+    // ID-365 (#735), restated in design §11: 175.2, 173.7 and 174.0 px on the 150 s clock: no order, so no level may sit more than 2 px under the one below.
     expect(of('shock-rounds', 2).killedAt).toBeGreaterThan(of('shock-rounds', 1).killedAt - 2);
     expect(of('shock-rounds', 3).killedAt).toBeGreaterThan(of('shock-rounds', 2).killedAt - 2);
     expect(of('toxin-rounds', 2).killedAt).toBeGreaterThan(of('toxin-rounds', 1).killedAt);

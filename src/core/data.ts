@@ -443,7 +443,8 @@ export const POWER = {
   rec: {
     /**
      * Recommended Power's fit on the clock (ID-341): `k`, the `early` hordes' own factors, `late` after
-     * them, `swarm`, `boss`. Refitted by the balance pass; `boss` is 1.06 with `TIMED.bossAt` 117, `bossHp` 0.4 and the bosses 35 s apart (ID-364). ID-366: the 150 s / 210 s clock, `TIMED.clockHp` and the last surge refit `k` (3 to 6), `boss` (1.5 to 1.06) and `early` Hordes 1-3, 6-10 so the number shown stays today's, within a few percent (Normal 10/30/50: 2,234 / 15,904 / 61,214).
+     * them, `swarm`, `boss`. Refitted by the balance pass; `boss` is 0.82 with `TIMED.bossAt` 117, `bossHp` 0.4 and the bosses 35 s apart (ID-364). ID-366: the 150 s / 210 s clock, `TIMED.clockHp` and the last surge refit `k` (3 to 6), `boss` (1.5 to 1.06) and `early` Hordes 1-3, 6-10 so the number shown stays today's, within a few percent (Normal 10/30/50: 2,234 / 15,904 / 61,214).
+     * ID-365: #736 left Recommended at those numbers while plain hordes got `clockHp` 0.6 and boss hordes 0.85, so it over-asked on boss hordes and Hordes 9-15 and under-asked on plain Hordes 16-49 (1-9 of 20 won at 1.0x); `late` 0.96 to 1.12, `boss` 1.06 to 0.82 and `early` Hordes 9, 10, 15 (1.56 / 1.16 / 1.4 to 1.36 / 1.39 / 1.22; Horde 9 must stay at 1.33 or more or it dips under Horde 8) put it back to about a coin flip. Recommended only: no fight moves.
      * ID-360: Hordes 1-8 are refitted so each step of Recommended is at most 2x (the old table jumped 4.6x at
      * Horde 3 and was flat over Hordes 5-8 while squads doubled); no fight moves, only what the HUD, the patrols
      * and the tests read. ID-364: with boss 1.5 no Normal step is over 2x (Horde 30 is 1.784). ID-366: the largest Normal step is Horde 4's 1.978 (136 to 271).
@@ -451,13 +452,13 @@ export const POWER = {
     timed: {
       k: 6,
       early: [
-        1, 0.72, 0.99, 1.2, 0.82, 1.3, 1.25, 1.35, 1.56, 1.16, 1.25, 1.25, 1.25, 1.25, 1.4,
+        1, 0.72, 0.99, 1.2, 0.82, 1.3, 1.25, 1.35, 1.36, 1.39, 1.25, 1.25, 1.25, 1.25, 1.22,
       ] as number[],
-      late: 0.96,
+      late: 1.12,
       /** `late` compounds by this a horde past the last `early` horde (1 = flat, as the wave path's): the clock's difficulty rises faster than its HP does. */
       rise: 1,
       swarm: 2,
-      boss: 1.06,
+      boss: 0.82,
     },
   },
   close: 0.15,
@@ -1275,12 +1276,16 @@ export const TIMED = {
    * enemy once the clock is out (design part 3).
    */
   earlyHp: [0.45, 1, 1, 1, 1.5, 1.3, 1.2, 1.1, 1.05, 1, 1] as readonly number[],
-  modeHp: { normal: 1, nightmare: 0.9, hell: 0.82 } as Readonly<
+  /** ID-365: Hell 0.82 to 0.97, so Nightmare 50's hold squad no longer wins Hell 1 20 of 20 (Hell 1 is a plain horde, 0.6 clock HP; Nightmare 50 a boss horde, 0.85). 0.97 sits on a cliff: 0.95 wins 15 of 20, 0.97 9, 1.0 5. */
+  modeHp: { normal: 1, nightmare: 0.9, hell: 0.97 } as Readonly<
     Record<'normal' | HigherMode, number>
   >,
-  recBoss: { normal: 1, nightmare: 1, hell: 1 } as Readonly<Record<'normal' | HigherMode, number>>,
-  /** ID-360: on a non-boss horde's Recommended Power (Recommended only; no fight moves). */
-  recPlain: { normal: 1, nightmare: 1.19, hell: 1.19 } as Readonly<
+  /** ID-365: Recommended only; Nightmare 0.9, Hell 0.77 (x `MODES.hell.recBoss` 1.3 = 1.0: Hell's extra boss ask is gone). */
+  recBoss: { normal: 1, nightmare: 0.9, hell: 0.77 } as Readonly<
+    Record<'normal' | HigherMode, number>
+  >,
+  /** ID-360: on a non-boss horde's Recommended Power (Recommended only; no fight moves). ID-365: Nightmare 1.19 to 0.94, Hell 1.19 to 0.9 (the clock fights got easier for a plain horde). */
+  recPlain: { normal: 1, nightmare: 0.94, hell: 0.9 } as Readonly<
     Record<'normal' | HigherMode, number>
   >,
   bigHp: 2,

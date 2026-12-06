@@ -134,7 +134,7 @@ describe('the epic cards after their costs are fair picks (ID-137)', () => {
   });
 
   // Measured: Field Repairs 20, Frag 20, Incendiary Rounds 13, Patch Up 12.
-  // ID-366 MISSED (owner #735): on the 150 s clock Frag 17, Field Repairs 13, Incendiary Rounds 0 (the grenades throw more often over the
+  // ID-365 (#735), restated in design §11: on the 150 s clock Frag 17, Field Repairs 13, Incendiary Rounds 0 (the grenades throw more often over the
   // longer fight; the repair is one use). So Field Repairs is no longer the best pick: it holds within 4 wins of the best
   // and beats the Incendiary Rounds pick, the wall's repair being what a broken segment needs.
   it('Field Repairs is within 4 wins of the best pick once a wall segment is down to 30%', () => {

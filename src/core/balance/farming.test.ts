@@ -29,7 +29,7 @@ describe('farming (ID-102, ID-363)', () => {
     );
     // Precondition: the camp can win the near horde, so near is paid wins, not losses.
     expect(winRate, 'near-wall win rate').toBeGreaterThanOrEqual(0.6);
-    // ID-366 MISSED (owner #735): 15 camps measured, not 38: the 150 s clocks pay 1.6x, so campaigns stall at fewer walls.
+    // ID-365 (#735), restated in design §11: 15 camps measured, not 38: the 150 s clocks pay 1.6x, so campaigns stall at fewer walls.
     expect(camps.length, 'camps').toBeGreaterThanOrEqual(12);
     // Measured 2.41 (37 of 38 camps ahead).
     expect(xp, `XP a minute near/far ${xp}`).toBeGreaterThanOrEqual(1.5);

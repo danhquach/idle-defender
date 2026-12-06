@@ -74,7 +74,8 @@ describe('late HP growth (ID-099)', () => {
     for (let n = 2; n <= 60; n++)
       if ((n - 1) % HORROR.every !== 0 && recommendedPower(n) <= recommendedPower(n - 1))
         dips.push(n);
-    // ID-366: Horde 18 no longer dips with the clock's refit; Horde 16 does, as before.
+    // ID-366: Horde 18 no longer dips with the clock's refit; Horde 16 does, as before. ID-365: the Recommended refit (`late` 1.12, `boss` 0.82,
+    // Hordes 9, 10, 15) keeps [16] the only dip (Horde 9 stays over Horde 8 while `early[8]` is 1.33 or more).
     expect(dips).toEqual([16]);
     for (let n = 2; n <= 60; n++) {
       // On the clock (ID-341) Recommended Power dips a little between some neighbours (Horde 16 asks
@@ -92,8 +93,8 @@ describe('Recommended Power steps (ID-360)', () => {
   it('no step from one horde to the next asks more than twice, bar the named exceptions', () => {
     // Per mode, over its effective hordes (a mode's horde is past its offset). ID-364: with `TIMED.bossHp` 0.4 and
     // `rec.timed.boss` 1.5, Normal Horde 30's step is 1.78 (it was 2.25) and no Normal step is over 2. ID-366: the 150 s clock's
-    // refit (k 6, boss 1.06) keeps today's numbers within a few percent: the largest Normal step is Horde 4's 1.978
-    // (136 to 271), Nightmare's 1.305 (Horde 90) and Hell's 1.718 (Horde 150). ID-360 (#726):
+    // refit (k 6, boss 1.06) kept today's numbers within a few percent: the largest Normal step is Horde 4's 1.978
+    // (136 to 271). ID-365 (#735): Nightmare's largest is now 1.15 (Horde 100) and Hell's 1.353 (Horde 50). ID-360 (#726):
     // `TIMED.recPlain` lifts Nightmare's and Hell's plain hordes, so the boss steps into them shrink: Hell's Hordes 30
     // and 50 step 1.753 (2.016 before), and no mode has an exception.
     const CAP = { normal: 2, nightmare: 2, hell: 2 };
@@ -138,8 +139,9 @@ describe('Recommended Power steps (ID-360)', () => {
     // ID-360 (#726): a mode's last horde is a boss horde and its first a plain one, and a plain horde after a boss horde
     // asks less than it, measured per mode: Normal 0.749 to 0.765 (Horde 11's 1.462 is the one exception), Nightmare 0.854 to 0.898, Hell
     // 0.641 to 0.687 (now; Nightmare 0.74 to 0.78 and Hell 0.56 to 0.60 before). So the entry step is a boss-to-plain step and
-    // cannot rise much; 0.9 is the milder end of Nightmare's own steps, which the entry steps meet. With `TIMED.recPlain` (1.19 since ID-366's refit, 1.15 before) it is 0.908 into
-    // Nightmare 1 and 0.947 into Hell 1 (0.791 and 0.817 before; 1.085 and 1.130 before ID-364's `modeHp`).
+    // cannot rise much; 0.9 is the milder end of Nightmare's own steps, which the entry steps meet. ID-365 (#735): with `TIMED.recPlain` 0.94 / 0.9, `recBoss` 0.9 / 0.77 and `modeHp.hell` 0.97 it is 0.927 into
+    // Nightmare 1 and 1.216 into Hell 1 (0.908 and 0.947 on #736's numbers; Hell 1 is the plain horde that follows Nightmare 50's boss horde, and
+    // `modeHp.hell` carries it up on purpose, so it may rise: the bound is the twice-cap above).
     for (const size of [1, 4, 6, 8])
       for (const [from, to] of [
         ['normal', 'nightmare'],

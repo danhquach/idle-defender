@@ -352,7 +352,11 @@ describe('a fight on a mode (ID-218)', () => {
       MODES.nightmare.hpScale * TIMED.modeHp.nightmare,
       4,
     );
-    expect(recommendedPower(100, 'nightmare')).toBeGreaterThan(recommendedPower(100));
+    // ID-365: the old goal "Nightmare asks more than Normal at the same horde" is reversed here: Nightmare 50 (a boss horde) asks 0.94x what Normal 100 asks (`recBoss` 0.9, design §11);
+    // the modes are one ladder, so the band is 0.85 to 1.1 (0.09 of headroom under, 0.16 over).
+    const nightmareStep = recommendedPower(100, 'nightmare') / recommendedPower(100);
+    expect(nightmareStep).toBeGreaterThan(0.85);
+    expect(nightmareStep).toBeLessThan(1.1);
     expect(modeBosses('hell', 10)).toHaveLength(2);
     expect(modeBosses('normal', effHorde('hell', 10)).filter((b) => !b.elite)).toHaveLength(3);
     expect(recommendedPower(40)).toBe(recommendedPower(40, 'normal'));
@@ -364,9 +368,10 @@ describe('a fight on a mode (ID-218)', () => {
       const ratio =
         recommendedPower(effHorde('hell', 1), 'hell', size) /
         recommendedPower(effHorde('nightmare', 50), 'nightmare', size);
-      // ID-360 (#726): 0.939 with `TIMED.recPlain` (0.817 before it).
+      // ID-360 (#726): 0.939 with `TIMED.recPlain` (0.817 before it). ID-365 (#735): 1.216 with `modeHp.hell` 0.97 (Hell 1 is the plain horde
+      // after Nightmare 50's boss horde); the bound is 1.3, Hell's fights are carried up on purpose.
       expect(ratio, `squad of ${size}`).toBeGreaterThan(0.9);
-      expect(ratio, `squad of ${size}`).toBeLessThan(1.2);
+      expect(ratio, `squad of ${size}`).toBeLessThan(1.3);
     }
   });
 
