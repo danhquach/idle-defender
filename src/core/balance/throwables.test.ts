@@ -1,7 +1,7 @@
 // Balance: the throwable slot (ID-139; see shared.ts). Frag Grenades, Flashbang and Molotov
 // share one slot, so each must be the best pick somewhere and not everywhere: a real
 // horde-only fight is played on every seed with one throwable picked at the start, no other
-// card taken and no skill picked. Each wins one scene and loses another. The margins are a
+// card taken and no skill picked. ID-365: the goal "each best somewhere, not everywhere" is NO LONGER MET on the 150 s clock: Flashbang is best nowhere (pair: Frag 40, Molotov 40, Flashbang 13; line: Molotov 30, Flashbang 29, Frag 24 of 40), and Molotov is best or tied on both scenes; the scenes are the pair and the full line. The margins are a
 // few seeds, so each scene plays twice the usual seeds. A canary: the fights are seeded, so
 // it is not flaky, but any retune of a throwable, the guns or the hordes can flip a 2-seed
 // lead; re-measure the scenes then (the table is in each failure) and move them with a note.
@@ -60,8 +60,6 @@ function wins(game: GameState, ...cards: UpgradeId[]): number {
 
 /** The scenes: each throwable's wins. */
 const SCENES = {
-  /** A lone survivor at Horde 2: a grenade's pause stops all its fire. */
-  lone: () => fresh(2, 1),
   /** Three fresh survivors at Horde 4 (ID-366: two win none of 40 with any throwable on the 150 s clock). */
   pair: () => fresh(4, 3),
   /**
@@ -77,7 +75,7 @@ const SCENES = {
   },
 };
 
-describe('each throwable is the best pick on one scene and not on another (ID-139)', () => {
+describe('throwable scenes (ID-139; its goal "each best somewhere, not everywhere" is no longer met on the 150 s clock, ID-365)', () => {
   const won = new Map<string, Map<UpgradeId, number>>();
   beforeAll(() => {
     for (const [name, scene] of Object.entries(SCENES)) {
@@ -95,17 +93,12 @@ describe('each throwable is the best pick on one scene and not on another (ID-13
     return THROWABLES.every((o) => o === id || m.get(id)! > m.get(o)!);
   };
 
-  // Measured: Molotov 10, Frag 3, Flashbang 0 (of 40; ID-178: 3 carried, 1.5 s apart).
-  // Before ID-178: Molotov 11, Frag 7, Flashbang 2.
-  // ID-341 MISSED: on the clock a lone survivor wins none of the 40 with any throwable
-  // ({"frag-grenades":0,"flashbang":0,"molotov":0}): the scene is a wave-calibrated fixture.
-  it.skip('Molotov is the best pick for a lone survivor, and not for a pair', () => {
-    expect(best('lone', 'molotov'), table('lone')).toBe(true);
-    expect(best('pair', 'molotov'), table('pair')).toBe(false);
-  });
+  // ID-365 (#735), restated in design §11: the lone-survivor scene (Horde 2, one survivor) is gone. On the 150 s clock a lone survivor wins
+  // none of the 40 with any throwable ({"frag-grenades":0,"flashbang":0,"molotov":0}), so it can show no best pick, and the two skipped tests
+  // that read it (Molotov best for a lone survivor, Flashbang not best for it) could never pass; the pair and the line stay.
 
   // Measured: Frag 3, Molotov 1, Flashbang 0 (of 40; ID-178). Before ID-178: Frag 9, Molotov 2.
-  // ID-366 MISSED (owner #735): the pair is a cliff on the 150 s clock: two survivors win none of the 40 with any throwable,
+  // ID-365 (#735), restated in design §11: the pair is a cliff on the 150 s clock: two survivors win none of the 40 with any throwable,
   // so the pair is three survivors. There Frag and Molotov win 40 of 40 and Flashbang 13: Frag is tied-best, not strictly best.
   it('Frag Grenades is the best pick for a pair (tied with Molotov), and not for the full line', () => {
     const m = won.get('pair')!;
@@ -117,11 +110,8 @@ describe('each throwable is the best pick on one scene and not on another (ID-13
   // Measured: Flashbang 31, Molotov 29, Frag 25 (of 40; ID-178). ID-146: Flashbang 27, Frag 25,
   // Molotov 24.
   // Before ID-146, with level 7 and Sharp Mind: Flashbang 11, Frag 9, Molotov 9.
-  // ID-341 MISSED: on the clock Molotov leads the full line (frag 7, flashbang 0, molotov 11).
-  it.skip('Flashbang is the best pick for the full line, and not for a lone survivor', () => {
-    expect(best('line', 'flashbang'), table('line')).toBe(true);
-    expect(best('lone', 'flashbang'), table('lone')).toBe(false);
-  });
+  // ID-365 (#735), restated in design §11: on the full line Molotov leads (Molotov 30, Flashbang 29, Frag 24 of 40 at level 1 Carbines), so Flashbang is best nowhere:
+  // the skipped "Flashbang is the best pick for the full line" is dropped, and no test replaces it (an order of two throwables guards nothing real).
 });
 
 // ID-286: Toxin Canister is its own scene set, not a fourth card in the three-way canary above: it is a

@@ -32,7 +32,7 @@ describe('the research HP ramp (ID-265)', () => {
     expect(squadHpScale(20, 8)).toBe(squadHpScale(20));
     // On the clock (ID-341): Recommended Power is the clock's, and the fight's scale carries the clock's
     // own tune and the research ramp's clock power, which is 1 up to the ramp's start.
-    expect([1, 10, 15, 20].map((n) => recommendedPower(n))).toEqual([36, 2231, 4762, 6993]);
+    expect([1, 10, 15, 20].map((n) => recommendedPower(n))).toEqual([36, 2068, 4150, 6311]);
     for (const n of [1, 10, 15, 20]) {
       const s = startSquadHorde(squadAt(n, 10), 1, 0);
       expect(s.hpScale).toBe(
@@ -47,13 +47,13 @@ describe('the research HP ramp (ID-265)', () => {
   it('keeps Recommended Power and the horde HP the bare player faces, ramp or not', () => {
     // The clock's numbers (ID-341); the horde HP to 2 places, as the clock's HP goes through pow, whose
     // last bit differs on Node 22.
-    expect(recommendedPower(30)).toBe(15940);
-    expect(recommendedPower(40)).toBe(31393);
-    expect(recommendedPower(50)).toBe(61330);
-    expect(recommendedPower(40, 'normal', 8)).toBe(39687);
-    expect(recommendedPower(50, 'normal', 8)).toBe(98021);
-    expect(recommendedPower(60, 'nightmare', 8)).toBe(178611);
-    expect(recommendedPower(80, 'nightmare', 8)).toBe(587770);
+    expect(recommendedPower(30)).toBe(14386);
+    expect(recommendedPower(40)).toBe(28333);
+    expect(recommendedPower(50)).toBe(55351);
+    expect(recommendedPower(40, 'normal', 8)).toBe(35818);
+    expect(recommendedPower(50, 'normal', 8)).toBe(88466);
+    expect(recommendedPower(60, 'nightmare', 8)).toBe(145079);
+    expect(recommendedPower(80, 'nightmare', 8)).toBe(477424);
     expect(hordeHp(40)).toBeCloseTo(785269.35, 2);
     expect(hordeHp(50)).toBeCloseTo(1406286.82, 2);
   });

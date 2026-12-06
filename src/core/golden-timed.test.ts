@@ -36,16 +36,16 @@ const CASES: [number, number][] = [
 
 const GOLDEN: Record<string, string> = {
   'h1-L1-won': 'cf95710e:12276',
-  'h10-L9-won': 'f1a80cdc:19610',
-  'h20-L18-lost': 'fcc4643e:40945',
-  'h20-L40-won': '47d9c338:20003',
-  'h30-L27-lost': 'da50acf7:42858',
-  'h30-L70-won': 'd28c57c1:20575',
+  'h10-L9-won': 'd08d7cac:19610',
+  'h20-L18-lost': 'cc52f0fa:40945',
+  'h20-L40-won': 'bede997c:20003',
+  'h30-L27-lost': '6062b66:42858',
+  'h30-L70-won': '1c050fa8:20575',
   'h4-L4-won': 'bae26d12:17144',
-  'h45-L40-lost': 'bf2b5d4e:59022',
+  'h45-L40-lost': '383a31f0:59022',
   'h5-L5-won': '5326c1ca:18503',
-  'h50-L150-won': '56424570:20317',
-  'h50-L45-lost': 'a2c96ab4:45389',
+  'h50-L150-won': '1883635c:20317',
+  'h50-L45-lost': '2c7cbef0:45389',
   'replay-won': '7974dd30:14022',
 };
 
@@ -63,14 +63,10 @@ const GOLDEN: Record<string, string> = {
  * dropped until CI's values are filled in.
  * ID-366 (#736): the 150 s / 210 s clocks, `clockHp`, the last surge at 3x and the refitted Recommended Power re-recorded every case
  * on Node 25 (same outcomes: the keys did not change). The Node 22 entries below are taken from this ticket's CI.
+ * ID-365 (#735): `POWER.rec.timed`, `TIMED.recPlain`, `TIMED.recBoss` re-recorded h10, h20 (both), h30 (both), h45 and h50 (both) on Node 25 (only `rec`
+ * moved: the fights, outcomes and keys did not); h1, h4, h5 and the replay did not move. The Node 22 entries are dropped until CI's values are filled in.
  */
-const NODE_22: Record<string, string> = {
-  'h20-L18-lost': 'cb73921c:40946',
-  'h20-L40-won': '7e81b77a:20005',
-  'h45-L40-lost': 'df1a52c6:59024',
-  'h50-L150-won': 'c6274f66:20317',
-  'h50-L45-lost': 'dcb65ca0:45389',
-};
+const NODE_22: Record<string, string> = {};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);

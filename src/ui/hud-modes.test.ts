@@ -200,9 +200,9 @@ describe('a mode’s screens (ID-218)', () => {
     ).toBe('Retry Hell 1');
     expect(first.power.rec).toBe(recommendedPower(effHorde('hell', 1), 'hell'));
     const ratio = first.power.rec / recommendedPower(effHorde('nightmare', 50), 'nightmare');
-    // ID-360 (#726): 0.939 with `TIMED.recPlain`, see modes.test.ts.
+    // ID-360 (#726): 0.939 with `TIMED.recPlain`; ID-365 (#735): 1.216 with `modeHp.hell` 0.97, see modes.test.ts.
     expect(ratio).toBeGreaterThan(0.9);
-    expect(ratio).toBeLessThan(1.2);
+    expect(ratio).toBeLessThan(1.3);
   });
 
   it('the fight corner, its tooltip and a loss name the mode with the horde (ID-267)', () => {

@@ -104,19 +104,20 @@ describe('themed hordes (ID-238)', () => {
 
     it('at 1.0x Recommended Power each theme wins at least the plain horde’s wins less 4', () => {
       const plain = cells.get('plain')!.one;
-      // ID-341 MISSED: Crawl won 0 of 20 at 1.0x (plain 6, 6 at 1.3x) on the clock: its count
-      // multiplier lands in the budget. PM ruling; the other three hold.
-      for (const id of THEME_IDS.filter((t) => t !== 'crawl')) {
+      // ID-365 (#735): Crawl is back in (it won 0 of 20 on the 60 s clock). With the Recommended refit it wins 14 of 20 against the plain horde's 18
+      // (Stampede 20, Iron Wall 19, Bloat 20): Crawl's count multiplier lands in the budget, so it gets less 6, not 4. Headroom: 2 wins under the
+      // measured 14 for Crawl (the others sit 1 to 6 wins clear of plain less 4).
+      for (const id of THEME_IDS) {
         expect(cells.get(id)!.one, `${id}: ${JSON.stringify([...cells])}`).toBeGreaterThanOrEqual(
-          plain - 4,
+          plain - (id === 'crawl' ? 6 : 4),
         );
       }
     });
 
     it('at 1.3x Recommended Power each theme wins at least the plain horde’s wins less 4, and 10 of 20', () => {
       const plain = cells.get('plain')!.high;
-      // ID-341 MISSED: Crawl won 6 of 20 at 1.3x on the clock (see the 1.0x test).
-      for (const id of THEME_IDS.filter((t) => t !== 'crawl')) {
+      // ID-365 (#735): Crawl is back in; 19 of 20 at 1.3x (plain 20), 9 wins over the 10 of 20 floor.
+      for (const id of THEME_IDS) {
         const high = cells.get(id)!.high;
         const label = `${id}: ${JSON.stringify([...cells])}`;
         expect(high, label).toBeGreaterThanOrEqual(plain - 4);

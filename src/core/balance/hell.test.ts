@@ -53,9 +53,9 @@ describe('Hell (ID-222, ID-225)', () => {
     const msg = `gun level ${level}, ended at ${JSON.stringify(ends)}`;
     expect(share, msg).toBeGreaterThanOrEqual(0.15);
     // ID-284: 16 of 20 at gun level 108 (8 of 20 at 107 before); easier is accepted, re-pinned to measured.
-    // ID-366 MISSED (owner #735): the 15–80% band is not met: 20 of 20 on the 150 s / 210 s clocks (the Hell and Nightmare numbers
-    // are #735's). Pinned to the measured: at least 0.9, so an easier or a harder Hell 1 shows.
-    expect(share, msg).toBeGreaterThanOrEqual(0.9);
+    // ID-365 (#735): `TIMED.modeHp.hell` 0.82 to 0.97 (Hell 1 is a plain horde, Nightmare 50 a boss horde, so the hold squad was far over it):
+    // 9 of 20 at gun level 114 (0.45). Headroom: 7 wins under the cap, 6 over the floor.
+    expect(share, msg).toBeLessThanOrEqual(0.8);
   }, 3_600_000);
 
   it('and is stopped before Hell Horde 30 on most seeds', () => {
@@ -71,8 +71,8 @@ describe('Hell (ID-222, ID-225)', () => {
     'a squad well over Recommended Power does not lose repeatedly: hell %i',
     (n) => {
       const won = keep(`over hell ${n}`, () => wins(withRef(squadAbove('hell', n, 1.3)), n, 5));
-      // ID-341 MISSED: Hell 30 at 130% won 3 of 5 with bossAt 50 (4 of 5 before the fix round).
-      expect(won, `hell Horde ${n} at 130%`).toBeGreaterThanOrEqual(n === 30 ? 3 : 4);
+      // ID-365 (#735): 20 of 20 at Hordes 10, 20 and 30 (5 of 5 on these seeds); the bound fails at 3, two wins under.
+      expect(won, `hell Horde ${n} at 130%`).toBeGreaterThanOrEqual(4);
     },
     3_600_000,
   );

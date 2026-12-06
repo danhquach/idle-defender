@@ -25,7 +25,7 @@ describe('mid-game horde-only hordes (ID-102)', () => {
    * every one, since Horde 10's boss unlocks Heavy Rounds (ID-127) and the squad is
    * stronger past it by design.
    */
-  // ID-366 MISSED (owner #735): 0.65, not 0.75: 11 of 16 seeds lose a new horde at the first try on the 150 s clock (12 needed before).
+  // ID-365 (#735), restated in design §11: 0.65, not 0.75: 11 of 16 seeds lose a new horde at the first try on the 150 s clock (12 needed before).
   const WALL_SEEDS = Math.ceil(SEEDS * 0.65);
   /**
    * Most replays a seed spends farming past any one horde, with average luck. ID-155: at most
