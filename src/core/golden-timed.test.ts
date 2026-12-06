@@ -64,9 +64,15 @@ const GOLDEN: Record<string, string> = {
  * ID-366 (#736): the 150 s / 210 s clocks, `clockHp`, the last surge at 3x and the refitted Recommended Power re-recorded every case
  * on Node 25 (same outcomes: the keys did not change). The Node 22 entries below are taken from this ticket's CI.
  * ID-365 (#735): `POWER.rec.timed`, `TIMED.recPlain`, `TIMED.recBoss` re-recorded h10, h20 (both), h30 (both), h45 and h50 (both) on Node 25 (only `rec`
- * moved: the fights, outcomes and keys did not); h1, h4, h5 and the replay did not move. The Node 22 entries are dropped until CI's values are filled in.
+ * moved: the fights, outcomes and keys did not); h1, h4, h5 and the replay did not move. The Node 22 entries below are taken from this ticket's CI.
  */
-const NODE_22: Record<string, string> = {};
+const NODE_22: Record<string, string> = {
+  'h20-L18-lost': 'ceb75ca0:40946',
+  'h20-L40-won': '2c324c56:20005',
+  'h45-L40-lost': '9ff63168:59024',
+  'h50-L150-won': '2c6520e2:20317',
+  'h50-L45-lost': '3d3f008c:45389',
+};
 
 /** Node's major version: picks the digests recorded on that runtime. */
 const nodeMajor = Number(process.versions.node.split('.')[0]);
