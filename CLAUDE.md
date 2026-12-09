@@ -21,7 +21,7 @@
 
   Add unit tests that push hostile payloads through each path. Findings must be resolved, and the PR body says the check passed.
 
-- **MUST wait for approval before commit.** After QA and review pass, present the results and the proposed changes, then STOP and wait for the PM's explicit approval before committing (and before pushing). No exceptions — a green suite is not approval.
+- **MUST wait for approval before commit.** After QA and review pass, present the results and the proposed changes, then STOP and wait for the PM's explicit approval before committing (and before pushing). A green suite is not approval. The one exception: when the PM asks for a ticket to be done **autonomously**, that request is the PM's approval to commit, push the ticket's branch, open the PR, turn on auto-merge (or merge it when all green), close the issue and remove the worktree, once QA, the reviews and the PII gate have passed. Only three things still stop an autonomous run and go to the PM: sensitive data would leak, a destructive action the PM has not acknowledged, or a critical problem that could do serious damage.
 - **Branch review before merge.** When pushing a branch, run a code review of the full branch diff (`main..HEAD`) — correctness, tests, and the spec's acceptance criteria for that ticket.
 - **Close the ticket when done.** After the work is merged, close the GitHub issue with a closing comment linking the PR.
 - **Merge only when all green.** Merge to `main` only when: review findings are resolved, all tests/CI pass, and the ticket's acceptance criteria are met. No self-merge over open findings.
@@ -41,7 +41,7 @@ Before pushing any branch, audit `main..HEAD` plus the PR description against th
 # Communication
 
 - Default reply style: brief. Lead with the recommendation, a few bullets max, no walls of text; detail goes in docs, not chat.
-- Wait for explicit confirmation before committing/pushing work (see the QA/review/approval gate above).
+- Wait for explicit confirmation before committing/pushing work (see the QA/review/approval gate above), except in an autonomous run, which the PM has pre-approved.
 
 # Identity
 
