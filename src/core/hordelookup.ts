@@ -1,7 +1,15 @@
 // Pure reads of the fight state (ID-331): due-time check, card / research / Mk / perk
 // lookups, shop buffs.
 import { gunCrit, type Held } from './armoury.ts';
-import { type BuffId, CARD, CARD_MAX_LEVEL, type PerkId, SHOP } from './data.ts';
+import {
+  type BuffId,
+  CARD,
+  CARD_MAX_LEVEL,
+  type PerkId,
+  SHOP,
+  SKILLS,
+  type SkillId,
+} from './data.ts';
 import { TECH_FX, type TechId } from './techdata.ts';
 import { gunOf, isGun } from './loadout.ts';
 import { levelScale } from './perks.ts';
@@ -282,3 +290,59 @@ export const shamblerHp = (
   s.timed
     ? timedHp('shambler', s.hordeNumber, timedScale(s))
     : enemyHp('shambler', s.hordeNumber, s.wave, s.hpScale);
+
+/**
+ * A skill's research tier on one of its two paths this fight (ID-291): 0 (none), 1 or 2, the highest
+ * researched counting, not the sum. Readiness (`ready`) and Firepower (`fire`) are separate paths and
+ * stack. Not gated on a card or a pick: a skill's nodes act on that skill alone.
+ */
+export const skillTier = (
+  s: Pick<HordeState, 'tech'>,
+  skill: SkillId,
+  path: 'ready' | 'fire',
+): 0 | 1 | 2 => {
+  if (hasTech(s, `${skill}-${path}-2`)) return 2;
+  return hasTech(s, `${skill}-${path}-1`) ? 1 : 0;
+};
+
+/** Skill `id`'s cooldown in fight seconds (ID-291): Readiness takes 10% / 20% off; the plain number at tier 0. */
+export const skillCooldown = (s: Pick<HordeState, 'tech'>, id: SkillId): number => {
+  const tier = skillTier(s, id, 'ready');
+  return tier === 0 ? SKILLS[id].cooldown : SKILLS[id].cooldown * TECH_FX.skill.cooldown[tier - 1]!;
+};
+
+/** How many bombs an Airstrike drops (ID-291): Readiness adds 3 / 6 to `SKILLS.airstrike.count`. */
+export const bombCount = (s: Pick<HordeState, 'tech'>): number => {
+  const tier = skillTier(s, 'airstrike', 'ready');
+  return tier === 0
+    ? SKILLS.airstrike.count
+    : SKILLS.airstrike.count + TECH_FX.skill.bombs[tier - 1]!;
+};
+
+/** An Airstrike bomb's blast radius in px (ID-291): Firepower widens it 10% / 20%; the plain number at tier 0. */
+export const bombRadius = (s: Pick<HordeState, 'tech'>): number => {
+  const tier = skillTier(s, 'airstrike', 'fire');
+  return tier === 0
+    ? SKILLS.airstrike.radius
+    : SKILLS.airstrike.radius * TECH_FX.skill.blast[tier - 1]!;
+};
+
+/** Skill `id`'s Firepower damage factor (ID-291): 1.1 / 1.2; 1 with none. */
+export const skillBoost = (s: Pick<HordeState, 'tech'>, id: SkillId): number => {
+  const tier = skillTier(s, id, 'fire');
+  return tier === 0 ? 1 : TECH_FX.skill.damage[tier - 1]!;
+};
+
+/** Seconds the Gunship Run's helicopter fires (ID-291): Readiness adds 2 / 4 to `SKILLS.gunship.stay`. */
+export const gunshipStay = (s: Pick<HordeState, 'tech'>): number => {
+  const tier = skillTier(s, 'gunship', 'ready');
+  return tier === 0 ? SKILLS.gunship.stay : SKILLS.gunship.stay + TECH_FX.skill.stay[tier - 1]!;
+};
+
+/** The Gunship Run's fire circle in px (ID-291): Firepower widens it 20% / 40% (50 to 60 / 70). */
+export const gunshipRadius = (s: Pick<HordeState, 'tech'>): number => {
+  const tier = skillTier(s, 'gunship', 'fire');
+  return tier === 0
+    ? SKILLS.gunship.radius
+    : SKILLS.gunship.radius * TECH_FX.skill.circle[tier - 1]!;
+};

@@ -238,9 +238,11 @@ describe('hud', () => {
 
   it('shows the skill button as a dry run, cooling down and armed (ID-019, ID-139)', () => {
     const s = horde();
-    expect(skillButtons(s, null).map((b) => [b.label, b.cost, b.variant, b.reason])).toEqual([
-      ['Airstrike', '40', 'locked', 'Research Airstrike first'],
-    ]);
+    expect(
+      skillButtons(s, null)
+        .map((b) => [b.label, b.cost, b.variant, b.reason])
+        .slice(0, 1),
+    ).toEqual([['Airstrike', '40', 'locked', 'Research Airstrike first']]);
     s.skills = ['airstrike'];
     s.cash = 50;
     s.time = 0.5;

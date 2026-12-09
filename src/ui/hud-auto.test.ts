@@ -12,6 +12,7 @@ import { setup } from '../core/testing.ts';
 import {
   AUTO_KEY,
   AUTO_NOTE_MS,
+  GUNSHIP_AUTO_KEY,
   fightKeyName,
   HOLD_MS,
   SKILL_KEYS,
@@ -122,9 +123,25 @@ describe('the Auto pill (ID-140, ID-232)', () => {
   it('E is read by its place, so it is the same key on any layout, and clashes with no fight key', () => {
     expect(fightKeyName({ code: 'KeyE', key: 'é' })).toBe(AUTO_KEY);
     expect(fightKeyName({ code: 'KeyE', key: 'E' })).toBe(AUTO_KEY);
-    expect([...SKILL_KEYS, ...Object.values(SPEED_KEYS), '1', '2', '3', ' ']).not.toContain(
+    // Neither Auto key is the other's, nor a skill or speed key (Gunship Run's is C, ID-291).
+    expect([
+      ...SKILL_KEYS,
+      ...Object.values(SPEED_KEYS),
+      '1',
+      '2',
+      '3',
+      ' ',
+      GUNSHIP_AUTO_KEY,
+    ]).not.toContain(AUTO_KEY);
+    expect([
+      ...SKILL_KEYS,
+      ...Object.values(SPEED_KEYS),
+      '1',
+      '2',
+      '3',
+      ' ',
       AUTO_KEY,
-    );
+    ]).not.toContain(GUNSHIP_AUTO_KEY);
   });
 
   it('a click goes to the app, and never aims', () => {

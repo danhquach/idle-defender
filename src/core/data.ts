@@ -2306,7 +2306,8 @@ export const BUFF_IDS: readonly BuffId[] = ['adrenaline', 'overdrive'];
 // --- Active skills (ID-019). Design §4. ---
 
 // Flashbang and Molotov were skills here until ID-139 made them throwable cards (`CARD`).
-export type SkillId = 'airstrike';
+// Gunship Run (ID-291) is appended: the order is the bar's order and the save's.
+export type SkillId = 'airstrike' | 'gunship';
 /**
  * Skills bought with horde cash, each researched at the Lab first and hitting enemies
  * only, within `radius` of where each lands. `aim` is what the player picks: an area
@@ -2328,8 +2329,31 @@ export const SKILLS = {
     share: 4,
     every: 0.1,
   },
+  /**
+   * Gunship Run (ID-291, design §4): no aim. A helicopter flies in for `arrive` s (no fire), hovers
+   * firing for `stay` s, then flies off for `leave` s (drawn only). It picks a target at arrival and
+   * every `look` s (the most dangerous enemy, else the densest group within `group` px) and deals
+   * `share` of this wave's Shambler HP a second to every enemy within `radius` px of its fire point.
+   * `cooldown` counts from the call.
+   */
+  gunship: {
+    aim: 'none',
+    cost: 40,
+    cooldown: 60,
+    arrive: 0.8,
+    stay: 6,
+    leave: 0.8,
+    look: 0.5,
+    group: 80,
+    radius: 50,
+    share: 1,
+  },
 } as const;
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
+/** The skills the player aims at an area (`aim: 'area'`): they have an `area`, a bomb `count` and an `every`. */
+export type AreaSkillId = {
+  [K in SkillId]: (typeof SKILLS)[K] extends { readonly aim: 'area' } ? K : never;
+}[SkillId];
 /**
  * Airstrike auto-aim (ID-140): it fires only where its circle covers at least `min` live
  * enemies, looking again every `look` fight s while it holds.

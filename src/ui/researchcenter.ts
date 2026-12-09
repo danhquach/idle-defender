@@ -31,8 +31,9 @@ import {
 } from '../storage/settings.ts';
 import type { SaveStorage } from '../storage/save.ts';
 import { groupCount, groupOf, groupRows } from './logisticsgroups.ts';
-import { ART_URLS, techArt } from './sprites.ts';
+import { ART_URLS, SKILL_ICON, techArt, type ArtId } from './sprites.ts';
 import {
+  ACTIVE_SKILL_NAME,
   MODE_NAME,
   refusalText,
   refusedText,
@@ -51,6 +52,7 @@ export const RESEARCH_WAIT = 'Research between hordes';
 const TAB_NAME: Readonly<Record<TechTab, string>> = {
   upgrades: 'Upgrades',
   kit: 'Ammo & throwables',
+  skills: 'Skills',
   grades: 'Gun grades',
   logistics: 'Logistics',
 };
@@ -76,6 +78,8 @@ const labelFor = (tab: TechTab, game: Pick<GameState, 'tech'>): string => {
 const COLUMN_NAME: Readonly<Record<TechTab, readonly string[]>> = {
   upgrades: ['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4'],
   kit: ['Unlock', 'Mk II', 'Mk III'],
+  // Skills (ID-291): the skill's own tile, then each path's two tiers.
+  skills: ['Skill', 'I', 'II'],
   grades: ['Legendary', 'Mythic'],
   // Logistics (ID-312): no headings, a node's numeral is its tier (the columns: `columnsOf`).
   logistics: [],
@@ -108,10 +112,18 @@ const isSlotNode = (id: TechId): boolean => TECH[id].branch === 'tools';
 /** Card Block's nodes (ID-345): the three tiers of the Block row. */
 const isBlockNode = (id: TechId): boolean => TECH[id].branch === 'block';
 
+/** A Skills node's meta line (ID-291): the skill, then its path and tier ("Gunship Run · Readiness I"). */
+function skillMeta(id: TechId): string {
+  const node = TECH[id];
+  const skill = node.branch.startsWith('gunship') ? 'Gunship Run' : 'Airstrike';
+  return id === 'gunship' ? `${skill} · Unlock` : `${skill} · ${TECH_SHORT[id]}`;
+}
+
 /** The panel's meta line: the Ammo & throwables column, a slot node's group, else "Tier n · Branch". */
 function metaLine(tab: TechTab, id: TechId): string {
   const node = TECH[id];
   if (tab === 'kit') return `${COLUMN_NAME.kit[node.tier - 1]!} · ${TECH_BRANCH_NAME[node.branch]}`;
+  if (tab === 'skills') return skillMeta(id);
   if (isSlotNode(id)) {
     const group = TECH_GROUPS.find((g) => g.branches.includes(node.branch))!;
     return TECH_GROUP_NAME[group.id];
@@ -130,6 +142,11 @@ const SHORT_NAMED: ReadonlySet<TechBranch> = new Set([
   'field-training',
   'swift-patrols',
   'bargain-crafting',
+  // Skills (ID-291): "Readiness I" says the row's path; the skill is the root tile's.
+  'airstrike-ready',
+  'airstrike-fire',
+  'gunship-ready',
+  'gunship-fire',
 ]);
 
 /**
@@ -204,6 +221,7 @@ export const researchQuestion = (id: TechId, cost: number, scrap: number): strin
     node.tier >= 3 ||
     id === 'hand-loads' ||
     (TECH_TABS.kit as readonly TechBranch[]).includes(node.branch) ||
+    (TECH_TABS.skills as readonly TechBranch[]).includes(node.branch) ||
     (TECH_TABS.logistics as readonly TechBranch[]).includes(node.branch);
   const effect = repeats ? `${TECH_EFFECT[id]} ` : '';
   return `Research ${TECH_NAME[id]} for ${thousands(cost)} Scrap? ${effect}You have ${thousands(scrap)}.`;
@@ -312,7 +330,8 @@ export function connectors(
     const row = rowOf(id);
     for (const from of needs) {
       const parent = TECH[from];
-      const y1 = rowOf(from) + 0.5;
+      // Gunship Run's unlock spans its pair of rows (ID-291): its lines leave from the pair's middle.
+      const y1 = rowOf(from) + (tab === 'skills' && from === 'gunship' ? 1 : 0.5);
       const y2 = row + 0.5;
       let shape: SVGElement;
       if (tier < 4) {
@@ -344,6 +363,19 @@ export function connectors(
       // Solid once its source is researched.
       shape.dataset.done = String(have.includes(from));
       svg.append(shape);
+    }
+    // The Airstrike is free (ID-291): its I nodes need nothing, and a line from its fixed tile, always
+    // researched, runs from the middle of its pair of rows.
+    if (tab === 'skills' && tier === 2 && needs.length === 0) {
+      const line = doc.createElementNS(SVG_NS, 'line');
+      line.setAttribute('x1', '0.5');
+      line.setAttribute('x2', String(tier - 0.5));
+      line.setAttribute('y1', String(row - (row % 2) + 1));
+      line.setAttribute('y2', String(row + 0.5));
+      line.dataset.from = 'airstrike';
+      line.dataset.to = id;
+      line.dataset.done = 'true';
+      svg.append(line);
     }
   }
   return svg;
@@ -406,7 +438,9 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
           ? 'Gun grades chart'
           : tab === 'logistics'
             ? 'Logistics chart'
-            : 'Upgrade chart',
+            : tab === 'skills'
+              ? 'Skills chart'
+              : 'Upgrade chart',
     );
     const detail = el('section', 'research-detail');
     detail.setAttribute('aria-live', 'polite');
@@ -482,12 +516,17 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
    * the name and the state words say it all.
    */
   function artEl(id: TechId, state: NodeState): HTMLElement {
-    const art = techArt(id);
+    const box = artBox(techArt(id), state);
+    // A gun grade's plate takes its grade's colour (ID-305).
+    if (TECH[id].branch === 'grades') box.dataset.grade = id.slice('grade-'.length);
+    return box;
+  }
+
+  /** The picture box for `art`, dimmed by `state`. */
+  function artBox(art: ArtId, state: NodeState): HTMLElement {
     const box = el('span', 'research-art');
     box.dataset.art = art;
     box.dataset.state = state;
-    // A gun grade's plate takes its grade's colour (ID-305).
-    if (TECH[id].branch === 'grades') box.dataset.grade = id.slice('grade-'.length);
     box.setAttribute('aria-hidden', 'true');
     const img = doc.createElement('img');
     img.className = 'research-art-img';
@@ -497,6 +536,28 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
     img.src = ART_URLS[art]!;
     box.append(img);
     return box;
+  }
+
+  /**
+   * The Airstrike's root tile on the Skills chart (ID-291): free from the start, so shown researched, not a
+   * node (no button, not counted, not selectable), across its pair of rows with a line to each path.
+   */
+  function freeSkillTile(row: number): HTMLElement {
+    const tile = el('div', 'research-node research-fixed');
+    tile.dataset.state = 'done';
+    tile.dataset.fixed = 'airstrike';
+    // The lines land on it by id, as on a node.
+    tile.dataset.id = 'airstrike';
+    tile.style.gridRow = `${row} / span 2`;
+    tile.style.gridColumn = '2';
+    tile.setAttribute('role', 'group');
+    tile.setAttribute('aria-label', 'Airstrike, free, researched');
+    tile.append(
+      artBox(SKILL_ICON.airstrike, 'done'),
+      el('span', 'research-node-name', ACTIVE_SKILL_NAME.airstrike),
+      faceEl('✓ Free'),
+    );
+    return tile;
   }
 
   /** One node's button, in grid row `gridRow`. */
@@ -626,9 +687,15 @@ export function createResearchCenter(root: HTMLElement, opts: ResearchOptions): 
         none.style.gridColumn = '2';
         nodes.push(none);
       }
-      for (const id of v.nodes.filter((t) => TECH[t].branch === branch))
-        nodes.push(nodeButton(v, game, id, row + firstRow(v.tab)));
+      for (const id of v.nodes.filter((t) => TECH[t].branch === branch)) {
+        const b = nodeButton(v, game, id, row + firstRow(v.tab));
+        // Gunship Run's unlock is the root of both its rows (ID-291).
+        if (id === 'gunship') b.style.gridRow = `${row + firstRow(v.tab)} / span 2`;
+        nodes.push(b);
+      }
     });
+    // First, so the chart's last node is one a click selects.
+    if (v.tab === 'skills') nodes.unshift(freeSkillTile(firstRow(v.tab)));
     v.chart.replaceChildren(...nodes);
     v.scroll.dispatchEvent(new Event('scroll'));
   }

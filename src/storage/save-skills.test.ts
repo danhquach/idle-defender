@@ -26,8 +26,12 @@ function reread(game: GameState, change: (g: Loose) => void = () => {}) {
 
 describe('save: the skill pick (ID-100)', () => {
   it('is version 26, and round-trips every pick', () => {
-    expect(SAVE_VERSION).toBe(33);
-    const picks = [[], ...SKILL_IDS.map((k) => [k])] as GameState['skillPick'][];
+    expect(SAVE_VERSION).toBe(34);
+    // Gunship Run's round trip needs its node: save-gunship.test.ts has it (ID-291).
+    const picks = [
+      [],
+      ...SKILL_IDS.filter((k) => k === 'airstrike').map((k) => [k]),
+    ] as GameState['skillPick'][];
     for (const p of picks) {
       const g = picked(...p);
       expect(decodeSave(encodeSave(g, NOW))?.game).toEqual(g);
@@ -190,6 +194,6 @@ describe('save: the retired Flashbang and Molotov skills (ID-139)', () => {
     const back = researched(['flashbang', 'molotov'], ['airstrike']);
     expect(back).not.toBeNull();
     expect(JSON.parse(encodeSave(back!.game, NOW)).game.skillPick).toEqual(['airstrike']);
-    expect(SAVE_VERSION).toBe(33); // ID-139 bumped nothing; 22 is ID-155's
+    expect(SAVE_VERSION).toBe(34); // ID-139 bumped nothing; 22 is ID-155's
   });
 });

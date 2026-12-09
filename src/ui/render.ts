@@ -15,10 +15,12 @@ import { roared } from '../core/hordeboss.ts';
 import { dazed, howled, moatPhase, moatStrip, shocked, slickRadius } from '../core/hordeeffects.ts';
 import { sandbagged } from '../core/horde.ts';
 import { mortars } from '../core/hordethrow.ts';
-import { took } from '../core/hordelookup.ts';
+import { gunshipRadius, took } from '../core/hordelookup.ts';
 import { WALL_GUN } from '../core/hordeshots.ts';
 import type { Bullet, Defender, Enemy } from '../core/hordetypes.ts';
 import { throwArea } from '../core/skills.ts';
+import { gunshipAt } from './gunship.ts';
+import { drawCopter, drawCopterShadow } from './gunshipdraw.ts';
 import {
   depthSort,
   FIGHT_FRAME,
@@ -426,6 +428,9 @@ export function drawScene(
     ctx.fill();
     ctx.globalAlpha = 1;
   }
+  // Gunship Run's helicopter shadow lies under the units (ID-291).
+  const copter = scene.gunship ? gunshipAt(scene, scene.gunship, cam, view) : null;
+  if (copter) drawCopterShadow(ctx, copter, cam);
   // A miss's dust kick is on the ground too.
   for (const i of scene.impacts) if (!i.hit) drawImpact(ctx, i, scene.time, cam);
 
@@ -806,6 +811,19 @@ export function drawScene(
   for (const i of scene.incoming) {
     const fall = thrownFall(i, scene.time);
     if (fall !== null) drawThrown(ctx, art, i, fall, cam, anim?.reduced ?? false);
+  }
+  // The helicopter, its rotor and tracers over everything, where the bombs are (ID-291).
+  if (copter && scene.gunship) {
+    drawCopter(
+      ctx,
+      art,
+      scene.gunship,
+      copter,
+      scene.time,
+      cam,
+      gunshipRadius(scene),
+      anim?.reduced ?? false,
+    );
   }
   if (aim) {
     // An airstrike shows the area its bombs land in (ID-107, ID-139), fire orange, and one

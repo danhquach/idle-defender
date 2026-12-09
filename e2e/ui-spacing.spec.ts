@@ -326,12 +326,15 @@ for (const [name, width, height] of SHAPES) {
     // The Auto pill rides above the Airstrike button, not over its top border.
     const [pill] = await boxes(page, '.hud-auto-pill');
     expect(pill, 'the Auto pill shows').toBeTruthy();
-    const [strike] = await page.locator('.hud-auto-pill').evaluate((e) => {
-      const b = e
-        .parentElement!.querySelector('button:not(.hud-auto-pill)')!
-        .getBoundingClientRect();
-      return [{ x: b.x, y: b.y, w: b.width, h: b.height }];
-    });
+    const [strike] = await page
+      .locator('.hud-auto-pill')
+      .first()
+      .evaluate((e) => {
+        const b = e
+          .parentElement!.querySelector('button:not(.hud-auto-pill)')!
+          .getBoundingClientRect();
+        return [{ x: b.x, y: b.y, w: b.width, h: b.height }];
+      });
     expect(
       pill!.y + pill!.h,
       `pill ${fmt(pill!)} above the button ${fmt(strike!)}`,

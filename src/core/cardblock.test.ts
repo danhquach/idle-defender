@@ -105,7 +105,7 @@ describe('the nodes (ID-345: three tiers on the Block row)', () => {
     expect(TECH[CB1]).toEqual({ branch: 'block', tier: 1, cost: 500, needs: [] });
     expect(TECH[CB2]).toEqual({ branch: 'block', tier: 2, cost: 1500, needs: [CB1] });
     expect(TECH[CB]).toEqual({ branch: 'block', tier: 3, cost: 3000, needs: [CB2] });
-    expect(TECH_IDS.slice(-3)).toEqual([CB, CB1, CB2]);
+    expect(TECH_IDS.slice(-12, -9)).toEqual([CB, CB1, CB2]);
     expect(TECH_TABS.logistics).toContain('block');
     expect(CARD_BLOCK.tiers.map((t) => t.cap)).toEqual([6, 4, 2]);
     expect(CARD_BLOCK.tiers.map((t) => [t.id, t.cap])).toEqual([

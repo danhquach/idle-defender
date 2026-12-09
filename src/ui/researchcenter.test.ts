@@ -115,6 +115,7 @@ describe('texts', () => {
         TECH[id].tier >= 3 ||
         id === 'hand-loads' ||
         tabNodes('kit').includes(id) ||
+        tabNodes('skills').includes(id) ||
         tabNodes('logistics').includes(id);
       expect(asks.includes(TECH_EFFECT[id]), id).toBe(repeats);
     }
@@ -514,6 +515,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
     expect(tabs).toEqual([
       'Upgrades · 0/14',
       'Ammo & throwables · 0/23',
+      'Skills · 0/9',
       'Gun grades · 0/2',
       'Logistics · 0/35',
     ]);
@@ -522,6 +524,7 @@ describe('the Ammo & throwables tab (ID-284)', () => {
     expect([...document.querySelectorAll('.camp-tab')].map((t) => t.textContent)).toEqual([
       'Upgrades · 1/14',
       'Ammo & throwables · 3/23',
+      'Skills · 0/9',
       'Gun grades · 0/2',
       'Logistics · 0/35',
     ]);
@@ -720,6 +723,56 @@ describe('the Ammo & throwables tab (ID-284)', () => {
   });
 });
 
+describe('the Skills tab (ID-291)', () => {
+  const open = (initial: GameState) => {
+    const m = mount(initial);
+    m.rc.open();
+    document.querySelector<HTMLButtonElement>('#camp-tab-skills')!.click();
+    return m;
+  };
+
+  it('is the third tab, counting its own 9 nodes', () => {
+    expect(tabLabel('skills', 0, 9)).toBe('Skills · 0/9');
+    expect(tabNodes('skills')).toHaveLength(9);
+  });
+
+  it('draws a fixed Airstrike tile (no button, not counted) and Gunship Run as the root of two rows', () => {
+    open(game(0));
+    const fixed = document.querySelector<HTMLElement>('#camp-panel-skills .research-fixed')!;
+    expect(fixed.dataset.fixed).toBe('airstrike');
+    expect(fixed.tagName).not.toBe('BUTTON');
+    expect(fixed.textContent).toContain('Airstrike');
+    expect(fixed.getAttribute('aria-label')).toBe('Airstrike, free, researched');
+    expect(document.querySelectorAll('#camp-panel-skills .research-node')).toHaveLength(10);
+    expect(node('gunship').style.gridRow).toMatch(/ \/ span 2$/);
+    const heads = [...document.querySelectorAll('#camp-panel-skills .research-tier')].map(
+      (h) => h.textContent,
+    );
+    expect(heads).toEqual(['Skill', 'I', 'II']);
+    const rows = [...document.querySelectorAll('#camp-panel-skills .research-branch')].map(
+      (h) => h.textContent,
+    );
+    expect(rows).toEqual(['Readiness', 'Firepower', 'Readiness', 'Firepower']);
+  });
+
+  it('a line from the Airstrike to each of its tier I nodes, one from Gunship Run to each of its own', () => {
+    open(game(0));
+    const lines = [...document.querySelectorAll<SVGElement>('#camp-panel-skills [data-from]')];
+    const from = (f: string) => lines.filter((l) => l.dataset.from === f).map((l) => l.dataset.to);
+    expect(from('airstrike').sort()).toEqual(['airstrike-fire-1', 'airstrike-ready-1']);
+    expect(from('gunship').sort()).toEqual(['gunship-fire-1', 'gunship-ready-1']);
+    expect(from('airstrike-ready-1')).toEqual(['airstrike-ready-2']);
+  });
+
+  it('Gunship Run is researched from the chart, and its paths wait for it', () => {
+    const { st } = open(game(5000));
+    expect(node('gunship').disabled).toBe(false);
+    expect(node('gunship-ready-1').dataset.state).toBe('locked');
+    st.game = game(5000, ['gunship']);
+    expect(st.game.tech).toContain('gunship');
+  });
+});
+
 describe('the Logistics tab (ID-312)', () => {
   const logiTab = (): HTMLButtonElement =>
     document.querySelector<HTMLButtonElement>('#camp-tab-logistics')!;
@@ -772,7 +825,7 @@ describe('the Logistics tab (ID-312)', () => {
     const { rc, st } = mount(game(0));
     rc.open();
     expect(logiTab().textContent).toBe('Logistics · 0/35');
-    expect(Object.keys(TECH_TABS)).toEqual(['upgrades', 'kit', 'grades', 'logistics']);
+    expect(Object.keys(TECH_TABS)).toEqual(['upgrades', 'kit', 'skills', 'grades', 'logistics']);
     st.game = game(0, ['extra-reroll-1', 'extra-reroll-2', 'extra-ban-1']);
     rc.refresh();
     expect(logiTab().textContent).toBe('Logistics · 3/35');

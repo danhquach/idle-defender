@@ -98,7 +98,7 @@ const place = (id: string): number => (ORDER.indexOf(id) + ORDER.length + 1) % (
 /** The groups of tabs that stay on the phone sheet as pills, each while one of them is on show. */
 const PILLS: readonly (readonly string[])[] = [
   ['weapons', 'craft'],
-  ['upgrades', 'kit', 'grades', 'logistics'],
+  ['upgrades', 'kit', 'skills', 'grades', 'logistics'],
 ];
 
 let serial = 0;

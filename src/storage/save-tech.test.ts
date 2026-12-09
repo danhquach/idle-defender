@@ -61,7 +61,7 @@ function expectClean(value: unknown): TechId[] {
 
 describe('save: Research Center (ID-263)', () => {
   it('is version 28; a game with nothing researched writes no key, and loads as before', () => {
-    expect(SAVE_VERSION).toBe(33);
+    expect(SAVE_VERSION).toBe(34);
     const g = camp();
     expect('tech' in JSON.parse(encodeSave(g, NOW)).game).toBe(false);
     expect(reread(g)!.game).toEqual(g);
@@ -186,9 +186,9 @@ describe('save: Tier 4 combos (ID-264, no version bump)', () => {
   ];
   const COMBOS: TechId[] = ['wall-machine-gun', 'shock-net', 'tar-moat'];
 
-  it('ID-284 bumped the version to 28; ID-285, ID-286 and ID-296 kept it and the cap is twice the node count (39 since ID-304, 44 since ID-312, 50 since ID-313, 59 since ID-314, 67 since ID-315, 68 since ID-316, 69 since ID-317, 70 since ID-318, 71 since ID-319, 72 since ID-334, 74 since ID-345, version 33)', () => {
-    expect(SAVE_VERSION).toBe(33);
-    expect(TECH_IDS.length).toBe(74);
+  it('ID-284 bumped the version to 28; ID-285, ID-286 and ID-296 kept it and the cap is twice the node count (39 since ID-304, 44 since ID-312, 50 since ID-313, 59 since ID-314, 67 since ID-315, 68 since ID-316, 69 since ID-317, 70 since ID-318, 71 since ID-319, 72 since ID-334, 74 since ID-345, 83 since ID-291, version 34)', () => {
+    expect(SAVE_VERSION).toBe(34);
+    expect(TECH_IDS.length).toBe(83);
   });
 
   it('Piercing Mk II loads with nothing else researched, and Mk III only after it (ID-296)', () => {

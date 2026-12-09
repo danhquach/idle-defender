@@ -1889,6 +1889,99 @@
       }
     },
     {
+      "id": "icon-gunship",
+      "kind": "sprite",
+      "draw": {
+        "shapes": [
+          {
+            "points": [
+              [91, 122],
+              [249, 192],
+              [227, 233],
+              [80, 143]
+            ],
+            "fill": "#9aa274"
+          },
+          {
+            "points": [
+              [292, 141],
+              [312, 151],
+              [292, 188],
+              [273, 178]
+            ],
+            "fill": "#7f8670"
+          },
+          {
+            "points": [
+              [150, 33],
+              [480, 209],
+              [465, 237],
+              [135, 61]
+            ],
+            "fill": "#9aa274"
+          },
+          {
+            "points": [
+              [201, 266],
+              [222, 277],
+              [200, 318],
+              [179, 307]
+            ],
+            "fill": "#9ba08a"
+          },
+          {
+            "points": [
+              [319, 329],
+              [340, 340],
+              [318, 381],
+              [297, 370]
+            ],
+            "fill": "#9ba08a"
+          },
+          {
+            "points": [
+              [144, 279],
+              [363, 396],
+              [365, 430],
+              [130, 306]
+            ],
+            "fill": "#9ba08a"
+          },
+          {
+            "points": [
+              [236, 156],
+              [364, 224],
+              [408, 288],
+              [410, 337],
+              [365, 358],
+              [197, 269],
+              [187, 218]
+            ],
+            "fill": "#c2c89a"
+          },
+          {
+            "points": [
+              [352, 229],
+              [396, 282],
+              [396, 334],
+              [321, 294]
+            ],
+            "fill": "#e6f2f5"
+          },
+          {
+            "points": [
+              [377, 339],
+              [441, 367],
+              [429, 390],
+              [364, 364]
+            ],
+            "fill": "#7f8670"
+          }
+        ],
+        "outline": 14
+      }
+    },
+    {
       "id": "icon-scrap",
       "kind": "sprite",
       "style": "verbatim",
@@ -4391,6 +4484,14 @@
       "size": "512x512",
       "prompt": "keep this exact heavy round shape, colours, outline and shading, the fat rounded dark grey nose and the short brass casing with its rim, but remove the jagged grey starburst behind it completely so the round stands alone, made a little longer like an aerial bomb shell, still lying diagonally at 45 degrees with its nose to the upper right. Same hand-painted 2D game sprite style with a thick dark outline, plain flat solid magenta background #FF00FF, no starburst, no text, no cast shadow, no ground",
       "ref": "card-hollow-points"
+    },
+    {
+      "id": "gunship",
+      "kind": "sprite",
+      "model": "black-forest-labs/flux.2-klein-4b",
+      "seed": 9101,
+      "size": "768x768",
+      "prompt": "a military attack helicopter gunship with a gatling gun under its nose, olive drab with worn paint, side door open, seen from above at an angle, nose pointing to the right, the main rotor blades removed so only the rotor hub shows, tail rotor removed, compact readable silhouette."
     },
     {
       "id": "card-field-repairs",

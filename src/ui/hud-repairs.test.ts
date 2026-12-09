@@ -9,7 +9,7 @@ import type { HordeState } from '../core/hordetypes.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { useRepairs } from '../core/skills.ts';
 import { setup } from '../core/testing.ts';
-import { AUTO_KEY, fightKeyName, SKILL_KEYS, SPEED_KEYS } from './hudbase.ts';
+import { AUTO_KEY, fightKeyName, GUNSHIP_AUTO_KEY, SKILL_KEYS, SPEED_KEYS } from './hudbase.ts';
 import { createHud } from './hud.ts';
 import { REPAIRS_KEY, repairsButton } from './hudstatus.ts';
 
@@ -167,6 +167,7 @@ describe('the Field Repairs button (ID-231)', () => {
       ...SKILL_KEYS,
       ...Object.values(SPEED_KEYS),
       AUTO_KEY,
+      GUNSHIP_AUTO_KEY,
       'R',
       'S',
       'B',

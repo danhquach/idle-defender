@@ -171,6 +171,8 @@ describe('art coverage', () => {
       ...Object.values(SHOP_ICON),
       ...Object.values(SKILL_ICON),
       REPAIRS_ICON,
+      // Gunship Run's helicopter (ID-291).
+      'gunship' as const,
       ...Object.values(CARD_ICON),
       // Every Research Center node has art (ID-298); it throws for one without.
       ...TECH_IDS.map(techArt),

@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   AIRSTRIKE_HINT_SEEN_KEY,
+  AUTO_GUNSHIP_KEY,
   AUTO_STRIKE_KEY,
   CHATTER_KEY,
   clampVolume,
@@ -11,6 +12,7 @@ import {
   MOTION_KEY,
   MUTE_KEY,
   readAirstrikeHintSeen,
+  readAutoGunship,
   readAutoStrike,
   readChatter,
   readHowToSeen,
@@ -26,6 +28,7 @@ import {
   ROSTER_FOLD_KEYS,
   VOLUME_KEYS,
   writeAirstrikeHintSeen,
+  writeAutoGunship,
   writeAutoStrike,
   writeChatter,
   writeHowToSeen,
@@ -55,6 +58,52 @@ const throwing = {
     throw new Error('full');
   },
 };
+
+describe('Gunship Run auto setting (ID-291)', () => {
+  it('is off by default, round-trips and is kept apart from the Airstrike’s', () => {
+    expect(AUTO_GUNSHIP_KEY).toBe('idle-defender.gunship-auto');
+    expect(AUTO_GUNSHIP_KEY).not.toBe(AUTO_STRIKE_KEY);
+    const s = memory();
+    expect(readAutoGunship(s)).toBe(false);
+    expect(readAutoGunship(null)).toBe(false);
+    writeAutoGunship(s, true);
+    expect(s.data.get(AUTO_GUNSHIP_KEY)).toBe('1');
+    expect(readAutoGunship(s)).toBe(true);
+    expect(readAutoStrike(s)).toBe(false);
+    writeAutoStrike(s, true);
+    writeAutoGunship(s, false);
+    expect(s.data.get(AUTO_GUNSHIP_KEY)).toBe('0');
+    expect(readAutoGunship(s)).toBe(false);
+    expect(readAutoStrike(s)).toBe(true);
+  });
+
+  it('only the exact stored "1" is on; hostile text, look-alikes and huge values load as off', () => {
+    const cp = (n: number): string => String.fromCodePoint(n);
+    const hostile = [
+      'true',
+      'on',
+      ' 1',
+      '1 ',
+      '01',
+      cp(0xff11),
+      '1' + cp(0x200b),
+      cp(0x202e) + '1',
+      '{"__proto__":{"x":1}}',
+      '[1]',
+      'null',
+      '',
+      '1'.repeat(100_000),
+    ];
+    for (const v of hostile) expect(readAutoGunship(memory({ [AUTO_GUNSHIP_KEY]: v }))).toBe(false);
+    expect(({} as Record<string, unknown>).x).toBeUndefined();
+  });
+
+  it('storage that throws or is missing never breaks it', () => {
+    expect(readAutoGunship(throwing)).toBe(false);
+    expect(() => writeAutoGunship(throwing, true)).not.toThrow();
+    expect(() => writeAutoGunship(null, true)).not.toThrow();
+  });
+});
 
 describe('Reduce motion setting', () => {
   it('follows the system until the player chooses', () => {

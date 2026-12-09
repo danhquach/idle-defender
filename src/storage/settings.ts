@@ -66,6 +66,26 @@ export function writeAutoStrike(storage: SaveStorage | null, on: boolean): void 
   }
 }
 
+export const AUTO_GUNSHIP_KEY = 'idle-defender.gunship-auto';
+
+/** Whether Gunship Run's Auto is on (ID-291), kept apart from the Airstrike's: only the stored '1' is on. */
+export function readAutoGunship(storage: SaveStorage | null): boolean {
+  try {
+    return storage?.getItem(AUTO_GUNSHIP_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Stores the toggle; where the browser refuses it, it still applies until reload. */
+export function writeAutoGunship(storage: SaveStorage | null, on: boolean): void {
+  try {
+    storage?.setItem(AUTO_GUNSHIP_KEY, on ? '1' : '0');
+  } catch {
+    // Storage blocked or full.
+  }
+}
+
 export const SPEED_KEY = 'idle-defender.game-speed';
 /** The fight speeds (ID-062, ID-145): how many times fight time runs to real time. */
 export const SPEEDS = [1, 3, 5] as const;

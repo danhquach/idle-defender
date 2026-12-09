@@ -3,7 +3,7 @@
 // fight the game loop holds the fight while it is open. The field behind is inert and
 // focus stays inside until it closes, then goes back to the Menu button.
 import { CHATTER_LEVELS, type ChatterLevel } from '../storage/settings.ts';
-import { BOSS_SKILL, CARD, HORDE_ONLY, STASH_CAP, TOP_CRIT } from '../core/data.ts';
+import { BOSS_SKILL, CARD, HORDE_ONLY, SKILL_IDS, STASH_CAP, TOP_CRIT } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { exportCode, importCode, type ImportResult } from '../storage/code.ts';
 import { encodeSave } from '../storage/save.ts';
@@ -11,7 +11,8 @@ import { clampVolume, VOLUMES, type SoundSettings, type Volume } from '../storag
 import { FIELD_GREW, LEVELS_REWORKED } from './build.ts';
 import { versionText } from './version.ts';
 import { canToggleFullscreen, isFullscreen, setFullscreen } from './landscape.ts';
-import { AUTO_KEY, ENEMY_NAME, el, SPEED_KEYS } from './hudbase.ts';
+import { AUTO_KEY, ENEMY_NAME, el, GUNSHIP_AUTO_KEY, SPEED_KEYS } from './hudbase.ts';
+import { techOf } from '../core/techtree.ts';
 import { createCardIndex } from './cardindex.ts';
 import { skillHelp } from './hudpickers.ts';
 import { SQUAD_LOSS_RULE } from './hudsquad.ts';
@@ -82,21 +83,34 @@ const FULL_CONTROLS: Controls = [
   },
 ];
 
-/** The horde-only build's controls (ID-066): no building or shop; the picked skills (ID-100). */
-const SQUAD_CONTROLS: Controls = [
+/**
+ * The horde-only build's controls (ID-066): no building or shop; the picked skills (ID-100). With Gunship Run
+ * researched (`gunship`, ID-291) the skill rows name both skills and the C key joins; before, they read as ever.
+ */
+const squadControls = (gunship: boolean): Controls => [
   {
     group: 'In a horde',
     rows: [
       ['Click a survivor, then a post', 'Move that survivor'],
       ['Click an enemy', 'Everyone focuses it (click empty ground to clear)'],
       [
-        `Click a skill, or ${skillHelp().keys.join(' ')}`,
-        'Use a picked skill; Airstrike bombs the area you click next',
+        `Click a skill, or ${skillHelp(gunship ? SKILL_IDS : undefined).keys.join(' ')}`,
+        gunship
+          ? 'Use a picked skill; Airstrike bombs the area you click next, Gunship Run flies in at once'
+          : 'Use a picked skill; Airstrike bombs the area you click next',
       ],
       [
-        `Hold ${skillHelp().keys[0]}, or ${AUTO_KEY}`,
+        `Hold ${skillHelp(gunship ? SKILL_IDS : undefined).keys[0]}, or ${AUTO_KEY}`,
         'Auto on or off: the Airstrike fires by itself (a touch screen: hold the Airstrike button)',
       ],
+      ...(gunship
+        ? ([
+            [
+              `Hold ${skillHelp(SKILL_IDS).keys[1]}, or ${GUNSHIP_AUTO_KEY}`,
+              'Auto on or off: Gunship Run calls the helicopter by itself (a touch screen: hold its button)',
+            ],
+          ] as const)
+        : []),
       ['1 2 3', 'Pick a card when three are offered'],
       ['Space', 'Pause or resume the fight (or use the pause button beside the speeds)'],
       [Object.values(SPEED_KEYS).join(' '), 'Fight at 1×, 3× or 5× speed'],
@@ -108,9 +122,14 @@ const SQUAD_CONTROLS: Controls = [
     rows: [['Esc', 'Open or close this menu (when there is nothing to cancel)']],
   },
 ];
+const SQUAD_CONTROLS: Controls = squadControls(false);
 
 /** The Help tab's controls, grouped by when they apply. */
 export const CONTROLS: Controls = HORDE_ONLY ? SQUAD_CONTROLS : FULL_CONTROLS;
+
+/** The controls for `game`: with Gunship Run researched, the horde-only build's list names its key too (ID-291). */
+export const controlsFor = (game: Pick<GameState, 'tech'>): Controls =>
+  HORDE_ONLY && techOf(game).includes('gunship') ? squadControls(true) : CONTROLS;
 
 type Steps = readonly (readonly [string, string])[];
 
@@ -709,10 +728,15 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
 
   // Help.
   const keys = el('dl', 'menu-keys');
-  for (const { group, rows } of CONTROLS) {
-    keys.append(el('dt', 'menu-group', group));
-    for (const [k, what] of rows) keys.append(keyLabel(k), el('dd', '', what));
-  }
+  const drawKeys = (controls: Controls): void => {
+    const parts: HTMLElement[] = [];
+    for (const { group, rows } of controls) {
+      parts.push(el('dt', 'menu-group', group));
+      for (const [k, what] of rows) parts.push(keyLabel(k), el('dd', '', what));
+    }
+    keys.replaceChildren(...parts);
+  };
+  drawKeys(controlsFor(opts.state().game));
   const how = el('ol', 'menu-how');
   for (const [step, text] of HOW_TO_PLAY) {
     const li = el('li', '');
@@ -940,6 +964,7 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
           ? ' closes and resumes'
           : ' closes';
       cards.refresh();
+      drawKeys(controlsFor(game));
       done.textContent = resumes ? 'Resume' : 'Close';
       for (const c of confirms) {
         c.trigger.disabled = fighting;

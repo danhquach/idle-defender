@@ -39,7 +39,7 @@ import { onMapPatrol, type GameState, type RosterDefender } from './game.ts';
 import { cardLevel } from './hordelookup.ts';
 import { clearFight, tickInPlace } from './horde.ts';
 import type { Card, HordeState, UpgradeId } from './hordetypes.ts';
-import { campOf, isFit, stashCap } from './hordeonly.ts';
+import { campOf, isFit, skillOpen, stashCap } from './hordeonly.ts';
 import { createRng, rngFrom } from './rng.ts';
 import { clockOf, spawnRate } from './timedhorde.ts';
 import { xpForLevel } from './stats.ts';
@@ -186,6 +186,8 @@ export function fillStash(game: GameState, n: number, seed: number): DebugGame {
 /** Skill `id` alone picked for the next horde, or none for null. */
 export function setSkill(game: GameState, id: SkillId | null): DebugGame {
   if (id !== null && !SKILL_IDS.includes(id)) return refuse('No such skill');
+  // Gunship Run (ID-291) is refused until its node is researched, as the pick refuses it.
+  if (id !== null && !skillOpen(game, id)) return refuse('Research it first');
   return { ok: true, game: { ...game, skillPick: id === null ? [] : [id] } };
 }
 

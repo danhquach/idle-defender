@@ -106,7 +106,7 @@ describe('the node (ID-319)', () => {
   it('is Tools slot 1: 300 Scrap, nothing needed, appended last', () => {
     expect(TECH[NODE]).toEqual({ branch: 'tools', tier: 1, cost: 300, needs: [] });
     expect(TECH_TABS.logistics.at(-1)).toBe('tools');
-    expect(TECH_IDS.at(-4)).toBe(NODE);
+    expect(TECH_IDS.at(-13)).toBe(NODE);
   });
 });
 

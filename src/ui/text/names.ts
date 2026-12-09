@@ -224,6 +224,7 @@ export const SHOP_NAME: Readonly<Record<keyof typeof SHOP, string>> = {
 /** Each active skill's name (the boss skills' are `SKILL_NAME` in hudbase.ts). */
 export const ACTIVE_SKILL_NAME: Readonly<Record<keyof typeof SKILLS, string>> = {
   airstrike: 'Airstrike',
+  gunship: 'Gunship Run',
 };
 
 /** Each horde theme's name. */
@@ -377,6 +378,16 @@ export const TECH_NAME: Readonly<Record<TechId, string>> = {
   'card-block-1': 'Card Block I',
   'card-block-2': 'Card Block II',
   'card-block': 'Card Block III',
+  // Skills (ID-291).
+  gunship: 'Gunship Run',
+  'gunship-ready-1': 'Gunship Readiness I',
+  'gunship-ready-2': 'Gunship Readiness II',
+  'gunship-fire-1': 'Gunship Firepower I',
+  'gunship-fire-2': 'Gunship Firepower II',
+  'airstrike-ready-1': 'Airstrike Readiness I',
+  'airstrike-ready-2': 'Airstrike Readiness II',
+  'airstrike-fire-1': 'Airstrike Firepower I',
+  'airstrike-fire-2': 'Airstrike Firepower II',
 };
 
 /** Each node in one word, for a Tier 4 combo's locked face ("Needs Armour + Spiked"; ID-264). */
@@ -455,6 +466,16 @@ export const TECH_SHORT: Readonly<Record<TechId, string>> = {
   'card-block-1': 'Block I',
   'card-block-2': 'Block II',
   'card-block': 'Block III',
+  // Skills (ID-291): the chart's faces carry the tier; the row says which skill.
+  gunship: 'Gunship Run',
+  'gunship-ready-1': 'Readiness I',
+  'gunship-ready-2': 'Readiness II',
+  'gunship-fire-1': 'Firepower I',
+  'gunship-fire-2': 'Firepower II',
+  'airstrike-ready-1': 'Readiness I',
+  'airstrike-ready-2': 'Readiness II',
+  'airstrike-fire-1': 'Firepower I',
+  'airstrike-fire-2': 'Firepower II',
 };
 
 /** A number to at most 3 decimals, no trailing zeros: 0.345, 3.5, 4. */
@@ -539,6 +560,28 @@ const bargainWords = (
     ? `A craft costs ${cut}% less Scrap (${craftRange(0)} becomes ${craftRange(cut)}); a salvaged blueprint pays ${pays} Scrap (${BLUEPRINT.salvage} today).`
     : `${cut}% less (${craftRange(cut)}), in place of ${TECH_FX.craftCut[prev]}%; a salvaged blueprint pays ${pays}, in place of ${TECH_FX.blueprintSalvage[prev]}.`;
 };
+
+const SK = TECH_FX.skill;
+const SKG = SKILLS.gunship;
+const SKA = SKILLS.airstrike;
+/** A factor as "+10%" / "-20%". */
+const up = (f: number): string => `+${Math.round((f - 1) * 100)}%`;
+const down = (f: number): string => `-${Math.round((1 - f) * 100)}%`;
+/** A px or s number rounded to at most 2 decimals, so 60.000000000000004 reads 60. */
+const n2 = (x: number): string => String(Number(x.toFixed(2)));
+
+/** An Airstrike Readiness node's words (ID-291): the bombs and the cooldown, tier `t` (0 or 1), replacing the one before. */
+const strikeReady = (t: 0 | 1): string =>
+  `+${SK.bombs[t]} bombs (${SKA.count + SK.bombs[t]} in all, still one every ${SKA.every} s) and the cooldown ${down(SK.cooldown[t])} (${n2(SKA.cooldown * SK.cooldown[t])} s)${t === 1 ? ', in place of Readiness I' : ''}.`;
+/** An Airstrike Firepower node's words (ID-291): bomb damage and each bomb's blast radius. */
+const strikeFire = (t: 0 | 1): string =>
+  `Bomb damage ${up(SK.damage[t])} and each bomb’s blast radius ${up(SK.blast[t])} (${n2(SKA.radius * SK.blast[t])} px)${t === 1 ? ', in place of Firepower I' : ''}.`;
+/** A Gunship Run Readiness node's words (ID-291): the fire time (not the visit: the fly-in and out are extra) and the cooldown. */
+const gunReady = (t: 0 | 1): string =>
+  `Fires for ${SK.stay[t]} s longer (${SKG.stay + SK.stay[t]} s in all) and the cooldown ${down(SK.cooldown[t])} (${n2(SKG.cooldown * SK.cooldown[t])} s)${t === 1 ? ', in place of Readiness I' : ''}.`;
+/** A Gunship Run Firepower node's words (ID-291): gatling damage and the fire circle. */
+const gunFire = (t: 0 | 1): string =>
+  `Gatling damage ${up(SK.damage[t])} and the fire circle ${up(SK.circle[t])} wider (${n2(SKG.radius * SK.circle[t])} px)${t === 1 ? ', in place of Firepower I' : ''}.`;
 
 /** What each Research Center node does, in the detail panel and a confirm (ID-263, ID-284). */
 export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
@@ -703,6 +746,16 @@ export const TECH_EFFECT: Readonly<Record<TechId, string>> = {
   'card-block-1': blockWords(tierCap('card-block-1'), null),
   'card-block-2': blockWords(tierCap('card-block-2'), tierCap('card-block-1')),
   'card-block': blockWords(tierCap('card-block'), tierCap('card-block-2')),
+  // Skills (ID-291): the unlock's words, then each path's tiers; the numbers are `SKILLS` and `TECH_FX.skill`.
+  gunship: `Gunship Run can be picked before a horde: a helicopter flies in, fires its gatling at the most dangerous enemy or the densest group for ${SKG.stay} s, and flies off. ${SKG.cooldown} s cooldown.`,
+  'gunship-ready-1': gunReady(0),
+  'gunship-ready-2': gunReady(1),
+  'gunship-fire-1': gunFire(0),
+  'gunship-fire-2': gunFire(1),
+  'airstrike-ready-1': strikeReady(0),
+  'airstrike-ready-2': strikeReady(1),
+  'airstrike-fire-1': strikeFire(0),
+  'airstrike-fire-2': strikeFire(1),
 };
 
 /** Each Research Center branch's name, the chart's rows (ID-263). */
@@ -732,6 +785,11 @@ export const TECH_BRANCH_NAME: Readonly<Record<TechBranch, string>> = {
   'swift-patrols': 'Patrols',
   'bargain-crafting': 'Crafting',
   tools: 'Tools',
+  // Skills (ID-291): two rows a skill; the skill's name is the root tile's.
+  'airstrike-ready': 'Readiness',
+  'airstrike-fire': 'Firepower',
+  'gunship-ready': 'Readiness',
+  'gunship-fire': 'Firepower',
 };
 
 /** Each group of the Logistics tab's rows (ID-312). */

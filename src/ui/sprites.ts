@@ -87,6 +87,7 @@ export const ART_IDS = [
   'scorch',
   'tar-slick',
   'airstrike-bomb',
+  'gunship',
   'explosion',
   'explosion-pop',
   'explosion-smoke',
@@ -107,6 +108,7 @@ export const ART_IDS = [
   'icon-flashbang',
   'icon-molotov',
   'icon-airstrike',
+  'icon-gunship',
   'icon-scrap',
   'icon-wood',
   'icon-metal',
@@ -546,6 +548,7 @@ export const REPAIRS_ICON: ArtId = 'card-field-repairs';
 /** Each skill's icon on its button (design §15, ID-041). */
 export const SKILL_ICON: Readonly<Record<SkillId, ArtId>> = {
   airstrike: 'icon-airstrike',
+  gunship: 'icon-gunship',
 };
 
 /**
@@ -838,6 +841,16 @@ export const TECH_ART: Readonly<Partial<Record<TechId, ArtId>>> = {
   'card-block-1': 'icon-ban',
   'card-block-2': 'icon-ban',
   'card-block': 'icon-ban',
+  // Skills (ID-291): the Airstrike's Readiness shows its button icon, its Firepower the bomb; every Gunship Run node its own icon.
+  gunship: 'icon-gunship',
+  'gunship-ready-1': 'icon-gunship',
+  'gunship-ready-2': 'icon-gunship',
+  'gunship-fire-1': 'icon-gunship',
+  'gunship-fire-2': 'icon-gunship',
+  'airstrike-ready-1': 'icon-airstrike',
+  'airstrike-ready-2': 'icon-airstrike',
+  'airstrike-fire-1': 'airstrike-bomb',
+  'airstrike-fire-2': 'airstrike-bomb',
 };
 
 /**

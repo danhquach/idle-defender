@@ -501,6 +501,11 @@ export const TECH_CARDS: Readonly<Record<TechBranch, readonly UpgradeId[]>> = {
   'bargain-crafting': [],
   // Logistics (ID-316): a tool, not cards.
   tools: [],
+  // Skills (ID-291): skill nodes, not cards.
+  'airstrike-ready': [],
+  'airstrike-fire': [],
+  'gunship-ready': [],
+  'gunship-fire': [],
 };
 
 /**

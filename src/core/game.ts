@@ -547,7 +547,8 @@ export function startHorde(
     startPostId: postId,
     bank: game.power.bank,
     startedAt: now,
-    skills: SKILL_IDS.filter((id) => game.research.includes(id)),
+    // Gunship Run (ID-291) is unlocked by a Research Center node: the full game, which has none, never gets it.
+    skills: SKILL_IDS.filter((id) => id === 'airstrike' && game.research.includes(id)),
     perks: game.perks,
     perkLevels: game.perkLevels,
     research: game.research,

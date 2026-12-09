@@ -12,7 +12,7 @@ import {
   type SkillId,
 } from '../core/data.ts';
 import { bossHorde } from '../core/hordeboss.ts';
-import { repairsLeft } from '../core/hordelookup.ts';
+import { repairsLeft, skillCooldown } from '../core/hordelookup.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import { type NoJoin } from '../core/hordeonly.ts';
 import { localOf, modeOf } from '../core/modes.ts';
@@ -26,6 +26,7 @@ import type { ButtonVariant } from './kit.ts';
 import {
   SKILL_KEYS,
   AUTO_KEY,
+  GUNSHIP_AUTO_KEY,
   el,
   CAMP_KEYS,
   campKeyCap,
@@ -208,7 +209,11 @@ export function skillButtons(
   return SKILL_IDS.map((skill) => {
     const lock = skillLock(s, skill);
     const left = skillLeft(s, skill);
-    const { cost, cooldown } = SKILLS[skill];
+    const { cost } = SKILLS[skill];
+    // Readiness (ID-291) shortens it: the sweep runs over the researched number.
+    const cooldown = skillCooldown(s, skill);
+    const autoKey = skill === 'gunship' ? GUNSHIP_AUTO_KEY : AUTO_KEY;
+    const aims = SKILLS[skill].aim === 'area';
     const name = ACTIVE_SKILL_NAME[skill];
     // The horde-only build (ID-100): only the picked skills show, free, each with its key.
     const free = s.freeSkills !== undefined;
@@ -229,9 +234,13 @@ export function skillButtons(
       // The full game has no skill key: a click aims, a hold or E sets Auto.
       reason:
         lockText(lock) ??
-        (key
-          ? `${key}: aim · Hold ${key} or press ${AUTO_KEY}: Auto`
-          : `Click: aim · Hold or press ${AUTO_KEY}: Auto`),
+        (aims
+          ? key
+            ? `${key}: aim · Hold ${key} or press ${autoKey}: Auto`
+            : `Click: aim · Hold or press ${autoKey}: Auto`
+          : key
+            ? `${key}: call · Hold ${key} or press ${autoKey}: Auto`
+            : `Click: call · Hold or press ${autoKey}: Auto`),
       // Still pressed while a card offer holds the skills: the pick leaves it armed (ID-159).
       armed: skill === armed && (lock === null || offerHolds(s)),
       hidden: free && slot < 0,

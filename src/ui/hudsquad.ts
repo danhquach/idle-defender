@@ -458,7 +458,7 @@ export function squadStart(game: GameState, picked: number = localHorde(game)): 
     button: now.button,
     squad: true,
     picker,
-    skills: skillPicker(game.skillPick),
+    skills: skillPicker(game),
     kit: kitPicker(game),
     camp: noCamp(game),
     debrief: {
@@ -628,7 +628,7 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
       button: ending ? 'Continue' : goOn,
       squad: true,
       picker,
-      skills: skillPicker(game.skillPick),
+      skills: skillPicker(game),
       kit: kitPicker(game),
       camp: noCamp(game),
       debrief: {
@@ -724,7 +724,7 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
     button: goOn,
     squad: true,
     picker,
-    skills: skillPicker(game.skillPick),
+    skills: skillPicker(game),
     kit: kitPicker(game),
     camp: noCamp(game),
     debrief: {
