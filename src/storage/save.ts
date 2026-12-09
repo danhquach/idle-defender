@@ -118,7 +118,7 @@ import {
   THEME_IDS,
   THEMES,
 } from '../core/data.ts';
-import { TECH_FX, TECH_IDS, type TechId } from '../core/techdata.ts';
+import { SKILL_NODES, TECH_FX, TECH_IDS, type TechId } from '../core/techdata.ts';
 import { themedSlotsBeaten } from '../core/themes.ts';
 import { cleanTech } from '../core/techtree.ts';
 import { asAutoSalvage } from '../core/autosalvage.ts';
@@ -243,6 +243,12 @@ export const REJECTED_KEY = 'idle-defender.save.rejected';
  * refuse the save), and only while its node (`auto-best-gun`) is in the cleaned `tech`. A v30 or
  * older save has it off, and one marked so that carries the key is refused (it never wrote one).
  *
+ * 34 since Gunship Run and the Skills research (ID-291): `tech` may hold the nine skill nodes and
+ * `skillPick` may hold `gunship`. `tech` is read first: a pick naming Gunship Run without its node in the
+ * cleaned `tech` drops it (the save still loads), and a non-empty pick that leaves empty falls back to
+ * Airstrike; a pick saved empty stays empty. An unknown skill string, a skill twice or more than two are
+ * still refused. A v33 or older save loads with none of the nodes (they are dropped from its `tech`).
+ *
  * 33 since Card Block in three tiers (ID-345): `tech` may hold `card-block-1` and `card-block-2`, and
  * `card-block` is the third tier (it needs the second, which needs the first). A v32 or older save
  * loads with those two dropped (it never wrote them), and one that owns `card-block` loads owning all
@@ -328,7 +334,7 @@ export const REJECTED_KEY = 'idle-defender.save.rejected';
  * out, none kept). A v3 save also has only the building materials in its stock (the rest
  * start at 0), and a v2 one less its perks too.
  */
-export const SAVE_VERSION = 33;
+export const SAVE_VERSION = 34;
 /** The most a save can have asking to join (ID-150): one, and a second with them (`SQUAD_JOIN`). */
 const MAX_JOINING = 2;
 /** Rows a save's base holds, and how far down today's field they sit. */
@@ -492,6 +498,7 @@ function readSave(v: unknown): Save {
   if (
     ![
       SAVE_VERSION,
+      33,
       32,
       31,
       30,
@@ -572,6 +579,7 @@ function readSave(v: unknown): Save {
     ver >= 31,
     ver >= 32,
     ver >= 33,
+    ver >= 34,
   );
   return {
     game,
@@ -625,6 +633,8 @@ function readGame(
   mayCardBlock: boolean,
   /** Whether the save may hold Card Block I and II in `tech` (v33); an older save's Card Block is the third tier. */
   mayCardTiers: boolean,
+  /** Whether the save may hold the Skills nodes in `tech` and Gunship Run in `skillPick` (v34). */
+  maySkills: boolean,
 ): GameState {
   const lacks = (key: string): boolean =>
     typeof v === 'object' && v !== null && !Object.hasOwn(v, key);
@@ -694,7 +704,9 @@ function readGame(
   const mode = Object.hasOwn(o, 'mode') ? oneOf(o.mode, HIGHER_MODES) : null;
   const progress = { hordeNumber, ...(modes ? { modes } : {}), ...(mode ? { mode } : {}) };
   // Read after the modes (ID-304): a grade node is kept only once its mode is open.
-  const tech = Object.hasOwn(o, 'tech') ? readTech(o.tech, progress, mayGrades, mayCardTiers) : [];
+  const tech = Object.hasOwn(o, 'tech')
+    ? readTech(o.tech, progress, mayGrades, mayCardTiers, maySkills)
+    : [];
   const kit = Object.hasOwn(o, 'kit') ? readKit(o.kit, tech) : null;
   // An exact allow-list; anything else, or a setting whose node is not researched, reads as off (ID-318).
   const autoSalvage =
@@ -776,7 +788,7 @@ function readGame(
       : newCamp(),
     reserve: [],
     farm: hasFarm ? readFarm(o.farm) : newFarm(),
-    skillPick: hasPick ? readSkillPick(o.skillPick, research) : [...START_SKILLS],
+    skillPick: hasPick ? readSkillPick(o.skillPick, research, tech) : [...START_SKILLS],
   };
   // Each car out is one the camp built, on one patrol at a time.
   const taken = out.flatMap((p) => (p.car === null ? [] : [p.car]));
@@ -1039,6 +1051,7 @@ function readTech(
   progress: ModeProgress,
   mayGrades: boolean,
   mayCardTiers: boolean,
+  maySkills: boolean,
 ): TechId[] {
   if (!Array.isArray(v)) return [];
   const list = v.slice(0, TECH_IDS.length * 2);
@@ -1055,7 +1068,11 @@ function readTech(
         ...graded.filter((id) => id !== 'card-block-1' && id !== 'card-block-2'),
         ...(graded.includes('card-block') ? ['card-block-1', 'card-block-2'] : []),
       ];
-  return cleanTech(tiered, progress);
+  // The Skills nodes (ID-291) are v34's: an older save never wrote one, so it has none.
+  return cleanTech(
+    maySkills ? tiered : tiered.filter((id) => !(SKILL_NODES as readonly TechId[]).includes(id)),
+    progress,
+  );
 }
 
 /**
@@ -1605,11 +1622,21 @@ function readFarm(v: unknown): Farm {
  * The horde-only skill pick (ID-100): up to `SQUAD_SKILLS.max` known skills, each once. A
  * pick the retired skills leave empty (ID-139) falls back to Airstrike if it is researched.
  */
-function readSkillPick(v: unknown, research: readonly ResearchId[]): SkillId[] {
+function readSkillPick(
+  v: unknown,
+  research: readonly ResearchId[],
+  tech: readonly TechId[],
+): SkillId[] {
   const raw = arr(v, 0, SQUAD_SKILLS.max);
-  const pick = unretired(raw, SQUAD_SKILLS.max).map((k) => oneOf(k, SKILL_IDS));
-  if (new Set(pick).size !== pick.length) fail('skill twice');
-  if (pick.length === 0 && raw.length > 0 && research.includes('airstrike')) return ['airstrike'];
+  const known = unretired(raw, SQUAD_SKILLS.max).map((k) => oneOf(k, SKILL_IDS));
+  if (new Set(known).size !== known.length) fail('skill twice');
+  // Gunship Run (ID-291) is kept only while its node is in the cleaned `tech`; a locked one is dropped, not refused.
+  const pick = known.filter((k) => k !== 'gunship' || tech.includes('gunship'));
+  // A pick the drop (or the retired skills, ID-139) leaves empty falls back to Airstrike; a pick saved empty stays empty.
+  if (pick.length === 0 && raw.length > 0) {
+    if (known.length > 0) return ['airstrike'];
+    if (research.includes('airstrike')) return ['airstrike'];
+  }
   return pick;
 }
 

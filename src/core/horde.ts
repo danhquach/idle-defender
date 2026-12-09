@@ -125,6 +125,7 @@ import {
   turretState,
   wear,
 } from './hordeshots.ts';
+import { flyGunship } from './hordegunship.ts';
 import { blowFrags, land, landTar, throwBack, throwHeld, throwTar } from './hordethrow.ts';
 import type {
   Defender,
@@ -299,7 +300,8 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     mutantKills: 0,
     buffs: { adrenaline: 0, overdrive: 0 },
     skills: [...skills],
-    cooldowns: { airstrike: 0 },
+    // Gunship Run's key exists only in a fight that picked it (ID-291), so the others keep their exact shape.
+    cooldowns: skills.includes('gunship') ? { airstrike: 0, gunship: 0 } : { airstrike: 0 },
     perks: [...perks],
     perkLevels: levels,
     research: [...research],
@@ -553,6 +555,7 @@ function step(s: HordeState, rng: Rng): void {
   shockNet(s);
   fly(s, rng);
   land(s);
+  flyGunship(s);
   landSlabs(s);
   landFlung(s);
   blowFrags(s);
@@ -623,6 +626,7 @@ export function clearFight(s: HordeState): void {
   s.tarBombs = [];
   s.slicks = [];
   s.incoming = [];
+  delete s.gunship;
   s.slabs = [];
   delete s.globs;
   delete s.pools;

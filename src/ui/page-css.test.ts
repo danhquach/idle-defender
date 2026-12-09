@@ -1183,7 +1183,7 @@ describe('the Research Center chart has a fourth tier for the combos (ID-264)', 
     expect(rules).toMatch(/\.research-chart \{[^}]*min-width: 568px;/);
     expect(rules).toMatch(/\.research-lines \{[^}]*grid-area: 2 \/ 2 \/ 6 \/ 6;/);
     expect(rules).toMatch(
-      /\.camp-dialog\[data-tab='upgrades'\],\s*\.camp-dialog\[data-tab='kit'\],\s*\.camp-dialog\[data-tab='grades'\] \{\s*width: min\(900px, 100%\);/,
+      /\.camp-dialog\[data-tab='upgrades'\],\s*\.camp-dialog\[data-tab='kit'\],\s*\.camp-dialog\[data-tab='grades'\],\s*\.camp-dialog\[data-tab='skills'\] \{\s*width: min\(900px, 100%\);/,
     );
     // Chart (568) + panel (260) + padding and gaps no longer fit below 864px: the panel goes under.
     expect(rules).toMatch(
@@ -1609,6 +1609,7 @@ describe('the phone sheets (ID-276)', () => {
         ".camp-scrim .camp-dialog[data-tab='upgrades']",
         ".camp-scrim .camp-dialog[data-tab='kit']",
         ".camp-scrim .camp-dialog[data-tab='grades']",
+        ".camp-scrim .camp-dialog[data-tab='skills']",
         ".camp-scrim .camp-dialog[data-tab='logistics']",
       ].join(',\n  '),
     );
@@ -1790,7 +1791,7 @@ describe('the phone sheets (ID-276)', () => {
     expect(13 + 13 + 1 + 1 + 2).toBeLessThanOrEqual(row - 8);
     // The two Research pills are wide enough for two lines of 11 px, not an ellipsis.
     const pill = rule(
-      ".camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='logistics'] .camp-tabs .camp-tab",
+      ".camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='skills'] .camp-tabs .camp-tab,\n  .camp-scrim .camp-dialog[data-tab='logistics'] .camp-tabs .camp-tab",
     );
     expect(pill).toMatch(/width: 112px;/);
     expect(pill).toMatch(/white-space: normal;/);
@@ -1952,7 +1953,7 @@ describe('the phone sheets (ID-276)', () => {
     expect(rules).toMatch(/\.tile\.gun-chip\.gun-chip-salvaged \{\s*grid-column: 1 \/ -1;/);
     // The pill is the other three's: two lines of 11 px, not an ellipsis, 44 px tall like every pill.
     expect(shell).toMatch(
-      /\.camp-dialog\[data-tab='grades'\] \.camp-tabs \.camp-tab,\s*\.camp-scrim \.camp-dialog\[data-tab='logistics'\] \.camp-tabs \.camp-tab \{\s*width: 112px;/,
+      /\.camp-dialog\[data-tab='grades'\] \.camp-tabs \.camp-tab,\s*\.camp-scrim \.camp-dialog\[data-tab='skills'\] \.camp-tabs \.camp-tab,\s*\.camp-scrim \.camp-dialog\[data-tab='logistics'\] \.camp-tabs \.camp-tab \{\s*width: 112px;/,
     );
     // A sheet under 700 px: four 112 px pills leave the status line about 56 px at 640 and none at
     // 568, so the pills are 100 px and the status takes a line of its own under them.

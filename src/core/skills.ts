@@ -1,7 +1,18 @@
 // Active skills (design §4, as built ID-019, ID-041, ID-139): abilities researched at the
 // Lab, paid with horde cash and then cooling down for a while. They hit enemies only. Pure:
 // `useSkill` returns a new state, or a refusal (a code the UI words).
-import { AUTO_AIM, CAMP, CARD, FIELD, SKILLS, THROW_FALL, WALL, type SkillId } from './data.ts';
+import {
+  type AreaSkillId,
+  AUTO_AIM,
+  CAMP,
+  CARD,
+  FIELD,
+  SKILLS,
+  THROW_FALL,
+  WALL,
+  type SkillId,
+} from './data.ts';
+import { bombCount, gunshipStay, skillCooldown } from './hordelookup.ts';
 import type { Enemy, HordeState, MoveResult } from './hordetypes.ts';
 import type { Refusal } from './refusal.ts';
 import { rngFrom } from './rng.ts';
@@ -11,7 +22,8 @@ const EPS = 1e-9;
 
 /** Fight seconds until `id` is ready again; 0 when it is. */
 export function skillLeft(s: Pick<HordeState, 'time' | 'cooldowns'>, id: SkillId): number {
-  const left = s.cooldowns[id] - s.time;
+  // A fight that did not pick Gunship Run has no key for it (ID-291).
+  const left = (s.cooldowns[id] ?? 0) - s.time;
   return left > EPS ? left : 0;
 }
 
@@ -38,7 +50,7 @@ export function wallFront(s: Pick<HordeState, 'layers'>): number {
  */
 export function throwArea(
   s: Pick<HordeState, 'layers'>,
-  id: SkillId,
+  id: AreaSkillId,
   x: number,
   y: number,
 ): { x: number; y: number; r: number } {
@@ -51,29 +63,38 @@ export function throwArea(
 }
 
 /**
- * Uses skill `id`: pays its cash and starts its cooldown. An airstrike aimed at `(x, y)`
- * drops its bombs over the area round it (`throwArea`), each at a seeded random spot spread
- * evenly over the circle, kept past the walls and on the field (ID-139, as Flashbang's
- * bursts did, ID-107). Each falls `THROW_FALL` s before it lands, one every `every` s.
+ * Uses skill `id`: pays its cash and starts its cooldown. An airstrike aimed at `(x, y)` drops
+ * its bombs over the area round it (`throwArea`), each at a seeded random spot spread evenly over
+ * the circle, kept past the walls and on the field (ID-139, as Flashbang's bursts did, ID-107).
+ * Each falls `THROW_FALL` s before it lands, one every `every` s. Gunship Run (ID-291) has no aim:
+ * `(x, y)` is ignored, and it sends the helicopter (`HordeState.gunship`), no RNG drawn.
  */
 export function useSkill(state: HordeState, id: SkillId, x: number, y: number): MoveResult {
-  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+  if (!Object.hasOwn(SKILLS, id)) throw new RangeError(`skill: unknown skill ${String(id)}`);
+  const skill = SKILLS[id];
+  if (skill.aim === 'area' && (!Number.isFinite(x) || !Number.isFinite(y))) {
     throw new RangeError(`useSkill: bad aim ${x}, ${y}`);
   }
   const lock = skillLock(state, id);
   if (lock) return lock;
-  if (x < 0 || x > FIELD.right || y < 0 || y > FIELD.height) {
+  if (skill.aim === 'area' && (x < 0 || x > FIELD.right || y < 0 || y > FIELD.height)) {
     return { ok: false, code: 'aim-field' };
   }
   const s = structuredClone(state);
-  const skill = SKILLS[id];
   // The horde-only build's skills cost nothing (ID-100).
   if (!s.freeSkills) s.cash -= skill.cost;
-  s.cooldowns[id] = s.time + skill.cooldown;
-  const area = throwArea(s, id, x, y);
+  s.cooldowns[id] = s.time + skillCooldown(s, id);
+  if (skill.aim === 'none') {
+    // The cooldown counts from the call, the fly-in included (design §4).
+    const from = s.time + skill.arrive;
+    s.gunship = { from, until: from + gunshipStay(s), lookAt: from };
+    return { ok: true, state: s };
+  }
+  const area = throwArea(s, id as AreaSkillId, x, y);
   const front = wallFront(s);
   const rng = rngFrom(s.rng);
-  for (let i = 0; i < skill.count; i++) {
+  const count = bombCount(s);
+  for (let i = 0; i < count; i++) {
     // Even over the circle; a spot off the field is moved back onto it, which (the centre
     // being on it) keeps it inside the circle.
     const d = area.r * Math.sqrt(rng());

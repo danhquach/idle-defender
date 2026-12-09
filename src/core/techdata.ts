@@ -96,6 +96,16 @@ export const TECH_IDS = [
   // Logistics (ID-345): Card Block I and II, appended last, as the order is save format.
   'card-block-1',
   'card-block-2',
+  // Skills (ID-291): Gunship Run's unlock, then each skill's Readiness and Firepower paths (I, II); appended last, as the order is save format.
+  'gunship',
+  'gunship-ready-1',
+  'gunship-ready-2',
+  'gunship-fire-1',
+  'gunship-fire-2',
+  'airstrike-ready-1',
+  'airstrike-ready-2',
+  'airstrike-fire-1',
+  'airstrike-fire-2',
 ] as const;
 export type TechId = (typeof TECH_IDS)[number];
 export type TechBranch =
@@ -123,7 +133,11 @@ export type TechBranch =
   | 'field-training'
   | 'swift-patrols'
   | 'bargain-crafting'
-  | 'tools';
+  | 'tools'
+  | 'airstrike-ready'
+  | 'airstrike-fire'
+  | 'gunship-ready'
+  | 'gunship-fire';
 /** The chart's rows, top to bottom (their names are `TECH_BRANCH_NAME`, ui/text/names.ts). */
 export const TECH_BRANCHES: readonly TechBranch[] = [
   'wall',
@@ -151,11 +165,17 @@ export const TECH_BRANCHES: readonly TechBranch[] = [
   'swift-patrols',
   'bargain-crafting',
   'tools',
+  'airstrike-ready',
+  'airstrike-fire',
+  'gunship-ready',
+  'gunship-fire',
 ];
 /** The Research window's tabs (ID-284) and the branches each one's chart shows as rows, in order. */
 export const TECH_TABS = {
   upgrades: ['wall', 'wire', 'ammo', 'mortars'],
   kit: ['incendiary', 'shock', 'toxin', 'piercing', 'frag', 'flashbang', 'molotov', 'canister'],
+  // Skills (ID-291): a tab of its own, so the Upgrades tab (and `REF_NODES`) is unchanged; two rows a skill.
+  skills: ['airstrike-ready', 'airstrike-fire', 'gunship-ready', 'gunship-fire'],
   // Gun grades (ID-304): a tab of its own, so the Upgrades tab (and `REF_NODES`) is unchanged.
   grades: ['grades'],
   // Logistics (ID-312): the quality-of-life nodes, a row per branch, grown a few rows a ticket.
@@ -196,7 +216,7 @@ export interface TechNode {
   /** A higher mode that must be unlocked before this node can be researched (permanent, ID-304). */
   mode?: HigherMode;
 }
-/** The nodes, one per id; the Scrap costs add up to 132,200 (gun grades 28,000 of it, Logistics 45,100). */
+/** The nodes, one per id; the Scrap costs add up to 146,300 (gun grades 28,000 of it, Logistics 45,100, Skills 14,100). */
 export const TECH: Readonly<Record<TechId, TechNode>> = {
   'reinforced-wall': {
     branch: 'wall',
@@ -495,6 +515,27 @@ export const TECH: Readonly<Record<TechId, TechNode>> = {
   'card-block-1': { branch: 'block', tier: 1, cost: 500, needs: [] },
   'card-block-2': { branch: 'block', tier: 2, cost: 1500, needs: ['card-block-1'] },
   'card-block': { branch: 'block', tier: 3, cost: 3000, needs: ['card-block-2'] },
+  // Skills (ID-291, design "Research Center: skills"), 14,100 Scrap. The columns are Skill (1), I (2), II (3). Gunship Run's
+  // unlock sits on the first row and both its paths need it; the Airstrike is free, so its I nodes need nothing.
+  gunship: { branch: 'gunship-ready', tier: 1, cost: 1500, needs: [] },
+  'gunship-ready-1': { branch: 'gunship-ready', tier: 2, cost: 800, needs: ['gunship'] },
+  'gunship-ready-2': { branch: 'gunship-ready', tier: 3, cost: 2000, needs: ['gunship-ready-1'] },
+  'gunship-fire-1': { branch: 'gunship-fire', tier: 2, cost: 1000, needs: ['gunship'] },
+  'gunship-fire-2': { branch: 'gunship-fire', tier: 3, cost: 2500, needs: ['gunship-fire-1'] },
+  'airstrike-ready-1': { branch: 'airstrike-ready', tier: 2, cost: 800, needs: [] },
+  'airstrike-ready-2': {
+    branch: 'airstrike-ready',
+    tier: 3,
+    cost: 2000,
+    needs: ['airstrike-ready-1'],
+  },
+  'airstrike-fire-1': { branch: 'airstrike-fire', tier: 2, cost: 1000, needs: [] },
+  'airstrike-fire-2': {
+    branch: 'airstrike-fire',
+    tier: 3,
+    cost: 2500,
+    needs: ['airstrike-fire-1'],
+  },
 };
 /**
  * Card Block (ID-334, ID-345): how many upgrade cards the player can keep out of every fight's offers. The
@@ -541,6 +582,19 @@ export const TECH_FX = {
   /** Bargain Crafting: percent off a craft's Scrap, and the Scrap a blueprint salvaged by hand pays instead of `BLUEPRINT.salvage` (ID-315). */
   craftCut: { 'bargain-crafting-1': 15, 'bargain-crafting-2': 30 },
   blueprintSalvage: { 'bargain-crafting-1': 7, 'bargain-crafting-2': 10 },
+  /**
+   * Skills (ID-291), tier I then II, the highest of a path counting, the two paths stacking. Readiness:
+   * a factor on the cooldown (both skills), the Airstrike's extra bombs, the Gunship's extra stay seconds.
+   * Firepower: a factor on the damage (both), the Airstrike's blast radius, the Gunship's fire circle.
+   */
+  skill: {
+    cooldown: [0.9, 0.8],
+    bombs: [3, 6],
+    stay: [2, 4],
+    damage: [1.1, 1.2],
+    blast: [1.1, 1.2],
+    circle: [1.2, 1.4],
+  },
   /** Share of this wave's Shambler HP a second a climbing Crawler loses. */
   spikes: 0.2,
   /** Barbed Wire's bleed factor, and its row HP factor. */
@@ -591,3 +645,16 @@ export const TECH_FX = {
   /** Offer weight a researched node adds to its branch's cards, and the cap on all the extra weight (share of the pool). */
   weight: { perNode: 0.15, cap: 0.25 },
 } as const;
+
+/** The nine Skills nodes (ID-291), the last of `TECH_IDS`: save v34 wrote them, an older save has none. */
+export const SKILL_NODES = [
+  'gunship',
+  'gunship-ready-1',
+  'gunship-ready-2',
+  'gunship-fire-1',
+  'gunship-fire-2',
+  'airstrike-ready-1',
+  'airstrike-ready-2',
+  'airstrike-fire-1',
+  'airstrike-fire-2',
+] as const satisfies readonly TechId[];

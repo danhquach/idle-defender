@@ -1,5 +1,5 @@
 // Where things are on the field (ID-331): radius, wall front, segments, breaches, placement.
-import { ELITE, ENEMIES, type EnemyKind, SEGMENT_HEIGHT, SEGMENTS, WALL } from './data.ts';
+import { ELITE, ENEMIES, type EnemyKind, FIELD, SEGMENT_HEIGHT, SEGMENTS, WALL } from './data.ts';
 import { clockOf, timedHp, timedScale } from './timedhorde.ts';
 import { enemyHp } from './waves.ts';
 import type { Enemy, HordeState } from './hordetypes.ts';
@@ -84,4 +84,10 @@ export function breach(s: HordeState, e: Enemy, fromX: number, over = false): vo
       through: over ? 'climbed' : (l.segments[row]?.kind ?? 'gap'),
     });
   }
+}
+
+/** The live enemies past the outer wall and on the field: the ones the helicopter and its Auto look at. */
+export function onField(s: Pick<HordeState, 'layers' | 'enemies'>): Enemy[] {
+  const front = wallFront(s);
+  return s.enemies.filter((e) => e.hp > 0 && !e.inCamp && e.x >= front && e.x <= FIELD.right);
 }

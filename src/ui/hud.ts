@@ -42,7 +42,7 @@ import { type InjuryBand, type PowerBand } from '../core/squadpower.ts';
 import { horrorAbility } from '../core/waves.ts';
 import { SPEEDS, type Speed } from '../storage/settings.ts';
 import { setVariant } from './kit.ts';
-import { createHold } from './hold.ts';
+import { createAutoPill, type AutoPill } from './hudauto.ts';
 import { classBadge } from './classicon.ts';
 import { gradePip } from './gradepip.ts';
 import { FIT_TIP, FIT_WORD } from './statlines.ts';
@@ -74,7 +74,6 @@ import {
   campKeyCap,
   CAMP_KEYS,
   AUTO_KEY,
-  HOLD_MS,
   STRIKE_HINT,
   SKILL_KEYS,
   reducedMotion,
@@ -96,6 +95,7 @@ import {
   AIM_HELD_PROMPT,
   AIM_PROMPT,
   AUTO_NOTE_MS,
+  GUNSHIP_AUTO_KEY,
 } from './hudbase.ts';
 import { POWER_METER_END, phoneLabel, FIT_TONE, traitItem } from './hudpickers.ts';
 import {
@@ -299,8 +299,17 @@ export function createHud(
   onRepairs(handler: () => void): void;
   /** The Auto toggle shown on or off (ID-140). */
   showAutoStrike(on: boolean): void;
-  /** "Auto on" / "Auto off" above the skill bar for `AUTO_NOTE_MS` (ID-232); not on startup. */
-  autoNote(on: boolean): void;
+  /** Where Gunship Run's Auto toggle goes (ID-291); the app sets it once. */
+  onAutoGunship(handler: () => void): void;
+  /** Gunship Run's Auto toggle shown on or off (ID-291). */
+  showAutoGunship(on: boolean): void;
+  /** The hold ring round the Gunship Run button while its key is held (ID-291). */
+  gunshipHolding(on: boolean): void;
+  /**
+   * "Auto on" / "Auto off" above the skill bar for `AUTO_NOTE_MS` (ID-232); not on startup. With two skills
+   * on the bar it names `skill` ("Gunship Run: Auto on"), and a later note replaces the earlier (ID-291).
+   */
+  autoNote(on: boolean, skill?: SkillId): void;
   /** The hold ring round the Airstrike button while its key is held (ID-232). */
   strikeHolding(on: boolean): void;
   /** The Airstrike's one-time "Tap to aim · Hold for Auto" hint shown or put away (ID-232). */
@@ -676,13 +685,14 @@ export function createHud(
   const shopItems = SHOP_ITEMS.map((item) =>
     iconButton('hud-button hud-shop-item', SHOP_ICON[item], () => onBuy(item)),
   );
+  const autoPills: Partial<Record<SkillId, AutoPill>> = {};
   const skillItems = SKILL_IDS.map((skill) => {
     const item = iconButton('hud-button hud-shop-item hud-skill', SKILL_ICON[skill], (e) => {
       // The click after an Airstrike hold that fired, or was cancelled, is not a tap (ID-232).
       // Pointer clicks only (`detail` 0 is the keyboard or a script): Enter and Space always
       // aim. It asks the hold, which forgets at the next press, so no flag goes stale.
-      if (skill === 'airstrike' && e.detail > 0) {
-        const how = strikeHold.outcome;
+      if (e.detail > 0) {
+        const how = autoPills[skill]?.hold.outcome;
         if (how === 'hold' || how === 'cancel') return;
       }
       onArm(skill);
@@ -696,98 +706,37 @@ export function createHud(
     );
     return { ...item, key, cooling: false };
   });
-  // Airstrike auto-aim (ID-140, ID-232): a small "Auto" pill on the Airstrike button's
-  // top-right corner (a button can't hold another, so it is the button's sibling in a
-  // wrapper), usable any time in a fight, during picks too. Holding the button for HOLD_MS
-  // turns Auto on or off too: a ring fills round it, and the click that follows a fired hold
-  // is swallowed. A tap still aims by the button's own click, so Enter and Space work.
+  // Each skill with an Auto (ID-140, ID-232, ID-291) wears an Auto pill on its button's corner and a hold ring
+  // (`createAutoPill`); usable any time in a fight, during picks too.
   const strikeItem = skillItems[SKILL_IDS.indexOf('airstrike')]!;
-  const strikeWrap = el('span', 'hud-strike');
-  const autoPill = el('button', 'hud-auto-pill');
-  autoPill.type = 'button';
-  autoPill.setAttribute('aria-keyshortcuts', AUTO_KEY);
-  // Its name is "Auto" and `aria-pressed` says on or off; the tick and the hints are for the
-  // eyes only, so a reader never hears them as well.
-  autoPill.setAttribute('aria-label', 'Auto');
-  const pillTick = el('span', 'hud-auto-tick', '\u2713');
-  const pillWord = el('span', 'hud-auto-word', 'Auto');
-  // The hint names the hold (PM, ID-232): "Hold Q" with the Airstrike's key (the horde-only
-  // build; `update` sets it from the button's slot), "Hold" in the full game, which has no
-  // skill keys; on touch, which has no keys, "Press & Hold" (the CSS picks one). E still
-  // toggles; the tooltip and `aria-keyshortcuts` say so.
-  const pillKey = el('kbd', 'menu-key hud-auto-key hud-auto-desk', 'Hold');
-  const pillTouch = el('kbd', 'menu-key hud-auto-key hud-auto-touch', 'Press & Hold');
-  for (const part of [pillTick, pillWord, pillKey, pillTouch]) {
-    part.setAttribute('aria-hidden', 'true');
-    autoPill.append(part);
-  }
-  // The hold ring: drawn round the button, filling while a hold runs; no input of its own.
-  const SVG_NS = 'http://www.w3.org/2000/svg';
-  const holdRing = document.createElementNS(SVG_NS, 'svg');
-  holdRing.setAttribute('class', 'hud-hold-ring');
-  holdRing.setAttribute('viewBox', '0 0 100 100');
-  holdRing.setAttribute('preserveAspectRatio', 'none');
-  holdRing.setAttribute('aria-hidden', 'true');
-  const ringPath = document.createElementNS(SVG_NS, 'rect');
-  for (const [k, v] of Object.entries({
-    x: '1',
-    y: '1',
-    width: '98',
-    height: '98',
-    rx: '10',
-    pathLength: '100',
-  })) {
-    ringPath.setAttribute(k, v);
-  }
-  // The fill takes as long as the hold (the CSS's own 0.5 s is only the fallback).
-  ringPath.style.animationDuration = `${HOLD_MS}ms`;
-  holdRing.append(ringPath);
+  const gunshipItem = skillItems[SKILL_IDS.indexOf('gunship')]!;
+  const strikePill = createAutoPill(strikeItem.button, {
+    autoKey: AUTO_KEY,
+    does: 'fire the Airstrike by itself on the biggest group',
+    holdWhat: 'the Airstrike',
+  });
+  const gunshipPill = createAutoPill(gunshipItem.button, {
+    autoKey: GUNSHIP_AUTO_KEY,
+    does: 'call Gunship Run by itself on a boss, Horror, elite or crowd',
+    holdWhat: 'Gunship Run',
+  });
+  autoPills.airstrike = strikePill;
+  autoPills.gunship = gunshipPill;
+  const strikeWrap = strikePill.wrap;
+  const gunshipWrap = gunshipPill.wrap;
   // The one-time hint (ID-232), above the button; the app shows and hides it.
   const strikeHint = el('span', 'hud-strike-hint', STRIKE_HINT);
   strikeHint.setAttribute('role', 'status');
   strikeHint.hidden = true;
-  strikeItem.button.before(strikeWrap);
-  strikeWrap.append(strikeItem.button, autoPill, holdRing, strikeHint);
-  let autoHandler: (() => void) | null = null;
-  autoPill.addEventListener('click', () => autoHandler?.());
-  const showAuto = (on: boolean): void => {
-    autoPill.setAttribute('aria-pressed', String(on));
-    strikeWrap.dataset.auto = on ? 'on' : 'off';
-    autoPill.title = on
-      ? `Airstrike fires by itself on the biggest group (hold the Airstrike or press ${AUTO_KEY} to turn off)`
-      : `Turn on to fire the Airstrike by itself on the biggest group (hold the Airstrike or press ${AUTO_KEY})`;
-  };
-  showAuto(false);
-  const strikeHold = createHold(HOLD_MS, () => {
-    strikeWrap.classList.remove('hud-strike-holding');
-    autoHandler?.();
-  });
-  // Only the primary button or finger of the button itself starts a hold; the pill is its
-  // own button, and a locked Airstrike (no pill) has no Auto to change. No setPointerCapture here: Chrome would retarget the click to the wrapper
-  // and the button's own click (the tap that aims) would never fire.
-  strikeWrap.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !e.isPrimary || autoPill.hidden || autoPill.contains(e.target as Node))
-      return;
-    strikeHold.down();
-    strikeWrap.classList.add('hud-strike-holding');
-  });
-  const endStrikeHold = (e: PointerEvent, how: 'up' | 'cancel'): void => {
-    if (!e.isPrimary) return;
-    if (how === 'up') strikeHold.up();
-    else strikeHold.cancel();
-    strikeWrap.classList.remove('hud-strike-holding');
-  };
-  strikeWrap.addEventListener('pointerup', (e) => endStrikeHold(e, 'up'));
-  strikeWrap.addEventListener('pointercancel', (e) => endStrikeHold(e, 'cancel'));
-  strikeWrap.addEventListener('pointerleave', (e) => endStrikeHold(e, 'cancel'));
-  // A long press never opens the browser's menu (the CSS stops the callout and selection).
-  strikeWrap.addEventListener('contextmenu', (e) => e.preventDefault());
+  strikeWrap.append(strikeHint);
   // The "Auto on" / "Auto off" note above the skill bar (ID-232), for a moment.
   const autoNoteEl = el('p', 'hud-auto-note');
   autoNoteEl.setAttribute('role', 'status');
   autoNoteEl.hidden = true;
   shop.append(autoNoteEl);
   let autoNoteTimer: ReturnType<typeof setTimeout> | undefined;
+  // How many skills show on the bar (set by `update`): with two, an Auto note names its skill (ID-291).
+  let skillsOnBar = 0;
   // Field Repairs (ID-231): its own button after the Airstrike group, usable any time in a
   // fight, during picks too; it never arms or aims. Shown once a Repair Crew pick leaves a charge.
   const repairsItem = iconButton('hud-button hud-shop-item hud-repairs', REPAIRS_ICON, () =>
@@ -1978,6 +1927,7 @@ export function createHud(
       // The Airstrike's wrapper (ID-232) shows with its button; the Auto pill sits on the
       // button's corner and takes no room of its own.
       const strikeWas = strikeWrap.hidden;
+      const gunshipWas = gunshipWrap.hidden;
       // So does Field Repairs (ID-231), which shows once a Repair Crew pick leaves a charge.
       const repairsWas = repairsItem.button.hidden;
       repairsItem.button.hidden = false;
@@ -1985,11 +1935,13 @@ export function createHud(
         shop.hidden = false;
         skillItems.forEach((s, i) => (s.button.hidden = i >= SQUAD_SKILLS.max));
         strikeWrap.hidden = SKILL_IDS.indexOf('airstrike') >= SQUAD_SKILLS.max;
+        gunshipWrap.hidden = SKILL_IDS.indexOf('gunship') >= SQUAD_SKILLS.max;
       }
       const box = shop.getBoundingClientRect();
       shop.hidden = shopWas;
       skillItems.forEach((s, i) => (s.button.hidden = skillsWere[i]!));
       strikeWrap.hidden = strikeWas;
+      gunshipWrap.hidden = gunshipWas;
       repairsItem.button.hidden = repairsWas;
       hud.hidden = was;
       // The HUD overlays the whole window, as the canvas does.
@@ -2157,12 +2109,13 @@ export function createHud(
         showButton(item, b);
         item.button.setAttribute('aria-pressed', String(b.armed));
         item.button.hidden = b.hidden;
-        if (item === strikeItem) {
-          strikeWrap.hidden = b.hidden;
+        const pill = autoPills[b.skill];
+        if (pill) {
+          pill.wrap.hidden = b.hidden;
           // A disabled button takes no press (CSS), so the press and the hover land on the
           // wrapper: it carries the reason (cooling, locked) the button's own title can't show.
           const tip = b.disabled ? b.reason : '';
-          if (strikeWrap.title !== tip) strikeWrap.title = tip;
+          if (pill.wrap.title !== tip) pill.wrap.title = tip;
         }
         if (item.key.textContent !== (b.key ?? '')) item.key.textContent = b.key ?? '';
         item.key.hidden = b.key === null;
@@ -2176,20 +2129,26 @@ export function createHud(
         }
         item.cooling = b.cooling;
         // The phone's cooldown sweep (ID-275): a plain 0-100 number, set only when it changes.
-        if (item === strikeItem) {
+        if (pill) {
           const pct = String(Math.round(b.coolFrac * 100));
-          if (strikeWrap.style.getPropertyValue('--cool') !== pct) {
-            strikeWrap.style.setProperty('--cool', pct);
+          if (pill.wrap.style.getPropertyValue('--cool') !== pct) {
+            pill.wrap.style.setProperty('--cool', pct);
           }
         }
       });
+      // How many skills are on the bar: with two, an Auto note names its skill (ID-291).
+      skillsOnBar = skills.filter((b) => !b.hidden).length;
       // The Auto pill (ID-140, ID-232) shows with the Airstrike button, whatever its cooldown
       // or a pick, once the skill is picked or researched.
-      const strike = skills[SKILL_IDS.indexOf('airstrike')];
-      autoPill.hidden = !strike || strike.hidden || !state.skills.includes('airstrike');
-      // Its hint names the Airstrike's own key, whichever slot it holds; none: "Hold".
-      const holdText = strike?.key ? `Hold ${strike.key}` : 'Hold';
-      if (pillKey.textContent !== holdText) pillKey.textContent = holdText;
+      for (const skill of SKILL_IDS) {
+        const b = skills[SKILL_IDS.indexOf(skill)];
+        const pill = autoPills[skill];
+        if (!pill) continue;
+        pill.pill.hidden = !b || b.hidden || !state.skills.includes(skill);
+        // Its hint names the skill's own key, whichever slot it holds; none: "Hold".
+        const holdText = b?.key ? `Hold ${b.key}` : 'Hold';
+        if (pill.hint.textContent !== holdText) pill.hint.textContent = holdText;
+      }
       const repairs = repairsButton(state);
       showButton(repairsItem, repairs);
       repairsItem.button.hidden = repairs.hidden;
@@ -2399,22 +2358,33 @@ export function createHud(
       reveal(card);
     },
     onAutoStrike(handler) {
-      autoHandler = handler;
+      strikePill.onToggle(handler);
+    },
+    onAutoGunship(handler) {
+      gunshipPill.onToggle(handler);
     },
     onRepairs(handler) {
       repairsHandler = handler;
     },
     showAutoStrike(on) {
-      showAuto(on);
+      strikePill.show(on);
     },
-    autoNote(on) {
-      autoNoteEl.textContent = on ? 'Auto on' : 'Auto off';
+    showAutoGunship(on) {
+      gunshipPill.show(on);
+    },
+    gunshipHolding(on) {
+      gunshipPill.holding(on);
+    },
+    autoNote(on, skill = 'airstrike') {
+      const words = on ? 'Auto on' : 'Auto off';
+      // One note at a time: a later one replaces the earlier (ID-291).
+      autoNoteEl.textContent = skillsOnBar > 1 ? `${ACTIVE_SKILL_NAME[skill]}: ${words}` : words;
       autoNoteEl.hidden = false;
       clearTimeout(autoNoteTimer);
       autoNoteTimer = setTimeout(() => (autoNoteEl.hidden = true), AUTO_NOTE_MS);
     },
     strikeHolding(on) {
-      strikeWrap.classList.toggle('hud-strike-holding', on);
+      strikePill.holding(on);
     },
     strikeHint(show) {
       strikeHint.hidden = !show;

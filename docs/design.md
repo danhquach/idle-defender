@@ -516,6 +516,59 @@ Defenders stand on **posts** the player builds and chooses between.
   aimed by `strikeAim` it won Horde 20 at Recommended Power in every fight
   (target 20–80%) and spread the stats' win rates to 0.27 (target 0.20), so
   a balance pass for auto-aim is left to its own ticket.
+- **As built (ID-291): Gunship Run, the second skill** *(architect proposal, autonomous
+  mode; every number a starting value, balance is one later pass, PM)*. Skill id `gunship`
+  (`SKILLS.gunship`), unlocked in the Research Center (§11 "Research Center: skills").
+  - **Use.** No aiming: a tap (or its key, on release) calls it at once, as Field Repairs is used.
+    A helicopter flies in over the top of the field for **0.8 s** (`arrive`, no fire yet), hovers
+    and fires for **6 s** (`stay`), then flies off the top (0.8 s, drawn only). **60 s** cooldown,
+    counted from the call; cost 40 cash in the full game (which has no way to unlock it: the
+    horde-only build is its only home). A second call while one is out is not possible (stay <
+    cooldown at every tier).
+  - **Target**, picked at arrival, again every **0.5 s** (`look`) and in the same step its target
+    dies. Only live enemies past the outer wall and on the field count (`strikeAim`'s own filter).
+    1. The most dangerous: a **boss** (a Horror with a skill clock that is no mini-boss), then a
+       **Horror** (any other of kind `horror`), then an **elite** (mini-boss); inside a rank the
+       one nearest the wall (lowest x), then the lowest id.
+    2. Else the **densest group**: the enemy whose **80 px** circle (`group`) covers the most such
+       enemies, itself counted; ties to the one nearest the wall, then the lowest id (the
+       Airstrike auto-aim's count, with its own radius).
+    The fire point follows the picked enemy between looks. With no enemy to pick it holds its
+    fire and looks every step, its stay still running.
+  - **Damage.** Each step, every live enemy within **50 px** (`radius`) of the fire point loses
+    **1×** this horde's Shambler HP a second (`share`, × the step, × the skill's power: ×2 picked
+    alone, × Firepower). Armour as the Airstrike: flat armour, Armour plates, the Shield and gun
+    classes never apply; Cauterise's scorch does (`taken`). Kills pay XP as any kill. White damage
+    numbers (never a crit), merged per enemy as any number is (`DAMAGE_POP.merge`), on a key of their own
+    and 18 px right of the enemy, so they never print over the survivors' on the same enemy. No RNG is drawn: the same fight, the same run.
+  - **Look.** New art: the helicopter (`gunship`, seen from above at the game's angle; its rotor is a
+    drawn blur) and its button icon (`icon-gunship`). It hovers lifted over the middle of the field
+    (halfway between the outer wall's front and the field's right edge), nose toward its fire
+    point, its shadow on the ground under the units. Tracers run from its gun to seeded spots in
+    the fire circle with small impact sparks there (drawn in code, no `Math.random`). Helicopter,
+    tracers and sparks draw over everything, where the Airstrike's bombs do. The whole helicopter
+    stays on screen and clear of the HUD at every size (its box is kept inside the view between
+    the top bar and the skill bar).
+  - **State.** `HordeState.gunship` is absent until the first call and gone again once it has
+    left; `cooldowns.gunship` exists only in a fight that picked it. So a fight without Gunship Run
+    is byte for byte what it was (the golden digests do not move).
+  - **Auto.** Its own toggle, the Airstrike's pattern: a corner pill on its button, a **0.5 s** hold
+    of the button or of its skill key (Q or W, whichever slot it holds), or key **C**
+    (`GUNSHIP_AUTO_KEY`: clear of A S D, Q W, E, F, R S B, 1 2 3 and Space; **E** stays the
+    Airstrike's). The note names the skill while two are on the bar ("Gunship Run: Auto on");
+    alone it reads "Auto on" / "Auto off" as today. Kept in this browser apart from the Airstrike's
+    (`idle-defender.gunship-auto`, only `'1'` reads as on, default **off**); both may be on. While
+    on it calls the helicopter the moment it is ready if a boss, Horror or elite is on the field
+    or at least **4** live enemies are past the outer wall (`AUTO_AIM.min`), else looks again
+    every 0.25 fight s (`AUTO_AIM.look`, on its own clock). It goes through the same `useSkill`
+    as a tap, so a tap starts the cooldown Auto waits on. A completed 0.5 s hold (of the button or
+    of its key) only toggles Auto and never calls the helicopter; a press let go sooner is a tap.
+  - **The pick.** Airstrike is always offered; Gunship Run joins once its node is researched (no
+    locked tile before). The ID-100 rules then show for the first time: "Skills (up to 2)", "n of
+    2 picked", a third refused; one picked alone works ×2 in the background (ID-174: no text
+    says so), two picked work ×1 each. The bar shows the picked skills in `SKILL_IDS` order
+    (Airstrike, Gunship Run) on Q and W, each with its own Auto pill; both fit at every size.
+    Picking a skill whose node is not researched is refused (`skill-locked`).
 - **Reward on success:** mostly **defender XP**, **camp XP** (§11 Camp
   level) and **Mutated Genes**, plus a small chance of materials or a weapon. Higher horde numbers pay more.
   Defender XP goes in full to every defender who took part, injured or
@@ -5398,6 +5451,63 @@ Unresearched games stay byte for byte what they were. Every number is a starting
     list survives encode/decode and the backup code; a hostile save is cleaned; an unresearched fight equals
     main's (golden digests untouched); a change on a result screen counts from the next horde; layout test at
     desktop 16:10, 16:9, 21:9, iPad and phone; `SAVE_VERSION` 32.
+
+### Research Center: skills *(as built, ID-291; architect proposal, reviewed in autonomous mode)*
+
+Research unlocks Gunship Run (§4) and gives each skill two upgrade paths. An unresearched game
+stays byte for byte what it was. Every number is a starting value (PM: no balance run on this
+ticket; one rebalance pass follows the open tickets).
+
+- **The nodes.** Nine, appended last to `TECH_IDS` in this order (save format), in four new
+  branches on a tab of their own, **Skills** (`TECH_TABS.skills`, third: after Ammo & throwables),
+  so the Upgrades tab and the balance reference player (`REF_NODES`) are untouched:
+
+| Node (id) | Row · column | Scrap | Needs | Effect |
+|---|---|---|---|---|
+| Gunship Run (`gunship`) | Gunship Run · Skill | **1,500** | - | Gunship Run can be picked before a horde |
+| Gunship Readiness I / II (`gunship-ready-1` / `-2`) | Readiness · I / II | **800** / **2,000** | Gunship Run / Readiness I | Stay **+2 s / +4 s** (8 / 10 s), cooldown **−10% / −20%** (54 / 48 s) |
+| Gunship Firepower I / II (`gunship-fire-1` / `-2`) | Firepower · I / II | **1,000** / **2,500** | Gunship Run / Firepower I | Gatling damage **+10% / +20%**, fire circle **+20% / +40%** (60 / 70 px) |
+| Airstrike Readiness I / II (`airstrike-ready-1` / `-2`) | Readiness · I / II | **800** / **2,000** | - / Readiness I | **+3 / +6** bombs (15 / 18, still one every 0.1 s), cooldown **−10% / −20%** (54 / 48 s) |
+| Airstrike Firepower I / II (`airstrike-fire-1` / `-2`) | Firepower · I / II | **1,000** / **2,500** | - / Firepower I | Bomb damage **+10% / +20%**, each bomb's blast radius **+10% / +20%** (66 / 72 px) |
+
+- **Costs.** 14,100 Scrap in all (the tree: 83 nodes, 29 branches, 146,300). Firepower follows
+  the Mk II / Mk III prices (1,000 / 2,500); Readiness, a comfort path, follows Extra Reroll II /
+  III (800 / 2,000); the unlock, a whole new skill, costs a Tier 3 node (1,500).
+- **The rules.** The Airstrike is free from the start, as today, and both its paths are open from
+  the start. II needs I of its own path only; neither path needs the other. The two paths stack;
+  inside a path the highest tier counts, not the sum (`TECH_FX.skill`, read through one lookup,
+  `skillTier`). A skill's nodes act only on that skill, picked or not; the fight reads the nodes
+  it started with (`HordeState.tech`), so a purchase on a result screen counts from the next
+  horde. The solo ×2 multiplies Firepower's damage. Auto-aim's 260 px area and the armed
+  Airstrike's circle are unchanged; the one-bomb reach ring and each explosion follow the wider
+  blast (`Blast.radius` is written only when widened). The cooldown shown on the button, its
+  sweep and the pick card read the researched number. Readiness draws the extra bombs' spots from
+  the fight's RNG as the first twelve are drawn, after them.
+- **The chart.** Columns **Skill · I · II**; four rows in two pairs. Each skill's root tile sits in
+  the Skill column across its two rows, a line to each path (the fork): Gunship Run's is its
+  unlock node; the Airstrike's is a fixed tile, "Airstrike · Free", shown as researched, not a
+  node, not counted (the tab reads "Skills · n/9") and not selectable for purchase. Rows read
+  "Readiness" and "Firepower"; node faces use the short names ("Readiness I"), the detail panel
+  the full ones. Art (ID-298): the Airstrike's nodes show `icon-airstrike` (Firepower:
+  `airstrike-bomb`), every Gunship Run node `icon-gunship`; dimmed by state like the rest.
+- **The horde-only build.** This is where all of it lives: research is `tech`, Scrap-bought between
+  hordes. The Airstrike needs no node (a new game still starts with it picked). The full game's
+  Lab is untouched and never offers Gunship Run.
+- **Save v34.** `skillPick` may hold `gunship`, and `tech` the nine ids. The reader stays
+  tolerant: `tech` is read first; a pick naming a skill whose unlock is not in the cleaned `tech`
+  is dropped without refusing the save, and a pick that drop leaves empty falls back to
+  Airstrike; a pick saved empty stays empty. An unknown skill string, a skill twice or more than
+  two are still refused as hostile. A v33 or older save loads with neither the nodes nor the pick.
+- **Balance (deferred).** Two picked skills lose the solo ×2, so Airstrike + Gunship Run must not be
+  weaker than the Airstrike alone; a fully researched skill returns 20% sooner and hits harder
+  and wider. The rebalance pass checks both, each path alone, horde-only Hordes 4–10 and the late
+  hordes. First levers: `SKILLS.gunship.share`, then `stay`.
+- **Tests.** Target order (boss, Horror, elite, densest; re-pick on a kill), the fire circle and
+  armour, stay length, Auto's wait and fire, both Autos on, every tier of each path, highest
+  tier in a path, paths stacking, II locked before I, the 2-pick and solo ×2 rules, save
+  round-trip, drop and fallback, hostile picks; golden digests unchanged; layout test (nodes
+  with art, the pick, a two-skill bar with both pills, the helicopter whole and clear of the HUD)
+  at desktop 16:10, 16:9, 21:9, iPad and phone.
 
 ### Timed hordes *(design, ID-335; architect proposal, reviewed by the PM, QA and Dev reviewers in autonomous mode)*
 

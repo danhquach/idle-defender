@@ -659,6 +659,19 @@ export interface Incoming {
   y: number;
   at: number;
 }
+/**
+ * A Gunship Run in the air (ID-291): called at `from - arrive`, it fires from `from` to `until` and
+ * flies off after (`SKILLS.gunship.leave`). `lookAt` is the fight time it picks a target again;
+ * `targetId` the enemy it follows and `(x, y)` its fire point, absent while it holds fire.
+ */
+export interface Gunship {
+  from: number;
+  until: number;
+  lookAt: number;
+  targetId?: number;
+  x?: number;
+  y?: number;
+}
 /** What a survivor throws (ID-139): the throwable card held when it was thrown. */
 export type Throwable = 'frag' | 'flashbang' | 'molotov' | 'canister';
 /**
@@ -721,7 +734,7 @@ export interface Blast {
   x: number;
   y: number;
   at: number;
-  /** A Flashbang's reach in px when its Mk widened it (ID-284), a Toxin or ignite burst's (ID-285, ID-295); absent = `CARD.flashbang.radius`. */
+  /** A Flashbang's reach in px when its Mk widened it (ID-284), a Toxin or ignite burst's (ID-285, ID-295), an Airstrike bomb's when Firepower widened it (ID-291); absent = the skill's or card's own. */
   radius?: number;
 }
 /** Multipliers from upgrade cards; all start at 1. */
@@ -849,7 +862,7 @@ export interface HordeState {
   /** Active skills researched at the Lab; only these can be used. */
   skills: SkillId[];
   /** Fight time each skill is ready again at; 0 = never used. */
-  cooldowns: Record<SkillId, number>;
+  cooldowns: { airstrike: number; gunship?: number };
   /** The commander's perks, fixed for the fight (design §5). */
   perks: PerkId[];
   /** Each equipped perk's level, fixed for the fight (ID-035). */
@@ -871,6 +884,11 @@ export interface HordeState {
   clouds?: Cloud[];
   blasts: Blast[];
   incoming: Incoming[];
+  /**
+   * Gunship Run's helicopter (ID-291): absent until it is called and gone again once it has flown off
+   * (and at the horde's end), so a fight without it is byte for byte what it was.
+   */
+  gunship?: Gunship;
   /** Player-picked target; null = each defender shoots the enemy closest to it. */
   focusId: number | null;
   strikes: Strike[];

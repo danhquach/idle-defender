@@ -2,7 +2,14 @@
 // panel between hordes and the HUD in a fight.
 import { campLevelOf, recruitArrivals, takeCampPick, type CampChoice } from '../core/camp.ts';
 import { banCard, banLock, chooseCard, rerollLock, rerollOffer, skipOffer } from '../core/cards.ts';
-import { FIELD, HORDE_ONLY, type SkillId, type WeaponId } from '../core/data.ts';
+import {
+  FIELD,
+  HORDE_ONLY,
+  SKILLS,
+  type AreaSkillId,
+  type SkillId,
+  type WeaponId,
+} from '../core/data.ts';
 import { type TechId } from '../core/techdata.ts';
 import { researchTech } from '../core/techtree.ts';
 import type { OwnedWeapon } from '../core/armoury.ts';
@@ -77,6 +84,8 @@ import {
 import { advanceResearch } from '../core/research.ts';
 import { replaceInjured, skipReplace } from '../core/replace.ts';
 import { buy } from '../core/shop.ts';
+import { createSkillKeys } from './skillkeys.ts';
+import { autoGunship } from '../core/hordegunship.ts';
 import {
   autoLookDue,
   autoStrike,
@@ -89,6 +98,7 @@ import { debugFlag, debugStorage } from '../storage/debug.ts';
 import { browserStorage, decodeSave, encodeSave, loadSave, writeSave } from '../storage/save.ts';
 import {
   readAutoStrike,
+  readAutoGunship,
   readChatter,
   readAirstrikeHintSeen,
   readHowToSeen,
@@ -99,6 +109,7 @@ import {
   SPEEDS,
   writeAirstrikeHintSeen,
   writeAutoStrike,
+  writeAutoGunship,
   writeChatter,
   writeHowToSeen,
   writeMute,
@@ -133,6 +144,7 @@ import {
 } from './buildscene.ts';
 import {
   AUTO_KEY,
+  GUNSHIP_AUTO_KEY,
   BEST_GUN_KEY,
   CAMP_KEYS,
   HOLD_MS,
@@ -173,7 +185,6 @@ import {
 import { createHud } from './hud.ts';
 import { hordePicker, powerLine, skillPicker, kitPicker } from './hudpickers.ts';
 import { resultScreen } from './hudresult.ts';
-import { createHold } from './hold.ts';
 import { createDebugPanel, type DebugActions, type DebugSpeed, type DebugView } from './debug.ts';
 import { createIntro } from './intro.ts';
 import { createCampWindow } from './campwindow.ts';
@@ -315,7 +326,8 @@ export function start(root: HTMLElement, art: Art): void {
   // The defender picked in a fight, waiting for a post to walk to.
   let selectedDefender: string | null = null;
   // The skill waiting for a click on the field to aim it (design §4).
-  let armed: SkillId | null = null;
+  // Only an aimed skill is ever armed (ID-107): Gunship Run has no aim, a tap calls it (ID-291).
+  let armed: AreaSkillId | null = null;
   // Where the pointer is over the canvas (CSS px), for the armed skill's reach.
   let hover: { sx: number; sy: number } | null = null;
   // Fight speed, kept between hordes, and the Space pause, which each fight starts without (ID-062).
@@ -327,6 +339,9 @@ export function start(root: HTMLElement, art: Art): void {
   // last looked for a target, so it looks every `AUTO_AIM.look` s, not every frame.
   let autoOn = readAutoStrike(storage);
   let autoLookedAt = -Infinity;
+  // Gunship Run's own Auto (ID-291), kept apart from the Airstrike's, with its own look clock.
+  let gunshipAutoOn = readAutoGunship(storage);
+  let gunshipLookedAt = -Infinity;
   // Sound (ID-080): it starts on the first click or key press, as browsers require; the
   // fight's cues come from comparing each frame's state with the last one heard.
   const soundSettings = readSound(storage);
@@ -425,7 +440,7 @@ export function start(root: HTMLElement, art: Art): void {
     autoOn = !autoOn;
     writeAutoStrike(storage, autoOn);
     hud.showAutoStrike(autoOn);
-    hud.autoNote(autoOn);
+    hud.autoNote(autoOn, 'airstrike');
     dismissStrikeHint();
   }
   // The Airstrike's one-time hint (ID-232): the first fight it is in, until a tap or a few
@@ -448,6 +463,18 @@ export function start(root: HTMLElement, art: Art): void {
   }
   hud.onAutoStrike(toggleAuto);
   hud.showAutoStrike(autoOn);
+  /** Gunship Run's Auto toggle (ID-291), by its pill, a hold or the C key: saved at once, and said above the skill bar. */
+  function toggleGunshipAuto(): void {
+    gunshipAutoOn = !gunshipAutoOn;
+    writeAutoGunship(storage, gunshipAutoOn);
+    hud.showAutoGunship(gunshipAutoOn);
+    hud.autoNote(gunshipAutoOn, 'gunship');
+  }
+  hud.onAutoGunship(toggleGunshipAuto);
+  hud.showAutoGunship(gunshipAutoOn);
+  /** The Auto toggle of skill `skill` (the one with a hold). */
+  const toggleOf = (skill: SkillId): (() => void) =>
+    skill === 'gunship' ? toggleGunshipAuto : toggleAuto;
   /**
    * Field Repairs' button or key (ID-231): used at once, never armed; a refusal is toasted.
    * Without the card there is no button, so F says nothing (as Q and W with no skill).
@@ -466,10 +493,18 @@ export function start(root: HTMLElement, art: Art): void {
     // An open offer holds the skills (ID-159): a key only says so and leaves the armed
     // one armed; Esc still puts it away.
     if (offerHolds(horde)) return hud.toast('Pick first');
+    // Gunship Run has no aim (ID-291): a tap calls it at once; a refusal is toasted.
+    if (SKILLS[skill].aim === 'none') {
+      const used = useSkill(horde, skill, 0, 0);
+      if (used.ok) horde = used.state;
+      else hud.toast(refusalText(used));
+      return;
+    }
     // A second click on the armed skill puts it away.
     const lock = skillLock(horde, skill);
     if (lock) hud.toast(refusalText(lock));
-    armed = lock || armed === skill ? null : skill;
+    const area = skill as AreaSkillId;
+    armed = lock || armed === area ? null : area;
     if (armed) selectedDefender = null;
   }
   // The pause button (ID-165) does what Space does: in a fight, with no dialog open.
@@ -494,7 +529,7 @@ export function start(root: HTMLElement, art: Art): void {
     const r = toggleSkill(game, skill);
     if (!r.ok) hud.toast(refusedText(r));
     else commit(r.game);
-    hud.showSkills(skillPicker(game.skillPick));
+    hud.showSkills(skillPicker(game));
   });
   // A mode picked on the start or result screen (ID-218), between fights: saved at once, and
   // back to the new mode's start screen with its own horde picked.
@@ -1670,26 +1705,27 @@ export function start(root: HTMLElement, art: Art): void {
     if (e.key === ' ' && fightKey(e)) e.preventDefault();
     // A skill key aims on release (ID-232), so a hold can be told from a tap. The release of a
     // key that was never pressed in a fight, or of one whose fight or window has gone, does nothing.
-    if (!skillKeyDown || fightKeyName(e) !== skillKeyDown.name) return;
-    const { skill } = skillKeyDown;
-    skillKeyDown = null;
-    const how = skillHold.up();
-    hud.strikeHolding(false);
-    if (how !== 'hold' && fightKey(e)) arm(skill);
+    skillKeys.up(fightKeyName(e), fightKey(e));
   });
-  // Holding Q for HOLD_MS turns Auto on or off, but only where a fight is on and no dialog is
-  // open (a dialog opening mid-hold takes the key's release too); the release then does nothing.
-  let skillKeyDown: { name: string; skill: SkillId } | null = null;
-  const skillHold = createHold(HOLD_MS, () => {
-    hud.strikeHolding(false);
-    if (horde?.outcome === 'fighting' && !dialogOpen()) toggleAuto();
-    // Nothing to set: the release that follows is then no tap either.
-    else skillKeyDown = null;
+  // Holding Q or W for HOLD_MS turns that skill's Auto on or off, but only where a fight is on and no dialog is
+  // open (a dialog opening mid-hold takes the key's release too); the release then does nothing, and a
+  // completed hold never uses the skill (ID-291, `ui/skillkeys.ts`).
+  const skillKeys = createSkillKeys({
+    ms: HOLD_MS,
+    toggle: (skill) => toggleOf(skill)(),
+    use: arm,
+    canToggle: () => horde?.outcome === 'fighting' && !dialogOpen(),
+    ring: (skill, on) => holdRing(skill, on),
   });
+  /** The hold ring round a skill's button while its key is held. */
+  const holdRing = (skill: SkillId, on: boolean): void => {
+    if (skill === 'gunship') hud.gunshipHolding(on);
+    else hud.strikeHolding(on);
+  };
   window.addEventListener('blur', () => {
-    skillKeyDown = null;
-    skillHold.cancel();
+    skillKeys.cancel();
     hud.strikeHolding(false);
+    hud.gunshipHolding(false);
   });
   document.addEventListener('keydown', (e) => {
     if (!fightKey(e)) return;
@@ -1701,6 +1737,7 @@ export function start(root: HTMLElement, art: Art): void {
     // Every fight key by its place (ID-100), so one press is one key on any layout.
     const name = fightKeyName(e);
     if (name === AUTO_KEY && !e.repeat) toggleAuto();
+    if (name === GUNSHIP_AUTO_KEY && !e.repeat) toggleGunshipAuto();
     if (name === REPAIRS_KEY && !e.repeat) repair();
     // An open pick's Skip takes S (ID-210; the pick marks the key handled): the 3× speed waits.
     const next =
@@ -1711,16 +1748,10 @@ export function start(root: HTMLElement, art: Art): void {
     // Horde-only (ID-100): Q and W use the picked skills, left to right as their buttons stand.
     const slot = SKILL_KEYS.indexOf(name);
     const skill = horde?.freeSkills ? skillSlots(horde)[slot] : undefined;
-    // They aim on release (ID-232); held for HOLD_MS they toggle Auto instead. Only the
-    // Airstrike has Auto: another skill's hold is a tap.
+    // They aim (Gunship Run: call) on release (ID-232); held for HOLD_MS they toggle that skill's Auto instead.
     if (slot >= 0 && skill && !e.repeat) {
       // A press whose release never came (an open dialog takes the key's keyup) is dropped.
-      skillHold.cancel();
-      skillKeyDown = { name, skill };
-      if (skill === 'airstrike') {
-        skillHold.down();
-        hud.strikeHolding(true);
-      }
+      skillKeys.down(name, skill);
     }
   });
 
@@ -1858,6 +1889,11 @@ export function start(root: HTMLElement, art: Art): void {
       if (horde && autoOn && autoLookDue(horde.time, autoLookedAt)) {
         autoLookedAt = horde.time;
         horde = autoStrike(horde);
+      }
+      // Gunship Run's Auto (ID-291): on its own clock, after the Airstrike's, so both can fire in a frame.
+      if (horde && gunshipAutoOn && autoLookDue(horde.time, gunshipLookedAt)) {
+        gunshipLookedAt = horde.time;
+        horde = autoGunship(horde);
       }
       // A defender sent to the bench, or a finished fight, drops the selection.
       if (
@@ -2057,7 +2093,7 @@ export function start(root: HTMLElement, art: Art): void {
       stash: (n) => camp(fillStash(game, n, seed())),
       skill: (id) => {
         const r = camp(setSkill(game, id));
-        if (r === null) hud.showSkills(skillPicker(game.skillPick));
+        if (r === null) hud.showSkills(skillPicker(game));
         return r;
       },
       offer: (id) => fight((s) => offerCard(s, id)),

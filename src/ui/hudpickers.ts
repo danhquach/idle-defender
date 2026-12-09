@@ -1,10 +1,9 @@
 // The pickers: skill, ammo kit and horde pickers, with the skill help, theme and trait chips and the power meter.
 import { techOf } from '../core/techtree.ts';
+import { bombCount, gunshipStay, skillCooldown } from '../core/hordelookup.ts';
 import {
-  SKILL_IDS,
   SQUAD_CAP,
   SQUAD_SKILLS,
-  SKILLS,
   ENEMY_TRAITS,
   THEME,
   THEMES,
@@ -18,6 +17,7 @@ import { type GameState } from '../core/game.ts';
 import {
   kitCards,
   kitOf,
+  skillChoices,
   squadCap,
   squadOf,
   squadSize,
@@ -82,26 +82,35 @@ import {
   retryLabel,
 } from './hudbase.ts';
 
-/** What each skill does, for the pick before a horde (ID-100). */
-const SKILL_BLURB: Readonly<Record<SkillId, { does: string }>> = {
-  airstrike: { does: `Bombs an area you pick, ${SKILLS.airstrike.count} bombs` },
-};
+/**
+ * What each skill does, for the pick before a horde (ID-100), with the numbers as researched (ID-291): the
+ * Airstrike's bombs, Gunship Run's stay (the time it fires, not the visit: the fly-in and out are extra).
+ */
+const skillBlurb = (game: Pick<GameState, 'tech'>, skill: SkillId): string =>
+  skill === 'airstrike'
+    ? `Bombs an area you pick, ${bombCount(game)} bombs`
+    : `Helicopter fires ${gunshipStay(game)} s at the worst enemy or the thickest group`;
 
-export function skillPicker(pick: readonly SkillId[]): SkillPick {
+/**
+ * The skill pick before a horde (ID-100, ID-291): the skills the game has open (`skillChoices`: the Airstrike,
+ * and Gunship Run once its node is researched), each with its cooldown as researched.
+ */
+export function skillPicker(game: Pick<GameState, 'skillPick' | 'tech'>): SkillPick {
+  const pick = game.skillPick;
+  const choices = skillChoices(game);
   const full = pick.length >= SQUAD_SKILLS.max;
-  // With one skill to pick (Airstrike, ID-139) it is always alone: no "up to 2" or "alone".
-  const only = SKILL_IDS.length === 1 ? ACTIVE_SKILL_NAME[SKILL_IDS[0]!] : null;
+  // With one skill to pick (the Airstrike alone, ID-139) it is always alone: no "up to 2" or "alone".
+  const only = choices.length === 1 ? ACTIVE_SKILL_NAME[choices[0]!] : null;
   return {
-    options: SKILL_IDS.map((skill) => {
+    options: choices.map((skill) => {
       const picked = pick.includes(skill);
-      const blurb = SKILL_BLURB[skill];
       return {
         skill,
         name: ACTIVE_SKILL_NAME[skill],
         picked,
         full: full && !picked,
-        detail: blurb.does,
-        cooldown: `${SKILLS[skill].cooldown}s cooldown`,
+        detail: skillBlurb(game, skill),
+        cooldown: `${Number(skillCooldown(game, skill).toFixed(2))}s cooldown`,
       };
     }),
     note:
@@ -148,7 +157,7 @@ export interface SkillHelp {
 }
 
 export function skillHelp(
-  ids: readonly SkillId[] = SKILL_IDS,
+  ids: readonly SkillId[] = ['airstrike'],
   max: number = SQUAD_SKILLS.max,
 ): SkillHelp {
   const keys = SKILL_KEYS.slice(0, Math.min(max, ids.length));

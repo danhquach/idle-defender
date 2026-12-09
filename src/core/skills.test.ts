@@ -53,8 +53,8 @@ const spread = (s: HordeState, cx: number, cy: number): number[] =>
   s.incoming.map((m) => Math.hypot(m.x - cx, m.y - cy));
 
 describe('the skill list (ID-139)', () => {
-  it('the Airstrike is the only skill, picked from the start, researched at Lab 2 with nothing before it', () => {
-    expect(SKILL_IDS).toEqual(['airstrike']);
+  it('the Airstrike is the first skill and the only one picked from the start; Gunship Run (ID-291) is appended', () => {
+    expect(SKILL_IDS).toEqual(['airstrike', 'gunship']);
     expect(START_SKILLS).toEqual(['airstrike']);
     expect(SKILLS.airstrike).toMatchObject({
       aim: 'area',

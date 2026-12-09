@@ -2,15 +2,7 @@
 // each horde; 1 picked alone works twice as hard with the same cooldown; no cash, so they
 // run on cooldown only; fight time, so their clocks stop during picks.
 import { describe, expect, it } from 'vitest';
-import {
-  FIELD,
-  SKILL_IDS,
-  SKILLS,
-  SQUAD_SKILLS,
-  START_SKILLS,
-  STEP,
-  type SkillId,
-} from './data.ts';
+import { FIELD, SKILLS, SQUAD_SKILLS, START_SKILLS, STEP, type SkillId } from './data.ts';
 import { newGame, type GameState } from './game.ts';
 import { bombDamage } from './hordethrow.ts';
 import { skillPower } from './hordelookup.ts';
@@ -137,7 +129,8 @@ describe('skills in a horde-only fight (ID-100, ID-139)', () => {
   });
 
   it('the cooldown is the same at ×2', () => {
-    for (const id of SKILL_IDS) {
+    // Gunship Run (ID-291) needs its node to join a fight: its cooldown is pinned in gunship.test.ts.
+    for (const id of ['airstrike'] as const) {
       expect(skillLeft(used(fight(id), id), id)).toBe(SKILLS[id].cooldown);
     }
   });

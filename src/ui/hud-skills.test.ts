@@ -16,10 +16,16 @@ const fight = (...pick: SkillId[]) => startSquadHorde({ ...newGame(), skillPick:
 
 describe('the skill pick (ID-100, ID-139)', () => {
   const rows = (pick: SkillId[]) =>
-    skillPicker(pick).options.map((o) => [o.skill, o.picked, o.full, o.detail, o.cooldown]);
+    skillPicker({ ...newGame(), skillPick: pick }).options.map((o) => [
+      o.skill,
+      o.picked,
+      o.full,
+      o.detail,
+      o.cooldown,
+    ]);
 
   it('the Airstrike card says what the skill does and its cooldown, and nothing else is offered', () => {
-    const p = skillPicker([]);
+    const p = skillPicker(newGame());
     expect(rows([])).toEqual([
       ['airstrike', false, false, 'Bombs an area you pick, 12 bombs', '60s cooldown'],
     ]);
@@ -27,11 +33,11 @@ describe('the skill pick (ID-100, ID-139)', () => {
   });
 
   it('nothing picked: the note asks for the one skill there is, not for "up to 2"', () => {
-    expect(skillPicker([]).note).toBe('No skill picked');
+    expect(skillPicker({ ...newGame(), skillPick: [] }).note).toBe('No skill picked');
   });
 
   it('picked alone: no note (ID-185) and no ×2 claim anywhere, though it still works ×2 (ID-174)', () => {
-    const p = skillPicker(['airstrike']);
+    const p = skillPicker({ ...newGame(), skillPick: ['airstrike'] });
     expect(p.note).toBe('');
     expect(rows(['airstrike'])).toEqual([
       ['airstrike', true, false, 'Bombs an area you pick, 12 bombs', '60s cooldown'],
@@ -41,15 +47,30 @@ describe('the skill pick (ID-100, ID-139)', () => {
   });
 });
 
+describe('the pick card numbers as researched (ID-291)', () => {
+  it('Readiness I: Gunship Run fires 8 s, the Airstrike drops 15 bombs', () => {
+    const g = { ...newGame(), tech: ['gunship', 'gunship-ready-1', 'airstrike-ready-1'] as never };
+    const details = skillPicker(g).options.map((o) => o.detail);
+    expect(details).toEqual([
+      'Bombs an area you pick, 15 bombs',
+      'Helicopter fires 8 s at the worst enemy or the thickest group',
+    ]);
+    const plain = skillPicker({ ...newGame(), tech: ['gunship'] }).options.map((o) => o.detail);
+    expect(plain[1]).toContain('fires 6 s');
+  });
+});
+
 describe('the horde-only skill button (ID-100, ID-139)', () => {
   it('only the picked skill shows, free, keyed Q', () => {
     const s = fight('airstrike');
     expect(skillSlots(s)).toEqual(['airstrike']);
     expect(SKILL_KEYS).toEqual(['Q', 'W']);
+    // Gunship Run is in the list too (ID-291), hidden: it is not picked.
     const buttons = skillButtons(s, null);
-    expect(buttons.map((b) => [b.skill, b.hidden, b.key, b.cost, b.disabled])).toEqual([
+    expect(buttons.map((b) => [b.skill, b.hidden, b.key, b.cost, b.disabled]).slice(0, 1)).toEqual([
       ['airstrike', false, 'Q', '', false],
     ]);
+    expect(buttons.filter((b) => !b.hidden)).toHaveLength(1);
     expect(buttons[0]!.reason).toBe('Q: aim · Hold Q or press E: Auto');
     expect(skillButtons(s, 'airstrike')[0]!.armed).toBe(true);
   });
@@ -97,9 +118,7 @@ describe('the horde-only skill button (ID-100, ID-139)', () => {
   });
 
   it('the touch aim prompt is the area one', () => {
-    expect(AIM_PROMPT).toEqual({
-      airstrike: 'Tap or drag to an area · tap Airstrike again to cancel',
-    });
+    expect(AIM_PROMPT.airstrike).toBe('Tap or drag to an area · tap Airstrike again to cancel');
   });
 });
 

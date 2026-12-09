@@ -340,11 +340,26 @@ export const skillPickPower = (pick: readonly SkillId[]): number =>
   pick.length === 1 ? SQUAD_SKILLS.solo : 1;
 
 /**
+ * Whether skill `id` can be picked (ID-291): the Airstrike always (it is free from the start); Gunship Run
+ * once its Research Center node is researched.
+ */
+export const skillOpen = (game: Pick<GameState, 'tech'>, id: SkillId): boolean =>
+  id === 'airstrike' || techOf(game).includes(id);
+
+/** The skills the pre-horde pick offers (ID-291), in `SKILL_IDS` order: the open ones. */
+export const skillChoices = (game: Pick<GameState, 'tech'>): SkillId[] =>
+  SKILL_IDS.filter((id) => skillOpen(game, id));
+
+/**
  * Picks or drops skill `id` for the next horde (ID-100): a picked one is dropped; else it
  * is added, unless `SQUAD_SKILLS.max` are picked already (refused). Between hordes only.
  */
 export function toggleSkill(game: GameState, id: SkillId): { ok: true; game: GameState } | Refusal {
   if (!SKILL_IDS.includes(id)) throw new RangeError(`toggleSkill: unknown skill ${String(id)}`);
+  // A skill whose node is not researched is never added (ID-291); dropping a stale pick is always fine.
+  if (!game.skillPick.includes(id) && !skillOpen(game, id)) {
+    return { ok: false, code: 'skill-locked', skill: id };
+  }
   const pick = game.skillPick.includes(id)
     ? game.skillPick.filter((k) => k !== id)
     : [...game.skillPick, id];
@@ -923,6 +938,8 @@ export function startSquadHorde(
   const postOf = (i: number): number => base.posts.length + slotOf[i]!;
   const theme = noTheme ? null : themeOf(game, hordeNumber, mode);
   const bosses = modeBosses(mode, hordeNumber);
+  // A skill whose node is not researched never joins the fight (ID-291), a stale pick included.
+  const picked = game.skillPick.filter((id) => skillOpen(game, id));
   const s = newHorde(seed, {
     hordeNumber: eff,
     ...(theme ? { theme } : {}),
@@ -953,8 +970,8 @@ export function startSquadHorde(
     line: line.slots,
     spawnX: SQUAD_SPAWN_X,
     harder: true,
-    skills: [...game.skillPick],
-    freeSkills: { power: skillPickPower(game.skillPick) },
+    skills: picked,
+    freeSkills: { power: skillPickPower(picked) },
     tech: techOf(game),
   });
   if (mode !== 'normal') s.mode = mode;

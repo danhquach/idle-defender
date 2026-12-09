@@ -1847,13 +1847,13 @@ button[data-card='tar-moat'] .hud-held-icon,
 }
 
 .hud-debrief .hud-skill-option {
-  flex-direction: row;
+  flex-flow: row wrap;
   align-items: center;
   justify-content: center;
   gap: var(--space-6);
   width: 100%;
   min-height: 40px;
-  padding: 0 var(--space-10);
+  padding: var(--space-4) var(--space-10);
 }
 
 .hud-debrief .hud-skill-option-head + .hud-skill-option-detail {
@@ -2273,6 +2273,7 @@ button[data-card='tar-moat'] .hud-held-icon,
 .hud-skill-option-name {
   min-width: 0;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 @media (max-width: 480px) {
@@ -9714,11 +9715,12 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
   /* --- The skills: icon-only buttons at the foot of the right rail, under the speeds
      (ID-275). The Airstrike is the lowest (first in the DOM, so column-reverse puts it at the
-     bottom edge) and Field Repairs, once held, stands above it. Each name stays for a screen
+     bottom edge) and Gunship Run (ID-291) stands above it. Each name stays for a screen
      reader; the cost and key are not drawn. Nothing floats over the field: the hints and
-     notes sit left of the rail. At 303 px: Scrap 0-28, the speeds 28-204, Repairs 207-251,
+     notes sit left of the rail. At 303 px: Scrap 0-28, the speeds 28-204, Gunship Run 207-251,
      Airstrike 255-299, 4 px clear of the screen's rounded corner and its gesture edge (a test
-     guards the sum). --- */
+     guards the sum). Field Repairs, once held, stands above them in a one-skill fight; with two
+     skills it would not fit, so it stands left of the rail (ID-291). --- */
   .hud-shop {
     top: auto;
     right: 0;
@@ -9730,6 +9732,28 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     justify-content: flex-start;
     gap: var(--space-4);
     width: 44px;
+  }
+
+  /* With two skills on the bar a third button would not fit the rail's height: Field Repairs then stands
+     beside the rail, 8 px clear of it, at the bottom; the caption and notes make room for it (ID-291).
+     With one skill it keeps its place in the rail, above it. */
+  .hud-shop:has(> .hud-strike:not([hidden]) ~ .hud-strike:not([hidden]))
+    > .hud-repairs.hud-shop-item:not([hidden]) {
+    position: absolute;
+    right: calc(100% + var(--space-8));
+    bottom: 0;
+  }
+
+  .hud-shop:has(> .hud-strike:not([hidden]) ~ .hud-strike:not([hidden])):has(
+      > .hud-repairs:not([hidden])
+    )
+    > :is(.hud-aim-caption, .hud-auto-note) {
+    right: calc(100% + var(--space-8) + 44px + var(--space-6));
+  }
+
+  /* With two skills the caption keeps to one line, so the note 28 px above it is never over its second. */
+  .hud-shop:has(> .hud-strike:not([hidden]) ~ .hud-strike:not([hidden])) > .hud-aim-caption {
+    max-width: 340px;
   }
 
   /* The Auto pill no longer rides over the strike's top edge: the gap stays the rail's 4 px. */
@@ -9962,6 +9986,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .camp-scrim .camp-dialog[data-tab='upgrades'],
   .camp-scrim .camp-dialog[data-tab='kit'],
   .camp-scrim .camp-dialog[data-tab='grades'],
+  .camp-scrim .camp-dialog[data-tab='skills'],
   .camp-scrim .camp-dialog[data-tab='logistics'] {
     position: relative;
     container-type: inline-size;
@@ -10443,9 +10468,21 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     white-space: normal;
   }
 
+  /* Skills (ID-291): four rows by three columns; the faces wrap as the grades' do. */
+  .camp-scrim .research-chart[data-tab='skills'] {
+    grid-template-columns: 68px repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto repeat(4, 64px);
+    min-width: 0;
+  }
+
+  .camp-scrim .research-chart[data-tab='skills'] .research-node-face {
+    white-space: normal;
+  }
+
   .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs .camp-tab,
   .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs .camp-tab,
   .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs .camp-tab,
+  .camp-scrim .camp-dialog[data-tab='skills'] .camp-tabs .camp-tab,
   .camp-scrim .camp-dialog[data-tab='logistics'] .camp-tabs .camp-tab {
     width: 112px;
     min-width: 112px;
@@ -10466,6 +10503,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-head,
     .camp-scrim .camp-dialog[data-tab='kit'] .camp-head,
     .camp-scrim .camp-dialog[data-tab='grades'] .camp-head,
+    .camp-scrim .camp-dialog[data-tab='skills'] .camp-head,
     .camp-scrim .camp-dialog[data-tab='logistics'] .camp-head {
       flex-wrap: wrap;
       row-gap: 0;
@@ -10476,6 +10514,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs,
     .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs,
     .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs,
+    .camp-scrim .camp-dialog[data-tab='skills'] .camp-tabs,
     .camp-scrim .camp-dialog[data-tab='logistics'] .camp-tabs {
       flex: 1 1 100%;
     }
@@ -10483,6 +10522,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs .camp-tab,
     .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs .camp-tab,
     .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs .camp-tab,
+    .camp-scrim .camp-dialog[data-tab='skills'] .camp-tabs .camp-tab,
     .camp-scrim .camp-dialog[data-tab='logistics'] .camp-tabs .camp-tab {
       width: 100px;
       min-width: 100px;
@@ -10491,6 +10531,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-head > .camp-foot,
     .camp-scrim .camp-dialog[data-tab='kit'] .camp-head > .camp-foot,
     .camp-scrim .camp-dialog[data-tab='grades'] .camp-head > .camp-foot,
+    .camp-scrim .camp-dialog[data-tab='skills'] .camp-head > .camp-foot,
     .camp-scrim .camp-dialog[data-tab='logistics'] .camp-head > .camp-foot {
       order: 2;
       margin-top: 4px;
@@ -10499,6 +10540,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tools,
     .camp-scrim .camp-dialog[data-tab='kit'] .camp-tools,
     .camp-scrim .camp-dialog[data-tab='grades'] .camp-tools,
+    .camp-scrim .camp-dialog[data-tab='skills'] .camp-tools,
     .camp-scrim .camp-dialog[data-tab='logistics'] .camp-tools {
       order: 3;
     }
@@ -10512,6 +10554,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-head > .camp-foot,
     .camp-scrim .camp-dialog[data-tab='kit'] .camp-head > .camp-foot,
     .camp-scrim .camp-dialog[data-tab='grades'] .camp-head > .camp-foot,
+    .camp-scrim .camp-dialog[data-tab='skills'] .camp-head > .camp-foot,
     .camp-scrim .camp-dialog[data-tab='logistics'] .camp-head > .camp-foot {
       height: 24px;
       margin-top: 28px;
@@ -10520,6 +10563,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-head .camp-status > *,
     .camp-scrim .camp-dialog[data-tab='kit'] .camp-head .camp-status > *,
     .camp-scrim .camp-dialog[data-tab='grades'] .camp-head .camp-status > *,
+    .camp-scrim .camp-dialog[data-tab='skills'] .camp-head .camp-status > *,
     .camp-scrim .camp-dialog[data-tab='logistics'] .camp-head .camp-status > * {
       line-height: 12px;
       white-space: normal;
@@ -10538,6 +10582,16 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
      height, as the connectors are drawn in cell units), and the kit's branch column is its 68 px
      again ("Incendiary" fits). Only a sheet under 500 px wide; the others are as they were. */
   @container (max-width: 500px) {
+    /* Five Research pills (the Skills tab, ID-291) in 480 px: 5 x 86 px and four 8 px gaps. */
+    .camp-scrim .camp-dialog[data-tab='upgrades'] .camp-tabs .camp-tab,
+    .camp-scrim .camp-dialog[data-tab='kit'] .camp-tabs .camp-tab,
+    .camp-scrim .camp-dialog[data-tab='grades'] .camp-tabs .camp-tab,
+    .camp-scrim .camp-dialog[data-tab='skills'] .camp-tabs .camp-tab,
+    .camp-scrim .camp-dialog[data-tab='logistics'] .camp-tabs .camp-tab {
+      width: 86px;
+      min-width: 86px;
+    }
+
     .camp-scrim .research-chart[data-tab='upgrades'] {
       grid-template-columns: 44px repeat(4, minmax(0, 1fr));
       min-width: 508px;
@@ -13874,7 +13928,8 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
    so no tab strip moves. */
 .camp-dialog[data-tab='upgrades'],
 .camp-dialog[data-tab='kit'],
-.camp-dialog[data-tab='grades'] {
+.camp-dialog[data-tab='grades'],
+.camp-dialog[data-tab='skills'] {
   width: min(900px, 100%);
 }
 
@@ -13907,6 +13962,23 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 .research-chart[data-tab='grades'] .research-node {
   margin-inline: var(--space-4);
   padding-block: var(--space-2);
+}
+
+/* Skills (ID-291): the skill's own tile, then each path's tiers I and II; two rows a skill (Readiness,
+   Firepower), so four rows by three columns, the chart and its lines as the Ammo & throwables tab's.
+   The Airstrike's tile is fixed (free, researched), Gunship Run's is the root of its two rows. */
+.research-chart[data-tab='skills'] {
+  grid-template-columns: 88px repeat(3, minmax(124px, 1fr));
+  grid-template-rows: auto repeat(4, 96px);
+  min-width: 460px;
+}
+
+.research-chart[data-tab='skills'] .research-lines {
+  grid-area: 2 / 2 / 6 / 5;
+}
+
+.research-fixed {
+  cursor: default;
 }
 
 /* A gun grade's picture (ID-305): its gun on a plate in the grade's colours, so the two nodes read

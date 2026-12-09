@@ -71,8 +71,14 @@ describe('the right rail budget at 303 px tall (ID-275)', () => {
         css.slice(css.indexOf('@media (pointer: coarse) and (max-height: 540px)')),
       )![1],
     );
-    // The skills: every skill id and Field Repairs, 44 px each, 4 px apart (--space-4).
-    const skills = SKILL_IDS.length + 1;
+    // The column holds two buttons below the speeds at most: two picked skills (Field Repairs then stands
+    // beside the rail, 8 px clear of it, ID-291), or one skill with Field Repairs above it. 44 px each,
+    // 4 px apart (--space-4).
+    const skills = SKILL_IDS.length;
+    expect(skills).toBe(2);
+    expect(css).toMatch(
+      /\.hud-shop:has\(> \.hud-strike:not\(\[hidden\]\) ~ \.hud-strike:not\(\[hidden\]\)\)\s*> \.hud-repairs\.hud-shop-item:not\(\[hidden\]\) \{\s*position: absolute;\s*right: calc\(100% \+ var\(--space-8\)\);/,
+    );
     const gap = Number(/--space-4: (\d+)px/.exec(css)![1]);
     // The column stands clear of the bottom edge by its own inset.
     const shell = css.slice(css.indexOf('@media (pointer: coarse) and (max-height: 540px)'));

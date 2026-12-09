@@ -71,7 +71,7 @@ describe('the nodes', () => {
     ]);
     expect(TECH_GROUPS[1]).toEqual({ id: 'scrap', branches: ['scrap-find', 'scrap-haul'] });
     // ID-314 appends nine more after them, ID-315 eight, ID-316, ID-317, ID-318 and ID-319 one each.
-    expect(TECH_IDS.slice(-30, -24)).toEqual([F1, F2, F3, H1, H2, H3]);
+    expect(TECH_IDS.slice(-39, -33)).toEqual([F1, F2, F3, H1, H2, H3]);
   });
 
   it('cost 300 / 800 / 1,800 and 600 / 1,500 / 3,500 Scrap (8,500 in all), each tier needing the one below', () => {

@@ -32,7 +32,7 @@ const NO_SCROLL: readonly [number, number][] = [
   [1024, 768],
 ];
 
-type Tab = 'upgrades' | 'kit' | 'grades' | 'logistics';
+type Tab = 'upgrades' | 'kit' | 'skills' | 'grades' | 'logistics';
 /** The nodes a tab shows (the game's own table, as the chart counts them). */
 const tabNodes = (tab: Tab): TechId[] =>
   TECH_IDS.filter((id) => (TECH_TABS[tab] as readonly string[]).includes(TECH[id].branch));
@@ -75,9 +75,12 @@ const LOGISTICS = camp(
   ['extra-reroll-1', 'scrap-find-1', 'recruiter-1', 'field-training-1', 'card-block-1'],
   500,
 );
+/** Skills (ID-291): Gunship Run bought (done), its tier I paths affordable (800, open) or short (1000), tier II locked. */
+const SKILLS_SEED = camp(['gunship'], 900);
 const SEEDS: Record<Tab, GameState[]> = {
   upgrades: [UPGRADES],
   kit: [KIT],
+  skills: [SKILLS_SEED],
   grades: [GRADES_A, GRADES_B],
   logistics: [LOGISTICS],
 };
@@ -300,9 +303,9 @@ function checkStates(looks: Look[], tab: Tab): void {
   expect(locked.opacity).toBeLessThan(short.opacity);
   // The state words stay (never colour alone).
   for (const l of looks)
-    expect(l.face, 'the face says its state').toMatch(/Researched|Scrap|Needs|Unlock|blocked/);
+    expect(l.face, 'the face says its state').toMatch(/Researched|Scrap|Needs|Unlock|blocked|Free/);
   // A researched Card Block tier (ID-334, ID-345) shows its list's count in place of the tick.
-  expect(by('done').every((l) => /Researched|^\d+\/\d+ blocked$/.test(l.face))).toBe(true);
+  expect(by('done').every((l) => /Researched|Free|^\d+\/\d+ blocked$/.test(l.face))).toBe(true);
   expect(by('locked').every((l) => /Needs|Unlock/.test(l.face))).toBe(true);
   // A gun grade's locked face names the mode that opens it.
   if (tab === 'grades')
@@ -437,10 +440,17 @@ async function checkTabs(page: Page, tab: Tab, phone: boolean): Promise<void> {
   expect(tabs.map((t) => t.label.split(' · ')[0])).toEqual([
     'Upgrades',
     'Ammo & throwables',
+    'Skills',
     'Gun grades',
     'Logistics',
   ]);
-  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual(['14', '23', '2', '35']);
+  expect(tabs.map((t) => t.label.split(' · ')[1]!.split('/')[1])).toEqual([
+    '14',
+    '23',
+    '9',
+    '2',
+    '35',
+  ]);
   // On the phone the tabs are pills: 44 px tall, 8 px apart.
   if (phone)
     for (const t of tabs) expect(t.h, `${t.label} is 44 px tall`).toBeGreaterThanOrEqual(44);
@@ -1041,17 +1051,22 @@ async function check(
       await open(p, tab, width, height, seed);
       const report = await p.evaluate(measureChart, phone);
       expect(report.issues, `seed ${seed}`).toEqual([]);
+      // The Skills chart adds the free Airstrike's tile and a line from it to each of its tier I nodes.
+      const fixed = tab === 'skills' ? 1 : 0;
       expect(report.nodes, 'a picture and a box for every node of the tab').toBe(
-        tabNodes(tab).length,
+        tabNodes(tab).length + fixed,
       );
       const edges = tabNodes(tab).reduce((n, id) => n + TECH[id].needs.length, 0);
-      expect(report.lines, 'a line for every prerequisite').toBe(edges);
+      expect(report.lines, 'a line for every prerequisite').toBe(edges + fixed * 2);
       looks.push(...report.looks);
       // Every node has exactly one picture, with an empty alt (the words are the name).
       const alts = await p
         .locator(`#camp-panel-${tab} .research-node .research-art-img`)
         .evaluateAll((imgs) => imgs.map((i) => i.getAttribute('alt')));
-      expect(alts).toEqual(tabNodes(tab).map(() => ''));
+      expect(alts).toEqual(
+        [...tabNodes(tab), ...(tab === 'skills' ? ['airstrike'] : [])].map(() => ''),
+      );
+      if (tab === 'skills') await checkTabs(p, tab, phone);
       if (tab === 'grades') {
         await checkPlates(p);
         await checkTabs(p, tab, phone);
@@ -1095,7 +1110,7 @@ async function check(
 }
 
 for (const [name, width, height] of SHAPES) {
-  for (const tab of ['upgrades', 'kit', 'grades', 'logistics'] as const) {
+  for (const tab of ['upgrades', 'kit', 'skills', 'grades', 'logistics'] as const) {
     test(`Research node art, ${tab} tab, ${name} ${width}x${height}`, async ({ page }) => {
       await check(page, tab, width, height, false);
     });
@@ -1105,7 +1120,7 @@ for (const [name, width, height] of SHAPES) {
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true });
   for (const [name, width, height] of PHONES) {
-    for (const tab of ['upgrades', 'kit', 'grades', 'logistics'] as const) {
+    for (const tab of ['upgrades', 'kit', 'skills', 'grades', 'logistics'] as const) {
       test(`Research node art, ${tab} tab, ${name} ${width}x${height}`, async ({ page }) => {
         await check(page, tab, width, height, true);
       });
@@ -1115,7 +1130,7 @@ test.describe('on a phone', () => {
 
 test.describe('the Research window fits without a scroll', () => {
   for (const [width, height] of NO_SCROLL) {
-    for (const tab of ['upgrades', 'kit', 'grades', 'logistics'] as const) {
+    for (const tab of ['upgrades', 'kit', 'skills', 'grades', 'logistics'] as const) {
       test(`Research ${tab} tab fits ${width}x${height}`, async ({ page }) => {
         await open(page, tab, width, height);
         // Nothing needs a scroll: the last node, the panel's button and the dialog's foot are all on screen.

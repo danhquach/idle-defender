@@ -36,6 +36,7 @@ export type RefusalWhy =
   | { code: 'post-taken' }
   | { code: 'no-wall' }
   | { code: 'research-skill'; skill: SkillId }
+  | { code: 'skill-locked'; skill: SkillId }
   | { code: 'not-ready' }
   | { code: 'no-cash' }
   | { code: 'aim-field' }

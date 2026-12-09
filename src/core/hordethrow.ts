@@ -5,6 +5,7 @@ import { flashable, gasBurstOf, howled, taken } from './hordeeffects.ts';
 import { wallFront } from './hordefield.ts';
 import {
   atLevel,
+  bombRadius,
   due,
   EPS,
   fireSeconds,
@@ -16,6 +17,7 @@ import {
   mkOf,
   mkTimes,
   shamblerHp,
+  skillBoost,
   skillPower,
   stunSeconds,
   took,
@@ -439,8 +441,12 @@ export const fragDamage = (
  * skill's power (ID-100).
  */
 export const bombDamage = (
-  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed' | 'freeSkills'>,
-): number => SKILLS.airstrike.share * shamblerHp(s) * skillPower(s);
+  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed' | 'freeSkills' | 'tech'>,
+): number => {
+  const base = SKILLS.airstrike.share * shamblerHp(s) * skillPower(s);
+  // Firepower (ID-291) is the last factor, so a fight without it keeps its exact float.
+  return skillBoost(s, 'airstrike') === 1 ? base : base * skillBoost(s, 'airstrike');
+};
 
 /**
  * Design §4, ID-041: each airstrike bomb that lands hits every enemy within its radius at
@@ -451,13 +457,43 @@ export function land(s: HordeState): void {
   if (landed.length === 0) return;
   s.incoming = s.incoming.filter((i) => !due(s.time, i.at));
   const damage = bombDamage(s);
+  const radius = bombRadius(s);
   for (const i of landed) {
-    s.blasts.push({ skill: 'airstrike', x: i.x, y: i.y, at: s.time });
+    // A widened blast (Airstrike Firepower, ID-291) carries its radius; an unresearched one has no key.
+    s.blasts.push({
+      skill: 'airstrike',
+      x: i.x,
+      y: i.y,
+      at: s.time,
+      ...(radius === SKILLS.airstrike.radius ? {} : { radius }),
+    });
     for (const e of s.enemies) {
-      if (e.hp <= 0 || Math.hypot(e.x - i.x, e.y - i.y) > SKILLS.airstrike.radius + EPS) continue;
+      if (e.hp <= 0 || Math.hypot(e.x - i.x, e.y - i.y) > radius + EPS) continue;
       const dmg = taken(s, e, damage);
       popOn(s, e, dmg);
       e.hp = Math.max(0, e.hp - dmg);
     }
   }
+}
+
+/** Whether `a` is nearer the wall than `b`: the lower x, then the lower id. */
+export const nearer = (a: Enemy, b: Enemy): boolean => a.x < b.x || (a.x === b.x && a.id < b.id);
+
+/**
+ * The enemy of `live` whose circle of `radius` px covers the most of them, itself counted; ties to the
+ * one nearest the wall, then the lowest id. Filed in cells (`crowdCells`), so a crowd costs its
+ * neighbours, not its square. Undefined with none.
+ */
+export function densest(s: HordeState, live: readonly Enemy[], radius: number): Enemy | undefined {
+  const cells = crowdCells(s, radius);
+  const field = new Set(live);
+  let best: Enemy | undefined;
+  let bestCount = 0;
+  for (const e of live) {
+    const count = 1 + crowdAround(cells, e, radius, (o) => !field.has(o));
+    if (count > bestCount || (count === bestCount && best && nearer(e, best))) {
+      [best, bestCount] = [e, count];
+    }
+  }
+  return best;
 }

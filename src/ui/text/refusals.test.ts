@@ -40,6 +40,7 @@ const PINS: Pins = {
     [{ code: 'scrap', need: 1200 }, 'Needs 1200 Scrap'],
   ],
   'scrap-more': [[{ code: 'scrap-more', need: 70 }, 'Needs 70 more Scrap']],
+  'skill-locked': [[{ code: 'skill-locked', skill: 'gunship' }, 'Research Gunship Run first']],
   'skill-pick-max': [[{ code: 'skill-pick-max', max: 2 }, 'Pick up to 2: drop one first']],
   'slots-bought': [
     [{ code: 'slots-bought', kind: 'squad' }, 'Every squad slot is bought'],

@@ -37,6 +37,7 @@ const TEXT: Texts = {
   'post-taken': () => 'Post taken',
   'no-wall': () => 'No wall to stand on',
   'research-skill': (r) => `Research ${ACTIVE_SKILL_NAME[r.skill]} first`,
+  'skill-locked': (r) => `Research ${ACTIVE_SKILL_NAME[r.skill]} first`,
   'not-ready': () => 'Not ready yet',
   'no-cash': () => 'Not enough cash',
   'aim-field': () => 'Aim at the field',

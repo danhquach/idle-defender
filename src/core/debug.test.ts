@@ -146,6 +146,11 @@ describe('camp edits (ID-197)', () => {
     expect(ok(setSkill(game(), 'airstrike')).skillPick).toEqual(['airstrike']);
     expect(reason(setSkill(game(), 'nuke' as never))).toBe('No such skill');
     expect(reason(setSkill(game(), '__proto__' as never))).toBe('No such skill');
+    // Gunship Run (ID-291) is refused until its node is researched, as the pick refuses it.
+    expect(reason(setSkill(game(), 'gunship'))).toBe('Research it first');
+    expect(ok(setSkill({ ...game(), tech: ['gunship'] }, 'gunship')).skillPick).toEqual([
+      'gunship',
+    ]);
   });
 });
 

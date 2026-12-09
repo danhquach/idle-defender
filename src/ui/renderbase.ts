@@ -7,7 +7,7 @@ import {
   TRAP_STRIP,
   WALL,
   type BossSkill,
-  type SkillId,
+  type AreaSkillId,
   type Tier,
 } from '../core/data.ts';
 import { magazineOf } from '../core/hordelookup.ts';
@@ -294,6 +294,7 @@ export type Scene = Pick<
       | 'moat'
       | 'nextNetAt'
       | 'tech'
+      | 'gunship'
     >
   > & {
     /** The game speed (1×, 3×, 5×) a fight is shown at; bullet tails grow with it (ID-070). */
@@ -305,7 +306,7 @@ export type Scene = Pick<
   };
 /** An armed skill's reach around the cursor, on the field. */
 export interface Aim {
-  skill: SkillId;
+  skill: AreaSkillId;
   x: number;
   y: number;
 }

@@ -87,6 +87,8 @@ export const capital = (w: string): string => w.charAt(0).toUpperCase() + w.slic
  */
 export const AIM_PROMPT: Readonly<Record<SkillId, string>> = {
   airstrike: 'Tap or drag to an area · tap Airstrike again to cancel',
+  // Gunship Run (ID-291) is never aimed: a tap calls it. The line is here for the record type only.
+  gunship: 'Tap Gunship Run to call the helicopter',
 };
 
 /** The aim caption while an offer holds the armed skill (ID-159): it waits for the pick. */
@@ -113,6 +115,13 @@ export const OFFER_KEY_GUARD_MS = 300;
 
 /** The Airstrike's Auto toggle key (ID-140), in both builds: clear of the skill, speed and card keys. */
 export const AUTO_KEY = 'E';
+
+/**
+ * Gunship Run's Auto toggle key (ID-291): clear of the fight keys (A S D, Q W, E, F), the card pick's keys
+ * (R S B), 1 2 3 and Space; in the camp C is free too (G T I L M H are the camp's). By key position
+ * (`fightKeyName`), so it is C on any layout.
+ */
+export const GUNSHIP_AUTO_KEY = 'C';
 
 /**
  * The "Best gun for everyone" key (ID-321), between hordes only: clear of the fight keys

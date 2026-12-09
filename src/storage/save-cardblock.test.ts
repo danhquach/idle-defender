@@ -75,8 +75,8 @@ function loaded(value: unknown, g = camp()): readonly string[] {
 
 describe('save: Card Block (ID-334)', () => {
   it('came in at version 32 (the tiers made it 33)', () => {
-    expect(SAVE_VERSION).toBe(33);
-    expect(JSON.parse(encodeSave(camp(), NOW)).v).toBe(33);
+    expect(SAVE_VERSION).toBe(34);
+    expect(JSON.parse(encodeSave(camp(), NOW)).v).toBe(34);
   });
 
   it('a list round-trips byte for byte, twice, and through the backup code', () => {
