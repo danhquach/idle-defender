@@ -8,6 +8,7 @@ import { addPop } from './hordepops.ts';
 import { densest, nearer } from './hordethrow.ts';
 import type { Enemy, Gunship, HordeState } from './hordetypes.ts';
 import { skillLock, useSkill } from './skills.ts';
+import { noteHit } from './tally.ts';
 
 /** How dangerous `e` is: 0 a boss, 1 a Horror, 2 an elite (mini-boss); null for the rest. */
 function rank(e: Enemy): 0 | 1 | 2 | null {
@@ -82,6 +83,7 @@ export function flyGunship(s: HordeState): void {
     // Its own number, to the side of the survivors' on the same enemy (key `g<id>`, `POP_SIDE` px right), so the
     // two never print over each other ("477"); a kill's number still shows (hp is taken just after).
     addPop(s, e.x + POP_SIDE, e.y, dmg, false, e.kind, `g${e.id}`);
+    noteHit(s, e, dmg, 'gunship');
     e.hp = Math.max(0, e.hp - dmg);
   }
 }

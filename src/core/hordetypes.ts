@@ -454,6 +454,11 @@ export interface TimedClock {
   seconds: number;
   /** The plain enemies the horde sends in all (`N`, themed `count` included). */
   total: number;
+  /**
+   * Debug only (ID-372): the count the spawn curve's rate is built on, set by a mid-fight spawn
+   * change so the rest of the curve sends the rest; absent (as in normal play) = `total`.
+   */
+  rate?: number;
   /** Plain enemies spawned so far. */
   sent: number;
   /** The spawn curve's fraction owed so far; whole enemies come out of it. */
@@ -971,6 +976,8 @@ export interface HordeState {
   harder?: true;
   /** A timed horde's clock (ID-336, `core/timedhorde.ts`); absent on the wave path. */
   timed?: TimedClock;
+  /** Debug mode's damage and kill tally (ID-372, `core/tally.ts`); absent outside a debug fight. */
+  tally?: { dealt: Record<string, number>; kills: Partial<Record<EnemyKind, number>> };
   /** Skills on cooldown only, at `power`× (ID-100, `HordeSetup.freeSkills`). */
   freeSkills?: { power: number };
   /** The wave under way is a swarm wave (ID-099). */

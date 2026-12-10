@@ -7477,3 +7477,10 @@ original outline.
   with the field cleared (no kill XP or cash), and each camp edit must pass
   the save's own validation or is refused. Typed values are digits only, in
   range, refused (never clamped) otherwise. No simulation number changes.
+  *(ID-372)* A Balance section works any time: a **Spawns** pick (0.25×, 0.5×, 1×,
+  1.5×, 2×, 3×, 4×; session only, the badge then reads "DEBUG · spawns 2×") sets a timed
+  fight's plain-enemy count to that multiple of its own, from the next spawn (mid-fight, the
+  curve's rest is rebuilt on the new count, `TimedClock.rate`, so nothing bunches at the
+  clock's end; bosses and mini-bosses stay as they are; `scaleSpawns`), and **Save snapshot** downloads
+  the camp, squad, cards and fight so far (with a damage and kill tally the debug fight
+  keeps, `core/tally.ts`) as JSON with a `schemaVersion`, no survivor names, no network.

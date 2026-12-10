@@ -3,7 +3,7 @@
 // its range here and refused when it is anything else; the moves themselves are core/debug.ts.
 import { DROP_GUNS, dropRarity } from '../core/armoury.ts';
 import { RARITY_ORDER, SKILL_IDS, type Rarity, type SkillId, type WeaponId } from '../core/data.ts';
-import { DEBUG_LIMITS } from '../core/debug.ts';
+import { DEBUG_LIMITS, SPAWN_SCALES } from '../core/debug.ts';
 import type { UpgradeId } from '../core/hordetypes.ts';
 import { el } from './hudbase.ts';
 import { CARD_NAME, RARITY_NAME, ACTIVE_SKILL_NAME, WEAPON_NAME } from './text/index.ts';
@@ -49,6 +49,8 @@ export interface DebugView {
   /** The debug speed on, or null for the player's. */
   speed: DebugSpeed | null;
   held: boolean;
+  /** The spawn multiplier on (ID-372), 1 for none. */
+  spawnScale: number;
 }
 
 /** Each debug move: null when done, else why not (shown in the panel). */
@@ -72,7 +74,19 @@ export interface DebugActions {
   lose(): string | null;
   down(id: string): string | null;
   reset(): void;
+  /** Sets how many plain enemies hordes send, as a multiple of their own count (ID-372). */
+  spawns(x: number): string | null;
+  /** Saves the balance snapshot file (ID-372); null when done, else why not. */
+  snapshot(): string | null;
 }
+
+/** The spawn multiplier a picked option names, or null for anything off the list (ID-372). */
+export const parseSpawnScale = (raw: string): number | null =>
+  SPAWN_SCALES.find((x) => String(x) === raw) ?? null;
+
+/** The DEBUG badge's text: it names a spawn multiplier other than 1× so a screenshot carries it. */
+export const badgeText = (scale: number): string =>
+  scale === 1 ? 'DEBUG' : `DEBUG · spawns ${scale}×`;
 
 export interface DebugPanel {
   /** Whether the panel is open: only then is it worth bringing up to date. */
@@ -289,6 +303,25 @@ export function createDebugPanel(root: HTMLElement, act: DebugActions): DebugPan
   ];
   const fight = [offer, grant, ...speeds, pause, down, win, lose, jump, jumpTo];
 
+  // Balance (ID-372): works any time. The spawn pick is a fixed list, never typed.
+  const spawns = select('Spawn amount');
+  fill(
+    spawns,
+    SPAWN_SCALES.map((x) => [String(x), `${x}×`]),
+  );
+  spawns.value = '1';
+  spawns.addEventListener('change', () => {
+    const x = parseSpawnScale(spawns.value);
+    if (x === null) {
+      said('Spawns: pick one from the list', '');
+      return;
+    }
+    const why = act.spawns(x);
+    if (why === null) badge.textContent = badgeText(x);
+    said(why, `Spawns set to ${x}×`);
+  });
+  const save = button('Save snapshot', () => said(act.snapshot(), 'Snapshot saved'));
+
   const reset = el('button', 'btn debug-btn debug-reset', 'Reset debug save');
   reset.type = 'button';
   reset.addEventListener('click', () => {
@@ -302,6 +335,7 @@ export function createDebugPanel(root: HTMLElement, act: DebugActions): DebugPan
   endRow.append(win, lose, jump);
   panel.append(
     section('Horde', 'between hordes', row('Horde', horde, start), row('Seed', seed, seedNow)),
+    section('Balance', 'any time', row('Spawns', spawns), row('File', save)),
     section(
       'Camp',
       'between hordes',
@@ -356,6 +390,8 @@ export function createDebugPanel(root: HTMLElement, act: DebugActions): DebugPan
       down.disabled = !v.fighting || v.line.length === 0;
       offer.disabled = grant.disabled = !v.fighting || v.cards.length === 0;
       start.disabled = !v.between;
+      badge.textContent = badgeText(v.spawnScale);
+      spawns.value = String(v.spawnScale);
       for (const b of speeds)
         b.setAttribute('aria-pressed', String(String(v.speed) === b.dataset.speed));
       pause.setAttribute('aria-pressed', String(v.held));

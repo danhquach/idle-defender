@@ -96,6 +96,7 @@ import type {
   Turret,
   TurretState,
 } from './hordetypes.ts';
+import { noteHit } from './tally.ts';
 
 /** The owner of the Wall Machine Gun's rounds and flash (ID-264): a `turret:` owner, so no card effect applies. */
 export const WALL_GUN = 'turret:wall-gun';
@@ -558,6 +559,7 @@ export function fly(s: HordeState, rng: Rng): void {
         b.top === true,
       );
       const alive = hit.enemy.hp > 0;
+      noteHit(s, hit.enemy, dealt, b.owner);
       hit.enemy.hp -= dealt;
       if (alive && !b.owner.startsWith('turret:')) {
         if (b.crit) s.feats.push({ kind: 'crit', by: b.owner, at: s.time });
@@ -767,6 +769,7 @@ function chain(s: HordeState, b: Bullet, e: Enemy, dealt: number, ignore: number
       ),
     );
     popOn(s, next, dmg);
+    noteHit(s, next, dmg, b.owner);
     next.hp -= dmg;
     if (next.hp <= 0) s.feats.push({ kind: 'kill', by: b.owner, at: s.time });
     shock(s, next);
@@ -1033,6 +1036,7 @@ export function fire(s: HordeState, rng: Rng): void {
     } else {
       const dmg = taken(s, target, hit);
       popOn(s, target, dmg, critHit, null, top);
+      noteHit(s, target, dmg, defender.id);
       target.hp -= dmg;
       s.strikes.push({ x: target.x, y: target.y, at: s.time, owner: defender.id });
     }
