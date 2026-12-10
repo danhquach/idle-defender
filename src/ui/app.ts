@@ -14,6 +14,7 @@ import { type TechId } from '../core/techdata.ts';
 import { researchTech } from '../core/techtree.ts';
 import type { OwnedWeapon } from '../core/armoury.ts';
 import { finishHorde, newGame, recover, startHorde, type GameState } from '../core/game.ts';
+import { clockOf, clockOut } from '../core/timedhorde.ts';
 import { localHorde, localOf, modeOf, modeUnlocked, setMode } from '../core/modes.ts';
 import { planCombineAll } from '../core/combineall.ts';
 import { planUpgradeSquad } from '../core/bulkupgrade.ts';
@@ -75,8 +76,10 @@ import {
   setCampLevel,
   setScrap,
   setSkill,
+  scaleSpawns,
   setSquadSize,
   setSurvivorLevel,
+  SPAWN_SCALES,
   winNow,
   type DebugFight,
   type DebugGame,
@@ -186,6 +189,8 @@ import { createHud } from './hud.ts';
 import { hordePicker, powerLine, skillPicker, kitPicker } from './hudpickers.ts';
 import { resultScreen } from './hudresult.ts';
 import { createDebugPanel, type DebugActions, type DebugSpeed, type DebugView } from './debug.ts';
+import { startTally } from '../core/tally.ts';
+import { balanceSnapshot, downloadSnapshot, snapshotFileName } from './snapshot.ts';
 import { createIntro } from './intro.ts';
 import { createCampWindow } from './campwindow.ts';
 import {
@@ -335,6 +340,12 @@ export function start(root: HTMLElement, art: Art): void {
   let held = false;
   // A debug fight speed (ID-197) in place of the player's; null when off.
   let debugSpeed: DebugSpeed | null = null;
+  // Debug spawn amount (ID-372): the multiplier on a fight's plain enemies (session only) and the
+  // fight's own count it multiplies, noted as the fight starts.
+  let spawnScale = 1;
+  let spawnBase = 0;
+  // The spawn changes made during this fight, with the clock they came at (reset as a fight starts).
+  let spawnChanges: { clock: number; x: number }[] = [];
   // Airstrike auto-aim (ID-140), kept between hordes and sessions; and the fight time it
   // last looked for a target, so it looks every `AUTO_AIM.look` s, not every frame.
   let autoOn = readAutoStrike(storage);
@@ -986,7 +997,22 @@ export function start(root: HTMLElement, art: Art): void {
     return { ok: true, text: combineText(k.name, f.name, now.xp) };
   }
   /** Into fight `next`: from the build panel, or the horde-only start or result screen. */
-  function startFight(next: HordeState): void {
+  function startFight(created: HordeState): void {
+    // Debug (ID-372): the fight's own count is noted, the spawn amount applied and the tally started.
+    let next = created;
+    if (debugOn) {
+      spawnBase = next.timed?.total ?? 0;
+      spawnChanges = [];
+      startTally(next);
+      if (spawnScale !== 1) {
+        const r = scaleSpawns(next, spawnBase, spawnScale);
+        if (r.ok) {
+          next = r.state;
+          // The opening amount is the first change, so a later one doesn't hide it.
+          spawnChanges.push({ clock: 0, x: spawnScale });
+        }
+      }
+    }
     forgetWallAim();
     horde = next;
     preview = null;
@@ -2049,6 +2075,7 @@ export function start(root: HTMLElement, art: Art): void {
       cards: fighting ? cardsOpen(horde!) : [],
       speed: debugSpeed,
       held,
+      spawnScale,
     };
   }
   function debugActions(): DebugActions {
@@ -2109,6 +2136,36 @@ export function start(root: HTMLElement, art: Art): void {
       jumpTo: (t) => fight((s) => jumpToClock(s, t)),
       lose: () => fight(loseNow),
       down: (id) => fight((s) => downSurvivor(s, id)),
+      spawns: (x) => {
+        if (!(SPAWN_SCALES as readonly number[]).includes(x)) return 'No such spawn amount';
+        spawnScale = x;
+        // From the next spawn of a fight on; at camp it waits for the next fight.
+        // In overtime nothing more is sent, so it waits for the next fight too.
+        if (horde?.outcome !== 'fighting' || !horde.timed || clockOut(horde)) return null;
+        const clock = clockOf(horde);
+        const why = fight((s) => scaleSpawns(s, spawnBase, x));
+        if (why === null) spawnChanges.push({ clock: Math.round(clock * 100) / 100, x });
+        return why;
+      },
+      snapshot: () => {
+        try {
+          const snap = balanceSnapshot({
+            version: __APP_VERSION__,
+            game,
+            horde,
+            nextHorde: Math.min(picked, localHorde(game)),
+            spawnScale,
+            spawnBase: horde ? spawnBase : null,
+            spawnChanges,
+            auto: { airstrike: autoOn, gunship: gunshipAutoOn },
+          });
+          const n = horde ? localOf(horde) : Math.min(picked, localHorde(game));
+          downloadSnapshot(document, snap, snapshotFileName(__APP_VERSION__, n, new Date()));
+          return null;
+        } catch {
+          return 'The snapshot could not be saved';
+        }
+      },
       reset: () => {
         debugSpeed = null;
         replaceCamp(newGame(HORDE_ONLY ? 'horde' : 'full', Date.now()));

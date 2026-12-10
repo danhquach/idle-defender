@@ -365,3 +365,137 @@ describe('debug mode on (ID-197)', () => {
     expect(localStorage.getItem(SAVE_KEY)).toBe(REAL);
   });
 });
+
+describe('debug balance tools (ID-372)', () => {
+  const lastFight = () => vi.mocked(tick).mock.lastCall![0];
+  const startAt = (s: ReturnType<typeof boot>, horde: string) => {
+    s.type('Horde', horde);
+    s.type('Seed', '77');
+    expect(s.press('Horde', 'Start')).toBe(`Horde ${horde} started`);
+    step();
+  };
+  const pickSpawns = (s: ReturnType<typeof boot>, value: string) => {
+    const sel = s.panel()!.querySelector<HTMLSelectElement>('select[aria-label="Spawn amount"]')!;
+    sel.value = value;
+    sel.dispatchEvent(new Event('change'));
+    step();
+    return s.status();
+  };
+
+  it('flag off: no Balance section, and a fight carries no tally', () => {
+    const { panel, root } = boot('');
+    expect(panel()).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Spawn amount|Save snapshot|Balance/);
+    root.querySelector<HTMLButtonElement>('.hud-result .hud-start-row > .hud-button')!.click();
+    step();
+    step();
+    expect(vi.mocked(tick)).toHaveBeenCalled();
+    expect('tally' in lastFight()).toBe(false);
+    expect(lastFight().timed).toBeDefined();
+  });
+
+  it('flag on: the fight starts with a tally and its own count unchanged at 1x', () => {
+    const s = boot('?debug=1');
+    s.type('Squad size', '3');
+    s.press('Squad', 'Set');
+    startAt(s, '5');
+    expect(lastFight().tally).toBeDefined();
+    expect(lastFight().timed!.total).toBe(210);
+    expect(s.badge()!.textContent).toBe('DEBUG');
+  });
+
+  it('a spawn amount picked at camp applies to the next fight, named on the badge, and 1x resets', () => {
+    const s = boot('?debug=1');
+    expect(pickSpawns(s, '2')).toBe('Spawns set to 2×');
+    expect(s.badge()!.textContent).toBe('DEBUG · spawns 2×');
+    startAt(s, '5');
+    expect(lastFight().timed!.total).toBe(420);
+    expect(lastFight().toSpawn).toBeGreaterThan(300);
+    // Bosses are as they were.
+    expect(lastFight().bosses.length).toBeGreaterThan(0);
+    expect(pickSpawns(s, '1')).toBe('Spawns set to 1×');
+    expect(s.badge()!.textContent).toBe('DEBUG');
+    expect(lastFight().timed!.total).toBe(210);
+  });
+
+  it('a spawn amount picked mid-fight applies to the live fight, never below what is sent', () => {
+    const s = boot('?debug=1');
+    s.type('Squad size', '3');
+    s.press('Squad', 'Set');
+    startAt(s, '5');
+    for (let i = 0; i < 20; i++) step();
+    expect(pickSpawns(s, '0.25')).toBe('Spawns set to 0.25×');
+    const f = lastFight();
+    expect(f.timed!.rate).toBe(210 * 0.25);
+    expect(f.timed!.total).toBeGreaterThanOrEqual(f.timed!.sent);
+    expect(pickSpawns(s, '4')).toBe('Spawns set to 4×');
+    // The rest of the curve is rebuilt on 4x the count: a little under 840 in all.
+    expect(lastFight().timed!.rate).toBe(840);
+    expect(lastFight().timed!.total).toBeLessThanOrEqual(840);
+    expect(lastFight().timed!.total).toBeGreaterThan(lastFight().timed!.sent);
+  });
+
+  it('the spawn amount stays set for the session: the next fight takes it too', () => {
+    const s = boot('?debug=1');
+    pickSpawns(s, '3');
+    startAt(s, '5');
+    expect(lastFight().timed!.total).toBe(630);
+    expect(s.press('End', 'Win')).toBe('Win forced');
+    for (let i = 0; i < 1000 && !s.resultUp(); i++) step();
+    startAt(s, '6');
+    expect(lastFight().timed!.total).toBeGreaterThan(0);
+    expect(s.badge()!.textContent).toBe('DEBUG · spawns 3×');
+  });
+
+  describe('Save snapshot', () => {
+    const saved: { blob: Blob; name: string }[] = [];
+    beforeEach(() => {
+      saved.length = 0;
+      vi.stubGlobal('URL', {
+        createObjectURL: (b: Blob) => (saved.push({ blob: b, name: '' }), 'blob:test'),
+        revokeObjectURL: vi.fn(),
+      });
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        saved.at(-1)!.name = this.download;
+      });
+    });
+
+    it('downloads a file at camp, mid-fight and on the result, with no name in it', async () => {
+      const s = boot('?debug=1');
+      s.type('Squad size', '3');
+      s.press('Squad', 'Set');
+      expect(s.press('File', 'Save snapshot')).toBe('Snapshot saved');
+      startAt(s, '5');
+      for (let i = 0; i < 20; i++) step();
+      expect(s.press('File', 'Save snapshot')).toBe('Snapshot saved');
+      expect(s.press('End', 'Win')).toBe('Win forced');
+      for (let i = 0; i < 1000 && !s.resultUp(); i++) step();
+      expect(s.press('File', 'Save snapshot')).toBe('Snapshot saved');
+      expect(saved).toHaveLength(3);
+      const docs = await Promise.all(saved.map((x) => x.blob.text().then(JSON.parse)));
+      expect(docs.map((d) => d.schemaVersion)).toEqual([1, 1, 1]);
+      expect(docs.map((d) => 'fight' in d)).toEqual([false, true, true]);
+      expect(docs[1].fight.outcome).toBe('fighting');
+      expect(docs[2].fight.outcome).toBe('won');
+      expect(docs[1].build.seed).toBe(77);
+      for (const x of saved) {
+        expect(x.name).toMatch(/^idle-defender-snapshot-v[0-9.]+-h[0-9]+-[0-9]{8}-[0-9]{6}\.json$/);
+        expect(await x.blob.text()).not.toContain('"name"');
+      }
+    });
+
+    it('stays local: nothing is fetched, and the URL and title are untouched', () => {
+      const fetchSpy = vi.fn();
+      vi.stubGlobal('fetch', fetchSpy);
+      const s = boot('?debug=1');
+      const title = document.title;
+      s.press('File', 'Save snapshot');
+      expect(saved).toHaveLength(1);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(window.location.search).toBe('?debug=1');
+      expect(document.title).toBe(title);
+    });
+  });
+});

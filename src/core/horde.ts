@@ -140,6 +140,7 @@ import type {
   Trap,
   Turret,
 } from './hordetypes.ts';
+import { noteKill } from './tally.ts';
 
 /** The spec a fight defender came from, XP and all. */
 export function specOf(d: DefenderSpec): DefenderSpec {
@@ -1043,6 +1044,7 @@ export function removeDead(s: HordeState): void {
     s.xp += killXp(s, e);
     s.cash += ENEMIES[e.kind].cash * perkFactor(s, 'scavengers-eye', PERK.cash) * s.cashRate;
     if (MUTANTS.includes(e.kind)) s.mutantKills += 1;
+    noteKill(s, e.kind);
     if (e.id === s.focusId) s.focusId = null;
     if (took(s, 'momentum')) streakKill(s, e);
   }

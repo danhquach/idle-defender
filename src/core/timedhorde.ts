@@ -136,7 +136,7 @@ export function surgeShare(seconds: number, surges: number): number {
 export const spawnRate = (c: TimedClock, t: number): number =>
   t >= c.seconds - EPS
     ? 0
-    : (c.total * shape(c.seconds, c.surges, t)) / shapeTotal(c.seconds, c.surges);
+    : ((c.rate ?? c.total) * shape(c.seconds, c.surges, t)) / shapeTotal(c.seconds, c.surges);
 
 /** Whole enemies due from now to `window` seconds on (what is owed plus the curve's), at most those unsent. */
 export function dueWithin(c: TimedClock, t: number, window: number): number {

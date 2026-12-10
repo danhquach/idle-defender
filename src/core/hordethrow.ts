@@ -32,6 +32,7 @@ import type {
   Throwable,
   UpgradeId,
 } from './hordetypes.ts';
+import { noteHit } from './tally.ts';
 
 /**
  * Throw targets' crowds (ID-329): the living enemies filed in cells `radius` wide, so
@@ -365,6 +366,7 @@ function landPlus(s: HordeState, g: Grenade): void {
         if (e.hp <= 0 || Math.hypot(e.x - g.x, e.y - g.y) > CARD.frag.radius + EPS) continue;
         const dmg = taken(s, e, damage);
         popOn(s, e, dmg);
+        noteHit(s, e, dmg, 'frag');
         e.hp = Math.max(0, e.hp - dmg);
       }
       // The held throw is gone on landing, so the burst is drawn as a bomb's fireball of the Frag
@@ -423,6 +425,7 @@ export function blowFrags(s: HordeState): void {
       if (e.hp > 0 && Math.hypot(e.x - g.x, e.y - g.y) <= reach + EPS) {
         const dmg = taken(s, e, damage);
         popOn(s, e, dmg);
+        noteHit(s, e, dmg, 'frag');
         e.hp = Math.max(0, e.hp - dmg);
       }
     }
@@ -471,6 +474,7 @@ export function land(s: HordeState): void {
       if (e.hp <= 0 || Math.hypot(e.x - i.x, e.y - i.y) > radius + EPS) continue;
       const dmg = taken(s, e, damage);
       popOn(s, e, dmg);
+      noteHit(s, e, dmg, 'airstrike');
       e.hp = Math.max(0, e.hp - dmg);
     }
   }

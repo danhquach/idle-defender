@@ -18,6 +18,7 @@ const view = (over: Partial<DebugView> = {}): DebugView => ({
   cards: [],
   speed: null,
   held: false,
+  spawnScale: 1,
   ...over,
 });
 

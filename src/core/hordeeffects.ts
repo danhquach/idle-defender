@@ -26,6 +26,7 @@ import type {
   Slick,
   Trap,
 } from './hordetypes.ts';
+import { noteHit } from './tally.ts';
 
 /** An Oil Bomb slick's radius (ID-263): wider with Wide Slick, which writes it at landing. */
 export const slickRadius = (k: Pick<Slick, 'radius'>): number => k.radius ?? CARD.oil.radius;
@@ -86,6 +87,7 @@ export function igniteBurst(s: HordeState, b: Bullet, at: Enemy): void {
     if (e.hp <= 0 || Math.hypot(e.x - at.x, e.y - at.y) > fx.radius + EPS) continue;
     const hit = taken(s, e, dmg);
     popOn(s, e, hit);
+    noteHit(s, e, hit, b.owner);
     e.hp = Math.max(0, e.hp - hit);
     if (e.hp <= 0) s.feats.push({ kind: 'kill', by: b.owner, at: s.time });
     ignite(s, e);
@@ -169,6 +171,7 @@ export function moatTick(s: HordeState): void {
     if (e.hp <= 0 || !inStrip(strip, e)) continue;
     const dmg = taken(s, e, hit);
     popOn(s, e, dmg);
+    noteHit(s, e, dmg, 'moat');
     e.hp = Math.max(0, e.hp - dmg);
     e.burnt = (e.burnt ?? 0) + dmg;
   }
@@ -261,6 +264,7 @@ export function toxin(s: HordeState): void {
     if (e.hp <= 0 || !poisoned(s, e)) continue;
     const dmg = taken(s, e, (e.toxDps ?? 0) * STEP);
     popOn(s, e, dmg);
+    noteHit(s, e, dmg, 'toxin');
     e.hp = Math.max(0, e.hp - dmg);
     e.burnt = (e.burnt ?? 0) + dmg;
   }
@@ -281,6 +285,7 @@ export function toxicBursts(s: HordeState): void {
       if (e.hp <= 0 || Math.hypot(e.x - d.x, e.y - d.y) > CARD.toxin.radius + EPS) continue;
       const dmg = taken(s, e, d.toxBurst!);
       popOn(s, e, dmg);
+      noteHit(s, e, dmg, 'toxin');
       e.hp = Math.max(0, e.hp - dmg);
       // The spread poison carries no burst; one already poisoned keeps its own burst and the
       // stronger of the two rates (a level-up between the hits never lowers it).
@@ -348,6 +353,7 @@ export function gas(s: HordeState): void {
       if (e.hp <= 0 || !inOne(c, e)) continue;
       const dmg = taken(s, e, c.burst * hp);
       popOn(s, e, dmg);
+      noteHit(s, e, dmg, 'canister');
       e.hp = Math.max(0, e.hp - dmg);
     }
   }
@@ -358,6 +364,7 @@ export function gas(s: HordeState): void {
     if (share === 0) continue;
     const dmg = taken(s, e, share * hp * STEP);
     popOn(s, e, dmg);
+    noteHit(s, e, dmg, 'canister');
     e.hp = Math.max(0, e.hp - dmg);
     e.burnt = (e.burnt ?? 0) + dmg;
   }
@@ -386,6 +393,7 @@ export function burn(s: HordeState): void {
     const dps = e.burnDps ?? CARD.burn.share[CARD_MAX_LEVEL - 1]! * shamblerHp(s);
     const dmg = taken(s, e, dps * STEP);
     popOn(s, e, dmg);
+    noteHit(s, e, dmg, 'burn');
     e.hp = Math.max(0, e.hp - dmg);
     e.burnt = (e.burnt ?? 0) + dmg;
   }
@@ -410,6 +418,7 @@ export function burn(s: HordeState): void {
     if (e.hp <= 0 || !slicksUnder(s, e).some(slickLit)) continue;
     const dmg = taken(s, e, slickHit);
     popOn(s, e, dmg);
+    noteHit(s, e, dmg, 'oil');
     e.hp = Math.max(0, e.hp - dmg);
     e.burnt = (e.burnt ?? 0) + dmg;
   }
@@ -421,6 +430,7 @@ export function burn(s: HordeState): void {
       if (Math.hypot(e.x - f.x, e.y - f.y) <= CARD.molotov.radius + EPS) {
         const dmg = taken(s, e, fireHit);
         popOn(s, e, dmg);
+        noteHit(s, e, dmg, 'molotov');
         e.hp = Math.max(0, e.hp - dmg);
         e.burnt = (e.burnt ?? 0) + dmg;
       }
@@ -491,6 +501,7 @@ export function bleed(s: HordeState): void {
     if (e.hp <= 0 || !inWire(s, band, e)) continue;
     const dmg = taken(s, e, hit);
     popOn(s, e, dmg);
+    noteHit(s, e, dmg, 'wire');
     e.hp = Math.max(0, e.hp - dmg);
     // A steady loss as a burn's: no white hit flash every step.
     e.burnt = (e.burnt ?? 0) + dmg;
@@ -527,6 +538,7 @@ export function roundBleed(s: HordeState): void {
     if (gone > 0) ends.splice(0, gone);
     const dmg = taken(s, e, per * ends.length);
     popOn(s, e, dmg);
+    noteHit(s, e, dmg, 'bleed');
     e.hp = Math.max(0, e.hp - dmg);
     e.burnt = (e.burnt ?? 0) + dmg;
   }
@@ -543,6 +555,7 @@ export function spikes(s: HordeState): void {
     if (e.hp <= 0 || e.climbUntil === 0) continue;
     const dmg = taken(s, e, hit);
     popOn(s, e, dmg);
+    noteHit(s, e, dmg, 'spikes');
     e.hp = Math.max(0, e.hp - dmg);
     e.burnt = (e.burnt ?? 0) + dmg;
   }
@@ -581,6 +594,7 @@ export function springTraps(s: HordeState): void {
     t.durability -= 1;
     const dmg = taken(s, e, trapStats(s, t.kind).damage);
     popOn(s, e, dmg);
+    noteHit(s, e, dmg, 'trap');
     e.hp = Math.max(0, e.hp - dmg);
   }
 }

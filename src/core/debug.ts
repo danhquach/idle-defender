@@ -41,7 +41,7 @@ import { clearFight, tickInPlace } from './horde.ts';
 import type { Card, HordeState, UpgradeId } from './hordetypes.ts';
 import { campOf, isFit, skillOpen, stashCap } from './hordeonly.ts';
 import { createRng, rngFrom } from './rng.ts';
-import { clockOf, spawnRate } from './timedhorde.ts';
+import { clockOf, clockOut, shape, shapeTotal, spawnRate } from './timedhorde.ts';
 import { xpForLevel } from './stats.ts';
 
 /** The range each typed debug value must fall in; anything else is refused, never clamped. */
@@ -310,6 +310,39 @@ export function jumpToClock(s: HordeState, t: number): DebugFight {
   for (let u = from; u < to; u += STEP) owed += spawnRate(c, u) * STEP;
   c.owed = Math.min(c.total - c.sent, owed);
   c.skip = (c.skip ?? 0) + (to - from);
+  return { ok: true, state: next };
+}
+
+/** The spawn multipliers a debug fight can take (ID-372): the horde's own plain-enemy count times one of these. */
+export const SPAWN_SCALES = [0.25, 0.5, 1, 1.5, 2, 3, 4] as const;
+export type SpawnScale = (typeof SPAWN_SCALES)[number];
+
+/**
+ * A timed fight's plain-enemy count set to `x` times `base` (the clock's unscaled total, noted when
+ * the fight started), from the next spawn on. The curve's rate is rebuilt on `base × x` (`rate`), and
+ * what is left to send is that count's share of the curve still to run, so the change never bunches
+ * enemies at the clock's last step; what is sent stays sent (the total never falls below it) and
+ * what is owed is capped to what is left. At clock 0, 1× is the fight as it began. Bosses and
+ * mini-bosses are apart from the total and stay as they are. Refused for any `x` off the list, and
+ * once the clock is out.
+ */
+export function scaleSpawns(s: HordeState, base: number, x: number): DebugFight {
+  if (!(SPAWN_SCALES as readonly number[]).includes(x)) return refuse('No such spawn amount');
+  if (!s.timed) return refuse('Timed fights only');
+  if (s.outcome !== 'fighting') return refuse('The fight is over');
+  if (clockOut(s)) return refuse('The clock is out');
+  const next = structuredClone(s);
+  const c = next.timed!;
+  const t = clockOf(next);
+  // The share of the curve already run: its weight over the steps before `t`.
+  let done = 0;
+  for (let u = 0; u < t - 1e-9; u += STEP) done += shape(c.seconds, c.surges, u) * STEP;
+  done /= shapeTotal(c.seconds, c.surges);
+  if (t < 1e-9 && x === 1) delete c.rate;
+  else c.rate = base * x;
+  c.total = Math.max(c.sent, c.sent + Math.round(base * x * (1 - done)));
+  c.owed = Math.min(c.owed, c.total - c.sent);
+  next.toSpawn = c.total - c.sent;
   return { ok: true, state: next };
 }
 
