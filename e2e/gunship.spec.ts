@@ -1,9 +1,10 @@
 /// <reference types="node" />
 // ID-291: Gunship Run at every screen shape. Real Chromium measures the built game, muted, from a seeded
 // save with Gunship Run researched and picked beside the Airstrike: both buttons and both Auto pills show
-// inside the view, not over each other, 44 px tall on the phone; the helicopter's whole box, hovering and
-// turned toward a fire spot in a far corner, is inside the view and clear of the HUD (the topmost thing at
-// its edges is the canvas); a tap on its button calls it (its cooldown starts, no aim is armed).
+// inside the view, not over each other, 44 px tall on the phone; the helicopter's whole box, rotor disc
+// included, hovering by the wall with its door gun aimed at a fire spot in a far corner, is inside the view
+// and clear of the HUD (the topmost thing at its edges is the canvas), with the door gun's mount inside
+// that box (ID-371; its barrel end is checked in gunshipdraw.test.ts); a tap on its button calls it (its cooldown starts, no aim is armed).
 // The five Research tabs' pills are measured in research-art.spec.ts.
 import { devices, expect, test, type Page } from '@playwright/test';
 import { recruit } from '../src/core/camp.ts';
@@ -121,7 +122,7 @@ async function check(page: Page, width: number, height: number, phone: boolean):
       ).toBeGreaterThanOrEqual(44);
   expect(apart(buttons[0]!, buttons[1]!), 'the buttons do not overlap').toBe(true);
   expect(apart(pills[0]!, pills[1]!), 'the pills do not overlap').toBe(true);
-  // The helicopter hovering, turned to a fire spot in each far corner.
+  // The helicopter hovering by the wall, its door gun aimed at a fire spot in each far corner.
   // The helicopter keeps clear of HUD_SPACE's bands on every shell (the render uses it as it is).
   const space = HUD_SPACE;
   const view = { w: width, h: height };
@@ -140,6 +141,10 @@ async function check(page: Page, width: number, height: number, phone: boolean):
       const at = `${width}x${height} t${time} corner ${corner.x},${corner.y}`;
       expect(left, at).toBeGreaterThanOrEqual(0);
       expect(right, at).toBeLessThanOrEqual(width);
+      expect(look.mount.sx, `${at}: the door gun in the box`).toBeGreaterThan(left);
+      expect(look.mount.sx, at).toBeLessThan(right);
+      expect(look.mount.sy, at).toBeGreaterThan(top);
+      expect(look.mount.sy, at).toBeLessThan(bottom);
       expect(top, at).toBeGreaterThanOrEqual(space.top - 0.5);
       // Over the skill bar: its top edge, measured.
       const bar = Math.min(...buttons.map((b) => b.y));

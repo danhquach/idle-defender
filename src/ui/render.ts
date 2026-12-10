@@ -429,7 +429,9 @@ export function drawScene(
     ctx.globalAlpha = 1;
   }
   // Gunship Run's helicopter shadow lies under the units (ID-291).
-  const copter = scene.gunship ? gunshipAt(scene, scene.gunship, cam, view) : null;
+  const copter = scene.gunship
+    ? gunshipAt(scene, scene.gunship, cam, view, undefined, anim?.reduced ?? false)
+    : null;
   if (copter) drawCopterShadow(ctx, copter, cam);
   // A miss's dust kick is on the ground too.
   for (const i of scene.impacts) if (!i.hit) drawImpact(ctx, i, scene.time, cam);
@@ -823,6 +825,7 @@ export function drawScene(
       cam,
       gunshipRadius(scene),
       anim?.reduced ?? false,
+      scene.pace ?? 1,
     );
   }
   if (aim) {

@@ -1,11 +1,14 @@
-// ID-291: where the helicopter is on screen. Its whole box stays inside the view, under the top bar and
-// over the skill bar, at every size; it is absent before the call and after it has gone; its tracer spots
-// are a hash, the same twice.
+// ID-291, ID-371: where the helicopter is on screen. Its whole box, rotor disc included, stays inside the
+// view, under the top bar and over the skill bar, at every size; it is absent before the call and after it
+// has gone; it hovers by the wall and never turns; its door gun stands in its doorway; its tracer spots
+// are a hash, the same twice. The door gun's tip and aim are in gunshipdraw.test.ts.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../core/data.ts';
+import { wallFront } from '../core/skills.ts';
 import type { Gunship } from '../core/hordetypes.ts';
-import { frameCamera, HUD_SPACE } from './projection.ts';
-import { gunshipAt, hoverPoint, spot } from './gunship.ts';
+import { frameCamera, HUD_SPACE, HUD_SPACE_SHORT } from './projection.ts';
+import { COPTER, gunshipAt, hoverPoint, spot } from './gunship.ts';
 
 const g: Gunship = { from: 10.8, until: 16.8, lookAt: 11.3, x: 900, y: 400 };
 const layers = [{ x: 200 }] as never;
@@ -41,22 +44,74 @@ describe('the helicopter on screen (ID-291)', () => {
       [667, 375],
     ] as const) {
       const look = at(13, w, h)!;
-      expect(look.box.left, `${w}x${h}`).toBeGreaterThanOrEqual(0);
-      expect(look.box.right, `${w}x${h}`).toBeLessThanOrEqual(w);
+      expect(look.box.left, `${w}x${h}`).toBeGreaterThanOrEqual(HUD_SPACE_SHORT.left - 0.5);
+      expect(look.box.right, `${w}x${h}`).toBeLessThanOrEqual(w - HUD_SPACE_SHORT.right + 0.5);
       expect(look.box.top, `${w}x${h}`).toBeGreaterThanOrEqual(HUD_SPACE.top - 0.5);
       expect(look.box.bottom, `${w}x${h}`).toBeLessThanOrEqual(h - HUD_SPACE.bottom + 0.5);
     }
   });
 
-  it('turns toward its fire point by a little, never more than its limit', () => {
-    const look = at(13)!;
-    expect(Math.abs(look.turn)).toBeLessThanOrEqual(0.35);
+  it('never turns: its box is the same wherever it fires, and it has no turn to give', () => {
+    const view = { w: 1280, h: 720 };
+    const cam = frameCamera(view);
+    const near = gunshipAt(
+      { layers, time: 13 },
+      { ...g, x: 300, y: 100 },
+      cam,
+      view,
+      HUD_SPACE,
+      true,
+    )!;
+    const far = gunshipAt(
+      { layers, time: 13 },
+      { ...g, x: 1500, y: 700 },
+      cam,
+      view,
+      HUD_SPACE,
+      true,
+    )!;
+    expect(near.box).toEqual(far.box);
+    expect(near.sx).toBe(far.sx);
+    const a = gunshipAt({ layers, time: 13 }, { ...g, x: 300, y: 100 }, cam, view)!;
+    const b = gunshipAt({ layers, time: 13 }, { ...g, x: 1500, y: 700 }, cam, view)!;
+    expect(a.box).toEqual(b.box);
+    expect(a.sx).toBe(b.sx);
+    expect(a.sy).toBe(b.sy);
   });
 
-  it('hovers over the middle of the field past the outer wall', () => {
+  it('hovers by the outer wall, mid-field', () => {
     const p = hoverPoint({ layers });
-    expect(p.x).toBeGreaterThan(220);
-    expect(p.x).toBeLessThan(1600);
+    expect(p.x).toBe(wallFront({ layers }) + COPTER.w / 2);
+  });
+
+  it('bobs gently while it hovers, inside its box; held still with reduced motion', () => {
+    const view = { w: 1280, h: 720 };
+    const cam = frameCamera(view);
+    const ys = [12, 12.7, 13.4, 14.1].map((time) => gunshipAt({ layers, time }, g, cam, view)!);
+    expect(new Set(ys.map((l) => l.sy.toFixed(3))).size).toBeGreaterThan(1);
+    for (const l of ys) {
+      expect(l.sy - l.h / 2).toBeGreaterThanOrEqual(l.box.top - 0.01);
+      expect(l.sy + l.h / 2).toBeLessThanOrEqual(l.box.bottom + 0.01);
+    }
+    const still = [12, 12.7, 13.4].map(
+      (time) => gunshipAt({ layers, time }, g, cam, view, HUD_SPACE, true)!.sy,
+    );
+    expect(new Set(still).size).toBe(1);
+  });
+
+  it('its box takes in the rotor disc, wider than the body and above it', () => {
+    const look = at(13)!;
+    expect(look.box.left).toBeLessThan(look.sx - look.w / 2);
+    expect(look.box.top).toBeLessThan(look.sy - look.h / 2);
+  });
+
+  it('stands its door gun on the cabin floor inside the sprite, sized to its art', () => {
+    const look = at(13)!;
+    expect(look.mount.sx).toBeGreaterThan(look.sx - look.w / 2);
+    expect(look.mount.sx).toBeLessThan(look.sx + look.w / 2);
+    expect(look.mount.sy).toBeGreaterThan(look.sy - look.h / 2);
+    expect(look.mount.sy).toBeLessThan(look.sy + look.h / 2);
+    expect(look.mount.h).toBeCloseTo(COPTER.door.height * look.px);
   });
 
   it('a tracer spot is a hash in [0, 1), the same twice and not all alike', () => {
@@ -66,6 +121,21 @@ describe('the helicopter on screen (ID-291)', () => {
     for (const v of seen) {
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThan(1);
+    }
+  });
+
+  it('its marks are in px of the art it draws: gunship.png is COPTER.art, and every mark lies on it', () => {
+    const png = readFileSync(new URL('../assets/art/gunship.png', import.meta.url));
+    expect({ w: png.readUInt32BE(16), h: png.readUInt32BE(20) }).toEqual(COPTER.art);
+    for (const [u, v] of [
+      [COPTER.rotor.u, COPTER.rotor.v],
+      [COPTER.tail.u, COPTER.tail.v],
+      [COPTER.door.u, COPTER.door.v],
+    ] as const) {
+      expect(u).toBeGreaterThan(0);
+      expect(u).toBeLessThan(COPTER.art.w);
+      expect(v).toBeGreaterThan(0);
+      expect(v).toBeLessThan(COPTER.art.h);
     }
   });
 });

@@ -3,29 +3,46 @@
 import { FIELD, SKILLS } from '../core/data.ts';
 import type { Gunship, HordeState } from '../core/hordetypes.ts';
 import { wallFront } from '../core/skills.ts';
-import { HUD_SPACE, project, type Camera, type View } from './projection.ts';
+import { HUD_SPACE, HUD_SPACE_SHORT, project, type Camera, type View } from './projection.ts';
 
-/** How the helicopter is drawn: its world size, its hover height, and the art's own marks. */
+/**
+ * How the helicopter is drawn (ID-371): its world size, its hover height, and the art's own marks in px
+ * of `gunship.png` (192 x 151: nose to the left, the open side door toward the field, no rotor blades
+ * and no gun painted on). It never turns: its rotors spin in code and a door gun turns in its doorway.
+ */
 export const COPTER = {
-  /** World px across (the art is 192 x 131). */
+  /** World px across. */
   w: 210,
   /** World height of the hover. */
   lift: 150,
-  /** The rotor's hub on the art, as a share across and down (the art has static blades; the blur is drawn). */
-  hub: { x: 0.52, y: 0.27 },
-  /** The gatling's muzzle on the art, as a share across and down. */
-  muzzle: { x: 0.93, y: 0.66 },
-  /** The turn the art's nose already points: lower right, so a shot at the right-lower field needs none. */
-  noseTurn: 0.5,
-  /** The most it turns toward its fire point, in radians. */
-  maxTurn: 0.35,
+  /** The art's size. */
+  art: { w: 192, h: 151 },
+  /**
+   * The main rotor: its hub (the mast's top), its blades' reach (art px) and how flat its disc lies
+   * (the camera looks down at an angle), with `blades` blades at `spin` turns a second.
+   */
+  rotor: { u: 86, v: 27, r: 112, squash: 0.42, blades: 2, spin: 2.4 },
+  /** The tail rotor: its hub on the fin and its disc's half width and half height (art px), standing up. */
+  tail: { u: 181, v: 15, rx: 5, ry: 17, spin: 9 },
+  /**
+   * The door gun: where its pedestal stands on the cabin floor in the doorway (art px), and its height
+   * in art px (the Wall Machine Gun's art, drawn smaller than on the wall).
+   */
+  door: { u: 93, v: 106, height: 28 },
+  /** The gentle hover bob: world px up and down, and how often (per second). */
+  bob: { amp: 3, hz: 0.35 },
   /** Tracers a step shows, and how often their spots change (per second). */
   tracers: 3,
   flicker: 24,
 } as const;
 
-/** The art's size ratio (height over width). */
-const RATIO = 131 / 192;
+/** The art px the helicopter's box reaches past its sprite: the rotor disc out to the sides and up. */
+const REACH = {
+  left: Math.min(0, COPTER.rotor.u - COPTER.rotor.r),
+  right: Math.max(COPTER.art.w, COPTER.rotor.u + COPTER.rotor.r),
+  top: Math.min(0, COPTER.rotor.v - COPTER.rotor.r * COPTER.rotor.squash),
+  bottom: COPTER.art.h,
+} as const;
 
 export interface CopterLook {
   /** Screen centre of the sprite. */
@@ -34,10 +51,12 @@ export interface CopterLook {
   /** Screen size of the sprite. */
   w: number;
   h: number;
-  /** Radians the sprite is turned toward its target. */
-  turn: number;
-  /** 0 flying in or out, 1 hovering: only a hovering one fires. */
+  /** Hovering (it fires), not flying in or out. */
   firing: boolean;
+  /** Screen px per art px of the sprite. */
+  px: number;
+  /** Where the door gun's pedestal stands on screen (its feet), and its height on screen. */
+  mount: { sx: number; sy: number; h: number };
   /** Where its ground shadow is, with its strength 0-1. */
   shadow: { x: number; y: number; alpha: number };
   /** The box the helicopter fills, screen px, kept inside the view clear of the HUD. */
@@ -49,15 +68,17 @@ const ease = (p: number): number => {
   return c * c * (3 - 2 * c);
 };
 
-/** Where the helicopter hovers in the world: over the middle of the field past the outer wall. */
+/** Where the helicopter hovers in the world (ID-371): just past the outer wall's front, mid-field. */
 export function hoverPoint(s: Pick<HordeState, 'layers'>): { x: number; y: number } {
-  return { x: (wallFront(s) + FIELD.right) / 2, y: FIELD.height / 2 };
+  return { x: wallFront(s) + COPTER.w / 2, y: FIELD.height / 2 };
 }
 
 /**
  * The helicopter at fight time `time` (ID-291), or null before it is called, once it has gone. It flies in
- * from above the view for `arrive` s, hovers while it fires, flies off the top for `leave` s. Its whole
- * box stays inside `view`, under the top bar and over the skill bar (`HUD_SPACE`, or `space`).
+ * from above the view for `arrive` s, hovers by the wall while it fires (bobbing gently, unless `still`:
+ * reduced motion), flies off the top for `leave` s. It never turns (ID-371). Its whole box, rotor disc
+ * included, stays inside `view`, under the top bar and over the skill bar (`HUD_SPACE`, or `space`), and
+ * clear of the phone shell's side rails (`HUD_SPACE_SHORT`).
  */
 export function gunshipAt(
   s: Pick<HordeState, 'layers' | 'time'>,
@@ -65,6 +86,7 @@ export function gunshipAt(
   cam: Camera,
   view: View,
   space: { top: number; bottom: number } = HUD_SPACE,
+  still = false,
 ): CopterLook | null {
   const t = s.time;
   const start = g.from - SKILLS.gunship.arrive;
@@ -73,35 +95,51 @@ export function gunshipAt(
   const home = hoverPoint(s);
   const c = project({ x: home.x, y: home.y, z: COPTER.lift }, cam);
   const w = COPTER.w * cam.zoom;
-  const h = w * RATIO;
-  const hw = (w / 2) * 1.08;
-  const hh = (h / 2) * 1.35;
-  const minY = space.top + hh;
-  const maxY = Math.max(minY, view.h - space.bottom - hh);
+  const px = w / COPTER.art.w;
+  const h = COPTER.art.h * px;
+  // The box's reach from the sprite's centre, rotor included; the bob's room below and above.
+  const bob = COPTER.bob.amp * cam.zoom;
+  const left = (REACH.left - COPTER.art.w / 2) * px;
+  const right = (REACH.right - COPTER.art.w / 2) * px;
+  const top = (REACH.top - COPTER.art.h / 2) * px - bob;
+  const bottom = (REACH.bottom - COPTER.art.h / 2) * px + bob;
+  const minY = space.top - top;
+  const maxY = Math.max(minY, view.h - space.bottom - bottom);
   const hoverY = Math.min(maxY, Math.max(minY, c.sy));
-  const hoverX = Math.min(Math.max(hw, view.w - hw), Math.max(hw, c.sx));
-  // Away it is above the top edge of the view.
-  const away = -hh;
+  // By the wall its box would reach the view's left edge: it keeps clear of the phone shell's side rails
+  // on every shell (the render does not know the shell; on a desktop the wall stands further in anyway).
+  const side = HUD_SPACE_SHORT.left;
+  const hoverX = Math.min(
+    Math.max(side - left, view.w - HUD_SPACE_SHORT.right - right),
+    Math.max(side - left, c.sx),
+  );
+  // Away its whole box is above the top edge of the view.
+  const away = -bottom;
   const inP = ease((t - start) / SKILLS.gunship.arrive);
   const outP = ease((t - g.until) / SKILLS.gunship.leave);
-  const sy = t < g.from ? away + (hoverY - away) * inP : hoverY + (away - hoverY) * outP;
+  const lift = still ? 0 : Math.sin(t * Math.PI * 2 * COPTER.bob.hz) * bob;
+  const sy = (t < g.from ? away + (hoverY - away) * inP : hoverY + (away - hoverY) * outP) + lift;
   const firing = t >= g.from && t <= g.until;
-  let turn = 0;
-  if (firing && g.x !== undefined && g.y !== undefined) {
-    const f = project({ x: g.x, y: g.y }, cam);
-    const want = Math.atan2(f.sy - hoverY, f.sx - hoverX) - COPTER.noseTurn;
-    turn = Math.max(-COPTER.maxTurn, Math.min(COPTER.maxTurn, want));
-  }
   const presence = t < g.from ? inP : 1 - outP;
+  const at = (u: number, v: number) => ({
+    sx: hoverX + (u - COPTER.art.w / 2) * px,
+    sy: sy + (v - COPTER.art.h / 2) * px,
+  });
   return {
     sx: hoverX,
     sy,
     w,
     h,
-    turn,
+    px,
     firing,
+    mount: { ...at(COPTER.door.u, COPTER.door.v), h: COPTER.door.height * px },
     shadow: { x: home.x, y: home.y, alpha: presence },
-    box: { left: hoverX - hw, top: sy - hh, right: hoverX + hw, bottom: sy + hh },
+    box: {
+      left: hoverX + left,
+      top: sy + top - lift,
+      right: hoverX + right,
+      bottom: sy + bottom - lift,
+    },
   };
 }
 
