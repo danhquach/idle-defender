@@ -460,14 +460,14 @@ export function drawFlash(
     : null;
   const from = newest ? project({ x: newest.fromX, y: newest.fromY }, cam) : null;
   const turn = ahead && from ? Math.atan2(ahead.sy - from.sy, ahead.sx - from.sx) : 0;
-  const f = flashShape(
-    c,
-    turn,
-    shot.age,
-    flashStyleOf(scene, owner),
-    flashSeed(owner, shot.at),
-    cam,
+  paintFlash(
+    ctx,
+    flashShape(c, turn, shot.age, flashStyleOf(scene, owner), flashSeed(owner, shot.at), cam),
   );
+}
+
+/** Paints a muzzle flash's shape (`flashShape`); the door gun's (ID-371) is painted the same way. */
+export function paintFlash(ctx: CanvasRenderingContext2D, f: FlashShape): void {
   // All of it adds light, so it never covers what's behind it.
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = f.glow;

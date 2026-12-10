@@ -4486,12 +4486,24 @@
       "ref": "card-hollow-points"
     },
     {
-      "id": "gunship",
+      "id": "gunship-first",
+      "part": true,
       "kind": "sprite",
       "model": "black-forest-labs/flux.2-klein-4b",
       "seed": 9101,
       "size": "768x768",
       "prompt": "a military attack helicopter gunship with a gatling gun under its nose, olive drab with worn paint, side door open, seen from above at an angle, nose pointing to the right, the main rotor blades removed so only the rotor hub shows, tail rotor removed, compact readable silhouette."
+    },
+    {
+      "id": "gunship",
+      "kind": "sprite",
+      "model": "black-forest-labs/flux.2-klein-4b",
+      "seed": 9101,
+      "size": "768x768",
+      "style": "verbatim",
+      "ref": "gunship-first",
+      "flip": true,
+      "prompt": "edit this image: remove the main rotor blades completely so only the small round rotor hub and mast remain on top of the cabin; remove the tail rotor blades; remove the gatling gun from the nose and paint a smooth rounded olive nose in its place. Keep everything else exactly the same: the helicopter's shape, colours, worn olive drab paint, bold dark outline, the open side door, position, size and the plain flat solid magenta background #FF00FF. 2D game sprite, hand-painted style, no shadow, no text"
     },
     {
       "id": "card-field-repairs",

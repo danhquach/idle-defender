@@ -541,14 +541,20 @@ Defenders stand on **posts** the player builds and chooses between.
     classes never apply; Cauterise's scorch does (`taken`). Kills pay XP as any kill. White damage
     numbers (never a crit), merged per enemy as any number is (`DAMAGE_POP.merge`), on a key of their own
     and 18 px right of the enemy, so they never print over the survivors' on the same enemy. No RNG is drawn: the same fight, the same run.
-  - **Look.** New art: the helicopter (`gunship`, seen from above at the game's angle; its rotor is a
-    drawn blur) and its button icon (`icon-gunship`). It hovers lifted over the middle of the field
-    (halfway between the outer wall's front and the field's right edge), nose toward its fire
-    point, its shadow on the ground under the units. Tracers run from its gun to seeded spots in
-    the fire circle with small impact sparks there (drawn in code, no `Math.random`). Helicopter,
+  - **Look** (ID-371). The helicopter (`gunship`, seen from above at the game's angle, an edit of the
+    first generation flipped so its nose points at the wall and its open side door faces the field, with
+    no rotor blades or nose gun painted on) and its button icon (`icon-gunship`). It hovers lifted just
+    past the outer wall's front, mid-field, bobbing gently (still under reduced motion), and never
+    turns; its shadow lies on the ground under the units. Its main rotor (two blades with fading trails
+    over a faint disc) and its tail rotor are drawn in code and spin; reduced motion holds them. A door
+    gun, the Wall Machine Gun's art at a smaller size, stands on the cabin floor in the doorway: its
+    pedestal stays still and its gun turns on its mount toward the fire point, within the wall gun's
+    limit and at its turn speed (`WALL_GUN_AIM`). Its flash is the wall gun's star at 1.8× the size,
+    12 a second, and its tracers run from the barrel tip (the wall gun's tip mark turned with the gun) to
+    seeded spots in the fire circle with small impact sparks there (drawn in code, no `Math.random`). Helicopter,
     tracers and sparks draw over everything, where the Airstrike's bombs do. The whole helicopter
-    stays on screen and clear of the HUD at every size (its box is kept inside the view between
-    the top bar and the skill bar).
+    stays on screen and clear of the HUD at every size (its box, rotor disc included, is kept inside
+    the view between the top bar and the skill bar, and clear of the phone shell's side rails).
   - **State.** `HordeState.gunship` is absent until the first call and gone again once it has
     left; `cooldowns.gunship` exists only in a fight that picked it. So a fight without Gunship Run
     is byte for byte what it was (the golden digests do not move).
