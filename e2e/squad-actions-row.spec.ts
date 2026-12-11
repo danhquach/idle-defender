@@ -1,7 +1,7 @@
 // The squad screen's actions and goal line (ID-288). On the phone shell "Best gun for
 // everyone" and "Change squad" are 44 px icon buttons stacked in a column between the cards
 // and the foot column, the cards a grid of their own, the "Next:" goal in the header, the foot
-// column 208 px wide; desktop and iPad keep the worded buttons in a row over the cards and
+// column 224 px wide (ID-374); desktop and iPad keep the worded buttons in a row over the cards and
 // the goal in the body. Measured in real Chromium on the built game's first squad screen.
 // The Best gun button's G key hint (ID-321) shows on desktop and iPad inside the button and
 // never on the phone shell, so the 44 px icon button keeps its size there.
@@ -111,9 +111,9 @@ test.describe('phone shell', () => {
       await expect(page.locator('.hud-debrief .debrief-best-guns svg')).toBeVisible();
       // No key hint on the phone shell (ID-321): the icon button keeps its 44 px.
       await expect(page.locator('.hud-debrief .debrief-best-guns kbd')).toBeHidden();
-      // Right of every card, left of the foot column, which is 208 px wide.
+      // Right of every card, left of the foot column, which is 224 px wide.
       const foot = await rectOf(page, '.hud-debrief .hud-result-foot');
-      expect(Math.round(foot.w)).toBe(208);
+      expect(Math.round(foot.w)).toBe(224);
       for (const card of cards) expect(b.x).toBeGreaterThanOrEqual(card.x + card.w);
       expect(b.x + b.w).toBeLessThanOrEqual(foot.x);
       // Three cards to a row where the body is wide enough (862 and up).

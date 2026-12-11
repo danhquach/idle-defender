@@ -10832,8 +10832,9 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   /* The horde card, tightened (ID-278): 4 px between its text lines and 8 px around the select
      and the mode buttons (the row's 4 px margin and the 4 px gap), so the mode row, its one-line
      note, the select, Power and the win cost fit without scrolling at 862 x 303 and 667 x 320.
-     Power and its badge stay on one line (10 px at 640 px, 11 px from 667 px up, by viewport
-     units, as no width query decides the shell); the win cost and the Fit pill take the next. */
+     The Power words stay on one line (10 px at 640 px, 11 px from 667 px up, by viewport
+     units, as no width query decides the shell); its badge, the win cost and the Fit pill take
+     the next (ID-374). */
   .hud-debrief .hud-horde-ready {
     gap: 0 var(--space-8);
   }
@@ -10842,6 +10843,19 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
   .hud-debrief .hud-horde-fit {
     font-size: clamp(10px, 1.65vw, 11px);
     line-height: 14px;
+    white-space: nowrap;
+  }
+
+  /* A longer line ("… for 8" with a bought squad slot) has no room for its badge (ID-374): the words
+     take the whole first line and the badge leads the next, beside the win cost, so nothing runs past
+     the card's edge and the card grows by no line. The line's box steps aside (its colour and size
+     still reach the two); a screen reader reads words, badge, win cost, as before. */
+  .hud-debrief .hud-horde-power:not(.hud-horde-injury) {
+    display: contents;
+  }
+
+  .hud-debrief .hud-horde-power-text {
+    flex: 1 0 100%;
     white-space: nowrap;
   }
 
@@ -10906,7 +10920,9 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     top: 4px;
     background: var(--color-panel-solid);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 208px;
+    /* The foot column 224 px wide (ID-374): the horde card's power badge and win cost share a line,
+       also in wider fonts, and the skills' cell shows "Gunship Run" whole. */
+    grid-template-columns: minmax(0, 1fr) 224px;
     grid-template-rows: auto minmax(0, 1fr);
     max-width: calc(100vw - 96px);
     height: calc(100dvh - 8px);
@@ -11334,7 +11350,9 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     /* Never shorter than its select (44 px) and the card's padding, so a header that wraps cannot
        cut the select off (ID-367). */
     min-height: 56px;
-    padding: var(--space-4) var(--space-8);
+    /* 2 px above and below (ID-374): with the 8-strong squad's power line the card's content fits the
+       568 x 320 phone whole, with no scroll. */
+    padding: var(--space-2) var(--space-8);
     overflow-y: auto;
     /* Its top edge sits on the header's divider: one line, not a double one (the border keeps its 1px). */
     border-top-color: transparent;
@@ -11383,8 +11401,12 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     display: none;
   }
 
+  /* A long name ("Gunship Run") wraps at its space in the narrow cell instead of running past the
+     button's edge (ID-374). */
   .hud-debrief .hud-skill-pick .hud-skill-option-name {
     font-size: var(--text-sm);
+    line-height: 15px;
+    white-space: normal;
   }
 
   .hud-debrief .hud-skill-pick .hud-skill-option-detail {
@@ -11423,6 +11445,13 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
     flex-flow: row nowrap;
     order: 0;
     gap: var(--space-8);
+  }
+
+  /* With two skills the two stand one over the other, beside the two skill buttons (ID-374): the
+     skills' cell gets the width to show "Gunship Run" and its cooldown on one line each, so the
+     column comes out shorter, not taller. One skill keeps the whole width and the row. */
+  .hud-debrief .hud-start-row:has(.hud-skill-option + .hud-skill-option) .hud-kit-pick {
+    flex-flow: column nowrap;
   }
 
   .hud-debrief .hud-kit-pick > .hud-kit-button {
