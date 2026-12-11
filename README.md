@@ -5,69 +5,87 @@
 
 **Play the test build:** <https://danhquach.github.io/idle-defender/>
 
-![A horde fight: the squad on the wall, a swarm wave closing in](docs/screenshots/fight.jpg)
+![A timed horde: the Gunship Run helicopter fires on the swarm while the squad holds the wall](docs/screenshots/fight.jpg)
 
 A zombie-survival base-defence game for the browser. Years after doomsday,
-you command a fortified base: build barrier layers, power turrets and hold the
-line when a horde of zombies and mutated monsters comes. Each horde is a
-hands-on roguelite fight; between hordes, patrols cross the world map to loot
-the ruins while you're away.
+you command the last survivors behind a wall. Each horde is a hands-on
+roguelite fight against the clock; between hordes you research, gear up the
+squad and send patrols across the world map to loot the ruins while you're
+away.
 
-## Status
+## Highlights
 
-The test build is the horde-only build, playable in the browser on desktop,
-tablet and phone (landscape):
-
-- **Hold the wall.** A squad of 6 survivors (8 with bought slots) shoots on
-  its own; click an enemy to focus it. Hordes grow from 5 to 10 waves, with
-  swarm waves, elites, eight enemy kinds (from Shamblers and Runners to
-  Brutes and Mutated Horrors) and a boss every 10th horde.
-- **Level up in the fight.** Kills give fight XP; each level offers three
-  cards (stats, behaviours, barriers such as Barbed Wire and Bulwark) with
-  reroll, skip and ban. Throwables (Frag Grenades, Flashbang, Molotov), the
-  Airstrike on cooldown (aimed, or on Auto) and the Field Repairs card, a
-  button that refills the wall when you choose.
-- **Grow between hordes.** A win gives survivor XP and drops a gun. Ten guns,
-  each with a role and trait, rarities and affixes; equip, upgrade, combine,
-  salvage and craft them. Survivors have professions; new ones join the camp,
-  which grows past the squad to a bench of up to 40.
-- **Manage the camp.** The Roster (squad, bench and patrols), Weapons (squad,
-  stash and the bench's guns), Craft and the World map, where a team from the
-  bench goes on a real-time patrol to loot the ruins.
-- **Harder modes.** Normal, then Nightmare and Hell, with stronger hordes,
-  boss skills and better loot.
-- **Lose and retry.** A loss costs nothing: the same horde comes again.
-
-The game saves in the browser (with a backup code to move a save). The full
-game (base building, power, research) sits behind the same code. The design
-is [`docs/design.md`](docs/design.md); work is tracked in GitHub issues.
+- **Timed hordes.** Every horde is a 2:30 clock (3:30 on a boss horde) of
+  endless spawns that speed up, with swarm surges and a final rush. The clock
+  runs out, you clear the field, you win. Later hordes bring faster, tougher
+  enemies.
+- **Two squad skills.** The Airstrike bombs an area you pick; Gunship Run
+  calls in a helicopter whose door gun hunts the worst enemy or the thickest
+  group. Each can fire on Auto.
+- **A roguelite run inside every fight.** Kills level the squad up mid-fight:
+  pick one of three cards from 33 (stats, ammo behaviours, barriers, combo
+  cards), with reroll, skip and ban. Start a horde with an ammo card and a
+  throwable of your choice.
+- **Research Center.** Spend Scrap across five tabs: wall, wire, ammo and
+  mortar Upgrades; Ammo & throwables up to Mk III; Skills; Gun grades; and
+  Logistics (Auto Best Gun, Auto Salvage, Combine all, Upgrade squad, Card
+  Block and more).
+- **Loot that matters.** Ten guns with roles and traits across seven grades,
+  Rusty to Mythic. Upgrade, combine, salvage and craft them; survivors level up
+  and carry professions that suit some guns.
+- **A camp that runs while you're away.** Up to 8 survivors in the squad and
+  a camp of up to 40. Bench teams go on real-time patrols to loot the world
+  map, even with the game closed.
+- **Bosses and harder modes.** A Mutated Horror boss every 10th horde, bosses
+  with squad skills (Toxic Bomb, Howl, Fling), themed hordes built around one
+  enemy kind, and Nightmare and Hell, where enemies resist some gun classes.
+- **Plays anywhere.** Desktop, tablet and phone (landscape, with a touch shell
+  of its own). A loss costs nothing: the same horde comes again.
 
 ## Screenshots
 
-|                                                                                             |                                                                                         |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| ![Level up: pick one of three cards](docs/screenshots/level-up.jpg)                         | ![The Roster: squad, bench and the shown survivor's stats](docs/screenshots/roster.jpg) |
-| Level up mid-fight: one of three cards                                                      | The Roster: squad, bench, levels and professions                                        |
-| ![The Weapons tab: squad guns, the stash and a gun's details](docs/screenshots/weapons.jpg) | ![The title screen](docs/screenshots/title.jpg)                                         |
-| Weapons: the squad's guns, the stash and a gun's details                                    | The title screen                                                                        |
+|                                                                                 |                                                                                             |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| ![Level up: pick one of three cards](docs/screenshots/level-up.jpg)             | ![The Research Center's Upgrades tab](docs/screenshots/research.jpg)                        |
+| Level up mid-fight: one of three cards                                          | The Research Center: five tabs of Scrap upgrades                                            |
+| ![The Roster: squad, bench and the shown survivor](docs/screenshots/roster.jpg) | ![The Weapons tab: squad guns, the stash and a gun's details](docs/screenshots/weapons.jpg) |
+| The Roster: a squad of 8, the bench, levels and professions                     | Weapons: the squad's guns, the stash and a gun's details                                    |
+| ![The World map: four places to send a patrol](docs/screenshots/world-map.jpg)  | ![The Cards index in the Menu](docs/screenshots/cards.jpg)                                  |
+| The World map: patrols loot the ruins in real time                              | The Cards index: every card and how to unlock it                                            |
+
+![The title screen](docs/screenshots/title.jpg)
+
+The game saves in the browser (with a backup code to move a save). The full
+game (base building, power, research lab) sits behind the same code. The
+design is [`docs/design.md`](docs/design.md); work is tracked in GitHub
+issues.
 
 ## Codebase status
 
-- **Version** 0.5.x, a test build; every merged PR raises it (0.5.179 at the
+- **Version** 0.5.x, a test build; every merged PR raises it (0.5.303 at the
   time of writing). Built with Vite and TypeScript, plain DOM for the menus
   and a 2D canvas for the fight.
 - **Layout** ([`docs/architecture.md`](docs/architecture.md) is the code map):
-  - `src/core/`: the pure simulation, `tick(state, dt)` (about 15.7k lines in
-    31 files). No DOM, storage or UI imports (enforced by ESLint); randomness
+  - `src/core/`: the pure simulation, `tick(state, dt)` (about 21.1k lines in
+    50 files). No DOM, storage or UI imports (enforced by ESLint); randomness
     only through a seeded RNG, so a fight replays the same from its seed.
-  - `src/ui/`: the page, canvas renderer, HUD and camp window (about 24.8k
-    lines in 37 files, plus 8.5k lines of CSS).
+  - `src/ui/`: the page, canvas renderer, HUD, camp window and Research
+    Center (about 34.5k lines in 77 files, plus 14.7k lines of CSS).
   - `src/storage/`: the versioned save, read back through allow-list
-    validators, settings and the backup code (about 2.3k lines).
-- **Tests:** about 3,950 unit tests in 165 files (Vitest, jsdom for the UI),
-  plus 116 balance tests in 22 files that play full fights to keep the
-  difficulty curve, guns and cards in line. CI runs lint, build, the unit
-  tests and the balance tests on every PR; the PR merges only when all pass.
+    validators, settings and the backup code (about 2.7k lines).
+  - ESLint caps every file at 2,500 lines; a file near the cap is split by job.
+- **Tests:**
+  - about 6,300 unit tests in 286 files (Vitest, jsdom for the UI);
+  - 29 balance test files that play full fights to keep the difficulty
+    curve, guns and cards in line;
+  - 745 browser layout tests in 31 files (Playwright, real Chromium) that
+    check the built game at desktop 16:10, 16:9 and 21:9, iPad and phone
+    sizes: nothing cut off, nothing overlapping.
+
+  CI runs lint, build, the unit and browser tests on every PR, and the
+  balance tests when a PR touches the simulation; the PR merges only when all
+  pass.
+
 - **Art and sound:** generated sprite art built from `art-src/` by
   `tools/art/`; third-party assets are credited in
   [`docs/art-credits.md`](docs/art-credits.md) and
@@ -83,6 +101,7 @@ npm run dev        # local dev server
 npm run lint       # type-check, ESLint, Prettier
 npm test           # unit tests (Vitest), without the balance tests
 npm run test:balance  # balance tests (src/core/balance/); one file: npx vitest run <file>
+npm run test:ui    # browser layout tests (Playwright): builds, then serves the build
 npm run build      # production build in dist/
 ```
 
@@ -96,11 +115,13 @@ replays them. `BALANCE_CACHE=off` plays everything.
 Every PR to `main` raises the version in `package.json`; CI and the pre-push
 hook check it.
 
-CI splits the unit tests across four jobs that run at once, because the
+CI splits the unit tests across seven jobs that run at once, because the
 balance tests (`src/core/balance/`) play many full fights and take most of
-the time. A new test file runs in the last job unless you add it to another
-group in `.github/workflows/ci.yml`. Each job keeps its balance results in
-the Actions cache, so a PR that leaves `src/core` alone replays no fights.
+the time. A new test file runs in the last job ("Lint, build, other unit")
+unless you add it to another group in `.github/workflows/ci.yml`. Each job
+keeps its balance results in the Actions cache, and a PR that leaves
+`src/core` alone skips the balance jobs. The browser tests run in four
+shards at once.
 
 ## License
 
