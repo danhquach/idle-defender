@@ -1501,7 +1501,7 @@ describe('the phone squad screen and result (ID-274)', () => {
     const panel = rule('.hud-result.hud-debrief');
     expect(panel).toMatch(/display: grid;/);
     expect(panel).toMatch(/height: calc\(100dvh - 8px\);/);
-    expect(panel).toMatch(/grid-template-columns: minmax\(0, 1fr\) 208px;/);
+    expect(panel).toMatch(/grid-template-columns: minmax\(0, 1fr\) 224px;/);
     expect(panel).toMatch(/grid-template-rows: auto minmax\(0, 1fr\);/);
     expect(rule('.hud-debrief .hud-result-head')).toMatch(/grid-column: 1 \/ -1;/);
     expect(rule('.hud-debrief .hud-result-scroll')).toMatch(/grid-column: 1;/);
@@ -1567,7 +1567,7 @@ describe('the phone squad screen and result (ID-274)', () => {
     for (const s of [
       'section.debrief-squad',
       '.squad-card-open::after',
-      'minmax(0, 1fr) 208px',
+      'minmax(0, 1fr) 224px',
       '.debrief-action-label',
       '.gun-chip-lv',
       '.gun-chip-gun',
@@ -2017,13 +2017,19 @@ describe('the phone sheets (ID-276)', () => {
     expect(rules).not.toMatch(/\.hud-mode-(row|note|hint|name)\b|\.hud-mode[ ,:[{]/);
   });
 
-  it('the horde card is tight: 4 px lines, Power and its badge on one line (ID-278)', () => {
+  it('the horde card is tight: 4 px lines, the Power words on one line, its badge by the win cost (ID-278, ID-374)', () => {
     const pick = rule('.hud-debrief .hud-horde-pick');
     expect(pick).toMatch(/gap: var\(--space-4\);/);
-    expect(pick).toMatch(/padding: var\(--space-4\) var\(--space-8\);/);
+    expect(pick).toMatch(/padding: var\(--space-2\) var\(--space-8\);/);
     const power = rule('.hud-debrief .hud-horde-power,\n  .hud-debrief .hud-horde-fit');
     expect(power).toMatch(/white-space: nowrap;/);
-    expect(rule('.hud-debrief .hud-horde-power:not(.hud-horde-injury)')).toMatch(/flex: 1 0 100%;/);
+    // The line's box steps aside: its words take a whole line, its badge leads the next.
+    expect(shell).toMatch(
+      /\.hud-debrief \.hud-horde-power:not\(\.hud-horde-injury\) \{\s*display: contents;\s*\}/,
+    );
+    const words = rule('.hud-debrief .hud-horde-power-text');
+    expect(words).toMatch(/flex: 1 0 100%;/);
+    expect(words).toMatch(/white-space: nowrap;/);
     expect(rule('.hud-debrief .hud-horde-band')).toMatch(/font-size: 10px;/);
     // No width query: the size follows the viewport's width by a clamp, 10 px to 11 px.
     expect(power).toMatch(/font-size: clamp\(10px, 1\.65vw, 11px\);/);
