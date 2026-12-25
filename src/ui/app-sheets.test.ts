@@ -4,7 +4,6 @@
 // empty backdrop or Esc from a rail button closes it too; off the shell nothing of this runs.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recruit } from '../core/camp.ts';
-import { HORDE_ONLY } from '../core/data.ts';
 import { newGame } from '../core/game.ts';
 import { sendMapPatrol, withMap } from '../core/scout.ts';
 import { encodeSave, SAVE_KEY } from '../storage/save.ts';
@@ -83,10 +82,6 @@ function boot() {
 }
 
 describe('the rail is the sheets tabs (ID-276)', () => {
-  it('runs with the flag on', () => {
-    expect(HORDE_ONLY).toBe(true);
-  });
-
   it('a tap opens the sheet, its button lit with what it controls; the rail stays live, the rest inert', () => {
     const { root, rail, lit, camp, tap } = boot();
     expect(lit()).toEqual([]);

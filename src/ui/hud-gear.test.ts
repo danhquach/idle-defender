@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { DROP_GUNS, gunPower, rollWeapon, type OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
 import { SQUAD_CAP, STASH_CAP, type Rarity, type WeaponId } from '../core/data.ts';
-import { newGame, startHorde, type GameState } from '../core/game.ts';
+import { newGame, type GameState } from '../core/game.ts';
 import { createRng } from '../core/rng.ts';
 import { xpForLevel } from '../core/stats.ts';
 import {
@@ -33,7 +33,6 @@ import {
 } from './hudsquad.ts';
 import { gunLabel } from './hudbase.ts';
 import { clockChip, heldChip } from './hudclock.ts';
-import { resultScreen } from './hudresult.ts';
 import { joinCards } from './joining.ts';
 import { ART_URLS, GUN_ICON, type GunId } from './sprites.ts';
 import { WEAPON_NAME, GUN_ROLE } from './text/index.ts';
@@ -126,7 +125,7 @@ describe('the debrief layout (ID-067)', () => {
   function page() {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     return { root, h };
   }
 
@@ -257,7 +256,7 @@ describe('the debrief layout (ID-067)', () => {
 
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     const won = ended(squadGame(1, 5), 'won');
     h.showResult(squadScreen(squadGame(1, 5), won));
     const dropped = squadDrop(squadGame(1, 5), won)!.weapon;
@@ -362,7 +361,6 @@ describe('the debrief layout (ID-067)', () => {
     const panel = root.querySelector<HTMLElement>('.hud-result')!;
     expect(panel.classList.contains('hud-debrief')).toBe(true);
     expect(panel.dataset.kind).toBe('won');
-    expect(root.querySelector<HTMLElement>('.hud-result-list')!.hidden).toBe(true);
     expect(root.querySelector('.debrief-stat')!.textContent).toBe(heldChip(won));
     const chip = root.querySelector<HTMLElement>('.gun-chip')!;
     expect(chip.dataset.rarity).toBe(squadDrop(g, won)!.weapon.rarity);
@@ -400,27 +398,13 @@ describe('the debrief layout (ID-067)', () => {
     expect(root.querySelector('.squad-plus, .squad-points, .squad-undo')).toBeNull();
     expect(root.textContent).not.toMatch(/stat point|points? left|Undo|Instinct|Sharp Mind/);
   });
-
-  it('the full game’s result screen keeps its plain list and button', () => {
-    const { root, h } = page();
-    // The full game's own win (ID-342: built on `startHorde`, not a squad horde, so it keeps the wave text).
-    const full = newGame('full', 1);
-    const fought = startHorde(full, 1, full.roster[0]!.id, 0, 0);
-    fought.outcome = 'won';
-    h.showResult(resultScreen(full, fought, 0));
-    expect(root.querySelector('.hud-result')!.classList.contains('hud-debrief')).toBe(false);
-    expect(root.querySelector('.hud-result-list')!.textContent).toContain('All');
-    expect(
-      root.querySelector('.hud-start-row > .hud-button')!.classList.contains('btn-primary'),
-    ).toBe(false);
-  });
 });
 
 describe('the debrief panel scrolls (ID-067, ID-196)', () => {
   it('a new screen starts at the top of the body, the part that scrolls', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     const g = squadGame(2, 3);
     h.showResult(squadScreen(g, ended(g, 'won')));
     const body = root.querySelector<HTMLElement>('.hud-result-scroll')!;
@@ -434,7 +418,7 @@ describe('bonus guns on the result screen (ID-122)', () => {
   function page() {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     return { root, h };
   }
 

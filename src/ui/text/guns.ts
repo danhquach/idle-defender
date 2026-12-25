@@ -70,12 +70,6 @@ export const roleLine = (base: WeaponId): string | null => {
   return r ? `${r.role}: ${r.trait}` : null;
 };
 
-/** "Military Pistol (+12% damage)": the name, then the affixes. */
-export const heldLabel = (h: Held): string =>
-  isOwned(h) && h.affixes.length
-    ? `${heldName(h)} (${affixLines(h, true).join(', ')})`
-    : heldName(h);
-
 /** Each weapon's name. */
 export const WEAPON_NAME: Readonly<Record<keyof typeof WEAPONS, string>> = {
   pistol: 'Pistol',

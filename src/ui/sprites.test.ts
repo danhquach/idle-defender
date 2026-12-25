@@ -3,16 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  buildingsOf,
-  ELITE,
-  ENEMIES,
-  LOCATION_IDS,
-  PLACE_IDS,
-  TIERS,
-  TRAP_KINDS,
-  WEAPONS,
-} from '../core/data.ts';
+import { ELITE, ENEMIES, TIERS, TRAP_KINDS, WEAPONS } from '../core/data.ts';
 import type { TurretState } from '../core/hordetypes.ts';
 import { FIREBALL } from './explosion.ts';
 import { SPIT } from './spit.ts';
@@ -32,14 +23,8 @@ import {
   lookOf,
   loadArt,
   LAZY_ART,
-  MAP_ART,
-  MAP_PICTURE,
   TITLE_PICTURE,
   AREA_ART,
-  placeArt,
-  RESOURCE_ICON,
-  RESOURCE_IDS,
-  SHOP_ICON,
   SCORCH_ART,
   PLATED_ART,
   PLATE_DEBRIS_ART,
@@ -150,7 +135,7 @@ describe('art coverage', () => {
     expect(Object.keys(ART_URLS).sort()).toEqual([...ART_IDS].sort());
   });
 
-  it('maps every enemy kind, profession, turret state, trap kind, wall tier, map location and the title to art', () => {
+  it('maps every enemy kind, profession, turret state, trap kind, wall tier and the title to art', () => {
     const states: TurretState[] = ['lit', 'dark', 'jammed', 'offline'];
     const used = [
       ...Object.values(ENEMY_ART).flatMap((e) => [...e.walk, e.attack]),
@@ -168,7 +153,6 @@ describe('art coverage', () => {
       ...Object.values(SPIT.art),
       ...SHOCK.art,
       ...Object.values(DEATH.art),
-      ...Object.values(SHOP_ICON),
       ...Object.values(SKILL_ICON),
       REPAIRS_ICON,
       // Gunship Run's helicopter (ID-291).
@@ -176,10 +160,7 @@ describe('art coverage', () => {
       ...Object.values(CARD_ICON),
       // Every Research Center node has art (ID-298); it throws for one without.
       ...TECH_IDS.map(techArt),
-      ...Object.values(RESOURCE_ICON),
       ...Object.values(GUN_ICON),
-      ...LOCATION_IDS.map((l) => MAP_ART[l]),
-      MAP_PICTURE,
       TITLE_PICTURE,
       ...Object.values(AREA_ART),
       ...states.map((s) => TURRET_ART[s]),
@@ -190,35 +171,6 @@ describe('art coverage', () => {
     for (const id of used) expect(ids.has(id), String(id)).toBe(true);
     // And no art goes unused.
     expect(new Set(used)).toEqual(ids);
-  });
-
-  it("gives every place, plazas included, an icon of its buildings' art, bundled (ID-029)", () => {
-    for (const id of PLACE_IDS) {
-      expect(placeArt(id), id).toEqual(buildingsOf(id).map((b) => MAP_ART[b]));
-      for (const art of placeArt(id)) expect(ART_URLS[art], `${id} ${art}`).toBeTruthy();
-    }
-    expect(placeArt('riverside')).toHaveLength(3);
-    expect(placeArt('gas-station')).toEqual([MAP_ART['gas-station']]);
-  });
-
-  it('gives each of the nine resources its own bundled icon (ID-056)', () => {
-    expect([...RESOURCE_IDS]).toEqual([
-      'scrap',
-      'wood',
-      'metal',
-      'concrete',
-      'food',
-      'gas',
-      'cash',
-      'bank',
-      'genes',
-    ]);
-    const icons = RESOURCE_IDS.map((r) => RESOURCE_ICON[r]);
-    expect(new Set(icons).size).toBe(RESOURCE_IDS.length);
-    for (const icon of icons) {
-      expect(ART_URLS[icon], icon).toBeTruthy();
-      expect(ids.has(icon), icon).toBe(true);
-    }
   });
 
   it('gives every enemy kind, the Horror included, three walk frames and an attack (ID-069)', () => {
@@ -481,11 +433,11 @@ describe('loading the art', () => {
   });
 
   it('never waits for, or fails on, the lazy art', async () => {
-    expect(LAZY_ART).toEqual(['world-map', 'title-dusk', ...Object.values(AREA_ART)]);
-    fakeImages((url) => (/\/(world-map|title-dusk|area-)/.test(url) ? 'error' : 'load'));
+    expect(LAZY_ART).toEqual(['title-dusk', ...Object.values(AREA_ART)]);
+    fakeImages((url) => (/\/(title-dusk|area-)/.test(url) ? 'error' : 'load'));
     expect(Object.keys(await loadArt()).sort()).toEqual([...ART_IDS].sort());
     vi.useFakeTimers();
-    fakeImages((url) => (/\/(world-map|title-dusk|area-)/.test(url) ? 'hang' : 'load'));
+    fakeImages((url) => (/\/(title-dusk|area-)/.test(url) ? 'hang' : 'load'));
     const art = loadArt();
     await vi.advanceTimersByTimeAsync(0);
     await expect(art).resolves.toBeDefined();

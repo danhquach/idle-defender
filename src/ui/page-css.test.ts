@@ -3,7 +3,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PANEL_SPACE } from './build.ts';
 import { BOSS_LOOK } from './renderenemy.ts';
 import { COLOR, WIND_COLOUR } from './renderbase.ts';
 import { SHORT_TOUCH } from './landscape.ts';
@@ -69,7 +68,6 @@ const TEXT_ON: Record<string, string[]> = {
     '--color-surface',
     '--color-surface-hover',
     '--color-surface-active',
-    '--color-map-camp',
     '--color-bar-bg',
     '--color-label-bg',
     '--color-toast-bg',
@@ -208,14 +206,6 @@ describe('UI kit tokens (ID-056)', () => {
     expect(contrast('--color-text', '--color-bg')).toBeCloseTo(12.15, 1);
     // The old faint grey failed AA on the page background.
     expect(contrast('#6f6b64', '--color-bg')).toBeLessThan(4.5);
-  });
-});
-
-describe('the build panel’s size (ID-065)', () => {
-  it('PANEL_SPACE is its CSS width plus its right gap, so the build scene fits beside it', () => {
-    const rule = /\n\.build-panel \{([^}]*)\}/.exec(css)![1]!;
-    const px = (prop: string) => Number(new RegExp(`\\n\\s*${prop}:\\s*(\\d+)px`).exec(rule)![1]);
-    expect(PANEL_SPACE).toBe(px('width') + px('right'));
   });
 });
 

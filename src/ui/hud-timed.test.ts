@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // ID-339: the fight HUD, squad screen, result and defeat screens on the clock: its texts (design
-// "Timed hordes" parts 1 and 6). The full game's wave texts are pinned by hud.test.
+// "Timed hordes" parts 1 and 6). A wave fight's texts are pinned by hud.test.
 import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import { RADIO_HORDES } from '../core/data.ts';
@@ -38,7 +38,7 @@ function timedFight(n: number, t = 0): HordeState {
 function hud() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
   const line = (): HTMLElement => root.querySelector<HTMLElement>('.hud-corner-wave')!;
   const bar = (): HTMLElement => root.querySelector<HTMLElement>('.hud-corner-clock')!;
   return { root, h, line, bar };
@@ -159,7 +159,7 @@ describe('the XP bar at the pick cap', () => {
     expect(root.querySelector<HTMLElement>('.hud-xp-meter')!.hidden).toBe(false);
   });
 
-  it('the full game never caps', () => {
+  it('a wave fight never caps', () => {
     const s = newHorde(1, setup());
     expect(picksDone({ ...s, level: 99 })).toBe(false);
     expect(xpBar({ ...s, level: 99, xp: 5 }).done).toBeUndefined();

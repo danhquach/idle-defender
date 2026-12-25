@@ -198,7 +198,7 @@ export function geometry(
     arc: (x: number, y: number, rad: number) =>
       marks.push({ kind: 'dot', x, y, r: rad, colour: ctx.fillStyle, alpha: ctx.globalAlpha }),
   });
-  drawScene(r.ctx, r.art, scene, cam, VIEW, null, null, null, anim);
+  drawScene(r.ctx, r.art, scene, cam, VIEW, null, null, anim);
   const lines = marks.filter((m) => m.kind === 'line');
   const dots = marks.filter((m) => m.kind === 'dot');
   return { marks, lines, dots, alpha: ctx.globalAlpha };

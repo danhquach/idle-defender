@@ -21,7 +21,6 @@ import {
   RELOAD_PIE,
   ammoLook,
   SURVIVOR_BAR,
-  type BuildOverlay,
   type Scene,
 } from './renderbase.ts';
 import { drawScene } from './render.ts';
@@ -120,7 +119,6 @@ describe('the horde-only fight (ID-068)', () => {
           w: 1280,
           h: 720,
         },
-        null,
         null,
         null,
         anim,
@@ -337,7 +335,7 @@ describe('the horde-only fight (ID-068)', () => {
       expect(Math.min(...bars)).toBeGreaterThan(fills.map((f) => f.style).lastIndexOf('arc'));
     });
 
-    it("shows a full-game defender's only while their HP bar does", () => {
+    it("shows a non-plain defender's only while their HP bar does", () => {
       const game = newGame();
       const h = startHorde(game, 1, game.roster[0]!.id, 0, 0);
       const d = holding(
@@ -376,7 +374,7 @@ describe('the horde-only fight (ID-068)', () => {
   describe('name tags (ID-074)', () => {
     type Rect = { style: string; x: number; y: number; w: number; h: number };
     /** Every rect filled, every text drawn with where, and the order of images and texts. */
-    const tagged = (scene: Scene, cam: Camera, build: BuildOverlay | null = null) => {
+    const tagged = (scene: Scene, cam: Camera) => {
       const r = recorder();
       const rects: Rect[] = [];
       const texts: { text: string; x: number; y: number }[] = [];
@@ -392,7 +390,7 @@ describe('the horde-only fight (ID-068)', () => {
         measureText: (t: string) => ({ width: t.length * 6 }),
         drawImage: (img: { id: ArtId }) => order.push(img.id),
       });
-      drawScene(r.ctx, r.art, scene, cam, { w: 1280, h: 720 }, build);
+      drawScene(r.ctx, r.art, scene, cam, { w: 1280, h: 720 });
       return { rects, texts, order };
     };
 
@@ -430,7 +428,7 @@ describe('the horde-only fight (ID-068)', () => {
       expect(firstText).toBeGreaterThan(lastImage);
     });
 
-    it('tags a full-game defender over their title badge spot too, and none in the build scene', () => {
+    it('tags a non-plain defender over their title badge spot too', () => {
       const game = newGame();
       const h = startHorde(game, 1, game.roster[0]!.id, 0, 0);
       const cam = frameCamera({ w: 1280, h: 720 });
@@ -438,13 +436,6 @@ describe('the horde-only fight (ID-068)', () => {
       const shown = h.defenders.filter((d) => h.posts.some((p) => p.id === d.postId) || d.walking);
       expect(shown.length).toBeGreaterThan(0);
       expect(fight.texts.map((t) => t.text).sort()).toEqual(shown.map((d) => d.name).sort());
-      const overlay: BuildOverlay = {
-        selected: null,
-        hover: null,
-        ghosts: { slots: [], lines: [] },
-      };
-      const build = tagged(h, cam, overlay);
-      for (const d of h.defenders) expect(build.texts.map((t) => t.text)).not.toContain(d.name);
     });
 
     it('names every defender by name alone, whatever their level: titles are parked (ID-084)', () => {
@@ -614,7 +605,7 @@ describe('the horde-only fight (ID-068)', () => {
       );
     });
 
-    it("sits over a full-game defender's titled name plate the same way", () => {
+    it("sits over a non-plain defender's titled name plate the same way", () => {
       const game = newGame();
       const h = startHorde(game, 1, game.roster[0]!.id, 0, 0);
       const i = h.defenders.findIndex((x) => h.posts.some((p) => p.id === x.postId));
@@ -633,33 +624,13 @@ describe('the horde-only fight (ID-068)', () => {
       expect(plate.y - bottom).toBeCloseTo(RELOAD_PIE.gap, 9);
     });
 
-    it('draws an empty disc at the start of a reload, and none in the build scene', () => {
+    it('draws an empty disc at the start of a reload', () => {
       const scene = squadScene(1);
       const d = scene.defenders[0]!;
       const start = reloading(scene, 0, reloadTime(d, d.loadout.primary));
       const { arcs } = pies(start, cam);
       expect(wedges(arcs)).toEqual([]);
       expect(pieArcs(arcs)).toHaveLength(2);
-      const r = recorder();
-      const traced: Arc[] = [];
-      const c = r.ctx as unknown as { fillStyle: string; strokeStyle: string };
-      Object.assign(r.ctx, {
-        arc: (x: number, y: number, rad: number, a0: number, a1: number) =>
-          traced.push({ x, y, r: rad, a0, a1, style: `${c.fillStyle}|${c.strokeStyle}` }),
-      });
-      drawScene(
-        r.ctx,
-        r.art,
-        start,
-        cam,
-        { w: 1280, h: 720 },
-        {
-          selected: null,
-          hover: null,
-          ghosts: { slots: [], lines: [] },
-        },
-      );
-      expect(pieArcs(traced)).toEqual([]);
     });
 
     it('shows while a survivor really reloads in a fight, and goes when they are loaded again', () => {

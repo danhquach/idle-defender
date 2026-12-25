@@ -9,9 +9,9 @@ import { Animator } from './anim.ts';
 import { project, TILT, WALL_CARD, wallPulse, RESEARCH_LOOK } from './projection.ts';
 import { WIRE } from './ground.ts';
 import { SLICK, slickLook } from './rendereffects.ts';
-import { COLOR, type BuildOverlay, type Scene } from './renderbase.ts';
+import { COLOR, type Scene } from './renderbase.ts';
 import { drawScene } from './render.ts';
-import { trapLook, turretLook, wireLook } from './renderwall.ts';
+import { conditionOf, trapLook, turretLook, wireLook } from './renderwall.ts';
 import { SAVE_LOOK, saveLook } from './renderdefender.ts';
 import { BASE_ART, SCORCH_ART, TIER_ART, type ArtId } from './sprites.ts';
 import { scene, recorder, CAM, VIEW, blank, withSegment } from './rendertesting.ts';
@@ -84,7 +84,7 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
     ...more,
   });
   /** Every image, fill and filled path drawn, in order, with its style and alpha. */
-  const trace = (scene: Scene, build: BuildOverlay | null = null) => {
+  const trace = (scene: Scene) => {
     const r = recorder();
     const ops: { op: string; id?: string; style?: string; alpha: number; at?: number[] }[] = [];
     const ctx = r.ctx as unknown as { fillStyle: string; globalAlpha: number };
@@ -95,19 +95,13 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
         ops.push({ op: 'fill', style: ctx.fillStyle, alpha: ctx.globalAlpha, at: n }),
       fill: () => ops.push({ op: 'path', style: ctx.fillStyle, alpha: ctx.globalAlpha }),
     });
-    drawScene(r.ctx, r.art, scene, CAM, VIEW, build);
+    drawScene(r.ctx, r.art, scene, CAM, VIEW);
     return { ops, ctx };
   };
-  const images = (s: Scene, id: ArtId, build: BuildOverlay | null = null) =>
-    trace(s, build).ops.filter((o) => o.op === 'image' && o.id === id);
+  const images = (s: Scene, id: ArtId) =>
+    trace(s).ops.filter((o) => o.op === 'image' && o.id === id);
   const fills = (s: Scene, style: string) =>
     trace(s).ops.filter((o) => o.op === 'fill' && o.style === style);
-  const overlay = (): BuildOverlay => ({
-    selected: null,
-    hover: null,
-    ghosts: { slots: [], lines: [] },
-  });
-
   it('Bulwark (ID-351, Reinforce’s look): a brace over the top and front, under the damage, at its alpha', () => {
     const hurt = fight({ hp: 90 }, { taken: ['bulwark'] });
     const ops = trace(hurt).ops.filter((o) => o.op === 'image');
@@ -119,14 +113,13 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
     expect(ids.lastIndexOf(BASE_ART.brace)).toBeLessThan(ids.indexOf(BASE_ART.breach));
     expect(images(fight({ hp: 0 }, { taken: ['bulwark'] }), BASE_ART.brace)).toHaveLength(0);
     expect(images(fight({}), BASE_ART.brace)).toHaveLength(0);
-    expect(images(fight({}, { taken: ['bulwark'] }), BASE_ART.brace, overlay())).toHaveLength(0);
   });
 
   it('Bulwark (ID-132, ID-351): a low layer of bags in front of each standing outer segment', () => {
     /** The front texture filled, then each bag laid on top, for one scene. */
-    const bags = (scene: Scene, build: BuildOverlay | null = null): string[] => {
+    const bags = (scene: Scene): string[] => {
       const r = recorder();
-      drawScene(r.ctx, r.art, scene, CAM, VIEW, build);
+      drawScene(r.ctx, r.art, scene, CAM, VIEW);
       return [
         ...r.textured.filter((id) => id === BASE_ART.sandbags.front),
         ...r.drawn.filter((id) => id === BASE_ART.sandbags.bag),
@@ -135,11 +128,10 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
     // One segment: its front, and whole bags lying flat along its top.
     const one = [BASE_ART.sandbags.front, ...Array(WALL_CARD.sandbags.bags).fill('sandbag')];
     expect(bags(fight({}, { taken: ['bulwark'] }))).toEqual(one);
-    // A worn segment keeps its bags; a fallen one, no card or the build scene has none.
+    // A worn segment keeps its bags; a fallen one, or no card has none.
     expect(bags(fight({ hp: 90 }, { taken: ['bulwark'] }))).toEqual(one);
     expect(bags(fight({ hp: 0 }, { taken: ['bulwark'] }))).toHaveLength(0);
     expect(bags(fight({}))).toHaveLength(0);
-    expect(bags(fight({}, { taken: ['bulwark'] }), overlay())).toHaveLength(0);
   });
 
   it('Oil Bomb (ID-132): tar on the ground, fading in and out; a lit slick burns away to a scorch', () => {
@@ -248,11 +240,7 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
     return { Painted, fills, strokes };
   };
   /** Every painted canvas drawn, with where. */
-  const paintedDraws = (
-    s: Scene,
-    Painted: new (w: number, h: number) => object,
-    build: BuildOverlay | null = null,
-  ) => {
+  const paintedDraws = (s: Scene, Painted: new (w: number, h: number) => object) => {
     const r = recorder();
     const drawn: { img: { width: number; height: number }; at: number[] }[] = [];
     Object.assign(r.ctx, {
@@ -260,7 +248,7 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
         if (img instanceof Painted) drawn.push({ img, at });
       },
     });
-    drawScene(r.ctx, r.art, s, CAM, VIEW, build);
+    drawScene(r.ctx, r.art, s, CAM, VIEW);
     return drawn;
   };
 
@@ -279,9 +267,8 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
       const { width, height } = band[0]!.img;
       expect(band[0]!.at).toEqual([0, 0, width, height, a.sx, a.sy, b.sx - a.sx, b.sy - a.sy]);
       expect(paintedDraws(fight({}), Painted)).toHaveLength(0);
-      // The coils are out in the field: they stay when the wall falls; none in the build scene.
+      // The coils are out in the field: they stay when the wall falls.
       expect(paintedDraws(fight({ hp: 0 }, { taken: ['barbed-wire'] }), Painted)).toHaveLength(1);
-      expect(paintedDraws(on, Painted, overlay())).toHaveLength(0);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -620,7 +607,7 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
       });
       const anim = new Animator();
       anim.reduced = reduced;
-      drawScene(r.ctx, r.art, fight({ hp: 200, repairAt }), CAM, VIEW, null, null, null, anim);
+      drawScene(r.ctx, r.art, fight({ hp: 200, repairAt }), CAM, VIEW, null, null, anim);
       return moves.filter((m) => m.style === '#7fe08c').filter((_, k) => k % 2 === 0);
     };
     const fresh = crosses(10, false);
@@ -649,8 +636,8 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
   describe('research tier art (ID-270)', () => {
     const WALL_CHAIN = ['reinforced-wall', 'steel-plating', 'spiked-wall'] as const;
     const research: readonly ArtId[] = Object.values(BASE_ART.research);
-    const researchIds = (s: Scene, build: BuildOverlay | null = null) =>
-      trace(s, build)
+    const researchIds = (s: Scene) =>
+      trace(s)
         .ops.filter((o) => o.op === 'image' && research.includes(o.id as ArtId))
         .map((o) => o.id);
     const { edge, frame, plates, spikes } = BASE_ART.research;
@@ -717,11 +704,10 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
       expect(ops.every((o) => o.alpha === 1)).toBe(true);
     });
 
-    it('a broken segment shows rubble only, and the build scene none', () => {
+    it('a broken segment shows rubble only', () => {
       const tech = [...WALL_CHAIN];
       expect(researchIds(fight({ hp: 0 }, { tech }))).toEqual([]);
       expect(researchIds(fight({ hp: 0 }, { tech, taken: ['bulwark'] }))).toEqual([]);
-      expect(researchIds(fight({}, { tech }), overlay())).toEqual([]);
       // Every wall tier takes the same art.
       for (const tier of ['wood', 'metal', 'concrete', 'reinforced'] as const) {
         expect(researchIds(fight({ tier }, { tech }))).toEqual([frame, plates, edge, spikes]);
@@ -771,5 +757,16 @@ describe('barrier cards on the wall and the sliding gate (ID-075)', () => {
         vi.unstubAllGlobals();
       }
     });
+  });
+});
+
+describe('a piece’s condition (ID-065)', () => {
+  it('whole at full, damaged below it, broken at 0 or anything not a number above 0', () => {
+    expect(conditionOf(200, 200)).toBe('whole');
+    expect(conditionOf(150, 200)).toBe('damaged');
+    expect(conditionOf(0.5, 200)).toBe('damaged');
+    expect(conditionOf(0, 200)).toBe('broken');
+    expect(conditionOf(-3, 200)).toBe('broken');
+    expect(conditionOf(NaN, 200)).toBe('broken');
   });
 });

@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-// ID-066 through the real wiring (app.ts) with the horde-only flag on: a start screen,
-// then fight → result → next horde. A win saves the XP and the new survivor; a loss
+// ID-066 through the real wiring (app.ts): a start screen, then fight → result → next horde. A win saves the XP and the new survivor; a loss
 // replays the same horde. The build panel and all it opens (world map, patrols,
 // research, workbench, camp, perks) are never on the page. Canvas and art are stand-ins.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FARM, FIELD, HORDE_ONLY, SKILLS } from '../core/data.ts';
+import { FARM, FIELD, SKILLS } from '../core/data.ts';
 import { rollWeapon } from '../core/armoury.ts';
 import { rollOffer } from '../core/cards.ts';
 import { recruit } from '../core/camp.ts';
@@ -19,9 +18,9 @@ import type { HordeState } from '../core/hordetypes.ts';
 import { enemy } from '../core/testing.ts';
 import { decodeSave, encodeSave, SAVE_KEY } from '../storage/save.ts';
 import { AIRSTRIKE_HINT_SEEN_KEY, AUTO_STRIKE_KEY, MUTE_KEY } from '../storage/settings.ts';
-import { NOW } from '../storage/testing.ts';
+import { NOW, preStats } from '../storage/testing.ts';
 import { SoundEngine } from './audio.ts';
-import { FIGHT_REFUSAL, SAVE_STATUS } from './menu.ts';
+import { FIGHT_REFUSAL, LEVELS_REWORKED, SAVE_STATUS } from './menu.ts';
 import { start } from './app.ts';
 import { ASK_CHANGED } from './confirm.ts';
 import { answerConfirm, confirmPanel, confirmQuestion, flush, skipIntro } from './testing.ts';
@@ -59,14 +58,13 @@ function step(t: number): void {
   for (const f of now) f(t);
 }
 
-/** Every part of the full game this build hides (ID-066). */
+/** Parts of the removed full game, which must never be on the page (ID-066). */
 const HIDDEN = [
   '.build-panel',
   '.build-bar',
   '.worldmap-backdrop',
   // The cash shop; the picked skills (ID-100) show in the same row.
   '.hud-shop-item:not(.hud-skill):not(.hud-repairs):not([hidden])',
-  '.hud-card-camp',
 ].join(', ');
 
 function boot() {
@@ -129,10 +127,6 @@ afterEach(() => {
 });
 
 describe('the horde-only build in the game (app.ts, ID-066)', () => {
-  it('runs with the flag on', () => {
-    expect(HORDE_ONLY).toBe(true);
-  });
-
   it('opens on Horde 1’s start screen over the squad on the wall; nothing hidden is on the page', () => {
     const { root, result, title, button } = boot();
     step(0);
@@ -961,7 +955,7 @@ describe('skills in the horde-only build, through the app (ID-100)', () => {
     Object.defineProperties(move, { offsetX: { value: at.sx }, offsetY: { value: at.sy } });
     canvas.dispatchEvent(move);
     step(112);
-    const aim = vi.mocked(drawScene).mock.lastCall![7]!;
+    const aim = vi.mocked(drawScene).mock.lastCall![6]!;
     expect(aim.skill).toBe('airstrike');
     expect(aim.x).toBeCloseTo(1100, 6);
     expect(aim.y).toBeCloseTo(300, 6);
@@ -1001,7 +995,7 @@ describe('skills in the horde-only build, through the app (ID-100)', () => {
     // The press shows the area under the finger at once, before any move.
     touch('pointerdown', 1000, 300, 100);
     step(48);
-    const aim = vi.mocked(drawScene).mock.lastCall![7]!;
+    const aim = vi.mocked(drawScene).mock.lastCall![6]!;
     expect([aim.skill, Math.round(aim.x), Math.round(aim.y)]).toEqual(['airstrike', 1000, 300]);
     // A drag well past the click slop, then the finger lifts: thrown where it let go.
     touch('pointermove', 1200, 450, 160);
@@ -1013,6 +1007,35 @@ describe('skills in the horde-only build, through the app (ID-100)', () => {
       expect(Math.hypot(i.x - 1200, i.y - 450)).toBeLessThanOrEqual(SKILLS.airstrike.area + 1e-6);
     }
     expect(shown(root)[0]!.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('the aim leaves with the pointer and with a cancelled finger, not with a mouse release (ID-107)', () => {
+    const { root, button } = boot();
+    step(0);
+    button().click();
+    step(16);
+    const canvas = root.querySelector('canvas')!;
+    const at = project({ x: 1100, y: 300 }, vi.mocked(drawScene).mock.lastCall![3]);
+    let t = 16;
+    const aim = () => vi.mocked(drawScene).mock.lastCall![6];
+    const send = (type: string, pointerType: string) => {
+      const e = new PointerEvent(type, { isPrimary: true, pointerType });
+      Object.defineProperties(e, { offsetX: { value: at.sx }, offsetY: { value: at.sy } });
+      canvas.dispatchEvent(e);
+      step((t += 16));
+    };
+    key('q');
+    send('pointermove', 'mouse');
+    expect(aim()).toMatchObject({ skill: 'airstrike' });
+    send('pointerup', 'mouse');
+    expect(aim()).toMatchObject({ skill: 'airstrike' });
+    send('pointerleave', 'mouse');
+    expect(aim()).toBeNull();
+    send('pointermove', 'touch');
+    expect(aim()).toMatchObject({ skill: 'airstrike' });
+    send('pointercancel', 'touch');
+    expect(aim()).toBeNull();
+    expect(shown(root)[0]!.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('a drag with nothing armed throws nothing; a cancelled press keeps the skill armed (ID-107)', () => {
@@ -1169,6 +1192,38 @@ describe('the intro and an unreadable save (app.ts, ID-106)', () => {
     expect(decodeSave(localStorage.getItem(SAVE_KEY))!.game.hordeNumber).toBe(1);
     root.querySelector<HTMLButtonElement>('.menu-button')!.click();
     expect(document.querySelector('.menu-status')!.textContent).toBe(SAVE_STATUS.rejected.text);
+  });
+});
+
+describe('leaving the page and the boot note (app.ts)', () => {
+  it('asks before leaving only while a fight is on: not before it, not on its result', () => {
+    // Earlier boots left their listeners on the window: take this boot's own.
+    const added = vi.spyOn(window, 'addEventListener');
+    const { result, button } = boot();
+    const guard = added.mock.calls.find(([type]) => type === 'beforeunload')![1] as EventListener;
+    const asks = () => {
+      const e = new Event('beforeunload', { cancelable: true });
+      guard(e);
+      return e.defaultPrevented;
+    };
+    step(0);
+    expect(asks()).toBe(false);
+    button().click();
+    step(16);
+    expect(asks()).toBe(true);
+    endNextTick('lost');
+    step(32);
+    step(5000);
+    expect(result().hidden).toBe(false);
+    expect(asks()).toBe(false);
+  });
+
+  it('says once that stat points are gone when an old save is loaded (ID-146)', () => {
+    const g = newGame('horde');
+    g.roster[0]!.xp = xpForLevel(2);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 12, savedAt: NOW, game: preStats(g) }));
+    const { root } = boot();
+    expect(root.querySelector('.hud-toast')!.textContent).toBe(LEVELS_REWORKED);
   });
 });
 

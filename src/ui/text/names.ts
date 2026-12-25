@@ -23,19 +23,13 @@ import {
   AUTO_SALVAGE,
   DANGERS,
   ENEMY_TRAITS,
-  ITEMS,
   JOBS,
   LOCATIONS,
   PLAZAS,
-  ORDERS,
   PERKS,
-  CAMP_PICKS,
-  BATTERIES,
-  SHOP,
   SKILLS,
   THEMES,
   TIERS,
-  TRAPS,
   isPlaza,
   type AutoSalvage,
   type PlaceId,
@@ -116,11 +110,6 @@ export const ENEMY_TRAIT_NAME: Readonly<Partial<Record<keyof typeof ENEMY_TRAITS
   horror: 'Hulking',
 };
 
-/** Each carried item's name. */
-export const ITEM_NAME: Readonly<Record<keyof typeof ITEMS, string>> = {
-  shield: 'Shield',
-};
-
 /** Each profession's name. */
 export const JOB_NAME: Readonly<Record<keyof typeof JOBS, string>> = {
   police: 'Police officer',
@@ -136,7 +125,7 @@ export const JOB_NAME: Readonly<Record<keyof typeof JOBS, string>> = {
   student: 'Student',
 };
 
-/** Each patrol location's name (full game). */
+/** Each patrol location's name. */
 export const LOCATION_NAME: Readonly<Record<keyof typeof LOCATIONS, string>> = {
   'gas-station': 'Gas station',
   supermarket: 'Supermarket',
@@ -150,17 +139,10 @@ export const LOCATION_NAME: Readonly<Record<keyof typeof LOCATIONS, string>> = {
   crater: 'The crater',
 };
 
-/** Each plaza's name (full game). */
+/** Each plaza's name. */
 export const PLAZA_NAME: Readonly<Record<keyof typeof PLAZAS, string>> = {
   riverside: 'Riverside Plaza',
   'strip-mall': 'Strip mall',
-};
-
-/** Each patrol order's name (full game). */
-export const ORDER_NAME: Readonly<Record<keyof typeof ORDERS, string>> = {
-  loot: 'Save the loot',
-  balanced: 'Balanced',
-  people: 'Save the people',
 };
 
 /** Each commander perk's name. */
@@ -173,52 +155,6 @@ export const PERK_NAME: Readonly<Record<keyof typeof PERKS, string>> = {
   'second-look': 'Second Look',
   overclock: 'Overclock',
   'power-saver': 'Power Saver',
-};
-
-/** Each commander perk's effect. */
-export const PERK_TEXT: Readonly<Record<keyof typeof PERKS, string>> = {
-  'steady-fire': 'Guns fire 12.5% faster',
-  'scavengers-eye': '+25% horde cash',
-  fortify: 'Barrier segments +30% max HP',
-  'butchers-hunger': 'Blade and tool kills heal the nearest damaged wall 3 HP',
-  'rally-call': 'Recruit cards appear twice as often',
-  'second-look': 'Extra card rerolls: 1 a wave',
-  overclock: 'Turrets +20% damage, +10% energy use',
-  'power-saver': 'Turrets use 25% less energy',
-};
-
-/** Each camp pick's name (full game). */
-export const CAMP_PICK_NAME: Readonly<Record<keyof typeof CAMP_PICKS, string>> = {
-  scavenging: 'Scavenging',
-  stockpile: 'Stockpile',
-  salvage: 'Salvage Crew',
-  medic: 'Field Medic',
-  foraging: 'Foraging',
-};
-
-/** Each camp pick's effect (full game). */
-export const CAMP_PICK_TEXT: Readonly<Record<keyof typeof CAMP_PICKS, string>> = {
-  scavenging: '+5% horde cash per kill',
-  stockpile: 'Start each horde with +10 cash',
-  salvage: 'Repairs cost 10% less',
-  medic: 'Injuries heal 10% faster',
-  foraging: '+5% patrol materials and Gas',
-};
-
-/** Each battery's name (full game). */
-export const BATTERY_NAME: Readonly<Record<keyof typeof BATTERIES, string>> = {
-  makeshift: 'Makeshift',
-  standard: 'Standard',
-  'high-capacity': 'High-capacity',
-  military: 'Military',
-};
-
-/** Each shop item's name. */
-export const SHOP_NAME: Readonly<Record<keyof typeof SHOP, string>> = {
-  adrenaline: 'Adrenaline',
-  overdrive: 'Overdrive',
-  patch: 'Patch wall',
-  fix: 'Fix turret',
 };
 
 /** Each active skill's name (the boss skills' are `SKILL_NAME` in hudbase.ts). */
@@ -251,13 +187,7 @@ export const TIER_NAME: Readonly<Record<keyof typeof TIERS, string>> = {
   reinforced: 'Reinforced',
 };
 
-/** Each trap's name. */
-export const TRAP_NAME: Readonly<Record<keyof typeof TRAPS, string>> = {
-  spikes: 'Spikes',
-  wire: 'Barbed wire',
-};
-
-/** Each research node's name (full game). */
+/** Each research node's name. */
 export const RESEARCH_NAME: Readonly<Record<ResearchId, string>> = {
   'metal-walls': 'Metal walls',
   'auto-turret': 'Auto-turret',
@@ -285,7 +215,7 @@ export const RESEARCH_NAME: Readonly<Record<ResearchId, string>> = {
   'more-cars': 'More cars',
 };
 
-/** A loadout's profession, as the full game names it. */
+/** A loadout's profession, by name. */
 export const PROFESSION_NAME: Readonly<Record<Profession, string>> = {
   gunner: 'Gunner',
   ripper: 'Ripper',

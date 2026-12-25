@@ -224,10 +224,7 @@ async function main(): Promise<void> {
           view,
           null,
           null,
-          null,
           animator,
-          null,
-          null,
           backdropCtx,
         );
         const t2 = performance.now();

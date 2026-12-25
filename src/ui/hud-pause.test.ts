@@ -11,7 +11,7 @@ const noop = (): void => {};
 function mount() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+  const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
   const pause = root.querySelector<HTMLButtonElement>('.hud-pause')!;
   const veil = root.querySelector<HTMLElement>('.hud-paused-veil')!;
   const group = root.querySelector<HTMLElement>('.hud-speed')!;

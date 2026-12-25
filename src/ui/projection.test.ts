@@ -1,20 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { buildPost, buildTurret, newBase, spotField, spotOf } from '../core/base.ts';
 import {
-  buildPost,
-  buildSegment,
-  buildTurret,
-  newBase,
-  spotField,
-  spotOf,
-  type Base,
-} from '../core/base.ts';
-import {
-  CAMP,
   ENEMY_RADIUS,
   COLUMNS,
   FIELD,
-  HORDE_ONLY,
-  POST_OFFSET,
   SQUAD_SPAWN_X,
   SEGMENT_HEIGHT,
   START_STOCK,
@@ -31,7 +20,6 @@ import {
   enemyHitAt,
   FIGHT_FRAME,
   fightHitAt,
-  FRAME,
   HEIGHT_SCALE,
   frameCamera,
   HUD_SPACE,
@@ -41,7 +29,6 @@ import {
   mountDepth,
   PIECE,
   project,
-  slotAt,
   SQUAD_FRAME,
   TILT,
   unproject,
@@ -70,63 +57,31 @@ describe('projection', () => {
     expect(p.y).toBeCloseTo(271.25);
   });
 
-  describe('fixed frame (ID-064), the full game’s', () => {
-    /** Where the frame lands on screen under `cam`. */
+  describe('the frame camera (ID-064)', () => {
+    /** Where the fight frame lands on screen under `cam`. */
     const box = (cam: Camera) => ({
-      left: project({ x: FRAME.left, y: 0 }, cam).sx,
-      right: project({ x: FRAME.right, y: 0 }, cam).sx,
-      top: project({ x: 0, y: FRAME.top }, cam).sy,
-      bottom: project({ x: 0, y: FRAME.bottom }, cam).sy,
+      left: project({ x: FIGHT_FRAME.left, y: 0 }, cam).sx,
+      right: project({ x: FIGHT_FRAME.right, y: 0 }, cam).sx,
+      top: project({ x: 0, y: FIGHT_FRAME.top }, cam).sy,
+      bottom: project({ x: 0, y: FIGHT_FRAME.bottom }, cam).sy,
     });
 
-    it('runs from behind column 0’s ground posts to the spawn edge, every row and the strip above', () => {
-      // 500 − 160 − 16 − 24.
-      expect(FRAME.left).toBe(300);
-      expect(FRAME.left).toBe(COLUMNS[0]! + POST_OFFSET.ground - PIECE.ground.halfWidth - 24);
-      expect(FRAME.right).toBe(FIELD.right);
-      expect(FRAME.top).toBe(-MARGIN_Y);
-      expect(FRAME.bottom).toBe(FIELD.height);
-      // The camp's yard and huts are left of it.
-      expect(CAMP.x).toBeLessThan(FRAME.left);
-    });
-
-    it.each([
-      { w: 1440, h: 900, zoom: 1.11 },
-      { w: 1280, h: 720, zoom: 0.98 },
-    ])('fits the width at $w×$h (about $zoom×), all of it between the HUD bands', (v) => {
-      const view = { w: v.w, h: v.h };
-      const cam = frameCamera(view, { frame: FRAME });
-      expect(cam.zoom).toBeCloseTo(v.w / (FRAME.right - FRAME.left), 9);
-      expect(cam.zoom).toBeCloseTo(v.zoom, 2);
-      const b = box(cam);
-      expect(b.left).toBeCloseTo(0, 9);
-      expect(b.right).toBeCloseTo(view.w, 9);
-      expect(b.top).toBeGreaterThanOrEqual(HUD_SPACE.top);
-      expect(b.bottom).toBeLessThanOrEqual(view.h - HUD_SPACE.bottom);
-      // Centred in the band between the top bar and the bottom HUD.
-      expect(b.top - HUD_SPACE.top).toBeCloseTo(view.h - HUD_SPACE.bottom - b.bottom, 9);
-    });
-
-    it('keeps a taller bottom HUD (a wrapped shop bar) clear too, never less than its band', () => {
+    it('keeps a taller bottom HUD (a wrapped skill bar) clear too, never less than its band', () => {
       const view = { w: 1100, h: 600 };
       const wrapped = 120;
-      const b = box(frameCamera(view, { bottom: wrapped, frame: FRAME }));
+      const b = box(frameCamera(view, { bottom: wrapped }));
       expect(b.bottom).toBeLessThanOrEqual(view.h - wrapped + 1e-9);
       expect(b.top).toBeGreaterThanOrEqual(HUD_SPACE.top - 1e-9);
       // A bar shorter than the band, or none measured, keeps the band.
-      expect(frameCamera(view, { bottom: 10, frame: FRAME })).toEqual(
-        frameCamera(view, { frame: FRAME }),
-      );
-      expect(frameCamera(view, { frame: FRAME })).toEqual(
-        frameCamera(view, { bottom: HUD_SPACE.bottom, frame: FRAME }),
-      );
+      expect(frameCamera(view, { bottom: 10 })).toEqual(frameCamera(view));
+      expect(frameCamera(view)).toEqual(frameCamera(view, { bottom: HUD_SPACE.bottom }));
     });
 
     it('fits the height on a wide, short window, centring the frame across it', () => {
       const view = { w: 3440, h: 600 };
-      const cam = frameCamera(view, { frame: FRAME });
+      const cam = frameCamera(view);
       const band = view.h - HUD_SPACE.top - HUD_SPACE.bottom;
-      expect(cam.zoom).toBeCloseTo(band / ((FRAME.bottom - FRAME.top) * TILT), 9);
+      expect(cam.zoom).toBeCloseTo(band / ((FIGHT_FRAME.bottom - FIGHT_FRAME.top) * TILT), 9);
       const b = box(cam);
       expect(b.top).toBeCloseTo(HUD_SPACE.top, 9);
       expect(b.bottom).toBeCloseTo(view.h - HUD_SPACE.bottom, 9);
@@ -140,31 +95,28 @@ describe('projection', () => {
         { w: 400, h: 200 },
         { w: 0, h: 0 },
       ]) {
-        const cam = frameCamera(view, { frame: FRAME });
+        const cam = frameCamera(view);
         expect(cam.zoom).toBe(MIN_ZOOM);
         expect(box(cam).left).toBeCloseTo(0, 9);
         expect(Object.values(cam).every(Number.isFinite)).toBe(true);
       }
       // Too short for the frame even at 0.5×: its top stays just under the top bar.
-      expect(box(frameCamera({ w: 400, h: 200 }, { frame: FRAME })).top).toBeCloseTo(
-        HUD_SPACE.top,
-        9,
-      );
+      expect(box(frameCamera({ w: 400, h: 200 })).top).toBeCloseTo(HUD_SPACE.top, 9);
       // Tall and narrow: the frame is centred in the band's spare height.
-      const tall = box(frameCamera({ w: 375, h: 812 }, { frame: FRAME }));
+      const tall = box(frameCamera({ w: 375, h: 812 }));
       expect(tall.top - HUD_SPACE.top).toBeCloseTo(812 - HUD_SPACE.bottom - tall.bottom, 9);
     });
 
     it('a click on the frame lands where it is drawn', () => {
-      const cam = frameCamera({ w: 1280, h: 720 }, { frame: FRAME });
-      for (const p of [
-        { x: FRAME.left, y: 0 },
-        { x: FRAME.right, y: FIELD.height },
+      const cam = frameCamera({ w: 1280, h: 720 });
+      for (const q of [
+        { x: FIGHT_FRAME.left, y: 0 },
+        { x: FIGHT_FRAME.right, y: FIELD.height },
         { x: 913.5, y: 271.25 },
       ]) {
-        const back = unproject(project(p, cam), cam);
-        expect(back.x).toBeCloseTo(p.x, 9);
-        expect(back.y).toBeCloseTo(p.y, 9);
+        const back = unproject(project(q, cam), cam);
+        expect(back.x).toBeCloseTo(q.x, 9);
+        expect(back.y).toBeCloseTo(q.y, 9);
       }
     });
   });
@@ -177,8 +129,7 @@ describe('projection', () => {
       bottom: project({ x: 0, y: SQUAD_FRAME.bottom }, cam).sy,
     });
 
-    it('is the horde-only build’s fight frame: from just behind the firing line to the spawn edge, the whole wall', () => {
-      expect(HORDE_ONLY).toBe(true);
+    it('is the fight frame: from just behind the firing line to the spawn edge, the whole wall', () => {
       expect(FIGHT_FRAME).toBe(SQUAD_FRAME);
       expect(frameCamera({ w: 1280, h: 720 })).toEqual(
         frameCamera({ w: 1280, h: 720 }, { frame: SQUAD_FRAME }),
@@ -192,9 +143,6 @@ describe('projection', () => {
       // Every row and the strip above, where the back row's tops show.
       expect(SQUAD_FRAME.top).toBe(-MARGIN_Y);
       expect(SQUAD_FRAME.bottom).toBe(FIELD.height);
-      // Tighter than the full game's: no ground posts or towers left of the wall.
-      expect(SQUAD_FRAME.left).toBeGreaterThan(FRAME.left);
-      expect(SQUAD_FRAME.right - SQUAD_FRAME.left).toBeLessThan(FRAME.right - FRAME.left);
     });
 
     it.each([
@@ -207,13 +155,11 @@ describe('projection', () => {
       { w: 1280, h: 1024, zoom: 1.12 },
       { w: 3440, h: 1440, zoom: 2.52 },
     ])(
-      'frames the whole wall and the spawn edge at $w×$h (about $zoom×), zoomed in over ID-064',
+      'frames the whole wall and the spawn edge at $w×$h (about $zoom×), the wall on screen',
       (v) => {
         const view = { w: v.w, h: v.h };
         const cam = frameCamera(view);
         expect(cam.zoom).toBeCloseTo(v.zoom, 2);
-        // Never further out than ID-064's; a window too wide for the wall's height was already height-bound.
-        expect(cam.zoom).toBeGreaterThanOrEqual(frameCamera(view, { frame: FRAME }).zoom - 1e-9);
         const b = box(cam);
         const eps = 1e-9;
         expect(b.left).toBeGreaterThanOrEqual(-eps);
@@ -235,17 +181,6 @@ describe('projection', () => {
         expect(project({ x: SQUAD_SPAWN_X, y: 0 }, cam).sx).toBeLessThanOrEqual(view.w + eps);
       },
     );
-
-    it('zooms in about 13% over ID-064 at 1280×720 and 1440×900 (0.98× → 1.12×, 1.11× → 1.26×)', () => {
-      for (const view of [
-        { w: 1280, h: 720 },
-        { w: 1440, h: 900 },
-      ]) {
-        expect(frameCamera(view).zoom / frameCamera(view, { frame: FRAME }).zoom).toBeGreaterThan(
-          1.12,
-        );
-      }
-    });
 
     it('a click on an empty firing-line slot lands on bare ground: the slot is fixed and undrawn', () => {
       const s = startSquadHorde({ ...newGame('horde') }, 7, 0);
@@ -392,91 +327,6 @@ describe('two spots on one wall segment (ID-048)', () => {
     ]);
     expect(mountDepth('tower', 123, 1)).toBe(123);
     expect(mountDepth('ground', 5, 0)).toBe(5);
-  });
-});
-
-describe('slotAt', () => {
-  // The starting base: column 0 built (wall x 500), towers at column 0 rows 4 and 6
-  // (x 420); columns 1 (x 760) and 2 (x 1020) empty.
-  const base = newBase();
-
-  it('hits a trap cell on the outer layer’s strip, by row', () => {
-    expect(slotAt(1100, 0, base)).toEqual({ column: 2, row: 0, what: 'trap' });
-    expect(slotAt(1160, 250, base)).toEqual({ column: 2, row: 3, what: 'trap' });
-    expect(slotAt(1220, 799, base)).toEqual({ column: 2, row: 9, what: 'trap' });
-    expect(slotAt(1099, 200, base)).toBeNull();
-    expect(slotAt(1221, 200, base)).toBeNull();
-    expect(slotAt(1160, 800, base)).toBeNull();
-    expect(slotAt(1160, -1, base)).toBeNull();
-  });
-
-  it('hits each kind of empty slot on its footprint', () => {
-    expect(slotAt(770, 40, base)).toEqual({ column: 1, row: 0, what: 'segment' });
-    expect(slotAt(680, 200, base)).toEqual({ column: 1, row: 2, what: 'tower' });
-    expect(slotAt(600, 360, base)).toEqual({ column: 1, row: 4, what: 'ground' });
-    expect(slotAt(1030, 799, base)).toEqual({ column: 2, row: 9, what: 'segment' });
-    expect(slotAt(340, 100, base)).toEqual({ column: 0, row: 1, what: 'ground' });
-  });
-
-  it('hits a built piece on its top face, the front one where they overlap', () => {
-    // Tower row 4 (centre y 360): a 50-high box shows 50 × 0.8 / 0.6 ≈ 66.7 behind its footprint.
-    expect(slotAt(420, 300, base)).toEqual({ column: 0, row: 4, what: 'tower' });
-    // The built tower at row 6 covers y 429…544; the empty row-5 slot only 416…464.
-    expect(slotAt(420, 440, base)).toEqual({ column: 0, row: 6, what: 'tower' });
-    expect(slotAt(420, 420, base)).toEqual({ column: 0, row: 5, what: 'tower' });
-    expect(slotAt(420, 400, base)).toBeNull();
-    // A full wall's top face (40 high, ≈ 53.3) at row 1 is in front of row 0's front face.
-    expect(slotAt(510, 75, base)).toEqual({ column: 0, row: 1, what: 'segment' });
-    expect(slotAt(510, 20, base)).toEqual({ column: 0, row: 0, what: 'segment' });
-  });
-
-  it('misses between slots and off the grid', () => {
-    expect(slotAt(460, 120, base)).toBeNull(); // between a tower and the wall
-    expect(slotAt(340, 80, base)).toBeNull(); // between two empty ground slots
-    expect(slotAt(600, 145, base)).toBeNull(); // just past an empty ground slot's depth
-    expect(slotAt(510, 800, base)).toBeNull();
-    expect(slotAt(510, -60, base)).toBeNull();
-    expect(slotAt(1500, 200, base)).toBeNull();
-    expect(slotAt(NaN, 200, base)).toBeNull();
-    expect(slotAt(510, Infinity, base)).toBeNull();
-  });
-
-  it('follows a damaged wall, a wall-walk post and built posts in outer columns', () => {
-    const rich = { ...START_STOCK, wood: 500, scrap: 500 };
-    const ok = (r: ReturnType<typeof buildPost>): Base => {
-      if (!r.ok) throw new Error(r.code);
-      return r.base;
-    };
-    let b = ok(buildSegment(base, rich, ['wood'], 1, 2, 'wall', 'wood'));
-    b = ok(buildPost(b, rich, { kind: 'ground', column: 1, row: 2 }));
-    b = ok(buildPost(b, rich, { kind: 'wall-walk', column: 0, row: 1 }));
-    // Built ground post (12 high, lift 16) at x 600, centre y 200: covers 160…224.
-    expect(slotAt(600, 162, b)).toEqual({ column: 1, row: 2, what: 'ground' });
-    expect(slotAt(600, 158, b)).toBeNull();
-    // Column 1's new wall at row 2 (x 760).
-    expect(slotAt(765, 150, b)).toEqual({ column: 1, row: 2, what: 'segment' });
-    // Row 1 with a wall-walk post: 40 + 6 high → lift 61.3, from y 18.7.
-    expect(slotAt(510, 20, b)).toEqual({ column: 0, row: 1, what: 'segment' });
-    // At half HP row 1 is 30 high (lift 40): y 20 is row 0 again, y 45 still row 1.
-    b.layers[0]!.slots[1]!.hp = 100;
-    b.posts = b.posts.filter((p) => p.kind !== 'wall-walk');
-    expect(slotAt(510, 20, b)).toEqual({ column: 0, row: 0, what: 'segment' });
-    expect(slotAt(510, 45, b)).toEqual({ column: 0, row: 1, what: 'segment' });
-  });
-
-  it("selects a turret's spot by its head, on a tower or a wall mount", () => {
-    const rich = { ...START_STOCK, wood: 500, scrap: 500 };
-    let r = buildTurret(base, rich, true, 'tower', 0, 5);
-    if (!r.ok) throw new Error(r.code);
-    r = buildTurret(r.base, r.stock, true, 'wall-walk', 0, 1);
-    if (!r.ok) throw new Error(r.code);
-    // Tower turret at row 5 (centre y 440): 50 + 12 high → lift 82.7, from y 333.3; it is
-    // in front of the row-4 tower, which wins there without the turret.
-    expect(slotAt(420, 340, base)).toEqual({ column: 0, row: 4, what: 'tower' });
-    expect(slotAt(420, 340, r.base)).toEqual({ column: 0, row: 5, what: 'tower' });
-    // Wall turret on row 1 (y0 80): 40 + 6 + 12 high → lift 77.3, from y 2.7.
-    expect(slotAt(510, 10, base)).toEqual({ column: 0, row: 0, what: 'segment' });
-    expect(slotAt(510, 10, r.base)).toEqual({ column: 0, row: 1, what: 'segment' });
   });
 });
 

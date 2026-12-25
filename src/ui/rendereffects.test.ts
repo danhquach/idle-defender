@@ -193,7 +193,7 @@ describe('a burning enemy’s fire (ID-089)', () => {
         const anim = new Animator();
         anim.reduced = reduced;
         const { r, curves } = record();
-        drawScene(r.ctx, r.art, burningScene(time, 9), CAM, VIEW, null, null, null, anim);
+        drawScene(r.ctx, r.art, burningScene(time, 9), CAM, VIEW, null, null, anim);
         return curves;
       };
       expect(flamesAt(2.7, true)).toEqual(flamesAt(2, true));
@@ -204,18 +204,18 @@ describe('a burning enemy’s fire (ID-089)', () => {
       const anim = new Animator();
       const { r, fills } = record();
       // It caught fire this frame: it flares up at once.
-      drawScene(r.ctx, r.art, burningScene(1, 3), CAM, VIEW, null, null, null, anim);
+      drawScene(r.ctx, r.art, burningScene(1, 3), CAM, VIEW, null, null, anim);
       expect(flameFills(fills)).toHaveLength(1);
       fills.length = 0;
-      drawScene(r.ctx, r.art, burningScene(1.1, 3), CAM, VIEW, null, null, null, anim);
+      drawScene(r.ctx, r.art, burningScene(1.1, 3), CAM, VIEW, null, null, anim);
       expect(flameFills(fills)).toHaveLength(1);
       fills.length = 0;
-      drawScene(r.ctx, r.art, burningScene(1.2, 3, false), CAM, VIEW, null, null, null, anim);
+      drawScene(r.ctx, r.art, burningScene(1.2, 3, false), CAM, VIEW, null, null, anim);
       expect(anim.corpses).toHaveLength(1);
       expect(flameFills(fills)).toHaveLength(1);
       fills.length = 0;
       const gone = 1.2 + ANIM.fall.time;
-      drawScene(r.ctx, r.art, burningScene(gone, 3, false), CAM, VIEW, null, null, null, anim);
+      drawScene(r.ctx, r.art, burningScene(gone, 3, false), CAM, VIEW, null, null, anim);
       expect(flameFills(fills)).toHaveLength(0);
     });
 
@@ -230,7 +230,7 @@ describe('a burning enemy’s fire (ID-089)', () => {
         const { r, fills } = record();
         const anim = new Animator();
         anim.reduced = reduced;
-        drawScene(r.ctx, r.art, s, CAM, VIEW, null, null, null, anim);
+        drawScene(r.ctx, r.art, s, CAM, VIEW, null, null, anim);
         return fills.length;
       };
       const plain = count(scene(1));
@@ -278,7 +278,7 @@ describe('a burning enemy’s fire (ID-089)', () => {
         };
         const anim = new Animator();
         anim.reduced = reduced;
-        drawScene(r.ctx, r.art, scene, cam, VIEW, null, null, null, anim);
+        drawScene(r.ctx, r.art, scene, cam, VIEW, null, null, anim);
         return { out, order };
       };
 

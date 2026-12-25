@@ -362,7 +362,8 @@ describe('the drop (ID-304)', () => {
       // Off a boss horde the two games drop the same guns.
       expect(gunsOf(plainBoth, 11, seed)).toEqual(gunsOf(plainLeg, 11, seed));
     }
-  });
+    // ID-375: 38 to 44 s on CI, and 65 s once on a slow runner, over the file's 60 s.
+  }, 180_000);
 
   it('the stream takes 6 draws before any affix roll, with 0, 1 or 2 bonus guns', () => {
     const g = squadGame(10, LEG);

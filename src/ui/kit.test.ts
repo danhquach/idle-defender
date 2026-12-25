@@ -3,10 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { newHorde } from '../core/horde.ts';
 import { setup } from '../core/testing.ts';
-import { stockOf } from '../core/data.ts';
 import { createHud } from './hud.ts';
 import { LOCKED_NOTE } from './hudstatus.ts';
-import { BUTTON_VARIANTS, costLine, setVariant } from './kit.ts';
+import { BUTTON_VARIANTS, setVariant } from './kit.ts';
 
 const button = (): HTMLButtonElement => {
   const b = document.createElement('button');
@@ -63,34 +62,15 @@ describe('button variants (ID-056)', () => {
     expect(b.textContent).toBe('Build tower');
   });
 
-  it('marks only the materials the stock is short of', () => {
-    const line = costLine({ scrap: 60, wood: 80 }, stockOf({ scrap: 40, wood: 90 }), 'c');
-    expect(line.textContent).toBe('(60 scrap, 80 wood)');
-    expect([...line.querySelectorAll('.btn-cost-short')].map((n) => n.textContent)).toEqual([
-      '60 scrap',
-    ]);
-    expect(costLine({}, null, 'c').textContent).toBe('(nothing)');
-    expect(costLine({ wood: 5 }, null, 'c').querySelector('.btn-cost-short')).toBeNull();
-  });
-
-  it('keeps the horde row’s shape all fight: lock only for missing research (ID-056)', () => {
+  it('keeps the skill row’s shape all fight: lock only for missing research (ID-056)', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
     const noop = () => {};
-    const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop);
+    const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     const s = newHorde(1, { ...setup(), harder: true });
     hud.update(s);
-    const buttons = [...root.querySelectorAll<HTMLButtonElement>('.hud-shop-item')];
-    const [adrenaline, , patch, , airstrike] = buttons;
-    // No cash: Adrenaline is only unaffordable, its cost red and no extra line.
-    expect(variantsOf(adrenaline!)).toEqual(['unaffordable']);
-    expect(adrenaline!.querySelector('.btn-cost-short')!.textContent).toBe('30');
-    expect(adrenaline!.querySelector('.btn-reason')).toBeNull();
-    expect(adrenaline!.title).toBe('Not enough cash');
-    // Nothing to patch is a passing refusal: the plain button, disabled.
-    expect(variantsOf(patch!)).toEqual(['secondary']);
-    expect(patch!.disabled).toBe(true);
-    expect(patch!.querySelector('.btn-lock, .btn-reason')).toBeNull();
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('.hud-skill')];
+    const [airstrike] = buttons;
     // Not researched: locked, with a short note; the full reason is the tooltip.
     expect(variantsOf(airstrike!)).toEqual(['locked']);
     expect(airstrike!.querySelector('.btn-reason')!.textContent).toBe(LOCKED_NOTE);

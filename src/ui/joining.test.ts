@@ -84,7 +84,7 @@ describe('the offer line on the page (ID-150, ID-196)', () => {
   function page() {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     const onJoin = vi.fn();
     h.onJoin(onJoin);
     const g = { ...newGame('horde'), joining: [recruit(2)] };

@@ -26,19 +26,7 @@ function mount() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
   const arms: string[] = [];
-  const hud = createHud(
-    root,
-    noop,
-    noop,
-    noop,
-    noop,
-    noop,
-    (s) => arms.push(s),
-    noop,
-    noop,
-    noop,
-    true,
-  );
+  const hud = createHud(root, noop, noop, noop, noop, (s) => arms.push(s), noop, noop);
   let strikeAuto = 0;
   let gunAuto = 0;
   hud.onAutoStrike(() => strikeAuto++);

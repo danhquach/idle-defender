@@ -3,12 +3,11 @@
 // fight the game loop holds the fight while it is open. The field behind is inert and
 // focus stays inside until it closes, then goes back to the Menu button.
 import { CHATTER_LEVELS, type ChatterLevel } from '../storage/settings.ts';
-import { BOSS_SKILL, CARD, HORDE_ONLY, SKILL_IDS, STASH_CAP, TOP_CRIT } from '../core/data.ts';
+import { BOSS_SKILL, CARD, SKILL_IDS, STASH_CAP, TOP_CRIT } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import { exportCode, importCode, type ImportResult } from '../storage/code.ts';
 import { encodeSave } from '../storage/save.ts';
 import { clampVolume, VOLUMES, type SoundSettings, type Volume } from '../storage/settings.ts';
-import { FIELD_GREW, LEVELS_REWORKED } from './build.ts';
 import { versionText } from './version.ts';
 import { canToggleFullscreen, isFullscreen, setFullscreen } from './landscape.ts';
 import { AUTO_KEY, ENEMY_NAME, el, GUNSHIP_AUTO_KEY, SPEED_KEYS } from './hudbase.ts';
@@ -22,6 +21,11 @@ import { isShortTouch, watchShortTouch } from './landscape.ts';
 import { holdField, releaseField } from './shield.ts';
 import { CLASS_LINES, TRAIT_NOTE, TRAIT_ROWS } from './statlines.ts';
 
+/** Shown when a save from before the taller field (ID-047) is loaded. */
+export const FIELD_GREW = 'The field grew: your walls now hold the middle rows.';
+/** Shown once when an old save's stat points were dropped (ID-146) for the level bonus. */
+export const LEVELS_REWORKED =
+  'Survivor stats were reworked: stat points are gone, and each level now makes a survivor a little better at everything.';
 /** What the Save tab says about a refused code. */
 export const IMPORT_REFUSAL: Readonly<Record<Extract<ImportResult, { ok: false }>['why'], string>> =
   {
@@ -52,39 +56,8 @@ export const SAVE_STATUS: Readonly<Record<SaveStatus, { text: string; tone: stri
 
 type Controls = readonly { group: string; rows: readonly (readonly [string, string])[] }[];
 
-/** The full game's Help tab controls, grouped by when they apply. */
-const FULL_CONTROLS: Controls = [
-  {
-    group: 'Between hordes',
-    rows: [
-      ['Click a slot', 'Open it to build or repair'],
-      ['Esc', 'Close the open slot'],
-    ],
-  },
-  {
-    group: 'In a horde',
-    rows: [
-      ['Click a defender, then a post', 'Move that defender'],
-      ['Click an enemy', 'Everyone focuses it (click empty ground to clear)'],
-      ['Click a skill', 'Use it; one that aims goes where you click next'],
-      [
-        `Hold a skill, or ${AUTO_KEY}`,
-        'Auto on or off: the Airstrike fires by itself (a touch screen: hold the Airstrike button)',
-      ],
-      ['1 2 3', 'Pick a card when three are offered'],
-      ['Space', 'Pause or resume the fight (or use the pause button beside the speeds)'],
-      [Object.values(SPEED_KEYS).join(' '), 'Fight at 1×, 3× or 5× speed'],
-      ['Esc', 'Cancel a skill or deselect a defender'],
-    ],
-  },
-  {
-    group: 'Anywhere',
-    rows: [['Esc', 'Open or close this menu (when there is nothing to cancel)']],
-  },
-];
-
 /**
- * The horde-only build's controls (ID-066): no building or shop; the picked skills (ID-100). With Gunship Run
+ * The Help tab's controls (ID-066): the picked skills (ID-100). With Gunship Run
  * researched (`gunship`, ID-291) the skill rows name both skills and the C key joins; before, they read as ever.
  */
 const squadControls = (gunship: boolean): Controls => [
@@ -122,19 +95,17 @@ const squadControls = (gunship: boolean): Controls => [
     rows: [['Esc', 'Open or close this menu (when there is nothing to cancel)']],
   },
 ];
-const SQUAD_CONTROLS: Controls = squadControls(false);
-
 /** The Help tab's controls, grouped by when they apply. */
-export const CONTROLS: Controls = HORDE_ONLY ? SQUAD_CONTROLS : FULL_CONTROLS;
+export const CONTROLS: Controls = squadControls(false);
 
-/** The controls for `game`: with Gunship Run researched, the horde-only build's list names its key too (ID-291). */
+/** The controls for `game`: with Gunship Run researched, the list names its key too (ID-291). */
 export const controlsFor = (game: Pick<GameState, 'tech'>): Controls =>
-  HORDE_ONLY && techOf(game).includes('gunship') ? squadControls(true) : CONTROLS;
+  techOf(game).includes('gunship') ? squadControls(true) : CONTROLS;
 
 type Steps = readonly (readonly [string, string])[];
 
-/** The horde-only build's how-to-play (ID-066). */
-const SQUAD_HOW_TO_PLAY: Steps = [
+/** The Help tab's how-to-play, in order (ID-066). */
+export const HOW_TO_PLAY: Steps = [
   [
     'Hold the wall.',
     `Your survivors shoot on their own. Click an enemy to focus it. ${SQUAD_LOSS_RULE}`,
@@ -159,24 +130,6 @@ const SQUAD_HOW_TO_PLAY: Steps = [
   ['Lose and retry.', 'A loss costs nothing: the same horde comes again with everyone back.'],
   ['Beat the boss.', 'Every 10th horde ends with a boss.'],
 ];
-
-/** The full game's how-to-play, in order. */
-const FULL_HOW_TO_PLAY: Steps = [
-  ['Build the camp.', 'Spend materials on walls, turrets and traps between hordes.'],
-  ['Start a horde.', 'Pick a start defender and a post, then start the next horde.'],
-  ['Hold the line.', 'Keep defenders up and walls standing. Each fight level offers cards.'],
-  [
-    'Win or retry.',
-    'A win pays defender and camp XP. A loss leaves repairs and injuries, then you try the same horde again.',
-  ],
-  [
-    'Send patrols.',
-    'On the World map, patrols bring back loot in real time, even while the game is closed. Riskier places pay more.',
-  ],
-];
-
-/** The Help tab's how-to-play, in order. */
-export const HOW_TO_PLAY: Steps = HORDE_ONLY ? SQUAD_HOW_TO_PLAY : FULL_HOW_TO_PLAY;
 
 /**
  * The Help tab's fight marks (ID-168): each mark's look (a CSS swatch, `menu-mark-<look>`,
@@ -692,7 +645,7 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
   });
   const fresh = confirmed('New camp', NEW_CAMP_CONFIRM, 'Start new camp', () => ({
     run: () => {
-      opts.onNewCamp(newGame(HORDE_ONLY ? 'horde' : 'full', Date.now()));
+      opts.onNewCamp(newGame('horde', Date.now()));
       return NEW_CAMP_DONE;
     },
   }));

@@ -89,7 +89,7 @@ describe('the boss bar in the HUD keeps the squad skill whole (ID-340)', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
     const noop = (): void => {};
-    const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     hud.update(s);
     const name = root.querySelector('.hud-boss-name')!;
     expect(name.textContent).toBe('Mutated Horror (Brood, Roar, Howl)');

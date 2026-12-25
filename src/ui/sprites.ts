@@ -3,10 +3,7 @@
 // and bundled with the build. The page never fetches art from anywhere else.
 import type {
   EnemyKind,
-  LocationId,
-  PlaceId,
   Profession,
-  ShopItem,
   SkillId,
   Tier,
   TrapKind,
@@ -15,7 +12,7 @@ import type {
 } from '../core/data.ts';
 import type { TechId } from '../core/techdata.ts';
 import { baseOf } from '../core/armoury.ts';
-import { buildingsOf, type AreaId } from '../core/data.ts';
+import { type AreaId } from '../core/data.ts';
 import { TECH, TECH_TABS } from '../core/techdata.ts';
 import type { DefenderSpec, TurretState, UpgradeId } from '../core/hordetypes.ts';
 import { isGun } from '../core/loadout.ts';
@@ -101,23 +98,13 @@ export const ART_IDS = [
   'gore-spray-b',
   'gore-stump',
   'dust-puff',
-  'icon-adrenaline',
-  'icon-overdrive',
-  'icon-patch',
   'icon-fix',
   'icon-flashbang',
   'icon-molotov',
   'icon-airstrike',
   'icon-gunship',
   'icon-scrap',
-  'icon-wood',
-  'icon-metal',
-  'icon-concrete',
-  'icon-food',
-  'icon-gas',
   'icon-cash',
-  'icon-bank',
-  'icon-genes',
   // Research Logistics (ID-312): a die and a struck-out ring, drawn.
   'icon-reroll',
   'icon-ban',
@@ -308,18 +295,7 @@ export const ART_IDS = [
   'dry-grass',
   'shack',
   'tent',
-  'world-map',
   'title-dusk',
-  'map-gas-station',
-  'map-supermarket',
-  'map-electronics',
-  'map-hardware',
-  'map-pharmacy',
-  'map-construction',
-  'map-police',
-  'map-hospital',
-  'map-military',
-  'map-crater',
   'area-police',
   'area-military',
   'area-pharmacy',
@@ -330,11 +306,10 @@ export const ART_IDS = [
 export type ArtId = (typeof ART_IDS)[number];
 
 /**
- * Art the game doesn't wait for, loaded in the background: the world map's region (ID-028)
- * only shows behind a button after Horde 2; the title art (ID-106) fades in when it lands.
+ * Art the game doesn't wait for, loaded in the background: the title art (ID-106) fades in
+ * when it lands.
  */
 export const LAZY_ART: readonly ArtId[] = [
-  'world-map',
   'title-dusk',
   // The World map tab's area pictures (ID-219): only shown once it is opened.
   'area-police',
@@ -473,36 +448,9 @@ export const AREA_ART: Readonly<Record<AreaId, ArtId>> = {
   electronics: 'area-electronics',
 };
 
-/** The world map's region (ID-028), drawn under the routes and places. */
-export const MAP_PICTURE: ArtId = 'world-map';
-
 /** The intro's backdrop (ID-106): survivors on the wall at dusk, the horde coming. */
 export const TITLE_PICTURE: ArtId = 'title-dusk';
 
-/** Each location's icon on the world map (ID-028), inside its risk ring. */
-export const MAP_ART: Readonly<Record<LocationId, ArtId>> = {
-  'gas-station': 'map-gas-station',
-  supermarket: 'map-supermarket',
-  electronics: 'map-electronics',
-  hardware: 'map-hardware',
-  pharmacy: 'map-pharmacy',
-  construction: 'map-construction',
-  police: 'map-police',
-  hospital: 'map-hospital',
-  military: 'map-military',
-  crater: 'map-crater',
-};
-
-/** A place's icons on the map (ID-029): a location's own, or a plaza's buildings' as a small cluster. */
-export const placeArt = (place: PlaceId): ArtId[] => buildingsOf(place).map((b) => MAP_ART[b]);
-
-/** Each horde cash shop item's icon on its button (design §15, ID-041). */
-export const SHOP_ICON: Readonly<Record<ShopItem, ArtId>> = {
-  adrenaline: 'icon-adrenaline',
-  overdrive: 'icon-overdrive',
-  patch: 'icon-patch',
-  fix: 'icon-fix',
-};
 /** Each upgrade card's icon on its offer card (ID-103): every card in the pool has one. */
 export const CARD_ICON: Readonly<Record<UpgradeId, ArtId>> = {
   'incendiary-rounds': 'card-incendiary-rounds',
@@ -549,35 +497,6 @@ export const REPAIRS_ICON: ArtId = 'card-field-repairs';
 export const SKILL_ICON: Readonly<Record<SkillId, ArtId>> = {
   airstrike: 'icon-airstrike',
   gunship: 'icon-gunship',
-};
-
-/**
- * The resources the UI shows by icon (design §15, ID-056): the camp's building materials,
- * Food, Gas, horde cash, the battery bank and Mutated Genes.
- */
-export const RESOURCE_IDS = [
-  'scrap',
-  'wood',
-  'metal',
-  'concrete',
-  'food',
-  'gas',
-  'cash',
-  'bank',
-  'genes',
-] as const;
-export type ResourceId = (typeof RESOURCE_IDS)[number];
-/** Each resource's icon (design §15, ID-056). */
-export const RESOURCE_ICON: Readonly<Record<ResourceId, ArtId>> = {
-  scrap: 'icon-scrap',
-  wood: 'icon-wood',
-  metal: 'icon-metal',
-  concrete: 'icon-concrete',
-  food: 'icon-food',
-  gas: 'icon-gas',
-  cash: 'icon-cash',
-  bank: 'icon-bank',
-  genes: 'icon-genes',
 };
 
 /** The weapon in the sprite's hands tells the profession (design §15). */

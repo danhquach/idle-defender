@@ -71,20 +71,20 @@ describe('death animations (ID-110)', () => {
     const at = (time: number, enemies: Enemy[]) => ({ ...base, seed: SEED, time, enemies });
     if (opts.won !== undefined) {
       // The kill that ends the fight: its clock stops; `won` real seconds pass after.
-      drawScene(recorder().ctx, recorder().art, at(2, [e]), CAM, VIEW, null, null, null, anim);
+      drawScene(recorder().ctx, recorder().art, at(2, [e]), CAM, VIEW, null, null, anim);
       const r = recorder();
       const over = { ...at(2.1, []), outcome: 'won' as const, ended: opts.won };
-      drawScene(r.ctx, r.art, over, CAM, VIEW, null, null, null, anim);
+      drawScene(r.ctx, r.art, over, CAM, VIEW, null, null, anim);
       return r.drawn as string[];
     }
-    drawScene(recorder().ctx, recorder().art, at(2, [e]), CAM, VIEW, null, null, null, anim);
+    drawScene(recorder().ctx, recorder().art, at(2, [e]), CAM, VIEW, null, null, anim);
     const r = recorder();
     // Later frames only need the animator to see the kill, not the killing blow's flash.
     if (since > 0) anim.observe(at(2.1, []));
-    else drawScene(r.ctx, r.art, at(2.1, []), CAM, VIEW, null, null, null, anim);
+    else drawScene(r.ctx, r.art, at(2.1, []), CAM, VIEW, null, null, anim);
     if (since > 0) {
       const later = recorder();
-      drawScene(later.ctx, later.art, at(2.1 + since, []), CAM, VIEW, null, null, null, anim);
+      drawScene(later.ctx, later.art, at(2.1 + since, []), CAM, VIEW, null, null, anim);
       return later.drawn as string[];
     }
     return r.drawn as string[];
@@ -180,13 +180,13 @@ describe('death animations (ID-110)', () => {
       const base = blank();
       const e = enemy(base as HordeState, { id: idFor(d), x: 900, y: 60, burnUntil: 9 });
       const at = (time: number, enemies: Enemy[]) => ({ ...base, seed: SEED, time, enemies });
-      drawScene(recorder().ctx, recorder().art, at(2, [e]), CAM, VIEW, null, null, null, anim);
+      drawScene(recorder().ctx, recorder().art, at(2, [e]), CAM, VIEW, null, null, anim);
       anim.observe(at(2.1, []));
       const r = recorder();
       const fills: unknown[] = [];
       const ctx = r.ctx as unknown as { fill: () => void; fillStyle: unknown };
       ctx.fill = () => fills.push(ctx.fillStyle);
-      drawScene(r.ctx, r.art, at(2.4, []), CAM, VIEW, null, null, null, anim);
+      drawScene(r.ctx, r.art, at(2.4, []), CAM, VIEW, null, null, anim);
       expect(fills, d).toContain(BURN.layers[1][0]);
     }
   });
@@ -230,10 +230,10 @@ describe('death animations (ID-110)', () => {
     const art = recorder().art;
     const draw = (time: number) => {
       const r = recorder();
-      drawScene(r.ctx, art, at(time, []), CAM, VIEW, null, null, null, anim);
+      drawScene(r.ctx, art, at(time, []), CAM, VIEW, null, null, anim);
       return r.drawn as string[];
     };
-    drawScene(recorder().ctx, art, at(2, [e]), CAM, VIEW, null, null, null, anim);
+    drawScene(recorder().ctx, art, at(2, [e]), CAM, VIEW, null, null, anim);
     anim.observe(at(2.1, []));
     expect(draw(2.2)).toEqual(expect.arrayContaining(['cut-body', 'cut-piece']));
     // Blob, FileReader and Image each settle a tick apart; poll, as a busy runner can take
@@ -321,9 +321,9 @@ describe('Armour Plates (ID-211)', () => {
 
   it('bursts the plate pieces on the ground where they broke, then they are gone', () => {
     const anim = new Animator();
-    drawScene(recorder().ctx, recorder().art, plateBoss(false), CAM, VIEW, null, null, null, anim);
+    drawScene(recorder().ctx, recorder().art, plateBoss(false), CAM, VIEW, null, null, anim);
     const at = recorder();
-    drawScene(at.ctx, at.art, plateBoss(true, 'horror', 2.1), CAM, VIEW, null, null, null, anim);
+    drawScene(at.ctx, at.art, plateBoss(true, 'horror', 2.1), CAM, VIEW, null, null, anim);
     expect(at.drawn).toContain(PLATE_DEBRIS_ART);
     // Under the sprites: the pieces lie on the ground, the boss stands over them.
     expect(at.drawn.indexOf(PLATE_DEBRIS_ART)).toBeLessThan(
@@ -331,7 +331,7 @@ describe('Armour Plates (ID-211)', () => {
     );
     const gone = recorder();
     const late = plateBoss(true, 'horror', 2.1 + PLATE_BURST.time);
-    drawScene(gone.ctx, gone.art, late, CAM, VIEW, null, null, null, anim);
+    drawScene(gone.ctx, gone.art, late, CAM, VIEW, null, null, anim);
     expect(gone.drawn).not.toContain(PLATE_DEBRIS_ART);
   });
 
@@ -354,11 +354,11 @@ describe('Armour Plates (ID-211)', () => {
     stubCanvas();
     const anim = new Animator();
     const alive = plateBoss(true);
-    drawScene(recorder().ctx, recorder().art, alive, CAM, VIEW, null, null, null, anim);
+    drawScene(recorder().ctx, recorder().art, alive, CAM, VIEW, null, null, anim);
     anim.observe({ ...alive, time: 2.1, enemies: [] });
     const r = recorder();
     const dead = { ...alive, time: 2.3, enemies: [] };
-    drawScene(r.ctx, r.art, dead, CAM, VIEW, null, null, null, anim);
+    drawScene(r.ctx, r.art, dead, CAM, VIEW, null, null, anim);
     expect(r.drawn).toContain(PLATED_ART.horror!.broken.walk[1]);
     expect(r.drawn).not.toContain(ENEMY_ART.horror.walk[1]);
   });
@@ -545,7 +545,6 @@ describe('Cauterise and Adrenaline on the canvas (ID-245)', () => {
         boosted({ at: 0, by: 'a', until: 99 }, { time }),
         CAM,
         VIEW,
-        null,
         null,
         null,
         anim,

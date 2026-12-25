@@ -1,7 +1,6 @@
 // Shared leaves of the HUD: the DOM builder `el`, the names of posts and slots, the key letters and prompts, and the small
 // labels and chips more than one HUD module reads. Imported by the other hud modules and by hud.ts; imports none of them.
 import { gunPower, gunSalvage, isOwned, type Held, type OwnedWeapon } from '../core/armoury.ts';
-import { type Camp, type Room } from '../core/camp.ts';
 import {
   BOSS_SQUAD_SKILLS,
   HELL_SKILLS,
@@ -412,29 +411,21 @@ export interface ModeChoice {
 
 export interface ResultScreen {
   title: string;
+  /** The screen's sentences as text, in order; the page draws `debrief`. */
   lines: string[];
   button: string;
-  /** A horde-only screen (ID-066): plain names, and only the stats a gun survivor uses. */
-  squad?: true;
   /**
-   * The horde-only panel laid out (ID-067): chips, loot, one card per survivor (a win: only
-   * who levelled up, ID-134); else `lines`.
+   * The panel laid out (ID-067): chips, loot, one card per survivor (a win: only who
+   * levelled up, ID-134).
    */
-  debrief?: Debrief;
+  debrief: Debrief;
   /** The horde picker beside the button (ID-098); the button's label follows the pick. */
   picker?: HordePicker;
   /** The skill pick for the next horde (ID-100), horde-only. */
   skills?: SkillPick;
   /** The starting pick for the next horde (ID-284), horde-only; none until something is unlocked. */
   kit?: KitPick;
-  /**
-   * Camp-level picks and the offers to pick from before "Back to build" (design §11),
-   * with the room left after the horde for a survivor to join.
-   */
-  camp: CampScreen;
 }
-
-export type CampScreen = Pick<Camp, 'picks' | 'offers'> & { room: Room };
 
 /** "Lv 12 Military Rifle (+7% damage)": a gun's level, name and affixes (ID-098). */
 export const levelLabel = (h: Held): string =>

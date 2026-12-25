@@ -7,7 +7,6 @@ import {
   affixLabel,
   affixLines,
   affixText,
-  heldLabel,
   heldName,
   levelName,
   roleLine,
@@ -32,16 +31,15 @@ describe('weapon names (ID-269)', () => {
       { id: 'reload', value: 10 },
     ]);
     expect(heldName(w)).toBe('Prototype Pistol');
-    expect(heldLabel(w)).toBe('Prototype Pistol (+12% damage, −10% reload time)');
-    expect(heldLabel('knife')).toBe('Knife');
+    expect(heldName('knife')).toBe('Knife');
   });
 
   it('shows +N after the name, nothing at +0', () => {
     expect(heldName(gun('smg', 'common'))).toBe('Common SMG');
     expect(heldName(gun('smg', 'common', { step: 2 }))).toBe('Common SMG +2');
     expect(levelName(gun('smg', 'common', { level: 3, step: 2 }))).toBe('Lv 3 Common SMG +2');
-    expect(heldLabel(gun('smg', 'military', { step: 1 }, [{ id: 'damage', value: 5 }]))).toBe(
-      'Military SMG +1 (+5% damage)',
+    expect(heldName(gun('smg', 'military', { step: 1 }, [{ id: 'damage', value: 5 }]))).toBe(
+      'Military SMG +1',
     );
   });
 

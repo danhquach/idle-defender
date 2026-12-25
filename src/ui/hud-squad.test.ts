@@ -4,9 +4,9 @@
 // reaches the page only through textContent.
 import { describe, expect, it, vi } from 'vitest';
 import { recruit } from '../core/camp.ts';
-import { LEVELS_REWORKED } from './build.ts';
+import { LEVELS_REWORKED } from './menu.ts';
 import { BENCH_XP_SHARE, RADIO_HORDES, SQUAD_CAP, SQUAD_XP_RATE } from '../core/data.ts';
-import { hordeXp, newGame, startHorde, type GameState, type RosterDefender } from '../core/game.ts';
+import { hordeXp, newGame, type GameState, type RosterDefender } from '../core/game.ts';
 import { squadResult, startSquadHorde } from '../core/hordeonly.ts';
 import { xpForLevel } from '../core/stats.ts';
 import { horrorAbility, xpToNext } from '../core/waves.ts';
@@ -156,7 +156,6 @@ describe('the horde-only screens (ID-066)', () => {
     );
     expect(screen.lines[1]).toBe(`${holdLine(false)} ${SQUAD_LOSS_RULE}`);
     expect(screen.button).toBe('Start Normal 4');
-    expect(screen.camp.offers).toEqual([]);
     expect(squadStart(squadGame(1, 10)).title).toBe('Normal 10');
   });
 
@@ -175,7 +174,6 @@ describe('the horde-only screens (ID-066)', () => {
     expect(screen.debrief!.notes!.join(' ')).not.toMatch(/Nobody new/);
     expect(screen.lines.join(' ')).not.toMatch(/Camp|Genes|Payout|Repair|injured/);
     expect(screen.button).toBe('Start Normal 6');
-    expect(screen.squad).toBe(true);
   });
 
   it('a win past 6 whose roll misses says why nobody joins on the camp tile (seed 1, ID-182)', () => {
@@ -294,7 +292,7 @@ describe('the horde-only screens (ID-066)', () => {
       expect(JSON.stringify(d)).not.toMatch(/radio/i);
       const root = document.createElement('div');
       document.body.replaceChildren(root);
-      const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+      const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
       h.showResult(squadStart(g));
       const panel = root.querySelector('.hud-result')!.cloneNode(true) as HTMLElement;
       panel.querySelectorAll('.debrief-goal').forEach((e) => e.remove());
@@ -323,15 +321,15 @@ describe('the horde-only screens (ID-066)', () => {
 });
 
 describe('the horde-only HUD on the page (ID-066)', () => {
-  function hud(squad: boolean) {
+  function hud() {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, squad);
+    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     return { root, h };
   }
 
   it('an answer on the camp tile is text, never markup (ID-182)', () => {
-    const { root, h } = hud(true);
+    const { root, h } = hud();
     const g = squadGame(2, 5, 0);
     h.showResult(squadScreen(g, ended(g, 'won')));
     const hostile = '<img src=x onerror=alert(1)>';
@@ -348,7 +346,7 @@ describe('the horde-only HUD on the page (ID-066)', () => {
   it('a toast stays 2 s, or as long as asked (the stat refund note, ID-084)', () => {
     vi.useFakeTimers();
     try {
-      const { root, h } = hud(true);
+      const { root, h } = hud();
       const toast = root.querySelector<HTMLElement>('.hud-toast')!;
       h.toast('short');
       vi.advanceTimersByTime(2000);
@@ -365,7 +363,7 @@ describe('the horde-only HUD on the page (ID-066)', () => {
   });
 
   it('warns of a surge: countdown, then the alarm, and the red clock line while it stands (ID-121, ID-339)', () => {
-    const { root, h } = hud(true);
+    const { root, h } = hud();
     const s = startSquadHorde({ ...squadGame(1, 5), skillPick: [] }, 1, NOW);
     s.enemies = [];
     const banner = root.querySelector<HTMLElement>('.hud-swarm')!;
@@ -415,7 +413,7 @@ describe('the horde-only HUD on the page (ID-066)', () => {
   });
 
   it('has no cash shop, and shows the horde corner: badge, clock line and the fight XP bar (ID-098)', () => {
-    const { root, h } = hud(true);
+    const { root, h } = hud();
     const s = startSquadHorde({ ...squadGame(2, 2), skillPick: [] }, 1, NOW);
     h.update(s);
     // Nothing picked (ID-100): the bottom row shows no button at all.
@@ -456,7 +454,7 @@ describe('the horde-only HUD on the page (ID-066)', () => {
   });
 
   it('a boss horde marks its badge; the clock line reads its longer clock and follows the fight', () => {
-    const { root, h } = hud(true);
+    const { root, h } = hud();
     const s = startSquadHorde(squadGame(1, RADIO_HORDES[0]), 1, NOW);
     h.update(s);
     expect(root.querySelector('.hud-badge')!.classList.contains('hud-badge-boss-on')).toBe(true);
@@ -472,7 +470,7 @@ describe('the horde-only HUD on the page (ID-066)', () => {
   });
 
   it('the power row: Squad Power against Recommended, a meter in its band and a tick at Recommended', () => {
-    const { root, h } = hud(true);
+    const { root, h } = hud();
     h.update(startSquadHorde(squadGame(2, 2), 1, NOW));
     const row = root.querySelector<HTMLElement>('.hud-power')!;
     // Hidden until the app says what the fight's numbers are.
@@ -500,19 +498,8 @@ describe('the horde-only HUD on the page (ID-066)', () => {
     expect(row.hidden).toBe(true);
   });
 
-  it('the full game’s HUD keeps its shop row and its plain status line, with no corner', () => {
-    const { root, h } = hud(false);
-    expect(root.querySelector<HTMLElement>('.hud-shop')!.hidden).toBe(false);
-    expect(root.querySelector('.hud-corner')).toBeNull();
-    expect(root.querySelector('.hud-corner-bar')).toBeNull();
-    // ID-342: the full game's own horde (`startHorde`), not a squad horde, which has no wave line.
-    const full = { ...newGame('full', 1), hordeNumber: 2 };
-    h.update(startHorde(full, 1, full.roster[0]!.id, 0, 0));
-    expect(root.querySelector('.hud-fight-bar')!.textContent).toMatch(/^Horde 2 · Wave 1\//);
-  });
-
   it('puts every line and name on the page as text, never as markup', () => {
-    const { root, h } = hud(true);
+    const { root, h } = hud();
     const g = squadGame(2, 3);
     const evil = '<img src=x onerror=alert(1)>';
     g.roster[0] = { ...g.roster[0]!, name: evil, xp: 0 };
@@ -562,7 +549,7 @@ describe('no stat-point UI on the result and start screens (ID-146)', () => {
   function hud() {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     return { root, h };
   }
   const GONE = '.hud-pick-stat, .squad-plus, .squad-points, .squad-undo, .squad-pick';
@@ -681,7 +668,7 @@ describe('mid-fight swaps on the HUD (ID-148)', () => {
     try {
       const root = document.createElement('div');
       document.body.replaceChildren(root);
-      const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+      const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
       const note = root.querySelector<HTMLElement>('.hud-swap-note')!;
       const s = { ...startSquadHorde(benchGame(1), 1, NOW), swaps: [SWAP], time: 10 };
       h.update(s);
@@ -706,7 +693,7 @@ describe('mid-fight swaps on the HUD (ID-148)', () => {
   it('shows the counter in the corner and the note, as text', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     const chip = root.querySelector<HTMLElement>('.hud-corner-swaps')!;
     const note = root.querySelector<HTMLElement>('.hud-swap-note')!;
     const s = startSquadHorde(benchGame(3), 1, NOW);
@@ -734,7 +721,7 @@ describe('a survivor just accepted into the squad (ID-157)', () => {
   function hud(overflows = true) {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     // The body is the part that scrolls (ID-196), when it overflows; else the panel does.
     const body = root.querySelector<HTMLElement>('.hud-result-scroll')!;
     // jsdom has no layout: say whether the body's content is taller than the body.

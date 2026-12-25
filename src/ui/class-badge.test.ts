@@ -202,7 +202,7 @@ const SURFACES: [string, () => { badges: Element[]; expected: GunClass[] }][] = 
       } as GameState;
       const root = document.createElement('div');
       document.body.replaceChildren(root);
-      const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+      const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
       h.showResult(squadStart(hell));
       return {
         badges: [...root.querySelectorAll('.hud-trait .class-badge')],

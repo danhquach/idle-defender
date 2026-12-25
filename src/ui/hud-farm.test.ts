@@ -66,7 +66,7 @@ const dropOf = (weapon: OwnedWeapon, extra: Partial<SquadDrop> = {}): SquadDrop 
 function page() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
   const picks: number[] = [];
   h.onHordePick((n) => picks.push(n));
   const button = () => root.querySelector<HTMLButtonElement>('.hud-start-row > .hud-button')!;
