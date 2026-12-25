@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ELITE, ENEMIES, TIERS, TRAP_KINDS, WEAPONS } from '../core/data.ts';
+import { ELITE, ENEMIES, TIERS, TRAPS, WEAPONS } from '../core/data.ts';
 import type { TurretState } from '../core/hordetypes.ts';
 import { FIREBALL } from './explosion.ts';
 import { SPIT } from './spit.ts';
@@ -130,6 +130,8 @@ function saturatedShare(id: string): number {
 const colourType = (id: string): number =>
   readFileSync(new URL(`src/assets/art/${id}.png`, root))[25]!;
 
+const trapKinds = Object.keys(TRAPS) as (keyof typeof TRAPS)[];
+
 describe('art coverage', () => {
   it('bundles a file for every art id, and no file without one', () => {
     expect(Object.keys(ART_URLS).sort()).toEqual([...ART_IDS].sort());
@@ -164,7 +166,7 @@ describe('art coverage', () => {
       TITLE_PICTURE,
       ...Object.values(AREA_ART),
       ...states.map((s) => TURRET_ART[s]),
-      ...TRAP_KINDS.flatMap((k) => [TRAP_ART[k].built, TRAP_ART[k].broken]),
+      ...trapKinds.flatMap((k) => [TRAP_ART[k].built, TRAP_ART[k].broken]),
       ...Object.keys(TIERS).flatMap((t) => Object.values(TIER_ART[t as keyof typeof TIER_ART])),
       ...Object.values(BASE_ART).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v))),
     ];
@@ -323,7 +325,7 @@ describe('art coverage', () => {
 
   it('draws each turret state and each broken trap in a sprite of its own', () => {
     expect(new Set([TURRET_ART.lit, TURRET_ART.dark, TURRET_ART.jammed]).size).toBe(3);
-    for (const k of TRAP_KINDS) expect(TRAP_ART[k].broken).not.toBe(TRAP_ART[k].built);
+    for (const k of trapKinds) expect(TRAP_ART[k].broken).not.toBe(TRAP_ART[k].built);
   });
 });
 

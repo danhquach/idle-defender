@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
-import { ARMOURY_CAP, SQUAD_JOIN, STASH_CAP, STASH_CAP_MAX } from '../core/data.ts';
+import { SQUAD_JOIN, STASH_CAP, STASH_CAP_MAX } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import {
   acceptJoins,
@@ -253,7 +253,7 @@ describe('save: the stash and equipped guns (ID-067)', () => {
         affixes: [],
       }));
     const g = { ...newGame('horde'), hordeNumber: MAX_OWNED + 2, slots: { squad: 0, stash: 4 } };
-    expect(MAX_OWNED).toBe(Math.max(ARMOURY_CAP, STASH_CAP_MAX + 2 * SQUAD_JOIN.max));
+    expect(MAX_OWNED).toBe(STASH_CAP_MAX + 2 * SQUAD_JOIN.max);
     const at = { ...g, armoury: many(MAX_OWNED) };
     // Within the bound, a stash past the slots' cap is kept as it is (ID-179).
     expect(reread(at)?.game).toEqual(at);

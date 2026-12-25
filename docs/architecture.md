@@ -27,14 +27,12 @@ src/main.ts ─► src/ui/app.ts ─► src/core/**     (pure simulation)
 
 ## The build that ships: horde-only
 
-`HORDE_ONLY = true` in `core/data.ts`. The game runs one loop: squad screen → fight a
-horde → result → next horde (`core/hordeonly.ts`). The full game (build the base, camp
-levels, patrols, power, research) is removed: its screens (ID-375) and its rules (ID-376).
-What is left in core is what a fight runs on and what the save reader needs for the state
-such a save still holds (`patrol.ts`, `camp.ts`, `research.ts`, `power.ts`), which goes
-with that state in ID-377. The fight engine's wave path (`pacing.ts`, `shop.ts`) is its
-own later ticket. Some modules are shared: `core/base.ts` is the wall the fight runs on,
-`core/perks.ts` gives `levelScale`, `camp.ts` gives `recruit`.
+The game runs one loop: squad screen → fight a horde → result → next horde
+(`core/hordeonly.ts`). The full game (build the base, camp levels, patrols, power,
+research) is gone: its screens (ID-375), its rules (ID-376) and its saved data (ID-377).
+The fight engine's wave path (`pacing.ts`, `shop.ts`) is its own later ticket. Some
+modules keep only what the fight or a save reads: `core/base.ts` is the wall the fight
+runs on, `core/camp.ts` counts recruits and camp XP.
 
 ## Runtime flow
 
@@ -57,7 +55,7 @@ own later ticket. Some modules are shared: `core/base.ts` is the wall the fight 
 | `techdata.ts` | The Research Center tables: `TECH_IDS` (save format: append only), `TECH` (each node's cost, tier, `needs`, `mode`), `TECH_BRANCHES`, `TECH_TABS`, `TECH_GROUPS`, `TECH_CARD` (a Tier 4 node's card), `CARD_BLOCK` and `TECH_FX` (the effect numbers). Imports only the `HigherMode` type from `data.ts`; `data.ts` never imports it. The rules are in `techtree.ts`. |
 | `horde.ts` | The fight's hub: `tick` / `tickInPlace` / `step`, setup (`newHorde`, `standing`, `layoutOf`), spawning, enemy movement and attacks on the wall and squad, upkeep (repair, feed, heal calls, kills and XP), swaps, injuries, waves, `moveDefender`, `setFocus`. A timed fight (`HordeSetup.harder`) gets a `TimedClock` from `newHorde`; `step` then calls `spawnTimed` and `advanceClock` in place of `spawn` and `advanceWave`. The `horde*.ts` modules below were split out by job: each imports only the ones before it in this list and never `horde.ts`, so the order is the layering; `horde.ts` imports them all. |
 | `hordetypes.ts` | The fight's state types: `HordeState`, `Enemy`, `Defender`, `Bullet`, `Grenade`, `Slick`, `Moat`, `UpgradeId`, `Card`, `Outcome` and the other fight interfaces. Types only: every import is `import type`. Fields for an event that may not happen (squad skills, add-ons, clouds) are optional and absent until it does. |
-| `hordelookup.ts` | Pure reads of the fight state: the due-time check (`EPS`, `due`), card / research / Mk / perk lookups (`took`, `hasTech`, `mkOf`, `cardLevel`, `atLevel`, `perk*`, `card*`, `magazineOf`, `reloadIn`, `squadCanCrit`, `farCrit`, `loadersFirst`), shop buffs (`buffOn`, `boost`), `shamblerHp`, `skillPower`, and the add-on reads `addedOn` / `holds` (an add-on acts but is never in `taken`, so `mkOf` and `cardLevel` never reach it). |
+| `hordelookup.ts` | Pure reads of the fight state: the due-time check (`EPS`, `due`), card / research / Mk / perk lookups (`took`, `hasTech`, `mkOf`, `cardLevel`, `atLevel`, `perk*`, `card*`, `magazineOf`, `reloadIn`, `squadCanCrit`, `farCrit`, `loadersFirst`), shop buffs (`buffOn`, `boost`), `shamblerHp`, `levelScale` (a perk level's factor), `skillPower`, and the add-on reads `addedOn` / `holds` (an add-on acts but is never in `taken`, so `mkOf` and `cardLevel` never reach it). |
 | `hordepops.ts` | Damage numbers: `popOn`, `addPop` and their per-list index (`popIndexes`, with its one writer `popsByKey`). |
 | `hordefield.ts` | Where things are on the field: `radiusOf`, `wallFront`, `onField` (live enemies past the wall), `hasWall`, `segmentAt`, `breach`, `place`. |
 | `hordeeffects.ts` | Statuses, damage over time and ground effects: stun / daze / shock / scorch checks and `taken`, `howled`, ignite and burn (`ignite`, `igniteBurst`, `burn`), toxin (`toxDpsOf`, `toxBurstOf`, `poisoned`, `toxin`, `toxicBursts`), gas clouds (`Cloud`, `gasBurstOf`, `inCloud`, `gas`), slicks, the moat (`moatTick`), barbed wire and bleed (`roundBleed`, `bleedStacks`; `wireBand` is the wire's x-range, which Tar Moat's strip also uses), spikes and traps. `step` in `horde.ts` runs `toxin` after `burn`, `gas` after `moatTick` and `toxicBursts` just before `removeDead`. |
@@ -83,15 +81,13 @@ own later ticket. Some modules are shared: `core/base.ts` is the wall the fight 
 | `skills.ts` / `shop.ts` / `replace.ts` | Active skills (and Field Repairs' once-per-pick use, `repairsState` / `useRepairs`; the charge is given by a Repair Crew pick once Horde 20's boss is beaten), the mid-fight cash shop, swapping a survivor in between waves. |
 | `armoury.ts` / `loadout.ts` / `craft.ts` | Owned guns with rarity and affixes; what a defender carries; blueprints. `Rarity` is the seven grades; the drop, craft and patrol tables stay five-cell, typed `BaseRarity` and looped over `BASE_RARITY_ORDER` (`data.ts`). |
 | `stats.ts` / `jobs.ts` | Survivor levels, XP curve, professions and their bonuses (and a non-fighting job's slower reload, `untrainedReload`); `survivorDps` (paper dmg/s, every DPS label), `ratedDps` (× `POWER.gun`, what Squad Power and the squad tools count) and `gunWorth` (a gun alone, level 1 and no profession: drop and stash scoring). |
-| `camp.ts` | Recruits (shared); camp level and slots as a save holds them. |
+| `camp.ts` | Free recruits (`recruit`) and their count; camp XP and level (read by the save and debug mode). |
 | `squadpower.ts` | Squad Power vs Recommended Power shown before a fight; `squadFit`, the Fit pill's value, band and classes to add. |
 | `traits.ts` | Gun classes against enemy traits: `classOf`, `classFactor` (the fight's damage factor), `fitContext` / `effectivePower` / `worstCover` / `fitOfSquad` (what the squad tools and the Fit pill measure). Imports `data`, `modes` and `armoury` only; the tables are `GUN_CLASS` and `ENEMY_TRAITS` in `data.ts`. |
 | `modes.ts` | Difficulty modes (Normal / Nightmare / Hell): unlocks, each mode's local horde, effective horde, boss skills (Hell's new one each), Scrap and rarity boosts. A horde's screen name ("Nightmare 30") is `hordeName` in `ui/text/names.ts`. |
 | `refusal.ts` | Every refusal as a code and its facts (`Refusal`, `RefusalWhy`): what an action or a lock returns instead of a sentence. `ui/text/refusals.ts` words each code. |
-| `base.ts` | The base's wall, posts, turrets and traps as a fight reads and a save holds them (`squadBase` for the squad build). |
-| `perks.ts` | Commander perks; `levelScale` is used by the fight. |
+| `base.ts` | The base's wall, posts, turrets and traps as a fight reads them (`squadBase` for the squad build); no save holds them. |
 | `scout.ts` | The horde-only World map: its areas, sending a patrol team from the bench, team power and risk, real-time trips, the report rolled from the patrol's seed and taking it, and the Reroll (`rerollCost`, `rerollRefusal`, `rerollMap`). |
-| `research.ts` / `power.ts` / `patrol.ts` | What a save still holds of the full game's systems, as its reader checks it (see above); `power.ts` also loads batteries. |
 | `sim.ts` | Headless scripted player for balance tests. A timed fight's `HordeRun` also reports `clock`, `held` and `overtime`. |
 | `debug.ts` | Debug-mode edits (jump to a horde, set scrap or squad size); its refusals are dev text (`reason` strings) and stay in core. On a timed fight: `winNow`, `jumpToZero` ("Jump to 0:00") and `jumpToClock` ("Set clock"), and `scaleSpawns` with `SPAWN_SCALES` (ID-372: the fight's plain-enemy count times 0.25 to 4, bosses apart; mid-fight it sets `TimedClock.rate` so the rest of the curve sends the rest; refused in overtime). |
 | `tally.ts` | Debug mode's damage and kill tally (ID-372): `startTally` puts `HordeState.tally` on a debug fight; `noteHit` / `noteDamage` (called where an enemy's HP drops: `hordeshots.ts`, `hordeeffects.ts`, `hordethrow.ts`, `hordegunship.ts`) and `noteKill` (`removeDead`) are no-ops without it, so a normal fight, balance and the golden digests never see it. Reads only: no RNG, no number the sim uses. |
@@ -111,13 +107,13 @@ own later ticket. Some modules are shared: `core/base.ts` is the wall the fight 
 
 | File | Owns |
 | --- | --- |
-| `save.ts` | Versioned JSON save (`SAVE_VERSION`), `encodeSave` / `decodeSave`, one `read*` allow-list reader per part of `GameState` (`readThemes`, `readTech` (tolerant, never refuses the save), `readKit`, `readMap`, …), upgrades from older versions. A rarity outside the allow-list refuses the save; `readTech` reads the mode progress first and hands it to `cleanTech`. |
+| `save.ts` | Versioned JSON save (`SAVE_VERSION`), `encodeSave` / `decodeSave`, one `read*` allow-list reader per part of `GameState` (`readThemes`, `readTech` (tolerant, never refuses the save), `readKit`, `readMap`, …), upgrades from older versions. Keys only the removed full game wrote (`DROPPED`) are ignored before v35 and refused from it. A rarity outside the allow-list refuses the save; `readTech` reads the mode progress first and hands it to `cleanTech`. |
 | `validate.ts` | Small allow-list readers (`num`, `int`, `oneOf`, …) used by every `save.ts` reader. |
 | `code.ts` | The backup code: export and import the save as one line of text. |
 | `settings.ts` | Settings outside the save: mute, volumes, speed, reduced motion, auto-strike, chatter (`ChatterLevel`, `CHATTER_LEVELS`), how-to seen, Airstrike hint seen, Roster folds, Logistics folds, Show FPS (`readShowFps`: only "1" is on). |
 | `debug.ts` | The debug URL flag and its separate save slot. |
 | `testing.ts` | Old-save fixtures for migration tests. |
-| `testing-patrols.ts` | Patrol and survivor states a full-game save holds, written out for the save tests. |
+| `testing-versions.json` | One save of every version before 35 and what each must load as, frozen from the v34 reader (ID-377): never regenerated. Read by `save-slim.test.ts`. |
 
 ## ui/ — the page
 

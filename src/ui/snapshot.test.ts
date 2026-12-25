@@ -71,7 +71,6 @@ describe('balance snapshot shape (ID-372)', () => {
     expect(keys(section(s, 'camp'))).toEqual([
       'kit',
       'level',
-      'research',
       'scrap',
       'skillAuto',
       'skillPick',

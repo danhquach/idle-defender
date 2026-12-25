@@ -2,7 +2,7 @@
 // words each code (`refusalText`, ui/text/refusals.ts), so rewording one never touches the
 // simulation or replays balance.
 import type { Held } from './armoury.ts';
-import type { AreaId, GradeId, HigherMode, PerkId, ResearchId, SkillId } from './data.ts';
+import type { AreaId, GradeId, HigherMode, SkillId } from './data.ts';
 import type { TechId } from './techdata.ts';
 
 /** What a too-small camp blocks (`letGoLock`): the words are the UI's. */
@@ -99,17 +99,8 @@ export type RefusalWhy =
   | { code: 'shield-blade' }
   | { code: 'carries'; who: string; held: Held }
   | { code: 'one-weapon-two-slots' }
-  // The research queue: a save's entries are checked with `queueLock`.
-  | { code: 'queue-full' }
-  | { code: 'researched' }
-  | { code: 'owned' }
-  | { code: 'queued' }
-  | { code: 'needs-lab' }
-  | { code: 'needs-lab-level'; level: number }
-  | { code: 'needs-research'; node: ResearchId }
-  | { code: 'needs-perk'; perk: PerkId }
-  | { code: 'perk-top'; perk: PerkId }
   // The Research Center (ID-263, horde-only).
+  | { code: 'researched' }
   | { code: 'unknown-tech' }
   | { code: 'needs-tech'; node: TechId }
   /** The node's mode is not unlocked yet (ID-304, a gun grade's). */

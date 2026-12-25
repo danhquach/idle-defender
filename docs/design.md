@@ -93,8 +93,8 @@ loot, and the further you push into danger, the more you can win — or lose.
   purpose never beats winning *(designer's call)*.
   *(ID-335, horde-only build: a loss's XP share goes by the stages of the clock held, not waves; the full game keeps this rule; see §11 Timed hordes.)*
 
-- **As built (ID-066): the horde-only build.** One `HORDE_ONLY` flag in
-  `data.ts` cuts the game to one loop: fight a horde → result screen → next
+- **As built (ID-066): the horde-only build.** The game is cut to one loop
+  (then behind one flag in `data.ts`, gone since ID-377): fight a horde → result screen → next
   horde. There is no build panel, so the world map, patrols, building,
   research, the workbench, the camp level and the perk screen can't be
   reached. The full game is removed (screens in ID-375, rules in ID-376); the sections
@@ -4479,8 +4479,8 @@ Horde-only: Scrap buys permanent upgrades in a window opened from the top bar's 
 (next to Roster and Weapons; a labelled button from 1231 px, a flask icon below). Phase 1 of the
 Research Center spec (`docs/superpowers/specs/2026-11-26-research-center-design.md`): Tiers 1 to
 3 for cards the player already picks, and (ID-264) Tier 4, three combination nodes that each need
-two branches. The difficulty retune and cosmetics are later tickets. Research is instant and permanent, with no refund. (The full game's Lab, `core/research.ts`,
-is unrelated: this feature is `tech` in the code.)
+two branches. The difficulty retune and cosmetics are later tickets. Research is instant and permanent, with no refund. (The removed full game's Lab research
+was unrelated: this feature is `tech` in the code.)
 
 - **The window.** A second camp window with one tab, "Upgrades · n/14". A chart: four branch rows
   (Wall, Barbed Wire, Ammo, Mortars), four tier columns (ID-264: the combos in the fourth, with a purple edge and one line from each parent: right-angled, through the gutters, faint until the node or a parent is selected or hovered, dashed purple until the source is researched and then solid green), a line from each node to what it unlocks
@@ -5523,7 +5523,7 @@ out and the field is clear. Late hordes also get faster enemies, scaled armour a
 at the squad. Every number is a **starting value for the balance pass**; each is derived from a
 number in the code today, named beside it.
 
-- **Scope.** The shipping build (`HORDE_ONLY`, `HordeSetup.harder`), every mode. The full game's
+- **Scope.** The shipping build (`HordeSetup.harder`), every mode. The full game's
   wave path (`harder` off, unreachable today) keeps its waves, as it kept the ID-024 rules when
   ID-099 came; its wave-only rules are marked "full game" in the table below. **Decided by the PM:**
   it stays unconverted; the path is unreachable, and converting it only grows T1 and T7.
@@ -6579,7 +6579,9 @@ offline progress works across sessions.
   `SQUAD_JOIN.max`. A survivor may hold `rest`, a whole number from 1 to
   `INJURY_REST.max`, written only while resting (0, a negative, a fraction,
   text or anything past the most refuses the save). A v18 or older save has
-  no rest, and a `rest` key there is refused. As a save loads, anyone resting
+  no rest, and a `rest` key there is refused. A survivor saved with both `rest`
+  and `startHp` (a map patrol's injury once wrote both) loads resting, with no
+  `startHp` (ID-377). As a save loads, anyone resting
   in the squad moves to the bench, and with nobody fit the shortest rest
   ends. The owned-weapon bound grows with the camp (`MAX_OWNED`: the stash
   and two hands per survivor).
@@ -6617,6 +6619,16 @@ offline progress works across sessions.
   value loads with it off (nothing else depends on it, so the save still
   loads). A v20 or older save has it off, and an `autoSquad` key there is
   refused.
+- **As built (ID-377): save version 35** drops the data only the removed full
+  game used: `base`, `tiers`, `lab`, `research`, `queue`, `power`, `perks`,
+  `perkLevels`, `patrols`, `patrolsSent`, `reports` and `leftBehind`; the
+  camp keeps `xp` and `recruits`, the stock keeps `scrap`. A v34 or older
+  save may still hold these keys: they are ignored (never read, copied or
+  checked; the size cap bounds them), and every survivor, gun, Scrap and
+  horde loads as before. Anyone a full-game patrol held is home and can be
+  re-armed. What a waiting report or offer held (guns, survivors) was never
+  reachable and goes with it. A v35 save holding a dropped key is refused.
+  The rules above about these keys describe the older versions.
 
 ## 13. Out of scope (v1)
 
@@ -6627,7 +6639,7 @@ offline progress works across sessions.
 
 
 Cut (ID-066, the horde-only build; the full game is removed: screens in ID-375, rules in
-ID-376; its saved state goes in ID-377. Sections describing it record the original design):
+ID-376; its saved state in ID-377. Sections describing it record the original design):
 
 - The build panel and the build scene: walls, tiers, posts, turrets, traps,
   repairs, batteries and the generator.

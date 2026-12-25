@@ -1,12 +1,10 @@
 // Names built from ids and numbers (ID-269), pinned to the text core gave before it moved.
 import { describe, expect, it } from 'vitest';
-import { ENEMY_TRAITS, PERK_IDS, RESEARCH_IDS } from '../../core/data.ts';
-import { hordeName, PERK_NAME, RESEARCH_NAME, restLabel, traitName, unlockHint } from './names.ts';
+import { ENEMY_TRAITS } from '../../core/data.ts';
+import { hordeName, restLabel, traitName, unlockHint } from './names.ts';
 
 describe('name tables (ID-269)', () => {
-  it('every perk and research node has a name; every enemy trait one too', () => {
-    for (const id of PERK_IDS) expect(PERK_NAME[id].length).toBeGreaterThan(0);
-    for (const id of RESEARCH_IDS) expect(RESEARCH_NAME[id].length).toBeGreaterThan(0);
+  it('every enemy trait has a name', () => {
     for (const [kind, t] of Object.entries(ENEMY_TRAITS)) {
       expect(traitName(kind as keyof typeof ENEMY_TRAITS) !== '').toBe(t !== null);
     }

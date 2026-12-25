@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { segmentMaxHp } from '../base.ts';
 import { postUsable } from '../cards.ts';
 import { HORROR, type HorrorAbility } from '../data.ts';
-import { hordeXp, type GameState } from '../game.ts';
+import { hordeXp } from '../game.ts';
 import { layoutOf, standing, tick } from '../horde.ts';
 import type { HordeState } from '../hordetypes.ts';
 import { answerOffer } from '../sim.ts';
-import { fieldHorde, linedWall } from '../testing.ts';
+import { fieldGame, fieldHorde, linedWall, type FieldGame } from '../testing.ts';
 import { cacheFor } from './cache.ts';
 import { bareGame, SEEDS } from './shared.ts';
 
@@ -19,13 +19,13 @@ describe('the Mutated Horror (ID-024)', () => {
   // The Horror alone (its last wave's crowd left out), with the whole squad posted from
   // the start, as recruit cards would have done by then.
   const veteranXp = Array.from({ length: 9 }, (_, i) => hordeXp(i + 1)).reduce((a, b) => a + b);
-  function camp(lined: boolean, squad: number): GameState {
-    let game: GameState = {
+  function camp(lined: boolean, squad: number): FieldGame {
+    let game = fieldGame({
       ...bareGame(10),
       roster: bareGame(10)
         .roster.slice(0, squad)
         .map((d) => ({ ...d, xp: veteranXp })),
-    };
+    });
     if (lined) game = { ...game, base: linedWall(game.base, 0) };
     const base = structuredClone(game.base);
     for (const seg of base.layers[0]!.slots) {
@@ -35,7 +35,7 @@ describe('the Mutated Horror (ID-024)', () => {
     }
     return { ...game, base };
   }
-  function bossFight(game: GameState, ability: HorrorAbility, seed: number): HordeState {
+  function bossFight(game: FieldGame, ability: HorrorAbility, seed: number): HordeState {
     // The first defender on the usable post furthest forward, the rest on the bench.
     const { layers, posts } = layoutOf(game.base);
     const front = posts.filter((p) => postUsable(layers, p)).reduce((a, b) => (b.x > a.x ? b : a));
@@ -62,7 +62,7 @@ describe('the Mutated Horror (ID-024)', () => {
     return s;
   }
   /** Wins out of SEEDS, and the wall HP left over all of them. */
-  function play(game: GameState, ability: HorrorAbility): { won: number; wall: number } {
+  function play(game: FieldGame, ability: HorrorAbility): { won: number; wall: number } {
     const runs = Array.from({ length: SEEDS }, (_, i) => bossFight(game, ability, i + 1));
     return {
       won: runs.filter((r) => r.outcome === 'won').length,

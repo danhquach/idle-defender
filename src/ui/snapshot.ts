@@ -17,7 +17,7 @@ import { levelOf } from '../core/stats.ts';
 import { TECH } from '../core/techdata.ts';
 import { themeOf } from '../core/themes.ts';
 
-export const SNAPSHOT_SCHEMA = 1;
+export const SNAPSHOT_SCHEMA = 2;
 
 /** A JSON-safe value. */
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json | undefined };
@@ -164,7 +164,6 @@ export function balanceSnapshot(i: SnapshotInput): Snapshot {
       level: campLevelOf(game.camp.xp).level,
       xp: game.camp.xp,
       scrap: game.stock.scrap,
-      research: [...game.research],
       tech: (game.tech ?? []).map((id) => ({ id, tier: TECH[id].tier })),
       kit: { ammo: game.kit?.ammo ?? null, throwable: game.kit?.throwable ?? null },
       // The skills the fight would take, as `startSquadHorde` filters them.

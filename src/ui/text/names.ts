@@ -24,12 +24,10 @@ import {
   DANGERS,
   ENEMY_TRAITS,
   JOBS,
-  PERKS,
   SKILLS,
   THEMES,
   type AutoSalvage,
   type Profession,
-  type ResearchId,
 } from '../../core/data.ts';
 import {
   CARD_BLOCK,
@@ -104,18 +102,6 @@ export const JOB_NAME: Readonly<Record<keyof typeof JOBS, string>> = {
   student: 'Student',
 };
 
-/** Each commander perk's name. */
-export const PERK_NAME: Readonly<Record<keyof typeof PERKS, string>> = {
-  'steady-fire': 'Steady Fire',
-  'scavengers-eye': "Scavenger's Eye",
-  fortify: 'Fortify',
-  'butchers-hunger': "Butcher's Hunger",
-  'rally-call': 'Rally Call',
-  'second-look': 'Second Look',
-  overclock: 'Overclock',
-  'power-saver': 'Power Saver',
-};
-
 /** Each active skill's name (the boss skills' are `SKILL_NAME` in hudbase.ts). */
 export const ACTIVE_SKILL_NAME: Readonly<Record<keyof typeof SKILLS, string>> = {
   airstrike: 'Airstrike',
@@ -136,34 +122,6 @@ export const THEME_TIP: Readonly<Record<keyof typeof THEMES, string>> = {
   ironwall: 'Few, armoured, very tough. Bring heavy guns and armour piercing.',
   crawl: 'Low and hard to hit; they climb the wall. Bring spread or light guns.',
   bloat: 'Their blasts break the wall. Long-range guns kill them far out; take Bulwark.',
-};
-
-/** Each research node's name. */
-export const RESEARCH_NAME: Readonly<Record<ResearchId, string>> = {
-  'metal-walls': 'Metal walls',
-  'auto-turret': 'Auto-turret',
-  airstrike: 'Airstrike',
-  'scavengers-eye': "Scavenger's Eye",
-  fortify: 'Fortify',
-  'butchers-hunger': "Butcher's Hunger",
-  'rally-call': 'Rally Call',
-  'second-look': 'Second Look',
-  overclock: 'Overclock',
-  'power-saver': 'Power Saver',
-  'perk-slot-2': 'Perk slot 2',
-  'perk-slot-3': 'Perk slot 3',
-  'perk-slot-4': 'Perk slot 4',
-  'high-capacity-batteries': 'High-capacity batteries',
-  'military-batteries': 'Military batteries',
-  'sharpened-spikes': 'Sharpened spikes',
-  'razor-wire': 'Razor wire',
-  'glue-traps': 'Glue traps',
-  'incendiary-traps': 'Incendiary traps',
-  'corrosive-traps': 'Corrosive traps',
-  'paralyzing-traps': 'Paralyzing traps',
-  'hollow-points': 'Heavy Rounds card',
-  'field-repairs': 'Field Repairs skill',
-  'more-cars': 'More cars',
 };
 
 /** A loadout's profession, by name. */

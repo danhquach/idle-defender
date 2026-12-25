@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { MATERIALS, MUTANTS, START_STOCK, stockOf, type EnemyKind } from './data.ts';
+import { MUTANTS, START_STOCK, type EnemyKind } from './data.ts';
 import { newGame } from './game.ts';
 import { newHorde, removeDead } from './horde.ts';
 import { enemy, setup } from './testing.ts';
 
 describe('resource inventory (ID-025)', () => {
-  it('a new game starts with 3 Food and none of the other new resources', () => {
-    expect(newGame().stock).toEqual(stockOf({ scrap: 60, wood: 60, food: 3 }));
+  it('a new game starts with 60 Scrap and nothing else', () => {
+    expect(newGame().stock).toEqual({ scrap: 60 });
     expect(START_STOCK).toEqual(newGame().stock);
-    expect(Object.keys(stockOf())).toEqual(MATERIALS);
   });
 });
 

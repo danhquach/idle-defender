@@ -8,13 +8,10 @@ import { newGame, type GameState, type RosterDefender } from '../core/game.ts';
 import { acceptJoins, capSquad, finishSquadHorde, startSquadHorde } from '../core/hordeonly.ts';
 import { decodeSave, encodeSave, SAVE_VERSION } from './save.ts';
 import { NOW, preReserve, rolled } from './testing.ts';
-import { patrolOut } from './testing-patrols.ts';
 
 /** A parsed save, poked at freely to build hostile ones. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
-
-const H = 60 * 60 * 1000;
 
 /** A defender `id` named `name` with `xp`, a pistol unless `primary` says otherwise. */
 const person = (id: string, name: string, xp: number): RosterDefender => ({
@@ -27,8 +24,8 @@ const person = (id: string, name: string, xp: number): RosterDefender => ({
 });
 
 /**
- * A full game at Horde 3 with 8 people in a camp of 9 slots: the three starters (Bob with
- * no XP, out on patrol), five more with XP, and one carrying a rifle the horde dropped.
+ * A full game at Horde 3 with 8 people: the three starters (Bob with no XP), five more with
+ * XP, and one carrying a rifle the horde dropped.
  */
 function crowded(): GameState {
   const g = newGame();
@@ -40,13 +37,11 @@ function crowded(): GameState {
     person('fay', 'Fay', 100),
   ];
   extra[0]!.loadout.primary = { uid: 'h2', base: 'rifle', rarity: 'common', affixes: [] };
-  const game: GameState = {
+  return {
     ...g,
     hordeNumber: 3,
     roster: [...g.roster.map((d, i) => ({ ...d, xp: [0, 60, 40][i]! })), ...extra],
-    camp: { ...g.camp, upgrades: 2 },
   };
-  return patrolOut(game, 'gas-station', ['bob'], { sentAt: NOW - H });
 }
 
 /** `json` written as a save of version `v`. */
@@ -61,8 +56,8 @@ function reread(game: GameState, change: (g: Loose) => void = () => {}) {
 }
 
 describe('save: the horde-only build (ID-066)', () => {
-  it('is version 26', () => {
-    expect(SAVE_VERSION).toBe(34);
+  it('is version 35', () => {
+    expect(SAVE_VERSION).toBe(35);
   });
 
   it('round-trips a horde-only game, after a win adds a survivor', () => {
@@ -88,11 +83,11 @@ describe('save: the horde-only build (ID-066)', () => {
     expect(reread(g)?.game).toEqual(g);
   });
 
-  it('a v11 save keeps its horde, each survivor’s level and weapon, and every hidden field', () => {
+  it('a v11 save keeps its horde, each survivor’s level and weapon, and every other field', () => {
     const was = crowded();
     const back = decodeSave(asSave(11, preReserve(was)))!.game;
     expect(back.hordeNumber).toBe(3);
-    // The 6 with the most XP fight, in roster order; Bob (no XP, on patrol) and John wait.
+    // The 6 with the most XP fight, in roster order; Bob (no XP) and John wait.
     expect(back.roster.map((d) => d.id)).toEqual(['jack', 'ann', 'cal', 'dee', 'eve', 'fay']);
     expect(back.reserve.map((d) => d.id)).toEqual(['bob', 'john']);
     for (const d of [...back.roster, ...back.reserve]) {
@@ -100,7 +95,6 @@ describe('save: the horde-only build (ID-066)', () => {
     }
     const hidden = (x: GameState) => ({ ...x, roster: [], reserve: [] });
     expect(hidden(back)).toEqual(hidden(was));
-    expect(back.patrols[0]!.members).toEqual(['bob']);
     // Saved again, it is a v12 save that reads back the same.
     expect(reread(back)?.game).toEqual(back);
   });

@@ -4,35 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { xpForLevel } from './stats.ts';
 import { newBase, type Base } from './base.ts';
 import { chooseCard, rerollLock, rerollOffer, rerollsLeft, rollOffer } from './cards.ts';
-import {
-  ENEMIES,
-  PERK,
-  PERK_IDS,
-  RESEARCH,
-  STEP,
-  TURRET,
-  type PerkId,
-  type ResearchId,
-  type Stock,
-  stockOf,
-} from './data.ts';
-import { newGame, type GameState } from './game.ts';
+import { ENEMIES, PERK, STEP, TURRET, type PerkId } from './data.ts';
 import { newHorde, removeDead, tick } from './horde.ts';
 import { drawFactor } from './hordeshots.ts';
 import type { HordeState } from './hordetypes.ts';
-import { perkSlots } from './perks.ts';
-import { queueLock } from './research.ts';
 import { createRng } from './rng.ts';
-import { enemy, fieldHorde, landed, researched, setup, withPost, withTurret } from './testing.ts';
+import { enemy, fieldGame, fieldHorde, landed, setup, withPost, withTurret } from './testing.ts';
 
-const RICH: Stock = stockOf({ scrap: 9999, wood: 9999, metal: 0, concrete: 0 });
 const tough = { hp: 1000, maxHp: 1000 };
 const still = { stunnedUntil: 1e9 };
-
-/** A rich game with the Lab at level 2 and `ids` researched, in order. */
-function researchedGame(...ids: ResearchId[]): GameState {
-  return ids.reduce(researched, { ...newGame(), lab: 2, stock: { ...RICH } });
-}
 
 /** Horde 1 with nothing left to spawn and the perks `perks`. */
 function fight(perks: PerkId[], base: Base = newBase()): HordeState {
@@ -41,59 +21,9 @@ function fight(perks: PerkId[], base: Base = newBase()): HordeState {
   return s;
 }
 
-describe('perk data and slots', () => {
-  it('has the eight perks of §5, every one but Steady Fire behind a Lab node', () => {
-    expect(PERK_IDS).toEqual([
-      'steady-fire',
-      'scavengers-eye',
-      'fortify',
-      'butchers-hunger',
-      'rally-call',
-      'second-look',
-      'overclock',
-      'power-saver',
-    ]);
-    expect(Object.hasOwn(RESEARCH, 'steady-fire')).toBe(false);
-    expect(RESEARCH['scavengers-eye']).toMatchObject({ lab: 1, needs: null, genes: 15 });
-    expect(RESEARCH.fortify).toMatchObject({ lab: 1, genes: 20 });
-    expect(RESEARCH['rally-call']).toMatchObject({ lab: 1, genes: 15 });
-    expect(RESEARCH['second-look']).toMatchObject({ lab: 2, needs: null });
-    expect(RESEARCH.overclock).toMatchObject({ lab: 2, needs: 'auto-turret' });
-    expect(RESEARCH['power-saver']).toMatchObject({ lab: 2, needs: 'auto-turret' });
-  });
-
-  it('a new game has 1 slot with Steady Fire unlocked and equipped', () => {
-    const g = newGame();
-    expect(g.perks).toEqual(['steady-fire']);
-    expect(g.perkLevels['steady-fire']).toBe(1);
-    expect(perkSlots(g)).toBe(1);
-  });
-
-  it('slots 2–4 are researched in order, each adding one', () => {
-    const g = researchedGame();
-    expect(queueLock(g, 'perk-slot-3')).toEqual({
-      ok: false,
-      code: 'needs-research',
-      node: 'perk-slot-2',
-    });
-    expect(queueLock(g, 'perk-slot-4')).toEqual({
-      ok: false,
-      code: 'needs-research',
-      node: 'perk-slot-3',
-    });
-    expect(queueLock({ ...newGame(), lab: 1 }, 'perk-slot-3')).toEqual({
-      ok: false,
-      code: 'needs-lab-level',
-      level: 2,
-    });
-    expect(perkSlots(researchedGame('perk-slot-2'))).toBe(2);
-    expect(perkSlots(researchedGame('perk-slot-2', 'perk-slot-3', 'perk-slot-4'))).toBe(4);
-  });
-});
-
 describe('equipped perks', () => {
   it('a horde gets a copy of the equipped perks, fixed for the fight', () => {
-    const g = newGame();
+    const g = fieldGame();
     const s = fieldHorde(g, 1);
     expect(s.perks).toEqual(['steady-fire']);
     g.perks.length = 0;

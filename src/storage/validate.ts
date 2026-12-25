@@ -11,11 +11,11 @@ export function fail(what: string): never {
 
 export type Obj = Record<string, unknown>;
 
-/** A plain object with exactly the keys `keys`. */
-export function obj(v: unknown, keys: readonly string[]): Obj {
+/** A plain object with every key of `keys`, and no other but those of `extra`. */
+export function obj(v: unknown, keys: readonly string[], extra: readonly string[] = []): Obj {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) fail('not an object');
   if (Object.getPrototypeOf(v) !== Object.prototype) fail('not a plain object');
-  for (const k of Object.keys(v)) if (!keys.includes(k)) fail('unknown key');
+  for (const k of Object.keys(v)) if (!keys.includes(k) && !extra.includes(k)) fail('unknown key');
   for (const k of keys) if (!Object.hasOwn(v, k)) fail(`missing ${k}`);
   return v as Obj;
 }

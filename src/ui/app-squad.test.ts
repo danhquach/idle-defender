@@ -370,7 +370,7 @@ describe('the horde-only build in the game (app.ts, ID-066)', () => {
   it('a saved over-full roster loads capped at 6, the rest in the reserve', () => {
     const g = newGame('horde');
     const roster = Array.from({ length: 8 }, (_, i) => ({ ...g.roster[0]!, id: `p-${i}`, xp: i }));
-    const json = JSON.parse(encodeSave({ ...g, camp: { ...g.camp, upgrades: 2 } }, NOW));
+    const json = JSON.parse(encodeSave(g, NOW));
     json.game.roster = roster;
     localStorage.setItem(SAVE_KEY, JSON.stringify(json));
     const { result } = boot();

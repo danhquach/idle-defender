@@ -26,7 +26,7 @@ function reread(game: GameState, change: (g: Loose) => void = () => {}) {
 
 describe('save: the skill pick (ID-100)', () => {
   it('is version 26, and round-trips every pick', () => {
-    expect(SAVE_VERSION).toBe(34);
+    expect(SAVE_VERSION).toBe(35);
     // Gunship Run's round trip needs its node: save-gunship.test.ts has it (ID-291).
     const picks = [
       [],
@@ -138,11 +138,13 @@ describe('save: the skill pick (ID-100)', () => {
 });
 
 describe('save: the retired Flashbang and Molotov skills (ID-139)', () => {
-  const researched = (pick: unknown[], research: string[] = []) =>
-    reread({ ...picked(), lab: 2 }, (x) => {
-      x.skillPick = pick;
-      x.research = research;
-    });
+  /** A v34 save, the last to hold the research these ids came from (ID-377). */
+  const researched = (pick: unknown[], research: string[] = []) => {
+    const save = JSON.parse(encodeSave(picked(), NOW));
+    save.v = 34;
+    Object.assign(save.game, { skillPick: pick, research });
+    return decodeSave(JSON.stringify(save));
+  };
 
   it('drops them from a pick, keeping what is left', () => {
     expect(researched(['flashbang', 'airstrike'], ['airstrike'])?.game.skillPick).toEqual([
@@ -194,6 +196,6 @@ describe('save: the retired Flashbang and Molotov skills (ID-139)', () => {
     const back = researched(['flashbang', 'molotov'], ['airstrike']);
     expect(back).not.toBeNull();
     expect(JSON.parse(encodeSave(back!.game, NOW)).game.skillPick).toEqual(['airstrike']);
-    expect(SAVE_VERSION).toBe(34); // ID-139 bumped nothing; 22 is ID-155's
+    expect(SAVE_VERSION).toBe(35); // ID-139 bumped nothing; 22 is ID-155's
   });
 });

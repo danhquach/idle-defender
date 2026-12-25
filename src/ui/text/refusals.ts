@@ -2,15 +2,7 @@
 // this table is the one place that turns each into the sentence the player reads. A code with
 // no sentence here fails tsc.
 import { heldName } from './guns.ts';
-import {
-  restLabel,
-  AREA_NAME,
-  PERK_NAME,
-  RESEARCH_NAME,
-  ACTIVE_SKILL_NAME,
-  TECH_NAME,
-  MODE_NAME,
-} from './names.ts';
+import { restLabel, AREA_NAME, ACTIVE_SKILL_NAME, TECH_NAME, MODE_NAME } from './names.ts';
 import type { CampAct, Refusal, RefusalCode, RefusalWhy } from '../../core/refusal.ts';
 
 const CAMP_ACT: Readonly<Record<CampAct, string>> = {
@@ -109,15 +101,7 @@ const TEXT: Texts = {
   'shield-blade': () => 'A shield needs a blade',
   carries: (r) => `${r.who} carries the ${heldName(r.held)}`,
   'one-weapon-two-slots': () => "One weapon can't fill two slots",
-  'queue-full': () => 'The research queue is full',
   researched: () => 'Already researched',
-  owned: () => 'Already owned',
-  queued: () => 'Already queued',
-  'needs-lab': () => 'Needs a Research Lab',
-  'needs-lab-level': (r) => `Needs Lab level ${r.level}`,
-  'needs-research': (r) => `Needs ${RESEARCH_NAME[r.node]}`,
-  'needs-perk': (r) => `Needs ${PERK_NAME[r.perk]}`,
-  'perk-top': (r) => `${PERK_NAME[r.perk]} is at the top level`,
   'unknown-tech': () => 'Unknown upgrade',
   'needs-tech': (r) => `Needs ${TECH_NAME[r.node]}`,
   'tech-mode': (r) => `Unlock ${MODE_NAME[r.mode]} to research`,

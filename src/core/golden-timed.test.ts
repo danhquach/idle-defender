@@ -35,18 +35,18 @@ const CASES: [number, number][] = [
 ];
 
 const GOLDEN: Record<string, string> = {
-  'h1-L1-won': 'cf95710e:12276',
-  'h10-L9-won': 'd08d7cac:19610',
-  'h20-L18-lost': 'cc52f0fa:40945',
-  'h20-L40-won': 'bede997c:20003',
-  'h30-L27-lost': '6062b66:42858',
-  'h30-L70-won': '1c050fa8:20575',
-  'h4-L4-won': 'bae26d12:17144',
-  'h45-L40-lost': '383a31f0:59022',
-  'h5-L5-won': '5326c1ca:18503',
-  'h50-L150-won': '1883635c:20317',
-  'h50-L45-lost': '2c7cbef0:45389',
-  'replay-won': '7974dd30:14022',
+  'h1-L1-won': '1eb5c08e:9700',
+  'h10-L9-won': '3ea3123a:17034',
+  'h20-L18-lost': '3a406bc8:38369',
+  'h20-L40-won': 'f197753a:17427',
+  'h30-L27-lost': 'd70e3ab4:40282',
+  'h30-L70-won': 'd45ab29a:17999',
+  'h4-L4-won': '197279ea:14568',
+  'h45-L40-lost': '766edda2:56446',
+  'h5-L5-won': '41e297d0:15927',
+  'h50-L150-won': '4e175bd2:17741',
+  'h50-L45-lost': 'df6f6e8a:42813',
+  'replay-won': 'a191d6d4:11446',
 };
 
 /**
@@ -65,13 +65,15 @@ const GOLDEN: Record<string, string> = {
  * on Node 25 (same outcomes: the keys did not change). The Node 22 entries below are taken from this ticket's CI.
  * ID-365 (#735): `POWER.rec.timed`, `TIMED.recPlain`, `TIMED.recBoss` re-recorded h10, h20 (both), h30 (both), h45 and h50 (both) on Node 25 (only `rec`
  * moved: the fights, outcomes and keys did not); h1, h4, h5 and the replay did not move. The Node 22 entries below are taken from this ticket's CI.
+ * ID-377 re-recorded every case because the digest covers the saved game, which lost the full-game
+ * fields; each equals main's with those keys removed (Node 24, and Node 22 for its entries).
  */
 const NODE_22: Record<string, string> = {
-  'h20-L18-lost': 'ceb75ca0:40946',
-  'h20-L40-won': '2c324c56:20005',
-  'h45-L40-lost': '9ff63168:59024',
-  'h50-L150-won': '2c6520e2:20317',
-  'h50-L45-lost': '3d3f008c:45389',
+  'h20-L18-lost': '983eaed6:38370',
+  'h20-L40-won': '7fd25f4:17429',
+  'h45-L40-lost': 'a268e89a:56448',
+  'h50-L150-won': 'd6b99cc0:17741',
+  'h50-L45-lost': '34b335e6:42813',
 };
 
 /** Node's major version: picks the digests recorded on that runtime. */

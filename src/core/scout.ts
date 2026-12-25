@@ -4,8 +4,7 @@
 // the area's danger sets each member's injury chance and the odds of each loot roll; each
 // member rolls once. Everything a patrol brings is rolled from the seed it left with, so a
 // reload gives the same report, and it pays once, when the report is taken. Pure: real time
-// comes in as `now`; randomness only through `rng.ts`. The full game's patrols (`patrol.ts`)
-// are a separate system and stay as they are.
+// comes in as `now`; randomness only through `rng.ts`.
 import { rollSquadGun, replayWeights, type OwnedWeapon } from './armoury.ts';
 import { BLUEPRINT_GUNS, withBlueprint } from './craft.ts';
 import {
@@ -467,7 +466,10 @@ export function takeReport(
     const m = byId.get(d.id);
     if (!m) return d;
     const out = { ...d, xp: Math.min(MAX_COUNT, d.xp + m.xp) };
-    return m.injured ? { ...out, rest: INJURY_REST.downed } : out;
+    if (!m.injured) return out;
+    // Patched up (ID-155) means not resting: an injury ends it, as it does in a fight.
+    delete out.startHp;
+    return { ...out, rest: INJURY_REST.downed };
   };
   const map = mapOf(game);
   // A new area in its place: never the one just searched, never one already on the map.

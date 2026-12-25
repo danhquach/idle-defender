@@ -2,8 +2,7 @@
 import { newBase, segmentMaxHp, spotOf, type Base, type SegmentKind } from './base.ts';
 import {
   MAX_CONDITION,
-  PERK_IDS,
-  RESEARCH,
+  PERKS,
   SEGMENTS,
   STEP,
   TIMED_SKILLS,
@@ -12,6 +11,7 @@ import {
   type BossSkill,
   type PerkId,
   type PostKind,
+  START_PERK,
   type ResearchId,
   type SkillId,
   type Tier,
@@ -21,7 +21,7 @@ import {
 import { newHorde, tick } from './horde.ts';
 import { themeOf } from './themes.ts';
 import type { Enemy, HordeSetup, HordeState, HorrorClock } from './hordetypes.ts';
-import type { GameState } from './game.ts';
+import { newGame, type GameState } from './game.ts';
 import type { Loadout } from './loadout.ts';
 
 /** A pistol and nothing else: a Gunner. */
@@ -75,17 +75,42 @@ export function enemy(s: HordeState, e: Partial<Enemy>): Enemy {
   return made;
 }
 
-/** `game` with research node `id` done: its wall tier or perk with it, nothing paid. */
-export function researched(game: GameState, id: ResearchId): GameState {
-  const { tier } = RESEARCH[id];
-  const perk = (PERK_IDS as readonly string[]).includes(id) ? (id as PerkId) : null;
+/**
+ * What the wave fight runs on besides the game: the full game kept these on `GameState`; a test
+ * that wants its own sets them.
+ */
+export interface FieldExtras {
+  base: Base;
+  research: ResearchId[];
+  perks: PerkId[];
+  perkLevels: Partial<Record<PerkId, number>>;
+  /** The bank the fight draws on. */
+  bank: number;
+}
+export type FieldGame = GameState & FieldExtras;
+
+/** `game` on the starting base with the starting perk and the two starting batteries' charge. */
+export function fieldGame(game: GameState & Partial<FieldExtras> = newGame()): FieldGame {
   return {
+    base: newBase(),
+    research: [],
+    perks: [START_PERK],
+    perkLevels: { [START_PERK]: 1 },
+    bank: 120,
     ...game,
-    research: [...game.research, id],
-    tiers: tier && !game.tiers.includes(tier) ? [...game.tiers, tier] : game.tiers,
+  };
+}
+
+/** `game` with research `id` done: its perk at level 1 with it. */
+export function researched(game: GameState, id: ResearchId): FieldGame {
+  const g = fieldGame(game);
+  const perk = Object.hasOwn(PERKS, id) ? (id as PerkId) : null;
+  return {
+    ...g,
+    research: [...g.research, id],
     perkLevels: perk
-      ? { ...game.perkLevels, [perk]: Math.max(1, game.perkLevels[perk]) }
-      : game.perkLevels,
+      ? { ...g.perkLevels, [perk]: Math.max(1, g.perkLevels[perk] ?? 0) }
+      : g.perkLevels,
   };
 }
 
@@ -180,13 +205,14 @@ export function linedWall(base: Base, column = 0): Base {
  * the wave fight the engine tests run on. `skills` are the ones it brings.
  */
 export function fieldHorde(
-  game: GameState,
+  from: GameState & Partial<FieldExtras>,
   seed: number,
-  defenderId = game.roster[0]!.id,
+  defenderId = from.roster[0]!.id,
   postId = 0,
   startedAt = 0,
   skills: SkillId[] = [],
 ): HordeState {
+  const game = fieldGame(from);
   const theme = themeOf(game);
   return newHorde(seed, {
     hordeNumber: game.hordeNumber,
@@ -200,7 +226,7 @@ export function fieldHorde(
     startDefenderId: defenderId,
     base: game.base,
     startPostId: postId,
-    bank: game.power.bank,
+    bank: game.bank,
     startedAt,
     skills,
     perks: game.perks,

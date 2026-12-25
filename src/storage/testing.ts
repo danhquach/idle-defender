@@ -1,34 +1,19 @@
 // Fixtures shared by the storage tests; never imported by game code.
 import { newGame, type GameState, type RosterDefender } from '../core/game.ts';
 import { jobFor, textSeed } from '../core/jobs.ts';
-import { researched, withPost, withSegment, withTrap, withTurret } from '../core/testing.ts';
-import { BUILDING_MATERIALS, stockOf } from '../core/data.ts';
 import { levelOf } from '../core/stats.ts';
 
-/** `game`'s stock as a save from before ID-025 (v3 and older) holds it: building materials only. */
-export const oldStock = (game: GameState): Record<string, number> =>
-  Object.fromEntries(BUILDING_MATERIALS.map((m) => [m, game.stock[m]]));
+/** `game`'s stock as a save from before ID-025 (v3 and older) holds it. */
+export const oldStock = (game: GameState): Record<string, number> => ({ ...game.stock });
 
-/** `game` as JSON from before ID-026 (v4 and older): no patrols, count, reports or weapons left. */
+/** `game` as JSON from before ID-026 (v4 and older): no camp either. */
 export function prePatrol(game: GameState): Record<string, unknown> {
-  const json = preRisk(game);
-  for (const key of ['patrols', 'patrolsSent', 'reports']) delete json[key];
-  return json;
-}
-
-/** `game` as JSON from ID-026 (v5): no weapons left on the map, and no casualties in its reports. */
-export function preRisk(game: GameState): Record<string, unknown> {
-  const json = preCamp(game);
-  delete json.leftBehind;
-  for (const r of json.reports as Record<string, unknown>[]) {
-    for (const key of ['injured', 'dead', 'wiped', 'recovered']) delete r[key];
-  }
-  return json;
+  return preCamp(game);
 }
 
 /** `game` as JSON from before ID-033 (v6 and older): no camp. */
 export function preCamp(game: GameState): Record<string, unknown> {
-  const json = prePlazas(game);
+  const json = preReserve(game);
   delete json.camp;
   return json;
 }
@@ -42,8 +27,7 @@ const oldStatsOf = (s: Record<string, number>): Record<string, number> => ({
 });
 
 /**
- * `game` as JSON from before ID-084 (v12 and older): the old four stats on every defender
- * and every survivor waiting to join.
+ * `game` as JSON from before ID-084 (v12 and older): the old four stats on every defender.
  */
 export function preStats(game: GameState): Record<string, unknown> {
   const json = preBank(game);
@@ -55,14 +39,10 @@ export function preStats(game: GameState): Record<string, unknown> {
 
 type JsonPointed = { xp?: number; stats?: Record<string, number>; banked?: number };
 
-/** Runs `f` on every defender and survivor waiting to join in save JSON `json`. */
+/** Runs `f` on every defender in save JSON `json`. */
 function forEveryone(json: Record<string, unknown>, f: (d: JsonPointed) => void): void {
   for (const d of json.roster as JsonPointed[]) f(d);
   for (const d of (json.reserve ?? []) as JsonPointed[]) f(d);
-  const camp = json.camp as { offers: { survivor: JsonPointed | null }[] } | undefined;
-  for (const o of camp?.offers ?? []) if (o.survivor) f(o.survivor);
-  const reports = (json.reports ?? []) as { survivors?: JsonPointed[] }[];
-  for (const r of reports) for (const s of r.survivors ?? []) f(s);
 }
 
 /** Drops `level` from every owned weapon (anything with a uid) in `v`, in place. */
@@ -147,69 +127,43 @@ export function preReserve(game: GameState): Record<string, unknown> {
   return json;
 }
 
-/** `game` as JSON from before ID-035 (v10 and older): no research queue or perk levels. */
-export function preQueue(game: GameState): Record<string, unknown> {
-  const json = preReserve(game);
-  delete json.queue;
-  delete json.perkLevels;
-  return json;
-}
-
-/** `game` as JSON from before ID-030 (v9 and older): no car in the camp, every patrol on foot. */
-export function preCars(game: GameState): Record<string, unknown> {
-  const json = preQueue(game);
-  delete (json.camp as Record<string, unknown>).cars;
-  for (const p of json.patrols as Record<string, unknown>[]) delete p.car;
-  return json;
-}
-
-/** `game` as JSON from ID-029 (v8): no survivors in its reports, and camp offers are bare lists of picks. */
-export function preSurvivors(game: GameState): Record<string, unknown> {
-  const json = preCars(game);
-  for (const r of json.reports as Record<string, unknown>[]) delete r.survivors;
-  const camp = json.camp as { offers: unknown[] };
-  camp.offers = (camp.offers as { picks: string[] }[]).map((o) => o.picks);
-  return json;
-}
-
-/** `game` as JSON from before ID-029 (v7 and older): no buildings, focus or order, no big horde or retreat in reports. */
-export function prePlazas(game: GameState): Record<string, unknown> {
-  const json = preSurvivors(game);
-  for (const p of json.patrols as Record<string, unknown>[]) {
-    for (const key of ['buildings', 'focus', 'order']) delete p[key];
-  }
-  for (const r of json.reports as Record<string, unknown>[]) {
-    for (const key of ['buildings', 'searched', 'bigHorde', 'order', 'focus', 'lost'])
-      delete r[key];
-  }
-  return json;
-}
-
 /** A fixed save time, in ms since the epoch. */
 export const NOW = 1_800_000_000_000;
 
-/**
- * A game a player could reach: a Lab at level 2 with Metal walls and the Auto-turret
- * researched, built on, upgraded, a turret on a tower, barbed wire and spikes, a horde
- * lost with Bob injured, a wall hurt, the turret worn and the spikes sprung.
- */
+/** A game a player could reach: a horde lost with Bob injured, and some Scrap. */
 export function played(): GameState {
-  const g = researched(researched(newGame(), 'metal-walls'), 'auto-turret');
-  let base = withSegment(g.base, 1, 0, 'wall', 'metal');
-  base = withSegment(base, 1, 4, 'gate');
-  base = withPost(base, 'wall-walk', 1, 0);
-  base = withPost(base, 'ground', 1, 2);
-  base = withTurret(base, 'tower', 0, 2);
-  base = withTrap(withTrap(base, 'wire', 1), 'spikes', 3);
-  base.layers[0]!.slots[0]!.hp = 124;
-  base.turrets[0]!.condition = 61.2;
-  base.traps[1]!.durability = 17;
+  const g = newGame();
   return {
     ...g,
-    base,
-    lab: 2,
-    stock: stockOf({ scrap: 331, wood: 316, metal: 40 }),
-    power: { ...g.power, bank: 120 },
+    stock: { scrap: 331 },
     roster: g.roster.map((d) => (d.id === 'bob' ? { ...d, injuredUntil: NOW + 7_171_400 } : d)),
   };
 }
+
+/** A patrol's survivor and a camp level-up's, as the full game's camp took them in. */
+export const joinedSurvivors = (): RosterDefender[] => [
+  {
+    id: 's5-0',
+    name: 'Lena',
+    loadout: {
+      primary: { uid: 's5-0', base: 'pistol', rarity: 'common', affixes: [] },
+      secondary: null,
+      item: null,
+    },
+    xp: 75,
+    job: 'teacher',
+    injuredUntil: null,
+  },
+  {
+    id: 'c2',
+    name: 'Lena',
+    loadout: {
+      primary: { uid: 'c2', base: 'pistol', rarity: 'common', affixes: [] },
+      secondary: null,
+      item: null,
+    },
+    xp: 25,
+    job: 'guard',
+    injuredUntil: null,
+  },
+];

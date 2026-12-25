@@ -1,8 +1,7 @@
-// The horde-only build (ID-066, design §2, §11): one loop, fight a horde → result screen
-// → next horde. The squad (up to 6 picked from the camp, ID-147) all start on the wall, a
+// The game's one loop (ID-066, design §2, §11): fight a horde → result screen → next
+// horde. The squad (up to 6 picked from the camp, ID-147) all start on the wall, a
 // win adds XP and maybe a survivor, a loss replays the same horde with the wall full. A
-// survivor who ends a fight badly hurt rests for a few hordes on the bench. The rest of
-// the game's state rides along untouched, so the full game can come back later.
+// survivor who ends a fight badly hurt rests for a few hordes on the bench.
 import {
   dropCanBeat,
   bonusWeights,
@@ -2255,6 +2254,12 @@ export interface GunMove {
 
 /** Under this much more dmg/s for the squad, a change in `bestGuns` isn't worth making. */
 const BEST_GAIN = 1e-9;
+/**
+ * A gain under this share of the powers it is worked out from is float rounding, not a gain
+ * (ID-377: past a few million `BEST_GAIN` is under it, and two survivors traded guns for ever).
+ * Every change made then raises the exact total, so the hill climb ends.
+ */
+const ROUNDING = 1e-12;
 
 /** One group's hands in `bestGuns`: who, what they hold, and the order they first changed. */
 interface Hands {
@@ -2310,14 +2315,15 @@ function plainMove(group: Hands, stash: readonly Held[]): HandMove | null {
     const now = score(i, hands[i]!);
     for (let s = 0; s < stash.length; s++) {
       const g = score(i, stash[s]!) - now;
-      if (g > gain) [gain, pick] = [g, { i, s }];
+      if (g > gain && g > ROUNDING * now) [gain, pick] = [g, { i, s }];
     }
     // An odd holder's weapon goes to the stash when they change, so they may only take a
     // stash gun (one out, one in), never trade first.
     for (let j = i + 1; j < hands.length; j++) {
       if (odd[i] || odd[j]) continue;
-      const g = score(i, hands[j]!) + score(j, hands[i]!) - now - score(j, hands[j]!);
-      if (g > gain) [gain, pick] = [g, { i, j }];
+      const theirs = score(j, hands[j]!);
+      const g = score(i, hands[j]!) + score(j, hands[i]!) - now - theirs;
+      if (g > gain && g > ROUNDING * (now + theirs)) [gain, pick] = [g, { i, j }];
     }
   }
   return pick;
