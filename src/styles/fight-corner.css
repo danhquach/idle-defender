@@ -296,7 +296,7 @@
 }
 
 /* Under 1280px the boss bars (centred, 506px with their border) reach left of the corner's right
-   edge (up to 364px), over its Power row (ID-339; the wave path had it too): they sit 8px lower,
+   edge (up to 364px), over its Power row (ID-339): they sit 8px lower,
    with the warning stack under them. */
 @media (min-width: 641px) and (max-width: 1279px) {
   .hud-boss {

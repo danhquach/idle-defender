@@ -2,7 +2,6 @@
 // watches the fight from one frame to the next and never changes it; its lines are fixed
 // text written here, picked with its own seeded random source, so the fight's rolls
 // (and its replay from a seed) are untouched.
-import { wavesCleared } from '../core/horde.ts';
 import { clockOut } from '../core/timedhorde.ts';
 import { swarmMarker } from './hudcues.ts';
 import type { Defender, HordeState } from '../core/hordetypes.ts';
@@ -17,7 +16,6 @@ export type ChatEvent =
   | 'breach'
   | 'boss'
   | 'won'
-  | 'cleared'
   | 'surge'
   | 'clockOut'
   | 'lastEnemy'
@@ -76,7 +74,6 @@ export const CHAT_LINES: Readonly<
     breach: ['Breach. Plug that gap.', "They're through. Watch it.", "Wall's open."],
     boss: ['Big one. Focus fire.', 'Heavy contact.', 'Big target. Steady.'],
     won: ['The camp holds.', 'That was the horde.', 'All clear. Good work.'],
-    cleared: ['Wave clear. Reload.', 'Clear. Reset.', 'Catch your breath.'],
     surge: ['Swarm broken. Reload.', 'That surge is done.', 'They thinned out.'],
     clockOut: [
       "Clock's out. Clear the field.",
@@ -106,7 +103,6 @@ export const CHAT_LINES: Readonly<
     breach: ['Oh, you want in?!', 'Get back out there!', "Let 'em in, I dare you!"],
     boss: ['Finally, a real fight!', 'Ooh, a big one!', 'The bigger they are…'],
     won: ['Never in doubt!', "Told you we'd win!", "Who's the best? Us!"],
-    cleared: ['Bring the next lot!', "That's it?", 'More! I want more!'],
     surge: ['Is that your swarm?!', 'Surge? What surge?!', 'Easy! Send more!'],
     clockOut: ["Time's up! Mine now!", 'Clean up time!', 'Last ones! Who wants them?!'],
     lastEnemy: ["Last one's mine!", 'Save that one for me!', 'Run while you can!'],
@@ -126,7 +122,6 @@ export const CHAT_LINES: Readonly<
     breach: ["They're in! They're in!", "The wall's gone!", "We're done for!"],
     boss: ['What is THAT?!', 'Nope. Nope. Nope.', "We're gonna die!"],
     won: ['We… we made it?', "I'm alive! I'm alive!", 'Is it over?'],
-    cleared: ['Is that all of them?', 'Please be all of them…', 'Quick, reload!'],
     surge: ['It… it stopped?', 'Was that the worst?!', 'Quick, reload!'],
     clockOut: [
       'Is the clock really out?',
@@ -160,7 +155,6 @@ export const CHAT_RANK: Readonly<Record<ChatEvent, number>> = {
   breach: 11,
   boss: 10,
   won: 9,
-  cleared: 9,
   surge: 9,
   clockOut: 9,
   lastEnemy: 8,
@@ -209,8 +203,6 @@ export interface Bubble {
   y: number;
   /** Their post, or null while walking: the renderer lifts the bubble to its floor. */
   postId: number | null;
-  /** A plain survivor's name tag sits lower (ID-074); the bubble sits over it. */
-  plain: boolean;
 }
 
 export interface ChatState {
@@ -281,11 +273,10 @@ export function chatter(
   return c;
 }
 
-const spot = (d: Defender): Pick<Bubble, 'x' | 'y' | 'postId' | 'plain'> => ({
+const spot = (d: Defender): Pick<Bubble, 'x' | 'y' | 'postId'> => ({
   x: d.x,
   y: d.y,
   postId: d.walking ? null : d.postId,
-  plain: d.plain === true,
 });
 
 /** What happened between the two frames: each survivor's highest event, highest first. */
@@ -373,16 +364,9 @@ function events(c: ChatState, prev: HordeState, next: HordeState): [Defender, Ch
     if (!seen.has(e.id) && (e.kind === 'horror' || e.kind === 'brute'))
       note(nearest(e.x, e.y), 'boss');
   }
-  // A wave just cleared with the field empty (ID-128: by `wavesCleared`, since the next
-  // wave is already on its way in the same step, and horde-only waves overlap).
-  const cleared =
-    !next.timed &&
-    prev.enemies.length > 0 &&
-    next.enemies.length === 0 &&
-    wavesCleared(next) > wavesCleared(prev);
-  // A timed horde (ID-339): a surge beaten, or the clock just out ("clear the field").
+  // A surge beaten, or the clock just out ("clear the field") (ID-339).
   const call =
-    next.timed && next.outcome === 'fighting'
+    next.outcome === 'fighting'
       ? clockOut(next) && !clockOut(prev)
         ? 'clockOut'
         : swarmMarker(prev) && !swarmMarker(next)
@@ -390,12 +374,8 @@ function events(c: ChatState, prev: HordeState, next: HordeState): [Defender, Ch
           : null
       : null;
   if (call && standing.length > 0) note(pick(rngFrom(c.rng), standing), call);
-  if (
-    (prev.outcome === 'fighting' && next.outcome === 'won') ||
-    (cleared && next.outcome !== 'lost')
-  ) {
-    const won = next.outcome === 'won';
-    if (standing.length > 0) note(pick(rngFrom(c.rng), standing), won ? 'won' : 'cleared');
+  if (prev.outcome === 'fighting' && next.outcome === 'won') {
+    if (standing.length > 0) note(pick(rngFrom(c.rng), standing), 'won');
   } else if (next.toSpawn === 0 && prev.enemies.length > 1 && next.enemies.length === 1) {
     const last = next.enemies[0]!;
     note(nearest(last.x, last.y), 'lastEnemy');

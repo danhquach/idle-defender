@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // ID-291: Gunship Run's button and its own Auto pill in the fight HUD. Two skills on the bar, each with
 // its pill; a tap calls the helicopter (no aim); a hold toggles Auto and never calls it.
+import { crewGame } from '../core/testing.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newGame } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import {
@@ -26,7 +26,7 @@ function mount() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
   const arms: string[] = [];
-  const hud = createHud(root, noop, noop, noop, noop, (s) => arms.push(s), noop, noop);
+  const hud = createHud(root, noop, noop, (s) => arms.push(s), noop, noop);
   let strikeAuto = 0;
   let gunAuto = 0;
   hud.onAutoStrike(() => strikeAuto++);
@@ -55,7 +55,11 @@ function mount() {
 
 /** Both skills picked and researched, in the horde-only build. */
 const both = (): HordeState =>
-  startSquadHorde({ ...newGame(), tech: ['gunship'], skillPick: ['airstrike', 'gunship'] }, 1, NOW);
+  startSquadHorde(
+    { ...crewGame(), tech: ['gunship'], skillPick: ['airstrike', 'gunship'] },
+    1,
+    NOW,
+  );
 
 describe('Gunship Run in the fight HUD (ID-291)', () => {
   it("has a pill of its own beside the Airstrike's, each in its own wrapper, keyed E and C", () => {
@@ -82,7 +86,7 @@ describe('Gunship Run in the fight HUD (ID-291)', () => {
 
   it('with Gunship Run not researched there is no second button or pill', () => {
     const { hud, pills, wraps } = mount();
-    hud.update(startSquadHorde({ ...newGame(), skillPick: ['airstrike'] }, 1, NOW));
+    hud.update(startSquadHorde({ ...crewGame(), skillPick: ['airstrike'] }, 1, NOW));
     expect(wraps[1]!.hidden).toBe(true);
     expect(pills[1]!.hidden).toBe(true);
     expect(pills[0]!.hidden).toBe(false);
@@ -141,7 +145,7 @@ describe('Gunship Run in the fight HUD (ID-291)', () => {
     expect(note.textContent).toBe('Gunship Run: Auto on');
     hud.autoNote(false, 'airstrike');
     expect(note.textContent).toBe('Airstrike: Auto off');
-    hud.update(startSquadHorde({ ...newGame(), skillPick: ['airstrike'] }, 1, NOW));
+    hud.update(startSquadHorde({ ...crewGame(), skillPick: ['airstrike'] }, 1, NOW));
     hud.autoNote(true, 'airstrike');
     expect(note.textContent).toBe('Auto on');
   });

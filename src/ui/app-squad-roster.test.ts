@@ -112,7 +112,7 @@ describe('the Roster in the game (app.ts, ID-086, ID-108, ID-146)', () => {
    * survivor 1 one XP short of level 4, so a win levels them up (ID-134).
    */
   function seeded(armoury: ReturnType<typeof rollWeapon>[] = [], xp = 150) {
-    const g = newGame('horde');
+    const g = newGame();
     const camp = {
       ...g,
       hordeNumber: 2,
@@ -434,7 +434,7 @@ describe('the Roster and the result screen together (app.ts, ID-086, ID-108)', (
   const PINNED = 1_700_000_000_000;
 
   function wonWithPoints(xp = 149) {
-    const g = newGame('horde');
+    const g = newGame();
     const relic = rollWeapon(createRng(1), 'h1', 'rifle', 'relic');
     const camp = {
       ...g,
@@ -584,7 +584,7 @@ describe('the Roster and the result screen together (app.ts, ID-086, ID-108)', (
 
 describe('Best gun with Auto on (app.ts, ID-154)', () => {
   it('re-picks the squad on every press, even when no gun changes', () => {
-    const g = newGame('horde');
+    const g = newGame();
     // A squad picked by hand: a veteran left on the bench, Auto on. Loading never re-picks.
     const camp: GameState = {
       ...g,
@@ -609,7 +609,7 @@ describe('Best gun with Auto on (app.ts, ID-154)', () => {
   });
 
   it('the start screen’s Best gun re-picks the squad too; the keyboard stays on the button', () => {
-    const g = newGame('horde');
+    const g = newGame();
     const relic = rollWeapon(createRng(1), 'h1', 'rifle', 'relic');
     const camp: GameState = {
       ...g,

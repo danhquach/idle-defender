@@ -2,7 +2,6 @@
 import type { Base, PostKind, SegmentKind, Tier, TrapKind, TurretMount } from './base.ts';
 import type {
   BossSkill,
-  BuffId,
   EnemyKind,
   GunClass,
   HigherMode,
@@ -93,9 +92,6 @@ export interface HordeSetup {
   research?: readonly ResearchId[];
   /** The battery bank's cap (design §7); `BANK_CAP` by default. */
   bankCap?: number;
-  /** Kill-cash factor and starting cash from camp-level picks (design §11); 1 and 0 by default. */
-  cashRate?: number;
-  startCash?: number;
   /** The only upgrade cards this fight may offer (ID-066); every card when absent. */
   cards?: readonly UpgradeId[];
   /** Enemy HP's factor for this horde (ID-066); `HP_GROWTH` per horde when absent. */
@@ -110,17 +106,10 @@ export interface HordeSetup {
   /** Where enemies spawn along `x` (ID-068); `FIELD.right` when absent. */
   spawnX?: number;
   /**
-   * The horde-only build's timed hordes (ID-099, ID-336, design "Timed hordes"): a clock and one
-   * spawn curve, several bosses with two skills each, mini-bosses and a growing brood. The full
-   * game's waves when absent.
+   * How many times as hard each skill use works (ID-100: `SQUAD_SKILLS.solo` for one picked
+   * alone); 1 when absent.
    */
-  harder?: boolean;
-  /**
-   * The horde-only build's skills (ID-100): no cash, so they run on cooldown only, and
-   * each use works `power` times as hard (`SQUAD_SKILLS.solo` for one picked alone). The
-   * full game's paid skills, at 1×, when absent.
-   */
-  freeSkills?: { power: number };
+  skillPower?: number;
   /** The Research Center nodes researched (ID-263, horde-only); none when absent. */
   tech?: readonly TechId[];
 }
@@ -440,8 +429,6 @@ export interface Injury {
   postId: number;
   /** Fight time of the injury, in s: rest is timed from here (design §11). */
   at: number;
-  /** A replacement was offered (taken or skipped); each injury gets one offer. */
-  offered: boolean;
   /** The kind of enemy that landed the last hit; null if none did. */
   by: EnemyKind | null;
 }
@@ -478,10 +465,10 @@ export interface TimedClock {
 export interface Breach {
   column: number;
   row: number;
-  /** The wave under way at the crossing (a timed fight: the stage). */
+  /** The stage under way at the crossing. */
   wave: number;
-  /** Seconds on a timed horde's clock at the crossing (ID-336); absent on the wave path. */
-  time?: number;
+  /** Seconds on the horde's clock at the crossing (ID-336). */
+  time: number;
   /**
    * What the enemy went through: a broken wall or gate, a slot never built, or over a
    * standing segment (a Crawler, `climbed`).
@@ -500,11 +487,6 @@ export interface Swap {
   hp: number;
   maxHp: number;
   at: number;
-}
-/** The open replacement offer: post `postId` is the injured one's, or null for the player's pick. */
-export interface ReplaceOffer {
-  injuredId: string;
-  postId: number | null;
 }
 export type MoveResult = { ok: true; state: HordeState } | Refusal;
 /** A blade or tool strike by defender `owner` landing on `(x, y)`, drawn for `STRIKE_FLASH` s. */
@@ -781,8 +763,6 @@ export interface HordeState {
   wave: number;
   waveCount: number;
   toSpawn: number;
-  nextSpawnAt: number;
-  breakUntil: number;
   enemies: Enemy[];
   nextEnemyId: number;
   layers: Layer[];
@@ -803,11 +783,11 @@ export interface HordeState {
   injured: Injury[];
   /** At most one per layer, in crossing order. */
   breaches: Breach[];
-  /** Ids of everyone who took part (starter, recruits, replacements), in join order. */
+  /** Ids of everyone who took part (starter, recruits, swaps), in join order. */
   tookPart: string[];
   /**
    * The horde-only bench (ID-148): fit survivors waiting to take over from one about to
-   * fall, in pick order. Absent in the full game, which has no mid-fight swaps.
+   * fall, in pick order.
    */
   subs?: DefenderSpec[];
   /** Mid-fight swaps left this fight (ID-148); absent with `subs`. */
@@ -821,7 +801,6 @@ export interface HordeState {
   leaving?: Defender[];
   /** Seconds the camp has been falling (an enemy inside, no defender left); 0 when not. */
   fallingFor: number;
-  replace: ReplaceOffer | null;
   xp: number;
   level: number;
   offer: Card[] | null;
@@ -856,14 +835,8 @@ export interface HordeState {
   spawnX?: number;
   /** Power Surge: turrets draw no charge while `wave` is this one; 0 = none. */
   freeWave: number;
-  /** Horde cash from kills (design §4); spent in the shop, never kept after the horde. */
-  cash: number;
-  /** Kill-cash factor from camp-level picks (design §11). */
-  cashRate: number;
-  /** Mutants killed this horde; a win pays Mutated Genes for them (design §11). */
+  /** Mutants killed this horde (design §9). */
   mutantKills: number;
-  /** Fight time each bought buff runs until; 0 = never bought. */
-  buffs: Record<BuffId, number>;
   /** Active skills researched at the Lab; only these can be used. */
   skills: SkillId[];
   /** Fight time each skill is ready again at; 0 = never used. */
@@ -972,14 +945,12 @@ export interface HordeState {
    * enemy's once it has come (with the first spawn of its wave), null before.
    */
   bosses: (BossSpec & { id: number | null })[];
-  /** The harder hordes' rules (ID-099, `HordeSetup.harder`). */
-  harder?: true;
-  /** A timed horde's clock (ID-336, `core/timedhorde.ts`); absent on the wave path. */
-  timed?: TimedClock;
+  /** The horde's clock (ID-336, `core/timedhorde.ts`). */
+  timed: TimedClock;
   /** Debug mode's damage and kill tally (ID-372, `core/tally.ts`); absent outside a debug fight. */
   tally?: { dealt: Record<string, number>; kills: Partial<Record<EnemyKind, number>> };
-  /** Skills on cooldown only, at `power`× (ID-100, `HordeSetup.freeSkills`). */
-  freeSkills?: { power: number };
+  /** How many times as hard each skill use works this fight (ID-100). */
+  skillPower: number;
   /** The wave under way is a swarm wave (ID-099). */
   swarm: boolean;
   /** Boss slabs in flight or just landed (ID-099); cleared when the horde ends. */

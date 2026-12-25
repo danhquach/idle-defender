@@ -32,7 +32,7 @@ const AIM_1: [UpgradeId, number] = ['aim-for-the-head', 1];
 
 /** Horde `HORDE` with `SQUAD` fresh survivors. */
 function closeFight(): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: HORDE,

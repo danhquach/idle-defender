@@ -225,7 +225,7 @@ describe('the horde-only skill row on a phone (ID-100)', () => {
     };
     inPhone(/\.hud-skill \.menu-key,[^{]*\{\s*display: none;/);
     inPhone(
-      /body:has\(\.hud:not\(\[hidden\]\) \.hud-shop:not\(\[hidden\]\) :is\(\.hud-skill, \.hud-repairs\):not\(\[hidden\]\)\)\s*\.version \{\s*display: none;/,
+      /body:has\(\.hud:not\(\[hidden\]\) \.hud-skills:not\(\[hidden\]\) :is\(\.hud-skill, \.hud-repairs\):not\(\[hidden\]\)\)\s*\.version \{\s*display: none;/,
     );
   });
 });
@@ -1264,7 +1264,7 @@ describe('the phone shell (ID-273)', () => {
     expect(px(speed, 'width')).toBeGreaterThanOrEqual(44);
     expect(px(speed, 'height')).toBeGreaterThanOrEqual(44);
     const skill = rule(
-      '.hud-shop .hud-shop-item:not([hidden]),\n  .hud-shop .hud-strike .hud-skill:not([hidden])',
+      '.hud-skills .hud-skills-item:not([hidden]),\n  .hud-skills .hud-strike .hud-skill:not([hidden])',
     );
     expect(px(skill, 'min-width')).toBeGreaterThanOrEqual(44);
     expect(px(skill, 'min-height')).toBeGreaterThanOrEqual(44);
@@ -1319,11 +1319,11 @@ describe('the phone shell (ID-273)', () => {
 });
 
 describe('the phone shell keeps hidden skill-row items hidden (ID-273)', () => {
-  it('shows a shop item or the strike only when it is not [hidden]', () => {
+  it('shows a skill-bar item or the strike only when it is not [hidden]', () => {
     const at = rules.indexOf(`@media ${SHORT_TOUCH} {`);
     const block = rules.slice(at, rules.indexOf('\n}\n', at));
     const shows = [
-      ...block.matchAll(/([^{}]*\.hud-(?:shop-item|strike)[^{}]*)\{[^}]*display: flex;/g),
+      ...block.matchAll(/([^{}]*\.hud-(?:skills-item|strike)[^{}]*)\{[^}]*display: flex;/g),
     ].map((m) => m[1]!);
     expect(shows.length).toBeGreaterThan(0);
     for (const s of shows)
@@ -1358,12 +1358,12 @@ describe('the phone fight HUD (ID-275)', () => {
   });
 
   it('the skill rail is the foot of the right rail: right 0, 44 wide, the Airstrike 4 px above the bottom edge', () => {
-    const shop = rule('.hud-shop');
-    expect(px(shop, 'width')).toBe(44);
-    expect(shop).toMatch(/right: 0;/);
-    expect(shop).toMatch(/bottom: 4px;/);
-    expect(shop).toMatch(/flex-direction: column-reverse;/);
-    expect(shop).toMatch(/justify-content: flex-start;/);
+    const bar = rule('.hud-skills');
+    expect(px(bar, 'width')).toBe(44);
+    expect(bar).toMatch(/right: 0;/);
+    expect(bar).toMatch(/bottom: 4px;/);
+    expect(bar).toMatch(/flex-direction: column-reverse;/);
+    expect(bar).toMatch(/justify-content: flex-start;/);
     // No 22 px row for the old floating pill.
     expect(shell).not.toMatch(/row-gap: 2[0-9]px/);
   });
@@ -1404,7 +1404,7 @@ describe('the phone fight HUD (ID-275)', () => {
   });
 
   it('the hints sit left of the rail at the field edge, never above the Auto button or over the middle', () => {
-    for (const sel of ['.hud-shop > .hud-auto-note', '.hud-strike-hint']) {
+    for (const sel of ['.hud-skills > .hud-auto-note', '.hud-strike-hint']) {
       const body = rule(sel);
       expect(body).toMatch(/right: calc\(100% \+ var\(--space-6\)\);/);
       expect(body).toMatch(/left: auto;/);

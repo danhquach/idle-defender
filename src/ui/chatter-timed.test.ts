@@ -1,5 +1,5 @@
 // Survivor chatter on a timed horde (ID-339, design "Timed hordes" part 6): a surge beaten, the
-// clock running out, and the last enemy in overtime; the wave path's "wave cleared" stays off.
+// clock running out, and the last enemy in overtime; an empty field mid-clock says nothing.
 import { describe, expect, it } from 'vitest';
 import {
   CHAT_LINES,
@@ -12,12 +12,12 @@ import {
 import { STEP } from '../core/data.ts';
 import { newHorde } from '../core/horde.ts';
 import type { HordeState } from '../core/hordetypes.ts';
-import { enemy, setup } from '../core/testing.ts';
+import { enemy, setup, noSpawns } from '../core/testing.ts';
 
 /** A timed Horde 5 (one surge, 54-60 s) with one survivor, nothing to spawn, nobody firing. */
 function fight(): HordeState {
-  const s = newHorde(1, { ...setup(), hordeNumber: 5, harder: true });
-  s.toSpawn = 0;
+  const s = newHorde(1, { ...setup(), hordeNumber: 5 });
+  noSpawns(s);
   s.defenders[0]!.nextShotAt = 1e9;
   return s;
 }
@@ -65,7 +65,7 @@ describe('chatter on the clock (ID-339)', () => {
 
   it('the clock running out says so once, with enemies standing', () => {
     const s = fight();
-    s.time = s.timed!.seconds - STEP / 2;
+    s.time = s.timed.seconds - STEP / 2;
     enemy(s, {});
     enemy(s, {});
     const out = later(s, () => {});
@@ -76,14 +76,14 @@ describe('chatter on the clock (ID-339)', () => {
 
   it('the last enemy in overtime is the usual last-enemy call', () => {
     const s = fight();
-    s.time = s.timed!.seconds + 5;
+    s.time = s.timed.seconds + 5;
     enemy(s, {});
     enemy(s, {});
     const one = later(s, (x) => x.enemies.pop());
     expect(events(chatter(begun(s), s, one, 0.03, 'full'))).toEqual([['a', 'lastEnemy']]);
   });
 
-  it('an empty field mid-clock is not a wave cleared', () => {
+  it('an empty field mid-clock says nothing', () => {
     const s = fight();
     s.time = 20;
     enemy(s, {});

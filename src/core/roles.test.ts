@@ -31,7 +31,7 @@ import { reloadIn } from './hordelookup.ts';
 import { wallFront } from './hordefield.ts';
 import type { Bullet, Enemy, HordeState } from './hordetypes.ts';
 import { createRng } from './rng.ts';
-import { enemy, landed, setup } from './testing.ts';
+import { enemy, landed, setup, noSpawns } from './testing.ts';
 
 const SHOOTERS = [
   'pistol',
@@ -56,7 +56,7 @@ const owned = (base: WeaponId, affixes: OwnedWeapon['affixes'] = []): OwnedWeapo
 /** Horde 1 with nothing left to spawn; defender a never fires. */
 function quiet(): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders[0]!.nextShotAt = 1e9;
   return s;
 }
@@ -97,7 +97,7 @@ function solo(base: WeaponId, affixes: OwnedWeapon['affixes'] = [], seed = 1): H
       },
     ],
   });
-  s.toSpawn = 0;
+  noSpawns(s);
   return s;
 }
 /** A target that never moves or dies, in range of post 0, `ahead` px past the wall's front. */
@@ -367,7 +367,7 @@ describe('roles and traits', () => {
           },
         ],
       });
-      s.toSpawn = 0;
+      noSpawns(s);
       enemy(s, { x: 650, y: 360, hp: 1000, maxHp: 1000, stunnedUntil: 1e9 });
       const fired = tick(s, STEP);
       expect(fired.bullets[0]!.close).toBeCloseTo(TRAIT.close.bonus + close / 100);

@@ -113,7 +113,7 @@ describe('Auto Salvage through the app (ID-318)', () => {
     setting?: GameState['autoSalvage'],
     seed = 1,
   ) {
-    const g = newGame('horde');
+    const g = newGame();
     const roster = [1, 2, 3, 4].map(veteran);
     const camp: GameState = {
       ...g,
@@ -209,10 +209,10 @@ describe('Auto Salvage through the app (ID-318)', () => {
     const saved = decodeSave(
       encodeSave(
         {
-          ...newGame('horde'),
+          ...newGame(),
           hordeNumber: 20,
           roster: [1, 2, 3, 4].map(veteran),
-          camp: { ...newGame('horde').camp, recruits: 4 },
+          camp: { ...newGame().camp, recruits: 4 },
           tech: ['auto-salvage'],
           autoSalvage: 'military',
         },

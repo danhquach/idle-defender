@@ -53,7 +53,7 @@ const NOW = 1_700_000_000_000;
 
 /** A horde-only game with `n` survivors at Horde `horde` and `stash` in the stash. */
 function squadGame(n: number, horde = 1, stash: OwnedWeapon[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: horde,
@@ -213,7 +213,7 @@ describe('seeded from the horde seed (ID-067)', () => {
   function play(speed: number): HordeState {
     let s = startSquadHorde(lone(), 7, NOW);
     for (let frames = 0; s.outcome === 'fighting'; frames++) {
-      s = s.offer || s.replace ? answerOffer(s) : tick(s, (1 / 20) * speed);
+      s = s.offer ? answerOffer(s) : tick(s, (1 / 20) * speed);
       if (frames > 100_000) throw new Error('never ended');
     }
     return s;

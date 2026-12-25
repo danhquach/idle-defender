@@ -3,7 +3,7 @@
 import { AUTO_AIM, SKILLS, STEP } from './data.ts';
 import { taken } from './hordeeffects.ts';
 import { onField } from './hordefield.ts';
-import { due, EPS, gunshipRadius, shamblerHp, skillBoost, skillPower } from './hordelookup.ts';
+import { due, EPS, gunshipRadius, shamblerHp, skillBoost } from './hordelookup.ts';
 import { addPop } from './hordepops.ts';
 import { densest, nearer } from './hordethrow.ts';
 import type { Enemy, Gunship, HordeState } from './hordetypes.ts';
@@ -74,7 +74,7 @@ export function flyGunship(s: HordeState): void {
   else [g.x, g.y] = [t.x, t.y];
   if (g.x === undefined || g.y === undefined) return;
   const reach = gunshipRadius(s) + EPS;
-  const base = SKILLS.gunship.share * shamblerHp(s) * skillPower(s) * STEP;
+  const base = SKILLS.gunship.share * shamblerHp(s) * s.skillPower * STEP;
   const boost = skillBoost(s, 'gunship');
   const damage = boost === 1 ? base : base * boost;
   for (const e of s.enemies) {

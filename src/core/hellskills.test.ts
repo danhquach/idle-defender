@@ -6,7 +6,7 @@ import { enraged, poisonTarget, windingUp } from './hordeboss.ts';
 import { hitDamage } from './hordeshots.ts';
 import type { HordeState } from './hordetypes.ts';
 import { effHorde, modeBosses } from './modes.ts';
-import { enemy, horror, setup } from './testing.ts';
+import { enemy, horror, setup, noSpawns, atClock } from './testing.ts';
 
 /** Row 4's middle (see boss.test.ts). */
 const ROW4 = 4.5 * SEGMENT_HEIGHT;
@@ -14,7 +14,7 @@ const ROW4 = 4.5 * SEGMENT_HEIGHT;
 /** Horde 1 with nothing to spawn and nobody firing. */
 function quiet(): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   for (const d of s.defenders) d.nextShotAt = 1e9;
   return s;
 }
@@ -35,10 +35,10 @@ describe('Enrage', () => {
       hordeNumber: effHorde('hell', 20),
       bosses: modeBosses('hell', 20),
     });
-    s.wave = s.waveCount;
-    s.toSpawn = 0;
+    s.timed.sent = s.timed.total;
+    atClock(s, Math.max(...s.bosses.map((b) => b.at!)));
     const t = tick(s, STEP);
-    const bosses = t.enemies.filter((e) => e.horror);
+    const bosses = t.enemies.filter((e) => e.horror && !e.elite);
     expect(bosses).toHaveLength(3);
     for (const b of bosses) {
       for (const at of Object.values(b.horror!.next)) expect(Number.isFinite(at)).toBe(true);

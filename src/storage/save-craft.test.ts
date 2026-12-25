@@ -19,7 +19,7 @@ const base = BLUEPRINT_GUNS[0]!;
 const other = BLUEPRINT_GUNS[1]!;
 
 function camp(extra: Partial<GameState> = {}): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 9,

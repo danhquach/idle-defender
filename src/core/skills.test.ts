@@ -1,5 +1,5 @@
 // Design §4, as built ID-019, ID-041, ID-139: the active skill (the Airstrike) researched at
-// the Lab, paid with horde cash and then cooling down; it hits enemies only.
+// the Lab, used on a cooldown; it hits enemies only.
 import { describe, expect, it } from 'vitest';
 import {
   ENEMIES,
@@ -18,13 +18,12 @@ import { bombDamage } from './hordethrow.ts';
 import { newHorde, tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
 import { skillLeft, skillLock, throwArea, useSkill, wallFront } from './skills.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns, atClock } from './testing.ts';
 
-/** A horde with every skill researched, no spawns left and `cash` in hand. */
-function fight(cash = 100): HordeState {
+/** A horde with every skill researched and no spawns left. */
+function fight(): HordeState {
   const s = newHorde(1, { ...setup(), skills: [...SKILL_IDS] });
-  s.toSpawn = 0;
-  s.cash = cash;
+  noSpawns(s);
   return s;
 }
 
@@ -65,7 +64,7 @@ describe('the skill list (ID-139)', () => {
 });
 
 describe('airstrike (area bombing, ID-041, ID-139)', () => {
-  it('drops its bombs over the aimed area, one every 0.1 s after a fall, and pays its cost', () => {
+  it('drops its bombs over the aimed area, one every 0.1 s after a fall', () => {
     const s = fight();
     const { count, every, area } = SKILLS.airstrike;
     const after = used(s, 'airstrike', 1000, 400);
@@ -76,7 +75,6 @@ describe('airstrike (area bombing, ID-041, ID-139)', () => {
       expect(Math.hypot(m.x - 1000, m.y - 400)).toBeLessThanOrEqual(area + 1e-9);
     });
     expect(new Set(after.incoming.map((m) => m.x)).size).toBe(count);
-    expect(after.cash).toBe(100 - SKILLS.airstrike.cost);
     expect(after.enemies).toEqual(s.enemies); // nothing lands until the fight runs
     expect(s.incoming).toEqual([]); // pure
   });
@@ -100,8 +98,7 @@ describe('airstrike (area bombing, ID-041, ID-139)', () => {
   it('a different seed drops differently', () => {
     const a = used(fight(), 'airstrike', 1000, 400);
     const other = newHorde(2, { ...setup(), skills: [...SKILL_IDS] });
-    other.toSpawn = 0;
-    other.cash = 100;
+    noSpawns(other);
     expect(used(other, 'airstrike', 1000, 400).incoming).not.toEqual(a.incoming);
   });
 
@@ -110,7 +107,7 @@ describe('airstrike (area bombing, ID-041, ID-139)', () => {
     const { area } = SKILLS.airstrike;
     const spots: number[] = [];
     for (let i = 0; i < 40; i++) {
-      s = used({ ...s, cash: 100, cooldowns: fight().cooldowns }, 'airstrike', 1000, 400);
+      s = used({ ...s, cooldowns: fight().cooldowns }, 'airstrike', 1000, 400);
       spots.push(...spread(s, 1000, 400));
       s.incoming = [];
     }
@@ -130,7 +127,7 @@ describe('airstrike (area bombing, ID-041, ID-139)', () => {
     ] as const) {
       let s = fight();
       for (let k = 0; k < 10; k++) {
-        s = used({ ...s, cash: 100, cooldowns: fight().cooldowns }, 'airstrike', x, y);
+        s = used({ ...s, cooldowns: fight().cooldowns }, 'airstrike', x, y);
         const c = throwArea(s, 'airstrike', x, y);
         expect(c.x).toBeGreaterThanOrEqual(wallFront(s));
         expect(s.incoming).toHaveLength(SKILLS.airstrike.count); // none dropped for the edge
@@ -175,30 +172,30 @@ describe('airstrike (area bombing, ID-041, ID-139)', () => {
     expect(t.blasts).toEqual([]);
     t = tick(t, 2 * STEP);
     const hp = (id: number) => t.enemies.find((e) => e.id === id)!.hp;
-    expect(hp(first.id)).toBe(1000 - bombDamage({ ...t0, freeSkills: undefined }));
-    expect(hp(edge.id)).toBe(1000 - bombDamage({ ...t0, freeSkills: undefined }));
+    expect(hp(first.id)).toBe(1000 - bombDamage({ ...t0, skillPower: 1 }));
+    expect(hp(edge.id)).toBe(1000 - bombDamage({ ...t0, skillPower: 1 }));
     expect(hp(past.id)).toBe(1000);
     expect(t.blasts).toHaveLength(1);
     t = landed(t);
-    expect(hp(first.id)).toBe(1000 - bombDamage({ ...t0, freeSkills: undefined }));
+    expect(hp(first.id)).toBe(1000 - bombDamage({ ...t0, skillPower: 1 }));
     expect(hp(past.id)).toBe(1000);
   });
 
   it('deals its damage times the skill’s power (a lone pick throws ×2)', () => {
     for (const power of [1, SQUAD_SKILLS.solo]) {
-      const s = { ...fight(), freeSkills: { power } } as HordeState;
+      const s = { ...fight(), skillPower: power };
       for (const d of s.defenders) d.nextShotAt = 1e9;
       const t0 = used(s);
       t0.incoming = [{ skill: 'airstrike', x: 1000, y: 400, at: 0 }];
       const e = enemy(t0, { x: 1000, y: 400, hp: 1000, maxHp: 1000, stunnedUntil: 1e9 });
       const t = tick(t0, STEP);
       expect(t.enemies.find((o) => o.id === e.id)!.hp).toBe(
-        1000 - bombDamage({ ...t0, freeSkills: { power } }),
+        1000 - bombDamage({ ...t0, skillPower: power }),
       );
     }
   });
 
-  it('kills pay XP and cash, and clear a focus on them', () => {
+  it('kills pay XP, and clear a focus on them', () => {
     const s = fight();
     const t0 = used(s, 'airstrike', 1000, 400);
     t0.incoming = [{ skill: 'airstrike', x: 1000, y: 400, at: 0 }];
@@ -207,7 +204,6 @@ describe('airstrike (area bombing, ID-041, ID-139)', () => {
     t0.focusId = a.id;
     const after = landed(t0);
     expect(after.enemies).toEqual([]);
-    expect(after.cash).toBe(100 - SKILLS.airstrike.cost + 2 * ENEMIES.shambler.cash);
     expect(after.xp).toBe(2 * ENEMIES.shambler.xp);
     expect(after.focusId).toBeNull();
   });
@@ -230,7 +226,7 @@ describe('airstrike (area bombing, ID-041, ID-139)', () => {
     s = tick(s, 5);
     expect(s.incoming).toHaveLength(SKILLS.airstrike.count);
     s.offer = null;
-    s.wave = s.waveCount; // the last wave, cleared: the next step wins
+    atClock(s); // the clock out and the field clear: the next step wins
     s = tick(s, STEP);
     expect(s.outcome).not.toBe('fighting');
     expect(s.incoming).toEqual([]);
@@ -276,29 +272,18 @@ describe('cooldowns', () => {
 });
 
 describe('refusals', () => {
-  it('refuses an unresearched skill, short cash, a pick, a replacement or a finished fight', () => {
+  it('refuses an unresearched skill, a pick or a finished fight', () => {
     const none = newHorde(1, setup());
-    none.cash = 999;
     expect(useSkill(none, 'airstrike', 900, 200)).toEqual({
       ok: false,
       code: 'research-skill',
       skill: 'airstrike',
     });
-    const poor = fight(SKILLS.airstrike.cost - 1);
-    const before = structuredClone(poor);
-    expect(useSkill(poor, 'airstrike', 900, 200)).toEqual({
-      ok: false,
-      code: 'no-cash',
-    });
-    expect(poor).toEqual(before);
     const s = fight();
     expect(useSkill({ ...s, offer: [] }, 'airstrike', 900, 200)).toEqual({
       ok: false,
       code: 'pick-first',
     });
-    expect(useSkill({ ...s, replace: { injuredId: 'a' } as never }, 'airstrike', 900, 200)).toEqual(
-      { ok: false, code: 'pick-first' },
-    );
     expect(useSkill({ ...s, outcome: 'lost' }, 'airstrike', 900, 200)).toEqual({
       ok: false,
       code: 'horde-over',

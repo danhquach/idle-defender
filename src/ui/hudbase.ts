@@ -11,13 +11,7 @@ import {
   type Rarity,
   type SkillId,
 } from '../core/data.ts';
-import type {
-  DefenderSpec,
-  FightPostKind,
-  HordeState,
-  Post,
-  UpgradeId,
-} from '../core/hordetypes.ts';
+import type { DefenderSpec, HordeState, UpgradeId } from '../core/hordetypes.ts';
 import { highestBeaten, isEndless, type KitSlot } from '../core/hordeonly.ts';
 import { professionOf } from '../core/loadout.ts';
 import { modeOf, type Mode, type ModeProgress } from '../core/modes.ts';
@@ -56,20 +50,6 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   node.textContent = text;
   return node;
 }
-
-export const POST_NAME: Readonly<Record<FightPostKind, string>> = {
-  tower: 'Tower',
-  'wall-walk': 'Wall-walk post',
-  ground: 'Ground post',
-  line: 'Firing line',
-};
-export const slotName = (column: number, row: number): string =>
-  `Layer ${column + 1}, row ${row + 1}`;
-/** A wall-walk spot's name on its segment, top to bottom: "spot 1", "spot 2". */
-export const spotName = (spot: number): string => `spot ${spot + 1}`;
-export const postName = (p: Pick<Post, 'kind' | 'column' | 'row' | 'spot'>): string =>
-  `${POST_NAME[p.kind]} · ${slotName(p.column, p.row)}` +
-  (p.kind === 'wall-walk' ? `, ${spotName(p.spot ?? 0)}` : '');
 
 /**
  * A defender's name and the profession their loadout gives them: "Jack — Ripper"; a
@@ -287,11 +267,11 @@ export function bossFates(
     .map((b) => ({ name: bossName(b), dead: !s.enemies.some((e) => e.id === b.id) }));
 }
 
-/** A win's first line: "All 10 waves cleared · the Mutated Horror (Brood, Roar) is dead". */
+/** A win's first line: "Held 1:30 · the Mutated Horror (Brood, Roar) is dead". */
 export const clearedLine = (s: HordeState): string =>
   [
-    // A timed horde (ID-339): "Held 1:00 · cleared in 0:14 more".
-    s.timed ? heldLine(s) : `All ${s.waveCount} waves cleared`,
+    // "Held 1:00 · cleared in 0:14 more" (ID-339).
+    heldLine(s),
     ...bossFates(s).map((f) => `the ${f.name} is dead`),
   ].join(' · ');
 

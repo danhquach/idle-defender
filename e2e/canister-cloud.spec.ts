@@ -23,7 +23,7 @@ const PHONES: readonly [string, number, number][] = [['phone landscape 862', 862
 const NOW = 1_800_000_000_000;
 /** A Horde 3 camp with the Toxin Canister researched and picked as the starting throwable. */
 const CAMP: GameState = (() => {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 3,

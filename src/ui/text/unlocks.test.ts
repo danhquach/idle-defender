@@ -5,7 +5,7 @@ import { cardIndex, GATED_CARDS } from '../../core/cardindex.ts';
 import { newGame, type GameState } from '../../core/game.ts';
 import { startLine, UNLOCK_TEXT, unlockLine } from './unlocks.ts';
 
-const FRESH: GameState = newGame('horde');
+const FRESH: GameState = newGame();
 const OPEN: GameState = { ...FRESH, hordeNumber: 51, modes: { nightmare: 21 } };
 const row = (g: GameState, id: string) => cardIndex(g).find((r) => r.card === id)!;
 

@@ -75,7 +75,6 @@ import {
   type DebugFight,
   type DebugGame,
 } from '../core/debug.ts';
-import { replaceInjured, skipReplace } from '../core/replace.ts';
 import { createSkillKeys } from './skillkeys.ts';
 import { autoGunship } from '../core/hordegunship.ts';
 import {
@@ -267,7 +266,7 @@ export function start(root: HTMLElement, art: Art): void {
   const realStorage = browserStorage();
   const storage = realStorage && debugOn ? debugStorage(realStorage) : realStorage;
   const loaded = storage ? loadSave(storage) : { save: null, rejected: false };
-  let game: GameState = loaded.save?.game ?? newGame('horde', Date.now());
+  let game: GameState = loaded.save?.game ?? newGame(Date.now());
   // The world map (ID-219): a new game, or an older save, draws a fresh one.
   game = withMap(game, Date.now() >>> 0);
   // The fight under way, or null between hordes.
@@ -365,15 +364,6 @@ export function start(root: HTMLElement, art: Art): void {
       // again, as the first tap did (ID-279). Nothing happens where it is already so.
       goLandscape(window);
       squadNext();
-    },
-    (defenderId, postId) => {
-      if (!horde?.replace) return;
-      const sent = replaceInjured(horde, defenderId, postId);
-      if (sent.ok) horde = sent.state;
-      else hud.toast(refusalText(sent));
-    },
-    () => {
-      if (horde?.replace) horde = skipReplace(horde);
     },
     (skill) => arm(skill),
     (act) => {
@@ -943,7 +933,7 @@ export function start(root: HTMLElement, art: Art): void {
     // Debug (ID-372): the fight's own count is noted, the spawn amount applied and the tally started.
     let next = created;
     if (debugOn) {
-      spawnBase = next.timed?.total ?? 0;
+      spawnBase = next.timed.total;
       spawnChanges = [];
       startTally(next);
       if (spawnScale !== 1) {
@@ -1454,7 +1444,7 @@ export function start(root: HTMLElement, art: Art): void {
         return;
       }
       startedFresh = true;
-      replaceCamp(newGame('horde', Date.now()));
+      replaceCamp(newGame(Date.now()));
     },
     onCardSeen: () => writeHowToSeen(storage),
     backdrop: art[TITLE_PICTURE],
@@ -1625,7 +1615,7 @@ export function start(root: HTMLElement, art: Art): void {
     if (next && !e.repeat) setSpeed(next);
     // Q and W (ID-100) use the picked skills, left to right as their buttons stand.
     const slot = SKILL_KEYS.indexOf(name);
-    const skill = horde?.freeSkills ? skillSlots(horde)[slot] : undefined;
+    const skill = horde ? skillSlots(horde)[slot] : undefined;
     // They aim (Gunship Run: call) on release (ID-232); held for HOLD_MS they toggle that skill's Auto instead.
     if (slot >= 0 && skill && !e.repeat) {
       // A press whose release never came (an open dialog takes the key's keyup) is dropped.
@@ -1744,12 +1734,12 @@ export function start(root: HTMLElement, art: Art): void {
     const paused = document.hidden || dialogOpen() || held || turnPrompt.showing();
     const dt = frameStep(last, now, paused);
     last = paused ? null : now;
-    // The empty field runs fast (ID-164): the walk-in and the gaps between waves.
+    // The empty field runs fast (ID-164): the walk-in and the lulls.
     const pace = debugSpeed ?? (horde ? fightSpeed(speed, horde) : speed);
     hud.skipping(!paused && debugSpeed === null && pace > speed);
     if (dt > 0) {
       // Speed runs more of the core's fixed steps per frame, never longer ones; a pick
-      // or replacement stops the rest of the frame's steps in the core.
+      // stops the rest of the frame's steps in the core.
       if (horde) horde = tick(horde, dt * pace);
       if (!strikeHintSeen) maybeStrikeHint();
       // Auto-aim (ID-140): fires the Airstrike on the biggest group the moment it is ready.
@@ -1925,7 +1915,7 @@ export function start(root: HTMLElement, art: Art): void {
         spawnScale = x;
         // From the next spawn of a fight on; at camp it waits for the next fight.
         // In overtime nothing more is sent, so it waits for the next fight too.
-        if (horde?.outcome !== 'fighting' || !horde.timed || clockOut(horde)) return null;
+        if (horde?.outcome !== 'fighting' || clockOut(horde)) return null;
         const clock = clockOf(horde);
         const why = fight((s) => scaleSpawns(s, spawnBase, x));
         if (why === null) spawnChanges.push({ clock: Math.round(clock * 100) / 100, x });
@@ -1952,7 +1942,7 @@ export function start(root: HTMLElement, art: Art): void {
       },
       reset: () => {
         debugSpeed = null;
-        replaceCamp(newGame('horde', Date.now()));
+        replaceCamp(newGame(Date.now()));
       },
     };
   }

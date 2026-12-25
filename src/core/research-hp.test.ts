@@ -85,7 +85,7 @@ describe('the research HP ramp (ID-265)', () => {
     );
     // The demand is over the clock's seconds, and the ramp enters at its clock power.
     expect(s.gunDps).toBe(
-      (CARD.wallGun.share * (demand * researchHp(45) ** TIMED.researchHp)) / s.timed!.seconds,
+      (CARD.wallGun.share * (demand * researchHp(45) ** TIMED.researchHp)) / s.timed.seconds,
     );
   });
 });

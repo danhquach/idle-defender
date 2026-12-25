@@ -1,7 +1,6 @@
 // Canvas stand-ins and scene fixtures shared by the render*.test.ts files; never imported by game code.
 import { vi } from 'vitest';
 import { newBase } from '../core/base.ts';
-import { newGame } from '../core/game.ts';
 import { layoutOf } from '../core/horde.ts';
 import type { Layer } from '../core/hordetypes.ts';
 import { Animator } from './anim.ts';
@@ -9,7 +8,7 @@ import { SURROUND_BLOCK } from './ground.ts';
 import { type Scene } from './renderbase.ts';
 import { drawScene } from './render.ts';
 import { ART_IDS, ART_PX, type Art, type ArtId } from './sprites.ts';
-import { fieldHorde, withTurret } from '../core/testing.ts';
+import { crewGame, fieldHorde, withTurret } from '../core/testing.ts';
 
 export function scene(condition: number, energy: number, wallHp?: number) {
   const r = withTurret(newBase(), 'wall-walk', 0, 0);
@@ -85,7 +84,7 @@ export const VIEW = { w: 1600, h: 900 };
 
 /** A fight's scene with only what a test puts in it. */
 export function blank(): Scene {
-  const game = newGame();
+  const game = crewGame();
   const h = fieldHorde(game, 1);
   const empty = (l: Layer): Layer => ({
     ...l,

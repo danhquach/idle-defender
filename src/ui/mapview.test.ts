@@ -73,7 +73,7 @@ const person = (no: number, extra: Partial<RosterDefender> = {}): RosterDefender
 });
 
 function camp(bench = 5): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return withMap(
     {
       ...g,

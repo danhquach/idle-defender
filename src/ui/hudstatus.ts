@@ -7,11 +7,9 @@ import type { HordeState } from '../core/hordetypes.ts';
 import { type NoJoin } from '../core/hordeonly.ts';
 import { localOf, modeOf } from '../core/modes.ts';
 import { repairsLock, repairsState, skillLeft, skillLock } from '../core/skills.ts';
-import type { Refusal } from '../core/refusal.ts';
 import { lockText, hordeName, ACTIVE_SKILL_NAME } from './text/index.ts';
 import { xpToNext } from '../core/waves.ts';
 import { picksDone } from './hudclock.ts';
-import type { ButtonVariant } from './kit.ts';
 import {
   SKILL_KEYS,
   AUTO_KEY,
@@ -106,38 +104,19 @@ export function xpBar(s: Pick<HordeState, 'level' | 'xp' | 'timed'>): {
   };
 }
 
-/**
- * A skill button's look (ID-056). Locked is kept for a gate opened outside the
- * fight (a skill not yet researched), so it holds all fight; want of cash alone (the lock
- * run again with unlimited cash passes) is unaffordable; a passing refusal (cooling down,
- * already running, a pick open, nothing to patch or fix) leaves the plain button,
- * disabled, so no button changes shape mid-fight.
- */
-const variantOf = (
-  lock: Refusal | null,
-  withCash: () => Refusal | null,
-  gated = false,
-): ButtonVariant =>
-  gated ? 'locked' : lock !== null && withCash() === null ? 'unaffordable' : 'secondary';
-
-/** A locked HUD button's visible note; the full reason stays its tooltip. */
-export const LOCKED_NOTE = 'Needs research';
-
-/** A skill or repairs button: its label, its cost ('' while it shows seconds left) and look. */
+/** A skill or repairs button: its label, and why it can't be pressed. */
 export type HudButton = {
   label: string;
-  cost: string;
-  variant: ButtonVariant;
   disabled: boolean;
   reason: string;
 };
 
 /**
- * A card or replacement offer holds the skills mid-fight (ID-159): an armed skill stays
+ * A card offer holds the skills mid-fight (ID-159): an armed skill stays
  * armed for after the pick rather than being put away.
  */
-export function offerHolds(s: Pick<HordeState, 'outcome' | 'offer' | 'replace'>): boolean {
-  return s.outcome === 'fighting' && (s.offer !== null || s.replace !== null);
+export function offerHolds(s: Pick<HordeState, 'outcome' | 'offer'>): boolean {
+  return s.outcome === 'fighting' && s.offer !== null;
 }
 
 /** The share of a cooldown still to run, from 1 (just used) to 0 (ready), clamped. */
@@ -165,41 +144,26 @@ export function skillButtons(
   return SKILL_IDS.map((skill) => {
     const lock = skillLock(s, skill);
     const left = skillLeft(s, skill);
-    const { cost } = SKILLS[skill];
     // Readiness (ID-291) shortens it: the sweep runs over the researched number.
     const cooldown = skillCooldown(s, skill);
     const autoKey = skill === 'gunship' ? GUNSHIP_AUTO_KEY : AUTO_KEY;
     const aims = SKILLS[skill].aim === 'area';
     const name = ACTIVE_SKILL_NAME[skill];
-    // A squad's fight (ID-100): only the picked skills show, free, each with its key.
-    const free = s.freeSkills !== undefined;
+    // Only the picked skills show (ID-100), each with its key.
     const slot = skillSlots(s).indexOf(skill);
-    const key = free ? (SKILL_KEYS[slot] ?? null) : null;
+    const key = SKILL_KEYS[slot] ?? null;
     // A lone pick's ×2 (`skillPower`) works in the background, unlabelled (ID-174, PM).
     return {
       skill,
       label: left > 0 ? `${name} ${Math.ceil(left)}s` : name,
-      cost: left > 0 || free ? '' : String(cost),
-      variant: variantOf(
-        lock,
-        () => skillLock({ ...s, cash: Infinity }, skill),
-        !s.skills.includes(skill),
-      ),
       disabled: lock !== null,
       // How to aim and how to turn Auto on (ID-232): the tap, the hold and the E key.
-      // A skill with no key (a fight without free skills): a click aims, a hold or E sets Auto.
       reason:
         lockText(lock) ??
-        (aims
-          ? key
-            ? `${key}: aim · Hold ${key} or press ${autoKey}: Auto`
-            : `Click: aim · Hold or press ${autoKey}: Auto`
-          : key
-            ? `${key}: call · Hold ${key} or press ${autoKey}: Auto`
-            : `Click: call · Hold or press ${autoKey}: Auto`),
+        `${key}: ${aims ? 'aim' : 'call'} · Hold ${key} or press ${autoKey}: Auto`,
       // Still pressed while a card offer holds the skills: the pick leaves it armed (ID-159).
       armed: skill === armed && (lock === null || offerHolds(s)),
-      hidden: free && slot < 0,
+      hidden: slot < 0,
       key,
       cooling: left > 0,
       coolFrac: coolFrac(left, cooldown),
@@ -230,8 +194,6 @@ export function repairsButton(
         : spent
           ? 'Field Repairs · used'
           : 'Field Repairs',
-    cost: '',
-    variant: 'secondary',
     disabled: lock !== null,
     reason: lockText(lock) ?? reason,
     hidden: state === 'none',

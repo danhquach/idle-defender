@@ -25,7 +25,7 @@ const PHONES: readonly [string, number, number][] = [
 ];
 
 const T0 = Date.UTC(2026, 11, 10, 12, 0, 0);
-const SAVE = encodeSave(newGame('horde'), T0);
+const SAVE = encodeSave(newGame(), T0);
 if (decodeSave(SAVE) === null) throw new Error('save rejected');
 
 async function boot(page: Page, width: number, height: number): Promise<void> {

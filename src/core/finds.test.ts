@@ -41,7 +41,7 @@ const NOW = 1_700_000_000_000;
 const SEEDS = 3000;
 
 function camp(size = SQUAD_CAP, tech?: TechId[], next = 3): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const roster = Array.from({ length: size }, (_, i) => recruit(i + 1));
   return {
     ...g,
@@ -111,15 +111,8 @@ describe('the nodes', () => {
     });
     const bought = researchTech(g, D1);
     expect(bought.ok && bought.game.stock.scrap).toBe(9599);
-    expect(cleanTech([R3, G3, D3], newGame('horde'))).toEqual([]);
-    expect(cleanTech([D2, R1, G2, 'x', G1, D1, R2], newGame('horde'))).toEqual([
-      R1,
-      R2,
-      G1,
-      G2,
-      D1,
-      D2,
-    ]);
+    expect(cleanTech([R3, G3, D3], newGame())).toEqual([]);
+    expect(cleanTech([D2, R1, G2, 'x', G1, D1, R2], newGame())).toEqual([R1, R2, G1, G2, D1, D2]);
   });
 });
 

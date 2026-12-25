@@ -17,7 +17,7 @@ import { squadStatus } from './hudstatus.ts';
 const noop = (): void => {};
 
 function camp(extra: Partial<GameState> = {}): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 51,
@@ -30,7 +30,7 @@ function camp(extra: Partial<GameState> = {}): GameState {
 function hud() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+  const h = createHud(root, noop, noop, noop, noop, noop);
   return { root, h };
 }
 

@@ -34,7 +34,7 @@ const gun = (uid: string, base: WeaponId, rarity: Rarity): OwnedWeapon => ({
 });
 
 function camp(roster: RosterDefender[], armoury: OwnedWeapon[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return { ...g, hordeNumber: 3, roster, armoury, camp: { ...g.camp, recruits: roster.length } };
 }
 
@@ -77,7 +77,7 @@ describe('the Roster tabs (ID-086)', () => {
     const fight = {
       ...s,
       defenders: [{ ...a!, hp: 41.2 }],
-      injured: [{ defender: b!, postId: b!.postId, at: 3, offered: true, by: null }],
+      injured: [{ defender: b!, postId: b!.postId, at: 3, by: null }],
     };
     const tiles = rosterTiles(game, NOW, fight);
     expect(tiles[0]).toMatchObject({ health: `HP 42/${a!.maxHp}`, down: false });

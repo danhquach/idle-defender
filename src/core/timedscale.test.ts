@@ -1,7 +1,7 @@
 // ID-337: timed hordes, speed and armour by horde (design "Timed hordes" part 4, row T2). On a
 // timed horde every kind walks faster from Horde 10 (cap ×1.5, no walk above 180 px/s after every
 // buff) and a Brute's and a Horror's armour and its minimum grow by the gun level's step from
-// Horde 8. The full game (no clock) is unchanged.
+// Horde 8.
 import { describe, expect, it } from 'vitest';
 import { chooseCard } from './cards.ts';
 import {
@@ -23,34 +23,23 @@ import { newHorde, tick, tickInPlace } from './horde.ts';
 import { hitDamage } from './hordeshots.ts';
 import type { Bullet, Enemy, HordeSetup, HordeState } from './hordetypes.ts';
 import { enemy, horror, setup } from './testing.ts';
-import { armourOf, armourScale, speedScale, walkOf } from './timedhorde.ts';
+import { armourScale, speedScale } from './timedhorde.ts';
 
 const ROW = 4.5 * SEGMENT_HEIGHT;
 const BIG = 1e6;
 
-/** Horde `n` on the clock, or the full game's wave fight; nobody fires and nothing more spawns. */
-function fight(n: number, timed: boolean, over: Partial<HordeSetup> = {}): HordeState {
-  const s = newHorde(1, {
-    ...setup(),
-    hordeNumber: n,
-    ...(timed ? { harder: true } : {}),
-    ...over,
-  });
+/** Horde `n`; nobody fires and nothing more spawns. */
+function fight(n: number, over: Partial<HordeSetup> = {}): HordeState {
+  const s = newHorde(1, { ...setup(), hordeNumber: n, ...over });
   for (const d of s.defenders) d.nextShotAt = 1e9;
-  if (s.timed) s.timed.sent = s.timed.total;
-  else s.toSpawn = 0;
+  s.timed.sent = s.timed.total;
   return s;
 }
 const find = (s: HordeState, id: number): Enemy => s.enemies.find((e) => e.id === id)!;
 
 /** px/s `kind` walks in a Horde `n` fight, far out in the field, with `dress` applied first. */
-function pace(
-  n: number,
-  timed: boolean,
-  kind: EnemyKind,
-  dress?: (s: HordeState, e: Enemy) => void,
-): number {
-  const s = fight(n, timed);
+function pace(n: number, kind: EnemyKind, dress?: (s: HordeState, e: Enemy) => void): number {
+  const s = fight(n);
   const e = enemy(s, { kind, x: 900, y: 100, hp: BIG, maxHp: BIG });
   dress?.(s, e);
   const t = tick(s, STEP);
@@ -96,29 +85,26 @@ describe('the numbers (part 4)', () => {
       const kinds: EnemyKind[] = ['shambler', 'runner', 'brute'];
       // Read off a real step of a timed fight, not the formula; the table rounds to whole px/s.
       kinds.forEach((k, i) =>
-        expect(Math.abs(pace(n, true, k) - walks[i]!), `Horde ${n} ${k} px/s`).toBeLessThanOrEqual(
-          0.5,
-        ),
+        expect(Math.abs(pace(n, k) - walks[i]!), `Horde ${n} ${k} px/s`).toBeLessThanOrEqual(0.5),
       );
     }
   });
 });
 
 describe('speed in a fight', () => {
-  it('Hordes 1-10: every kind walks exactly as on the wave path', () => {
+  it('Hordes 1-10: every kind walks at exactly its base speed', () => {
     const kinds = Object.keys(ENEMIES).filter((k) => k !== 'horror') as EnemyKind[];
     for (let n = 1; n <= 10; n++)
-      for (const k of kinds) expect(pace(n, true, k), `Horde ${n} ${k}`).toBe(pace(n, false, k));
+      for (const k of kinds) expect(pace(n, k), `Horde ${n} ${k}`).toBeCloseTo(ENEMIES[k].speed, 9);
   });
 
-  it('the wave path does not scale: a Brute at Horde 50 walks 20 px/s, a timed one 30', () => {
-    expect(pace(50, false, 'brute')).toBeCloseTo(20, 9);
-    expect(pace(50, true, 'brute')).toBeCloseTo(30, 9);
-    expect(walkOf(fight(50, false))).toBe(1);
+  it('a Brute at Horde 50 walks 30 px/s, not its base 20', () => {
+    expect(ENEMIES.brute.speed).toBe(20);
+    expect(pace(50, 'brute')).toBeCloseTo(30, 9);
   });
 
   it('a boss walks faster too (one factor for every kind)', () => {
-    const s = fight(50, true);
+    const s = fight(50);
     const h = horror(s, 'regen', { x: 900, y: 100, hp: BIG, maxHp: BIG });
     const t = tick(s, STEP);
     expect((h.x - find(t, h.id).x) / STEP).toBeCloseTo(ENEMIES.horror.speed * 1.5, 9);
@@ -132,7 +118,7 @@ describe('speed in a fight', () => {
   };
 
   it('an enraged boss takes the horde factor and Enrage together (far under the cap)', () => {
-    const s = fight(100, true);
+    const s = fight(100);
     const h = horror(s, 'enrage', { x: 900, y: 100, hp: BIG, maxHp: BIG });
     h.horror!.enraged = true;
     const t = tick(s, STEP);
@@ -150,11 +136,11 @@ describe('speed in a fight', () => {
       (1 + BOSS_SKILL.roar.speed) *
       (1 + CARD.molotov.panic);
     expect(uncapped).toBeGreaterThan(TIMED.speedMax);
-    expect(pace(100, true, 'runner', buffs)).toBeCloseTo(TIMED.speedMax, 9);
-    // Positive control: the buffs are on (the wave path, uncapped, has them at ×1 speed).
-    expect(pace(100, false, 'runner', buffs)).toBeCloseTo(uncapped / 1.5, 9);
+    expect(pace(100, 'runner', buffs)).toBeCloseTo(TIMED.speedMax, 9);
+    // Positive control: the buffs are on (Horde 10 has them at ×1 speed, under the cap).
+    expect(pace(10, 'runner', buffs)).toBeCloseTo(uncapped / 1.5, 9);
     // Below the cap a buffed walk is not touched.
-    expect(pace(10, true, 'shambler', buffs)).toBeCloseTo(
+    expect(pace(10, 'shambler', buffs)).toBeCloseTo(
       ENEMIES.shambler.speed *
         (1 + SCREAMER.speed) *
         (1 + BOSS_SKILL.roar.speed) *
@@ -164,7 +150,7 @@ describe('speed in a fight', () => {
   });
 
   it('no enemy of any kind walks above 180 px/s over a buffed second at Horde 100', () => {
-    const s = fight(100, true);
+    const s = fight(100);
     const kinds = Object.keys(ENEMIES).filter((k) => k !== 'horror') as EnemyKind[];
     const ids = kinds.map((kind, i) => {
       const e = enemy(s, { kind, x: 1000, y: 60 + i * 50, hp: BIG, maxHp: BIG });
@@ -206,12 +192,11 @@ function shoot(s: HordeState, e: Enemy, damage: number): void {
 /** HP a still `kind` at x 300 loses to one bullet of `damage` in a Horde `n` fight. */
 function bullet(
   n: number,
-  timed: boolean,
   kind: EnemyKind,
   damage: number,
   over: Partial<HordeSetup> = {},
 ): number {
-  const s = fight(n, timed, over);
+  const s = fight(n, over);
   const e = enemy(s, { kind, x: 300, y: ROW, hp: BIG, maxHp: BIG, stunnedUntil: 1e9 });
   shoot(s, e, damage);
   return BIG - find(tick(s, STEP), e.id).hp;
@@ -221,27 +206,25 @@ describe('armour in a fight', () => {
   it('a level-matched bullet loses the same share to a Brute (and a Horror) at Hordes 8 and 50', () => {
     const at = (n: number): number => 10 * (1 + GUN_LEVEL_DAMAGE) ** (n - 8);
     for (const kind of ['brute', 'horror'] as const) {
-      const share = (n: number): number => bullet(n, true, kind, at(n)) / at(n);
+      const share = (n: number): number => bullet(n, kind, at(n)) / at(n);
       expect(share(50), kind).toBeCloseTo(share(8), 9);
       expect(share(8), kind).toBeCloseTo(
         1 - (kind === 'brute' ? BRUTE.armour : HORROR.armour) / 10,
         9,
       );
-      // The wave path keeps flat armour: the Horde 50 bullet barely notices it.
-      expect(bullet(50, false, kind, at(50)) / at(50)).toBeGreaterThan(share(50) + 0.1);
+      // Unscaled (flat) armour: the Horde 50 bullet would barely notice it.
+      expect(hitDamage({ kind } as Enemy, at(50)) / at(50)).toBeGreaterThan(share(50) + 0.1);
     }
   });
 
   it('a Brute at Horde 50 takes its scaled armour off a bullet through `fly`', () => {
-    expect(bullet(50, true, 'brute', 100)).toBeCloseTo(100 - BRUTE.armour * armourScale(50), 9);
-    expect(bullet(50, false, 'brute', 100)).toBeCloseTo(100 - BRUTE.armour, 9);
-    expect(armourOf(fight(50, false))).toBe(1);
+    expect(bullet(50, 'brute', 100)).toBeCloseTo(100 - BRUTE.armour * armourScale(50), 9);
   });
 
   it('a bullet weaker than the scaled armour still deals the scaled minimum', () => {
     const a = armourScale(50);
-    expect(bullet(50, true, 'brute', 5)).toBeCloseTo(BRUTE.min * a, 9);
-    expect(bullet(50, true, 'horror', 5)).toBeCloseTo(HORROR.min * a, 9);
+    expect(bullet(50, 'brute', 5)).toBeCloseTo(BRUTE.min * a, 9);
+    expect(bullet(50, 'horror', 5)).toBeCloseTo(HORROR.min * a, 9);
     expect(hitDamage({ kind: 'brute' } as Enemy, 1, false, false, 0, a)).toBeCloseTo(
       BRUTE.min * a,
       12,
@@ -251,7 +234,7 @@ describe('armour in a fight', () => {
       12,
     );
     // Plain kinds have no armour at any horde.
-    expect(bullet(50, true, 'shambler', 5)).toBeCloseTo(5, 9);
+    expect(bullet(50, 'shambler', 5)).toBeCloseTo(5, 9);
   });
 
   it('Armour-piercing still ignores its share of the scaled armour; an armour-piercing round all of it', () => {
@@ -264,7 +247,7 @@ describe('armour in a fight', () => {
     expect(hitDamage(brute, 100, true, false, 0, a)).toBe(100);
     // Through `fly`: Armour-piercing researched and an ammo card held.
     const tech: readonly TechId[] = ['armour-piercing'];
-    const s = fight(50, true, { tech });
+    const s = fight(50, { tech });
     const t = chooseCard({ ...s, offer: [{ kind: 'upgrade', id: TECH_FX.ammoCards[0]! }] }, 0);
     t.offer = null;
     const e = enemy(t, { kind: 'brute', x: 300, y: ROW, hp: BIG, maxHp: BIG, stunnedUntil: 1e9 });
@@ -275,7 +258,7 @@ describe('armour in a fight', () => {
 
   it('a Shock Rounds Mk III jump goes through the scaled armour too', () => {
     const tech: readonly TechId[] = ['shock-rounds', 'shock-rounds-mk2', 'shock-rounds-mk3'];
-    const s0 = fight(50, true, { tech });
+    const s0 = fight(50, { tech });
     const s = chooseCard({ ...s0, offer: [{ kind: 'upgrade', id: 'shock-rounds' }] }, 0);
     s.offer = null;
     const a = enemy(s, { x: 300, y: ROW, hp: BIG, maxHp: BIG, stunnedUntil: 1e9 });

@@ -10,7 +10,6 @@ const PINS: Pins = {
   'fight-over': [[{ code: 'fight-over' }, 'The fight is over']],
   'horde-over': [[{ code: 'horde-over' }, 'The horde is over']],
   'pick-card': [[{ code: 'pick-card' }, 'Pick a card first']],
-  'pick-replacement': [[{ code: 'pick-replacement' }, 'Pick a replacement first']],
   'pick-first': [[{ code: 'pick-first' }, 'Pick first']],
   'hold-slots': [[{ code: 'hold-slots' }, 'Survivors hold their slots']],
   'on-the-way': [[{ code: 'on-the-way' }, 'Already on the way']],
@@ -20,11 +19,7 @@ const PINS: Pins = {
   'no-wall': [[{ code: 'no-wall' }, 'No wall to stand on']],
   'research-skill': [[{ code: 'research-skill', skill: 'airstrike' }, 'Research Airstrike first']],
   'not-ready': [[{ code: 'not-ready' }, 'Not ready yet']],
-  'no-cash': [[{ code: 'no-cash' }, 'Not enough cash']],
   'aim-field': [[{ code: 'aim-field' }, 'Aim at the field']],
-  'buff-active': [[{ code: 'buff-active' }, 'Already active']],
-  'no-patch': [[{ code: 'no-patch' }, 'No wall to patch']],
-  'no-fix': [[{ code: 'no-fix' }, 'No turret to fix']],
   'pick-repairs': [[{ code: 'pick-repairs' }, 'No Field Repairs charge']],
   'repairs-used': [[{ code: 'repairs-used' }, 'Already used']],
   'wall-full': [[{ code: 'wall-full' }, 'The wall is full']],
@@ -175,6 +170,6 @@ describe('refusalText (ID-269)', () => {
 
   it('lockText: null when nothing is in the way', () => {
     expect(lockText(null)).toBeNull();
-    expect(lockText({ code: 'no-cash' })).toBe('Not enough cash');
+    expect(lockText({ code: 'kit-locked' })).toBe('Research it first');
   });
 });

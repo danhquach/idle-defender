@@ -52,7 +52,7 @@ const NOW = 1_700_000_000_000;
 
 /** A horde-only game with `n` survivors, the next new horde `next`, and `stash`. */
 function farmGame(n: number, next: number, stash: OwnedWeapon[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: next,
@@ -490,7 +490,7 @@ describe('XP from replays and losses (ID-098)', () => {
   const lostHolding = (s: HordeState, held: number): HordeState => ({
     ...s,
     outcome: 'lost' as const,
-    time: (held * s.timed!.seconds) / s.waveCount,
+    time: (held * s.timed.seconds) / s.waveCount,
   });
 
   it("a replay pays that horde's XP, half when more than 3 below the highest beaten", () => {
@@ -597,7 +597,7 @@ describe('Squad Power and Recommended Power (ID-098)', () => {
   });
 
   it('a new game (one survivor, a pistol) is green at Horde 1, which it always wins', () => {
-    const g = newGame('horde');
+    const g = newGame();
     expect(powerBand(squadPower(g), recommendedPower(1))).toBe('ok');
     expect(recommendedPower(2)).toBeLessThan(recommendedPower(3));
   });

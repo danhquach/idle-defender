@@ -65,7 +65,7 @@ describe('the debug save slot (ID-197)', () => {
     const store = memory({ [SAVE_KEY]: realRaw });
     const slot = debugStorage(store);
     expect(loadSave(slot).save).toBeNull();
-    expect(writeSave(slot, newGame('horde', 1), NOW)).toBe(true);
+    expect(writeSave(slot, newGame(1), NOW)).toBe(true);
     expect(loadSave(slot).save?.game.hordeNumber).toBe(1);
     expect(store.data.get(SAVE_KEY)).toBe(realRaw);
     expect(store.touched).not.toContain(SAVE_KEY);

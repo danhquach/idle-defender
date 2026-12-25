@@ -1,8 +1,9 @@
 // Design §4 "The pick", ID-291: Gunship Run joins the pre-horde pick once researched. Up to 2 picks; one
 // alone works ×2; a skill whose node is not researched is refused, and never joins a fight.
+import { crewGame } from './testing.ts';
 import { describe, expect, it } from 'vitest';
 import { SQUAD_SKILLS } from './data.ts';
-import { newGame, type GameState } from './game.ts';
+import type { GameState } from './game.ts';
 import {
   skillChoices,
   skillOpen,
@@ -10,13 +11,12 @@ import {
   startSquadHorde,
   toggleSkill,
 } from './hordeonly.ts';
-import { skillPower } from './hordelookup.ts';
 import type { SkillId } from './data.ts';
 import type { TechId } from './techdata.ts';
 
 const NOW = 1_700_000_000_000;
 const game = (pick: SkillId[], tech: TechId[] = []): GameState => ({
-  ...newGame(),
+  ...crewGame(),
   skillPick: pick,
   ...(tech.length > 0 ? { tech } : {}),
 });
@@ -57,8 +57,8 @@ describe('the skill pick with Gunship Run (ID-291)', () => {
     expect(skillPickPower(['airstrike'])).toBe(2);
     expect(skillPickPower(['airstrike', 'gunship'])).toBe(1);
     const t: TechId[] = ['gunship'];
-    expect(skillPower(startSquadHorde(game(['gunship'], t), 1, NOW))).toBe(2);
-    expect(skillPower(startSquadHorde(game(['airstrike', 'gunship'], t), 1, NOW))).toBe(1);
+    expect(startSquadHorde(game(['gunship'], t), 1, NOW).skillPower).toBe(2);
+    expect(startSquadHorde(game(['airstrike', 'gunship'], t), 1, NOW).skillPower).toBe(1);
   });
 
   it('a fight gets Gunship Run (and its cooldown key) only when picked and researched', () => {
@@ -69,7 +69,7 @@ describe('the skill pick with Gunship Run (ID-291)', () => {
     const stale = startSquadHorde(game(['airstrike', 'gunship']), 1, NOW);
     expect(stale.skills).toEqual(['airstrike']);
     expect(stale.cooldowns).toEqual({ airstrike: 0 });
-    expect(stale.freeSkills).toEqual({ power: 2 });
+    expect(stale.skillPower).toBe(2);
     expect(Object.hasOwn(stale, 'gunship')).toBe(false);
   });
 });

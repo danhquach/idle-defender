@@ -51,7 +51,7 @@ const STASH = [
  * out on patrol 1 (back last); Ed on patrol 2 (back first), holding a gun.
  */
 function camp(over: Partial<GameState> = {}): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const reserve = [
     named(2, 'Ana', gun('h1', 'rifle', 'military')),
     named(3, 'Bo'),

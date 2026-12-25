@@ -30,7 +30,7 @@ const THROWABLES = ['frag-grenades', 'flashbang', 'molotov'] as const satisfies 
 
 /** Horde `n` with `size` fresh survivors, each with the Pistol they start with. */
 function fresh(n: number, size: number): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return guards({
     ...g,
     hordeNumber: n,

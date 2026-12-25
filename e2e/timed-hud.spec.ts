@@ -34,7 +34,7 @@ const SURGE_HORDE = 5;
 const BOSS_HORDE = 30;
 
 function camp(): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: BOSS_HORDE,

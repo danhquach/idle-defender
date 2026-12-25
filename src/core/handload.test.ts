@@ -16,7 +16,7 @@ import { startSquadHorde } from './hordeonly.ts';
 import { squadAt } from './balance/shared.ts';
 import { playSquadHorde } from './sim.ts';
 import { critDamageOf, xpForLevel } from './stats.ts';
-import { enemy, setup, withTurret } from './testing.ts';
+import { enemy, setup, withTurret, noSpawns } from './testing.ts';
 
 const HL: TechId[] = ['hand-loads'];
 /** A plain owned gun of `base`; the free pistol is its own id. */
@@ -44,7 +44,7 @@ function fight(gun: Held, o: Opts = {}): HordeState {
   };
   const tech = o.tech ?? HL;
   const s = newHorde(o.seed ?? 1, { ...sp, ...(tech.length > 0 ? { tech } : {}) });
-  s.toSpawn = 0;
+  noSpawns(s);
   for (const d of s.defenders) if (d.id !== 'a') d.nextShotAt = 1e9;
   enemy(s, { hp: 1e12, maxHp: 1e12, x: 640, y: 360 });
   return s;
@@ -323,7 +323,7 @@ describe('the hand-load (ID-284)', () => {
     const r = withTurret(base, 'tower', 0, 5);
     base = r;
     const s = newHorde(1, { ...setup(), base, tech: HL });
-    s.toSpawn = 0;
+    noSpawns(s);
     s.defenders = [];
     s.bench = [];
     for (const p of s.posts) p.defenderId = null;

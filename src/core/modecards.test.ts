@@ -29,7 +29,7 @@ import { createRng } from './rng.ts';
 import { squadPick } from './sim.ts';
 import { squadAt } from './balance/shared.ts';
 import { xpForLevel } from './stats.ts';
-import { enemy, horror, pistol, setup } from './testing.ts';
+import { enemy, horror, pistol, setup, noSpawns } from './testing.ts';
 
 type Prog = Pick<GameState, 'hordeNumber' | 'mode' | 'modes'>;
 const at = (mode: Prog['mode'], modes: Prog['modes']): Prog => ({ hordeNumber: 60, mode, modes });
@@ -158,7 +158,7 @@ describe('where they show', () => {
     expect(share(9)).toBeLessThanOrEqual(0.15);
   });
 
-  it('a state with no card pool (the full game) never offers one', () => {
+  it('a state with no card pool never offers one', () => {
     const s = newHorde(1, setup());
     s.bosses = [{ kind: 'horror', skills: [...BOTH], stage: 1, hp: 1, elite: false, id: null }];
     expect(s.cardPool).toBeUndefined();
@@ -230,7 +230,7 @@ function shooting(
   taken: UpgradeId[] = [],
 ): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   s.taken = taken;
   horror(s, skills, { x: 700, y: 360 }, clock);
   return s;
@@ -248,7 +248,7 @@ describe('Suppressing Fire (ID-235)', () => {
   /** Horde 1 with no one firing, `taken` held, and `e` added: a far shambler unless overridden. */
   function quiet(taken: UpgradeId[], e: Partial<Enemy> = {}): { s: HordeState; e: Enemy } {
     const s = newHorde(1, setup());
-    s.toSpawn = 0;
+    noSpawns(s);
     s.taken = taken;
     for (const d of s.defenders) d.nextShotAt = 1e9;
     return { s, e: enemy(s, { x: 1200, y: 360, ...e }) };
@@ -260,7 +260,7 @@ describe('Suppressing Fire (ID-235)', () => {
 
   it(`puts any enemy a squad bullet hits under fire for ${CARD.suppress.seconds} s, then not again for ${CARD.suppress.cooldown} s`, () => {
     const s = newHorde(1, setup());
-    s.toSpawn = 0;
+    noSpawns(s);
     s.taken = ['suppressing-fire'];
     const id = enemy(s, { x: 700, hp: 1e6, maxHp: 1e6 }).id;
     const of = (t: HordeState): Enemy => t.enemies.find((o) => o.id === id)!;
@@ -359,7 +359,7 @@ describe('Cauterise (ID-245)', () => {
   /** Horde 1, a far-from-dead enemy in range, `taken` held, ticked until a squad bullet hit it. */
   function scorchedBy(taken: UpgradeId[], skills?: BossSkill[]): { t: HordeState; e: Enemy } {
     const s = newHorde(1, setup());
-    s.toSpawn = 0;
+    noSpawns(s);
     s.taken = taken;
     const e = skills
       ? horror(s, skills, { x: 700, y: 360 }, { nextAt: 100 })
@@ -426,7 +426,7 @@ describe('Cauterise (ID-245)', () => {
   describe("takes 'more damage from every source'", () => {
     const quiet = (scorch: boolean): { s: HordeState; e: Enemy } => {
       const s = newHorde(1, setup());
-      s.toSpawn = 0;
+      noSpawns(s);
       for (const d of s.defenders) d.nextShotAt = 1e9;
       const e = enemy(s, { x: 1200, y: 360, hp: 1e6, maxHp: 1e6 });
       if (scorch) e.scorchUntil = 100;
@@ -630,7 +630,7 @@ describe('Momentum (ID-245)', () => {
     streak?: number,
   ): HordeState {
     const s = newHorde(1, setup());
-    s.toSpawn = 0;
+    noSpawns(s);
     s.taken = taken;
     if (streak !== undefined) s.streak = streak;
     for (const d of s.defenders) {
@@ -717,7 +717,7 @@ describe('Momentum (ID-245)', () => {
   it('a frag, a wire bleed and a trap kill each count 1; a Swollen’s own blast counts 0', () => {
     const one = (setupFn: (s: HordeState) => void, extra: UpgradeId[] = []): HordeState => {
       const s = newHorde(1, setup());
-      s.toSpawn = 0;
+      noSpawns(s);
       s.taken = ['momentum', ...extra];
       for (const d of s.defenders) d.nextShotAt = 1e9;
       setupFn(s);
@@ -760,7 +760,7 @@ describe('Momentum (ID-245)', () => {
     expect(trap.streak).toBe(1);
     // A Swollen blowing itself up on the wall is not paid for: it counts nothing.
     const swollen = newHorde(1, setup());
-    swollen.toSpawn = 0;
+    noSpawns(swollen);
     swollen.taken = ['momentum'];
     for (const d of swollen.defenders) d.nextShotAt = 1e9;
     enemy(swollen, { kind: 'swollen', x: 521, y: 4.5 * SEGMENT_HEIGHT, hp: 60, maxHp: 60 });
@@ -841,7 +841,7 @@ describe('Adrenaline (ID-245)', () => {
   /** Horde 1, survivor a alone in the camp beside a brute that hits it once a step cycle. */
   function mauled(taken: UpgradeId[], maxHp: number, hp = maxHp): HordeState {
     const s = newHorde(1, setup());
-    s.toSpawn = 0;
+    noSpawns(s);
     s.taken = taken;
     s.defenders = s.defenders.slice(0, 1);
     const a = s.defenders[0]!;
@@ -970,7 +970,7 @@ describe('Adrenaline (ID-245)', () => {
   it('a turret’s fire rate is unchanged while a boost runs', () => {
     const shots = (rush: boolean): number => {
       const s = newHorde(1, setup());
-      s.toSpawn = 0;
+      noSpawns(s);
       s.taken = ON;
       s.energy = 1e6;
       for (const d of s.defenders) d.nextShotAt = 1e9;
@@ -1006,7 +1006,7 @@ describe('Adrenaline (ID-245)', () => {
         ...setup(),
         roster: [{ id: 'a', name: 'A', loadout: pistol(), xp: xpForLevel(21), job: 'paramedic' }],
       });
-      s.toSpawn = 0;
+      noSpawns(s);
       s.taken = ON;
       const d = s.defenders[0]!;
       d.nextShotAt = 1e9;
@@ -1040,7 +1040,7 @@ describe('Adrenaline (ID-245)', () => {
   it('the squad shoots faster while it runs', () => {
     const gap = (rush: boolean): number => {
       const s = newHorde(1, setup());
-      s.toSpawn = 0;
+      noSpawns(s);
       s.taken = ON;
       if (rush) s.rush = { at: 0, by: 'a', until: 1e6 };
       enemy(s, { x: 700, y: 360, hp: 1e9, maxHp: 1e9 });
@@ -1062,7 +1062,7 @@ describe('Gas Masks (ID-356)', () => {
   /** Horde 1, survivor a alone at 50% HP, a Poison pool on them, the card held when `masks`. */
   function pooled(masks: boolean, cloud = false): HordeState {
     const s = newHorde(1, setup());
-    s.toSpawn = 0;
+    noSpawns(s);
     s.taken = masks ? ['gas-masks'] : [];
     s.defenders = s.defenders.slice(0, 1);
     const a = s.defenders[0]!;
@@ -1122,7 +1122,7 @@ describe('Adrenaline on a wall hit (ID-356)', () => {
   /** Horde 1 with a brute at the wall about to strike a segment; survivors never shoot. */
   function struck(taken: UpgradeId[]): HordeState {
     const s = newHorde(1, setup());
-    s.toSpawn = 0;
+    noSpawns(s);
     s.taken = taken;
     for (const d of s.defenders) d.nextShotAt = 1e9;
     enemy(s, {

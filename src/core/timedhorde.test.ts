@@ -56,9 +56,9 @@ Object.assign(TIMED.clockHp, { horde: 1, boss: 1 });
 (TIMED as { rush: number }).rush = 2;
 (TIMED as { bossFirst: number }).bossFirst = 20;
 
-/** A timed Horde `n` under the harder rules; the first defender never fires and cannot fall. */
+/** A Horde `n`; the first defender never fires and cannot fall. */
 function timedFight(n = 1, over: Partial<HordeSetup> = {}, seed = 1): HordeState {
-  const s = newHorde(seed, { ...setup(), hordeNumber: n, harder: true, ...over });
+  const s = newHorde(seed, { ...setup(), hordeNumber: n, ...over });
   s.defenders[0]!.nextShotAt = 1e9;
   Object.assign(s.defenders[0]!, { hp: 1e9, maxHp: 1e9 });
   return s;
@@ -71,7 +71,7 @@ const plain = (s: HordeState): number[] =>
 /** Steps `s` to the end of its clock, counting every plain enemy id it ever shows (its own tally). */
 function tally(s: HordeState, mid?: (s: HordeState) => void): Set<number> {
   const seen = new Set<number>();
-  const steps = Math.round(s.timed!.seconds / STEP) + 2;
+  const steps = Math.round(s.timed.seconds / STEP) + 2;
   for (let i = 0; i < steps; i++) {
     run(s, STEP);
     for (const id of plain(s)) seen.add(id);
@@ -87,7 +87,7 @@ describe('a squad fight (ID-336, ID-343)', () => {
       expect(s.timed).toBeDefined();
       expect(s.bosses.every((b) => b.at !== undefined)).toBe(true);
     }
-    expect(startSquadHorde(squadAt(5, 1), 3, 0, 5).timed?.total).toBe(84);
+    expect(startSquadHorde(squadAt(5, 1), 3, 0, 5).timed.total).toBe(84);
   });
 });
 
@@ -204,9 +204,9 @@ describe('the XP scale and the picks', () => {
     const s = timedFight(35, { theme: 'stampede' });
     const t = themeScale('stampede', 35, false);
     // No pick opens mid-count, so every point of XP paid is on `xp`.
-    s.timed!.picks = 0;
-    expect(s.timed!.xp).toBeCloseTo(xpScale(35, false) * t.xp, 12);
-    expect(s.timed!.total).toBe(221);
+    s.timed.picks = 0;
+    expect(s.timed.xp).toBeCloseTo(xpScale(35, false) * t.xp, 12);
+    expect(s.timed.total).toBe(221);
     // 20 plain kills pay the floor of 20 x the owed XP, the fraction carried.
     let paid = 0;
     for (let i = 0; i < 20; i++) {
@@ -216,12 +216,12 @@ describe('the XP scale and the picks', () => {
       paid += s.xp - before;
       expect(s.enemies.includes(e)).toBe(false);
     }
-    expect(paid).toBe(Math.floor(20 * ENEMIES.shambler.xp * s.timed!.xp + 1e-9));
+    expect(paid).toBe(Math.floor(20 * ENEMIES.shambler.xp * s.timed.xp + 1e-9));
   });
 
   it("pays a boss, a mini-boss and a brood Shambler their kind's XP", () => {
     const s = timedFight(5);
-    s.timed!.picks = 0;
+    s.timed.picks = 0;
     const before = s.xp;
     horror(s, 'regen', { hp: 0, wave: 1 });
     enemy(s, { kind: 'brute', hp: 0, elite: true, wave: 1 });
@@ -233,7 +233,7 @@ describe('the XP scale and the picks', () => {
   it('offers at most timed.picks picks in all: chooseCard and skipOffer both stop at the cap', () => {
     // The cap enforces the total (6, boss 9), not a sliding 10 s window.
     const s = timedFight(1);
-    s.level = s.timed!.picks + 1;
+    s.level = s.timed.picks + 1;
     s.xp = 1e6;
     levelUp(s, rngFrom(s.rng));
     expect(s.offer).toBeNull();
@@ -241,14 +241,14 @@ describe('the XP scale and the picks', () => {
     // The last pick opens with two levels of XP banked; taking or skipping it opens no more.
     const last = (): HordeState => {
       const t = timedFight(1);
-      t.level = t.timed!.picks;
+      t.level = t.timed.picks;
       t.xp = 1e6;
       levelUp(t, rngFrom(t.rng));
       expect(t.offer).not.toBeNull();
       return t;
     };
     const taken = chooseCard(last(), 0);
-    expect(taken.level).toBe(taken.timed!.picks + 1);
+    expect(taken.level).toBe(taken.timed.picks + 1);
     expect(taken.offer).toBeNull();
     expect(taken.xp).toBeGreaterThan(xpToNext(taken.level));
     const skipped = skipOffer(last());
@@ -261,10 +261,10 @@ describe('exact N and the spawn ledger', () => {
   it('sends exactly N plain enemies on a plain horde (Horde 11)', () => {
     const s = timedFight(11);
     const seen = tally(s);
-    expect(s.timed!.total).toBe(120);
+    expect(s.timed.total).toBe(120);
     expect(seen.size).toBe(120);
-    expect(s.timed!.sent).toBe(120);
-    expect(s.timed!.dropped).toBeUndefined();
+    expect(s.timed.sent).toBe(120);
+    expect(s.timed.dropped).toBeUndefined();
     expect(s.toSpawn).toBe(0);
   });
 
@@ -272,21 +272,21 @@ describe('exact N and the spawn ledger', () => {
     const s = timedFight(35, { theme: 'stampede' });
     const seen = tally(s);
     expect(seen.size).toBe(221);
-    expect(s.timed!.sent).toBe(221);
-    expect(s.timed!.dropped).toBeUndefined();
+    expect(s.timed.sent).toBe(221);
+    expect(s.timed.dropped).toBeUndefined();
   });
 
   it('still sends N when float drift leaves the ledger short: the last step sends the rest', () => {
     const s = timedFight(11);
     const seen = tally(s, (m) => {
-      m.timed!.owed -= 1e-6;
+      m.timed.owed -= 1e-6;
     });
     expect(seen.size).toBe(120);
-    expect(s.timed!.sent).toBe(120);
+    expect(s.timed.sent).toBe(120);
     const hole = timedFight(11);
     const seen2 = tally(hole, (m) => {
       // The ledger loses everything it owed mid-fight.
-      m.timed!.owed = 0;
+      m.timed.owed = 0;
     });
     expect(seen2.size).toBe(120);
   });
@@ -313,10 +313,10 @@ describe('exact N and the spawn ledger', () => {
     const s = run(timedFight(5), 10);
     s.offer = [{ kind: 'upgrade', id: 'sharpshooter' }];
     const { time, timed } = s;
-    const before = JSON.stringify({ time, sent: timed!.sent, owed: timed!.owed });
+    const before = JSON.stringify({ time, sent: timed.sent, owed: timed.owed });
     const after = tick(s, 5);
     expect(
-      JSON.stringify({ time: after.time, sent: after.timed!.sent, owed: after.timed!.owed }),
+      JSON.stringify({ time: after.time, sent: after.timed.sent, owed: after.timed.owed }),
     ).toBe(before);
   });
 
@@ -330,10 +330,10 @@ describe('exact N and the spawn ledger', () => {
     for (const id of plain(s)) seen.add(id);
     expect(s.offer).not.toBeNull();
     const t = s.time;
-    const sent = s.timed!.sent;
+    const sent = s.timed.sent;
     const held = tick(s, 5);
     expect(held.time).toBe(t);
-    expect(held.timed!.sent).toBe(sent);
+    expect(held.timed.sent).toBe(sent);
     let next = chooseCard(held, 0);
     for (let i = 0; i < 40 && !clockOut(next); i++) {
       next = tickInPlace(next, STEP);
@@ -341,10 +341,10 @@ describe('exact N and the spawn ledger', () => {
     }
     next = tickInPlace(next, STEP);
     for (const id of plain(next)) seen.add(id);
-    expect(next.timed!.sent).toBe(next.timed!.total);
-    expect(next.timed!.dropped).toBeUndefined();
-    expect(seen.size).toBe(next.timed!.total);
-    expect(next.level - 1).toBeLessThanOrEqual(next.timed!.picks);
+    expect(next.timed.sent).toBe(next.timed.total);
+    expect(next.timed.dropped).toBeUndefined();
+    expect(seen.size).toBe(next.timed.total);
+    expect(next.level - 1).toBeLessThanOrEqual(next.timed.picks);
     expect(clockOut(next)).toBe(true);
   });
 });
@@ -361,26 +361,26 @@ describe('the live cap', () => {
     park(s, 300);
     expect(capRoom(s)).toBe(0);
     run(s, 20);
-    expect(s.timed!.sent).toBe(0);
-    expect(s.timed!.owed).toBeGreaterThan(10);
+    expect(s.timed.sent).toBe(0);
+    expect(s.timed.owed).toBeGreaterThan(10);
     s.enemies.splice(0, 10);
     run(s, STEP);
-    expect(s.timed!.sent).toBe(10);
+    expect(s.timed.sent).toBe(10);
     expect(s.enemies.length).toBe(300);
   });
 
   it('drops what is unsent at the clock end, still brings its mini-boss, and wins only with it dead', () => {
     // Horde 4 brings its preview mini-boss at 75% of the clock.
     const s = timedFight(4);
-    s.timed!.picks = 0;
+    s.timed.picks = 0;
     park(s, 300);
-    s.timed!.skip = 40;
+    s.timed.skip = 40;
     run(s, 5);
     expect(s.bosses[0]!.id).toBeNull();
-    s.timed!.skip = 58;
+    s.timed.skip = 58;
     run(s, 4);
     expect(clockOut(s)).toBe(true);
-    expect(s.timed!.dropped).toBe(s.timed!.total);
+    expect(s.timed.dropped).toBe(s.timed.total);
     expect(s.toSpawn).toBe(0);
     const boss = s.bosses[0]!;
     expect(boss.id).not.toBeNull();
@@ -397,15 +397,15 @@ describe('the live cap', () => {
 describe('win, loss and overtime', () => {
   it('is not won on an empty field before the clock ends', () => {
     const s = timedFight(1);
-    s.timed!.sent = s.timed!.total;
+    s.timed.sent = s.timed.total;
     run(s, 40);
     expect(s.outcome).toBe('fighting');
   });
 
   it('is won the step the field is clear once the clock is out, and not before', () => {
     const s = timedFight(1);
-    s.timed!.skip = 62;
-    s.timed!.sent = s.timed!.total;
+    s.timed.skip = 62;
+    s.timed.sent = s.timed.total;
     const e = enemy(s, { x: 1500, hp: 1e9, maxHp: 1e9, stunnedUntil: 1e9, wave: 1 });
     run(s, 2);
     expect(s.outcome).toBe('fighting');
@@ -416,13 +416,13 @@ describe('win, loss and overtime', () => {
 
   it('on a boss horde needs every boss come and dead, even with an empty field after 0:30', () => {
     const s = timedFight(10);
-    expect(s.timed!.seconds).toBe(90);
+    expect(s.timed.seconds).toBe(90);
     expect(s.bosses.every((b) => b.at === 30)).toBe(true);
     // Jumped to 0:00 before 0:30 (the real arrival time): no boss has come, the field is empty.
     const jumped = jumpToZero(s);
     if (!jumped.ok) throw new Error(jumped.reason);
     const sim = jumped.state;
-    sim.timed!.sent = sim.timed!.total;
+    sim.timed.sent = sim.timed.total;
     expect(sim.bosses.every((b) => b.id === null)).toBe(true);
     run(sim, STEP);
     // The next step brings every boss, and the fight stays on until they die.
@@ -437,8 +437,8 @@ describe('win, loss and overtime', () => {
 
   it('wins before it loses: an empty field at the clock end with the fall nearly due', () => {
     const s = timedFight(1);
-    s.timed!.skip = 62;
-    s.timed!.sent = s.timed!.total;
+    s.timed.skip = 62;
+    s.timed.sent = s.timed.total;
     s.fallingFor = FALL_WARNING - STEP / 2;
     run(s, STEP);
     expect(s.outcome).toBe('won');
@@ -446,8 +446,8 @@ describe('win, loss and overtime', () => {
 
   it('winning offers no pick: the XP stays banked', () => {
     const s = timedFight(1);
-    s.timed!.skip = 62;
-    s.timed!.sent = s.timed!.total;
+    s.timed.skip = 62;
+    s.timed.sent = s.timed.total;
     s.xp = 1e6;
     run(s, STEP);
     expect(s.outcome).toBe('won');
@@ -469,11 +469,11 @@ describe('win, loss and overtime', () => {
     expect(during.outcome).toBe('lost');
     expect(clockOut(during)).toBe(false);
     const over = camped();
-    over.timed!.skip = 62;
+    over.timed.skip = 62;
     for (let i = 0; i < 40 * 30 && over.outcome === 'fighting'; i++) run(over, STEP);
     expect(over.outcome).toBe('lost');
     const boss = camped();
-    boss.timed!.skip = 62;
+    boss.timed.skip = 62;
     enemy(boss, { kind: 'horror', x: 1500, hp: 1e9, maxHp: 1e9, stunnedUntil: 1e9, wave: 1 });
     for (let i = 0; i < 40 * 30 && boss.outcome === 'fighting'; i++) run(boss, STEP);
     expect(boss.outcome).toBe('lost');
@@ -492,7 +492,7 @@ describe('arrivals and boss HP', () => {
 
   it.each([4, 5, 11, 20])('gives a boss or elite its stage HP in Horde %i', (n) => {
     const timed = timedFight(n);
-    timed.timed!.skip = 100;
+    timed.timed.skip = 100;
     run(timed, STEP);
     expect(timed.bosses.every((b) => b.id !== null)).toBe(true);
     for (const [i, b] of timed.bosses.entries()) {
@@ -516,7 +516,7 @@ describe('stages, rarity, loss share', () => {
     expect(s.waveCount).toBe(10);
     run(s, 30);
     expect(s.wave).toBe(6);
-    s.timed!.skip = 100;
+    s.timed.skip = 100;
     run(s, STEP);
     expect(s.wave).toBe(10);
   });
@@ -552,7 +552,7 @@ describe('stages, rarity, loss share', () => {
     const jumped = jumpToZero(s);
     if (!jumped.ok) throw new Error(jumped.reason);
     const w = jumped.state;
-    w.timed!.sent = w.timed!.total;
+    w.timed.sent = w.timed.total;
     w.enemies = [];
     w.bosses.forEach((b) => (b.id = 1e6));
     run(w, 2 * STEP);
@@ -566,7 +566,7 @@ describe('stages, rarity, loss share', () => {
     expect(stagesHeld(s)).toBe(0);
     s.time = 15;
     expect(stagesHeld(s)).toBe(2);
-    s.timed!.skip = 100;
+    s.timed.skip = 100;
     expect(stagesHeld(s)).toBe(10);
   });
 
@@ -616,7 +616,7 @@ describe('stages, rarity, loss share', () => {
 
   it('sizes the first wire for the crowd due in the window', () => {
     const s = timedFight(11);
-    expect(s.wire[0]!.max).toBe(wireMax(1, dueWithin(s.timed!, 0, CARD.wire.window)));
+    expect(s.wire[0]!.max).toBe(wireMax(1, dueWithin(s.timed, 0, CARD.wire.window)));
   });
 });
 
@@ -630,13 +630,13 @@ describe('field repairs, breach, clock', () => {
     held.defenders[0]!.nextShotAt = 1e9;
     run(held, 30);
     expect(held.wave).toBeGreaterThan(3);
-    held.timed!.skip = 100;
+    held.timed.skip = 100;
     run(held, 3);
     expect(clockOut(held)).toBe(true);
     expect(repairsState(held)).toBe('ready');
     // Refused once won.
     held.layers[0]!.segments.find((g) => g.kind !== null)!.hp = 1;
-    held.timed!.sent = held.timed!.total;
+    held.timed.sent = held.timed.total;
     held.enemies = [];
     held.bosses.forEach((b) => (b.id = 1e6));
     run(held, 2 * STEP);
@@ -644,7 +644,7 @@ describe('field repairs, breach, clock', () => {
     expect(repairsLock(held)).toMatchObject({ ok: false, code: 'horde-over' });
   });
 
-  it('records the clock at a crossing on a timed fight, none on the full game’s wave fight', () => {
+  it('records the clock at a crossing', () => {
     const cross = (s: HordeState): HordeState['breaches'] => {
       const line = s.layers[0]!.x + WALL.depth;
       const e = enemy(s, { x: line - 5, y: 100 });
@@ -652,29 +652,26 @@ describe('field repairs, breach, clock', () => {
       return s.breaches;
     };
     const s = timedFight(1);
-    s.timed!.skip = 7.5;
+    s.timed.skip = 7.5;
     s.time = 2;
     expect(cross(s)[0]!.time).toBe(9.5);
-    const w = newHorde(1, setup());
-    expect(cross(w).length).toBe(1);
-    expect('time' in w.breaches[0]!).toBe(false);
   });
 
   it('adds the debug jump to the clock without moving fight time', () => {
     const s = timedFight(1);
     s.time = 10;
-    s.timed!.skip = 5;
+    s.timed.skip = 5;
     expect(clockOf(s)).toBe(15);
     expect(overtimeOf(s)).toBe(0);
   });
 });
 
 describe('the surge tag (ID-339)', () => {
-  it('marks the enemies that come inside a surge, and only those; the full game never does', () => {
+  it('marks the enemies that come inside a surge, and only those', () => {
     const s = timedFight(5);
     const first = new Set<number>();
     const tagged = new Set<number>();
-    const steps = Math.round(s.timed!.seconds / STEP);
+    const steps = Math.round(s.timed.seconds / STEP);
     for (let i = 0; i < steps; i++) {
       const t = s.time;
       run(s, STEP);
@@ -688,9 +685,6 @@ describe('the surge tag (ID-339)', () => {
     }
     expect(tagged.size).toBeGreaterThan(0);
     expect(tagged.size).toBeLessThan(first.size);
-    const wave = newHorde(1, { ...setup(), hordeNumber: 5 });
-    run(wave, 5);
-    expect(wave.enemies.some((e) => e.surge)).toBe(false);
   });
 });
 
@@ -752,12 +746,7 @@ describe('the shipping ramp (ID-341)', () => {
 });
 
 describe('the scripted player’s Toxic Bomb focus (ID-341)', () => {
-  it('does nothing on a wave fight, focuses a boss in its wind-up and lets go after it', () => {
-    const wave = newHorde(1, { ...setup(), hordeNumber: 10 });
-    horror(wave, 'toxic', {}, { nextAt: wave.time + 0.5 });
-    focusToxicBoss(wave);
-    expect(wave.focusId).toBeNull();
-
+  it('focuses a boss in its wind-up and lets go after it', () => {
     const s = timedFight(10);
     const boss = horror(s, 'toxic', {}, { nextAt: s.time + 0.5 });
     focusToxicBoss(s);

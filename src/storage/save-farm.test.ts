@@ -17,7 +17,7 @@ type Loose = any;
 
 /** Horde-only after 4 first clears (each new survivor accepted) and 2 replays of Horde 3. */
 function farmed(): GameState {
-  let g = newGame('horde');
+  let g = newGame();
   for (let i = 0; i < 4; i++) {
     g = acceptJoins(finishSquadHorde(g, { ...startSquadHorde(g, 100 + i, NOW), outcome: 'won' }));
   }

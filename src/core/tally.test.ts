@@ -11,8 +11,7 @@ import { enemy, setup } from './testing.ts';
 import { newHorde } from './horde.ts';
 
 const NOW = 1_700_000_000_000;
-const fresh = (n = 3): HordeState =>
-  startSquadHorde({ ...newGame('horde', 1), hordeNumber: n }, 9, NOW, n);
+const fresh = (n = 3): HordeState => startSquadHorde({ ...newGame(1), hordeNumber: n }, 9, NOW, n);
 
 /** Plays `steps` steps, adding up the HP the enemies lost (a dead one's last HP) and the deaths. */
 function run(s0: HordeState, steps: number) {

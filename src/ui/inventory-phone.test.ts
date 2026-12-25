@@ -26,7 +26,7 @@ const named = (no: number, name: string, held?: OwnedWeapon): RosterDefender => 
 
 /** Zed and Yu in the squad; Ana and Bo on the bench; three guns in the stash. */
 function camp(): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 9,

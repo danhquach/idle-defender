@@ -1,18 +1,15 @@
 // Where things are on the field (ID-331): radius, wall front, segments, breaches, placement.
 import { ELITE, ENEMIES, type EnemyKind, FIELD, SEGMENT_HEIGHT, SEGMENTS, WALL } from './data.ts';
 import { clockOf, timedHp, timedScale } from './timedhorde.ts';
-import { enemyHp } from './waves.ts';
 import type { Enemy, HordeState } from './hordetypes.ts';
 
 /** An enemy's body radius: its kind's, `ELITE.size` times that for a mini-boss (ID-099). */
 export const radiusOf = (e: Pick<Enemy, 'kind' | 'elite'>): number =>
   ENEMIES[e.kind].radius * (e.elite ? ELITE.size : 1);
 
-/** A new enemy of `kind` at `(x, y)` with this wave's HP (a timed horde's flat HP, ID-336). */
+/** A new enemy of `kind` at `(x, y)` with the horde's flat HP (ID-336). */
 export function place(s: HordeState, kind: EnemyKind, x: number, y: number): Enemy {
-  const hp = s.timed
-    ? timedHp(kind, s.hordeNumber, timedScale(s))
-    : enemyHp(kind, s.hordeNumber, s.wave, s.hpScale);
+  const hp = timedHp(kind, s.hordeNumber, timedScale(s));
   const e: Enemy = {
     id: s.nextEnemyId++,
     kind,
@@ -80,7 +77,7 @@ export function breach(s: HordeState, e: Enemy, fromX: number, over = false): vo
       row,
       // The wave it came with: horde-only waves overlap (ID-128).
       wave: e.wave ?? s.wave,
-      ...(s.timed ? { time: clockOf(s) } : {}),
+      time: clockOf(s),
       through: over ? 'climbed' : (l.segments[row]?.kind ?? 'gap'),
     });
   }

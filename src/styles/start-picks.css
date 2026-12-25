@@ -109,7 +109,7 @@
 }
 
 .hud-skill-pick[hidden],
-.hud-shop-item[hidden],
+.hud-skills-item[hidden],
 .hud-skill-key[hidden] {
   display: none;
 }

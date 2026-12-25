@@ -18,7 +18,7 @@ const FRAME = 1 / 60;
 
 /** Horde `horde` of a horde-only game with `n` survivors. */
 function fight(horde = 1, n = 1): HordeState {
-  const g = newGame('horde');
+  const g = newGame();
   return startSquadHorde(
     {
       ...g,
@@ -181,10 +181,9 @@ describe('the empty field fast-forwards (ID-164)', () => {
     expect(() => quietField(lost)).not.toThrow();
   });
 
-  it('never runs a card offer, a replacement or a finished fight fast', () => {
+  it('never runs a card offer or a finished fight fast', () => {
     const s = fight();
     expect(quietField({ ...s, offer: [] })).toBe(false);
-    expect(quietField({ ...s, replace: { injuredId: 'x', postId: null } })).toBe(false);
     expect(quietField({ ...s, outcome: 'won' })).toBe(false);
     expect(quietField({ ...s, outcome: 'lost' })).toBe(false);
   });
@@ -195,7 +194,7 @@ describe('the fast-forward chip (ID-164)', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
     const noop = (): void => {};
-    const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    const hud = createHud(root, noop, noop, noop, noop, noop);
     const chip = root.querySelector<HTMLElement>('.hud-skip-chip')!;
     expect(chip.parentElement?.classList.contains('hud-speed')).toBe(true);
     expect(chip.hidden).toBe(true);

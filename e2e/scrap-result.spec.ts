@@ -41,7 +41,7 @@ const SEED = (() => {
 })();
 
 function game(): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const full: GameState = {
     ...g,
     hordeNumber: HORDE,

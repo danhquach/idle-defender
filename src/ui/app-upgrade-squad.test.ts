@@ -113,7 +113,7 @@ describe('Upgrade squad through the app (ID-317)', () => {
 
   /** Normal 20, one survivor a gun in `levels` (Lv 3, Lv 5 by default), `scrap` Scrap; Bulk Upgrade researched unless `tech` says. */
   function upCamp(levels: number[], scrap: number, tech: GameState['tech'] = ['bulk-upgrade']) {
-    const g = newGame('horde');
+    const g = newGame();
     const roster = levels.map((lv, i) => {
       const who = recruit(i + 1);
       return { ...who, loadout: { ...who.loadout, primary: gunOf(`h${i + 1}`, lv) } };

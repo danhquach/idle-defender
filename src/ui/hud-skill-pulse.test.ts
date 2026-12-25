@@ -2,6 +2,7 @@
 // ID-100: a horde-only skill button pulses once the moment its cooldown ends (not under
 // Reduce motion, and never carried into the next fight), and fight keys go by their
 // place on the keyboard so one press is one key on any layout.
+import { noSpawns } from '../core/testing.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SKILLS } from '../core/data.ts';
 import { newGame } from '../core/game.ts';
@@ -30,10 +31,10 @@ function setup() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
   const noop = () => {};
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
-  const game = { ...newGame('horde'), skillPick: ['airstrike' as const] };
+  const h = createHud(root, noop, noop, noop, noop, noop);
+  const game = { ...newGame(), skillPick: ['airstrike' as const] };
   const s = startSquadHorde(game, 1, NOW);
-  s.toSpawn = 0;
+  noSpawns(s);
   const r = useSkill(s, 'airstrike', 1000, 200);
   if (!r.ok) throw new Error(r.code);
   return { h, game, cooling: r.state };

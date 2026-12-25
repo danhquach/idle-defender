@@ -53,7 +53,7 @@ const patrol = (): MapPatrol => ({
 
 /** A squad survivor, a bench survivor (a rifle) and a patrol survivor (an SMG); a set of three. */
 function camp(): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     roster: [named(1, 'Zed', gun('z', 'rifle', 'military', { level: 120, step: 5 }))],
@@ -295,7 +295,7 @@ describe('the icon key (ID-253)', () => {
   });
 
   it('is there with the Stash alone (no Bench tab)', () => {
-    const g = newGame('horde');
+    const g = newGame();
     const m = mount({ ...g, roster: [recruit(1)], armoury: [gun('a', 'rifle', 'common')] });
     expect(m.scrim.querySelector('.inv-tab')).toBeNull();
     expect(toggle(m)).not.toBeNull();

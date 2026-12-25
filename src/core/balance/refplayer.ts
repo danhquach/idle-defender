@@ -16,7 +16,7 @@ export const REF_SHARE_LOW = 0.4;
  * Scrap earned in all, as a multiple of the first clears' pay (replays, farming and salvage on
  * top), by the Normal horde reached: the floor of the worst-luck campaigns the scripted player
  * played to Horde 50 (5 seeds, no Scrap spent; the lowest seed's stock over start stock plus
- * first clears: 1.06 at Horde 20, 1.30 at 30, 1.37 at 40, 1.43 at 50 on the wave path, where the 5 seeds had
+ * first clears: 1.06 at Horde 20, 1.30 at 30, 1.37 at 40, 1.43 at 50 before ID-342, where the 5 seeds had
  * 9,580 to 12,135 against 6,675; now 1.06 / 1.24 / 1.37 / 1.35, see below). Linear between the points, held at 1.06 below Horde 20 and at
  * 1.35 above 50 (Nightmare and Hell): extrapolated there, and conservative, as Nightmare's
  * replays pay x1.5 and Hell's x2.

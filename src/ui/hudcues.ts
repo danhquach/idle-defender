@@ -119,7 +119,7 @@ export const SURGE_WARN = 3;
  * each surge, then "Swarm!" for its first `SWARM_CUE` s; else none.
  */
 export function swarmCue(s: Pick<HordeState, 'outcome' | 'time' | 'timed'>): SwarmCue | null {
-  if (!s.timed || s.outcome !== 'fighting') return null;
+  if (s.outcome !== 'fighting') return null;
   const t = clockOf(s);
   for (const [from] of surgeSpans(s.timed.seconds, s.timed.surges)) {
     if (t >= from - SURGE_WARN && t < from) {
@@ -131,17 +131,15 @@ export function swarmCue(s: Pick<HordeState, 'outcome' | 'time' | 'timed'>): Swa
   return null;
 }
 /** Whether the swarm's red edge glow shows (ID-175, ID-339): as long as the surge (6 s, shorter than the old wave glow). */
-export function swarmEdge(s: Pick<HordeState, 'swarm' | 'outcome' | 'timed'>): boolean {
-  return s.timed !== undefined && s.swarm && s.outcome === 'fighting';
+export function swarmEdge(s: Pick<HordeState, 'swarm' | 'outcome'>): boolean {
+  return s.swarm && s.outcome === 'fighting';
 }
 /**
  * The swarm marker (ID-121, ID-339): while a surge is on, and until the last enemy that came
  * in one is down.
  */
-export function swarmMarker(
-  s: Pick<HordeState, 'swarm' | 'outcome' | 'enemies' | 'timed'>,
-): boolean {
+export function swarmMarker(s: Pick<HordeState, 'swarm' | 'outcome' | 'enemies'>): boolean {
   if (s.outcome !== 'fighting') return false;
   if (s.swarm) return true;
-  return s.timed !== undefined && s.enemies.some((e) => e.hp > 0 && e.surge === true);
+  return s.enemies.some((e) => e.hp > 0 && e.surge === true);
 }

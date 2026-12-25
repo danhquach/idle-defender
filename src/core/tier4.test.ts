@@ -13,7 +13,7 @@ import { hordeKindHp, SQUAD_CARDS, startSquadHorde, techCards } from './hordeonl
 import { hordeHp } from './squadpower.ts';
 import { squadAt } from './balance/shared.ts';
 import { createRng } from './rng.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 import { cleanTech } from './techtree.ts';
 
 /** Every mode open (Normal 50 held, Nightmare 50 held), so no grade node is dropped for its mode. */
@@ -25,7 +25,7 @@ const ALL: TechId[] = [...TECH_IDS];
 /** Horde 1, nothing to spawn, nobody fires; the Tier 4 nodes researched. */
 function quiet(tech: readonly TechId[] = []): HordeState {
   const s = newHorde(1, { ...setup(), ...(tech.length > 0 ? { tech } : {}) });
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders[0]!.nextShotAt = 1e9;
   return s;
 }
@@ -52,7 +52,7 @@ describe('Wall Machine Gun', () => {
       const game = { ...squadAt(n, n), tech: ALL };
       const size = game.roster.length;
       const s = startSquadHorde(game, 1, 0, n, true);
-      const want = (CARD.wallGun.share * hordeHp(n, 'normal', size)) / s.timed!.seconds;
+      const want = (CARD.wallGun.share * hordeHp(n, 'normal', size)) / s.timed.seconds;
       expect(Math.abs(s.gunDps! - want) / want).toBeLessThan(1e-9);
       // Another seed, and a second start of the same seed: the same number, and the same state.
       expect(startSquadHorde(game, 99, 0, n, true).gunDps).toBe(s.gunDps);
@@ -68,7 +68,7 @@ describe('Wall Machine Gun', () => {
       0,
     );
     expect(withTheme.gunDps).toBeCloseTo(
-      (CARD.wallGun.share * demand) / withTheme.timed!.seconds,
+      (CARD.wallGun.share * demand) / withTheme.timed.seconds,
       9,
     );
     expect('gunDps' in startSquadHorde({ ...squadAt(9, 9), tech: ['reinforced-wall'] }, 1, 0)).toBe(
@@ -492,7 +492,7 @@ describe('offers', () => {
     const some = startSquadHorde({ ...base, tech: netChain }, 1, 0);
     expect(some.cardPool).toContain('shock-net');
     expect(some.cardPool).not.toContain('tar-moat');
-    // Never in the full game's offers (no card pool).
+    // Never offered by a fight with no card pool.
     const full = newHorde(1, { ...setup(), tech: ALL });
     full.wave = 6;
     const rng = createRng(3);

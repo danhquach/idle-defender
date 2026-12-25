@@ -61,7 +61,7 @@ const TECH: TechId[] = [
 ];
 /** Horde 3 with the starting pick holding Incendiary Rounds and Frag Grenades, so both slots offer add-ons. */
 const CAMP: GameState = (() => {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 3,

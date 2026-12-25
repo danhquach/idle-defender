@@ -167,7 +167,7 @@
   /* --- Under the strip: the boss bars, the warning and the toast, set outright. --- */
   /* Right of the wall and its survivors (the wall stands about a fifth of the way across; their
      bubbles reach further, under the bars), and left of the speeds: three bars no longer cover the
-     top survivor. Compact rows (ID-339; the wave path's bars had the same frame). */
+     top survivor. Compact rows (ID-339). */
   .hud-boss {
     top: 24px;
     left: 25vw;

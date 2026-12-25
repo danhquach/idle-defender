@@ -14,7 +14,7 @@ import { NOW } from './testing.ts';
 type Loose = any;
 
 function camp(n: number): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const all = Array.from({ length: n }, (_, i) => recruit(i + 1));
   return {
     ...g,

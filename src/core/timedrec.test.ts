@@ -25,7 +25,7 @@ describe('the clock’s Recommended Power (ID-341)', () => {
     const game = squadAt(20, 10);
     const s = startSquadHorde(game, 101, 0, 20, true);
     // The fight's total and per-enemy scale are the ones `hordeKindHp` builds from (the research ramp is the fight's own).
-    expect(s.timed!.total).toBe(timedBudget(20, true));
+    expect(s.timed.total).toBe(timedBudget(20, true));
     const size = s.defenders.length;
     expect(s.hpScale! / researchOf(20)).toBeCloseTo(
       squadHpScale(20, size) * MODES.normal.hpScale * timedTune(20, 'normal', size, true),

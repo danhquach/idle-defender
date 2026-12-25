@@ -11,7 +11,7 @@ import { SQUAD_CARDS } from './hordeonly.ts';
 import { createRng } from './rng.ts';
 import { answerOffer } from './sim.ts';
 import { xpForLevel } from './stats.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 
 const CRIT_CARDS = [
   'aim-for-the-head',
@@ -22,7 +22,7 @@ const CRIT_CARDS = [
 function firing(seed: number, rank = 1): HordeState {
   const s = newHorde(1, setup());
   s.defenders[0]!.xp = xpForLevel(rank);
-  s.toSpawn = 0;
+  noSpawns(s);
   s.rng = { s: seed };
   s.defenders[0]!.nextShotAt = 0;
   enemy(s, { hp: 1e9, maxHp: 1e9, x: 900, y: 360 });

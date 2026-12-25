@@ -1,6 +1,5 @@
 // drawScene with art, the backdrop layer, sprite animation and the field’s edges (render.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newGame } from '../core/game.ts';
 import { tick } from '../core/horde.ts';
 import type { Defender, Layer, Post } from '../core/hordetypes.ts';
 import { WALL_GUN } from '../core/hordeshots.ts';
@@ -23,7 +22,7 @@ import {
 import type { Tier } from '../core/base.ts';
 import type { Bullet, Enemy, HordeState, Spit } from '../core/hordetypes.ts';
 import { throwArea, wallFront } from '../core/skills.ts';
-import { enemy, fieldHorde } from '../core/testing.ts';
+import { crewGame, enemy, fieldHorde } from '../core/testing.ts';
 import { ANIM, Animator } from './anim.ts';
 import {
   FIGHT_FRAME,
@@ -210,7 +209,7 @@ describe('drawScene with art', () => {
     });
 
     it('washes the surround and the field’s ground in a fight, under every sprite', () => {
-      const game = newGame();
+      const game = crewGame();
       const s = steps(fieldHorde(game, 1), frameCamera(VIEW));
       const d = dusks(s);
       expect(d).toHaveLength(2);
@@ -992,7 +991,7 @@ describe('drawScene with art', () => {
     // Metal segments, so the only plank texture is a wall-walk platform's.
     const gate = withSegment(blank(), { kind: 'gate', tier: 'metal', hp: 100, maxHp: 100 });
     const wall = withSegment(blank(), { kind: 'wall', tier: 'metal', hp: 100, maxHp: 100 });
-    const d0 = fieldHorde(newGame(), 1).defenders[0]!;
+    const d0 = fieldHorde(crewGame(), 1).defenders[0]!;
     const post: Post = {
       id: 0,
       kind: 'wall-walk',
@@ -1073,7 +1072,7 @@ describe('drawScene with art', () => {
 
   it('draws each profession by its weapon, a Gunner by their gun, a shield in front, and the Shambler', () => {
     const base = blank();
-    const game = newGame();
+    const game = crewGame();
     const d0 = fieldHorde(game, 1).defenders[0]!;
     const at = (i: number, loadout: Defender['loadout']): Defender => ({
       ...d0,
@@ -1511,7 +1510,7 @@ describe('sprite animation (ID-049)', () => {
   }
   /** A fight with one Shambler walking up the field. */
   function walking() {
-    const game = newGame();
+    const game = crewGame();
     const h = fieldHorde(game, 1);
     const e: Enemy = {
       id: 7,
@@ -1573,7 +1572,7 @@ describe('sprite animation (ID-049)', () => {
 
   it('pause freezes motion; running the fight moves it again', () => {
     const anim = new Animator();
-    const game = newGame();
+    const game = crewGame();
     let h = fieldHorde(game, 1);
     while (h.enemies.length === 0) h = tick(h, 0.1);
     h = tick(h, 0.5);
@@ -1586,7 +1585,7 @@ describe('sprite animation (ID-049)', () => {
   });
 
   it('follows game speed: the same fight time gives the same pose however it was stepped', () => {
-    const game = newGame();
+    const game = crewGame();
     let h = fieldHorde(game, 1);
     while (h.enemies.length === 0) h = tick(h, 0.1);
     const fast = tick(h, 1);

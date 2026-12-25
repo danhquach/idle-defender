@@ -9,7 +9,7 @@ import { isGun } from '../core/loadout.ts';
 
 /**
  * The empty field's speed (ID-164): while nothing is in reach, the fight runs at least
- * this fast, so the walk-in and the gaps between waves pass in a couple of seconds. Only
+ * this fast, so the walk-in and the lulls pass in a couple of seconds. Only
  * the app's frame runs more of the core's fixed steps: the fight takes the same steps.
  */
 export const SKIP_SPEED = 5;
@@ -52,7 +52,7 @@ function reachOf(s: HordeState): number {
  * in range, not after.
  */
 export function quietField(s: HordeState): boolean {
-  if (s.outcome !== 'fighting' || s.offer !== null || s.replace !== null) return false;
+  if (s.outcome !== 'fighting' || s.offer !== null) return false;
   if (
     s.bullets.length > 0 ||
     s.grenades.length > 0 ||

@@ -26,9 +26,10 @@ import {
 import { crowdAround, crowdCells } from './hordethrow.ts';
 import { gunRange } from './hordeshots.ts';
 import { radiusOf } from './hordefield.ts';
+import { dueWithin, timedBudget } from './timedhorde.ts';
 import type { Enemy, HordeState } from './hordetypes.ts';
 import { createRng } from './rng.ts';
-import { enemy, landed, setup, withPost, withSegment } from './testing.ts';
+import { enemy, landed, setup, withPost, withSegment, noSpawns, atClock } from './testing.ts';
 import { loadoutFrom } from './loadout.ts';
 
 /** The starting base's gate row, and the `y` at the middle of a row. */
@@ -49,7 +50,7 @@ function unmanned(): HordeState {
 /** Unmanned, with no spawns left: only placed enemies move. */
 function still(): HordeState {
   const s = unmanned();
-  s.toSpawn = 0;
+  noSpawns(s);
   return s;
 }
 
@@ -60,7 +61,7 @@ function still(): HordeState {
  */
 function quiet(): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders[0]!.loadout = loadoutFrom('knife');
   return s;
 }
@@ -71,7 +72,7 @@ describe('newHorde', () => {
   it('starts wave 1 with one defender on post 0', () => {
     const s = newHorde(1, setup());
     expect(s.wave).toBe(1);
-    expect(s.toSpawn).toBe(8);
+    expect(s.toSpawn).toBe(timedBudget(1, false));
     expect(s.posts[0]?.defenderId).toBe('a');
     expect(s.posts[1]?.defenderId).toBeNull();
     expect(s.bench.map((d) => d.id)).toEqual(['b', 'c']);
@@ -80,7 +81,6 @@ describe('newHorde', () => {
     expect(s.injured).toEqual([]);
     expect(s.tookPart).toEqual(['a']);
     expect(s.fallingFor).toBe(0);
-    expect(s.replace).toBeNull();
     expect(s.level).toBe(1);
     expect(s.xp).toBe(0);
     expect(s.outcome).toBe('fighting');
@@ -143,9 +143,10 @@ describe('tick', () => {
     expect(Math.abs(small.acc - big.acc)).toBeLessThan(1e-9);
   });
 
-  it('spawns at the right edge every 0.8 s', () => {
-    const s = tick(unmanned(), 1);
-    expect(s.enemies).toHaveLength(2);
+  it('spawns at the right edge on the clock’s curve', () => {
+    const s = tick(unmanned(), 10);
+    expect(s.enemies.length).toBeGreaterThan(0);
+    expect(s.enemies).toHaveLength(dueWithin(unmanned().timed, 0, 10));
     for (const e of s.enemies) {
       expect(e.x).toBeLessThanOrEqual(1600);
       expect(e.y).toBeGreaterThanOrEqual(12);
@@ -154,14 +155,14 @@ describe('tick', () => {
   });
 
   it('spreads spawns over the full height: every row gets some', () => {
-    // Wave 1's first 8 spawns on 10 seeds, seen as they appear at the right edge.
+    // The first 20 s of spawns on 10 seeds, seen as they appear at the right edge.
     const ys: number[] = [];
     for (let seed = 1; seed <= 10; seed++) {
       const s = newHorde(seed, setup());
       s.defenders = [];
-      ys.push(...tick(s, 7).enemies.map((e) => e.y));
+      ys.push(...tick(s, 20).enemies.map((e) => e.y));
     }
-    expect(ys).toHaveLength(80);
+    expect(ys).toHaveLength(10 * dueWithin(unmanned().timed, 0, 20));
     expect(new Set(ys.map((y) => Math.floor(y / SEGMENT_HEIGHT))).size).toBe(SEGMENTS);
   });
 
@@ -506,20 +507,8 @@ describe('combat', () => {
     expect(after.xp).toBe(0);
   });
 
-  it('next wave after a 3 s break', () => {
-    let s = quiet();
-    s = tick(s, STEP);
-    expect(s.wave).toBe(2);
-    expect(s.toSpawn).toBe(12);
-    s = tick(s, 2.9);
-    expect(s.enemies).toEqual([]);
-    s = tick(s, 0.2);
-    expect(s.enemies).toHaveLength(1);
-  });
-
-  it('wins after the last wave', () => {
-    const s = quiet();
-    s.wave = s.waveCount;
+  it('wins once the clock is out and the field is clear', () => {
+    const s = atClock(quiet());
     const after = tick(s, STEP);
     expect(after.outcome).toBe('won');
     expect(tick(after, 1)).toEqual(after);
@@ -550,8 +539,7 @@ describe('combat', () => {
   });
 
   it('a finished fight leaves no card offer open', () => {
-    const s = quiet();
-    s.wave = s.waveCount;
+    const s = atClock(quiet());
     s.xp = 9;
     enemy(s, { hp: 1 });
     const after = landed(tick(s, STEP));
@@ -633,7 +621,7 @@ function stillOn(base: Base): HordeState {
   const s = newHorde(1, { ...setup(), base });
   s.defenders = [];
   for (const p of s.posts) p.defenderId = null;
-  s.toSpawn = 0;
+  noSpawns(s);
   return s;
 }
 
@@ -739,7 +727,7 @@ const postId = (s: HordeState, kind: PostKind, row: number, column = 0): number 
 function fightOn(base: Base, start: [PostKind, number], b?: [PostKind, number]): HordeState {
   const probe = stillOn(base);
   const s = newHorde(1, { ...setup(), base, startPostId: postId(probe, ...start) });
-  s.toSpawn = 0;
+  noSpawns(s);
   if (b) {
     const post = s.posts[postId(s, ...b)]!;
     const [spec] = s.bench.splice(0, 1);
@@ -958,7 +946,7 @@ describe('dropping off a broken wall', () => {
     expect(probe.posts[postId(probe, 'wall-walk', 0)]).toMatchObject({ x: 510, y: 20 });
     // a starts on spot 2, b stands on spot 1 of the same segment.
     const s = newHorde(1, { ...setup(), base, startPostId: spot1(probe) });
-    s.toSpawn = 0;
+    noSpawns(s);
     const post = s.posts[postId(s, 'wall-walk', 0)]!;
     const [b] = s.bench.splice(0, 1);
     s.defenders.push(standing(b!, post, 0));

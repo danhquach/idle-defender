@@ -32,7 +32,7 @@ import {
 import { COLOR, PLATE_H, type Scene } from './renderbase.ts';
 import { drawScene } from './render.ts';
 import { recorder, stubCanvas } from './rendertesting.ts';
-import { fieldHorde } from '../core/testing.ts';
+import { crewGame, fieldHorde } from '../core/testing.ts';
 
 describe('damage numbers (ID-082)', () => {
   beforeEach(stubCanvas);
@@ -169,7 +169,7 @@ describe('damage numbers (ID-082)', () => {
     return drawn;
   };
   const squad = (): Scene => {
-    const g = newGame('horde');
+    const g = newGame();
     const roster = [{ ...recruit(1), xp: 0 }];
     return startSquadHorde({ ...g, roster, camp: { ...g.camp, recruits: 1 } }, 7, 0);
   };
@@ -246,7 +246,7 @@ describe('speech bubbles (ID-085)', () => {
   beforeEach(stubCanvas);
   afterEach(() => vi.unstubAllGlobals());
   const squad = (): Scene => {
-    const g = newGame('horde');
+    const g = newGame();
     const roster = [{ ...recruit(1), xp: 0 }];
     return startSquadHorde({ ...g, roster, camp: { ...g.camp, recruits: 1 } }, 7, 0);
   };
@@ -258,7 +258,6 @@ describe('speech bubbles (ID-085)', () => {
     x: d.x,
     y: d.y,
     postId: d.walking ? null : d.postId,
-    plain: d.plain === true,
     ...over,
   });
 
@@ -453,7 +452,7 @@ describe('speech bubbles (ID-085)', () => {
   });
 
   it('in a crowded squad on a phone, every bubble stays on its own speaker (ID-094)', () => {
-    const g = newGame('horde');
+    const g = newGame();
     const roster = [1, 2, 3].map((n) => ({ ...recruit(n), xp: 0 }));
     const base = startSquadHorde({ ...g, roster, camp: { ...g.camp, recruits: 3 } }, 7, 0);
     expect(base.defenders.length).toBe(3);
@@ -502,7 +501,7 @@ describe('speech bubbles (ID-085)', () => {
   });
 
   it('a bubble on a raised post sits higher than one on the ground', () => {
-    const game = newGame();
+    const game = crewGame();
     const base = fieldHorde(game, 1);
     const d = base.defenders[0]!;
     const cam = frameCamera({ w: 1280, h: 720 });

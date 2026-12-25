@@ -18,7 +18,7 @@ type Loose = any;
 
 /** A horde-only camp at Horde 9 with a squad of one and a bench of five, and a map. */
 function camp(): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return withMap(
     {
       ...g,

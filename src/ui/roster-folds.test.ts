@@ -19,7 +19,7 @@ const people = (n: number, from = 1): RosterDefender[] =>
   Array.from({ length: n }, (_, i) => person(from + i));
 
 function campGame(squad: RosterDefender[], bench: RosterDefender[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 3,

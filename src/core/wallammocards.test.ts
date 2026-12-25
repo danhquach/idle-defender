@@ -20,7 +20,7 @@ import { SAVE_CUE } from './hordeshots.ts';
 import { slickDps } from './hordeeffects.ts';
 import type { Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { SQUAD_CARDS } from './hordeonly.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 
 const GATE = START_BASE.gate;
 const rowY = (row: number): number => (row + 0.5) * SEGMENT_HEIGHT;
@@ -33,7 +33,7 @@ const ROW4 = 4.5 * SEGMENT_HEIGHT;
 /** Horde 1 with nothing to spawn; defender a never fires unless `fires`. */
 function quiet(fires = false): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   if (!fires) s.defenders[0]!.nextShotAt = 1e9;
   return s;
 }

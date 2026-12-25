@@ -4,7 +4,7 @@ import { STEP, type EnemyKind } from '../data.ts';
 import { newHorde, tick } from '../horde.ts';
 import { createRng } from '../rng.ts';
 import { answerOffer } from '../sim.ts';
-import { enemy, setup } from '../testing.ts';
+import { enemy, setup, noSpawns } from '../testing.ts';
 import { cacheFor } from './cache.ts';
 
 const keep = cacheFor(import.meta.url);
@@ -22,14 +22,14 @@ describe('lead against Runners and lane drift (ID-023)', () => {
           { id: 'a', name: 'A', loadout: { primary: 'pistol', secondary: null, item: null } },
         ],
       });
-      s.toSpawn = 0;
+      noSpawns(s);
       const rng = createRng(seed * 7919);
       for (let i = 0; i < 10; i++) {
         enemy(s, { kind, hp: 1e6, maxHp: 1e6, x: 950 + rng() * 300, y: 160 + rng() * 400 });
       }
       let t = s;
       for (let i = 0; i < 15 / STEP && t.outcome === 'fighting'; i++) {
-        t = t.offer || t.replace ? answerOffer(t) : tick(t, STEP);
+        t = t.offer ? answerOffer(t) : tick(t, STEP);
         for (const k of t.impacts) {
           if (Math.abs(k.at - t.time) > 1e-9) continue;
           if (k.hit) hits++;

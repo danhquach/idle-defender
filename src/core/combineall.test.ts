@@ -22,7 +22,7 @@ const gun = (
 
 /** A horde-only game at Horde 9, two survivors, `stash` in the stash and Auto Combine researched (plus `tech`). */
 function game(stash: OwnedWeapon[], tech: TechId[] = [TOOL]): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     tech,

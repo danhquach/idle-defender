@@ -39,7 +39,7 @@ import {
 const NOW = 1_700_000_000_000;
 
 function camp(scrap: number, blueprints: GameState['craft'] = undefined, stash = 0): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 13,

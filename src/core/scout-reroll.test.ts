@@ -22,7 +22,7 @@ import {
 const NOW = 1_700_000_000_000;
 
 function camp(seed = 5, best = 9, scrap = 500): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return withMap(
     {
       ...g,

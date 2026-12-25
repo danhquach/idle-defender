@@ -44,7 +44,7 @@ const PHONES: readonly [string, number, number][] = [
 
 /** The fixed clock: its first offer is three one-line cards, its second has two-line ones. */
 const NOW = 1_800_000_000_000;
-const g0 = newGame('horde');
+const g0 = newGame();
 const CAMP: GameState = {
   ...g0,
   hordeNumber: 3,

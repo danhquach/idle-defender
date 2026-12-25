@@ -95,7 +95,7 @@ afterEach(() => {
 });
 
 function camp(scrap: number, tech: TechId[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 2,

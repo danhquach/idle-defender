@@ -74,7 +74,7 @@ const person = (no: number, extra: Partial<RosterDefender> = {}): RosterDefender
 
 /** A horde-only camp at Horde `horde` with `squad` and `bench`, and a map from seed 7. */
 function camp(squad: RosterDefender[], bench: RosterDefender[], horde = 11): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return withMap(
     {
       ...g,
@@ -486,7 +486,6 @@ describe('review fixes: away means away (ID-219)', () => {
         defender: { id: d.id, name: d.name, loadout: d.loadout },
         postId: d.postId,
         at: 0,
-        offered: false,
         by: null,
       });
     }

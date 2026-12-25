@@ -236,7 +236,7 @@ export function bubbleTag(
 ): ScreenBox {
   const post = b.postId === null ? undefined : posts.find((p) => p.id === b.postId);
   const z0 = post ? postFloor(layers, post) : 0;
-  const { at, lift } = tagSpot({ x: b.x, y: b.y, plain: b.plain ? true : undefined }, z0, cam);
+  const { at, lift } = tagSpot(b, z0, cam);
   const p = project(at, cam);
   const half = nameW / 2 + OFF_FRAME.pad;
   return { x0: p.sx - half, x1: p.sx + half, y0: p.sy - lift - PLATE_H, y1: p.sy - lift };

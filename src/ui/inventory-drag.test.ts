@@ -36,7 +36,7 @@ const rusty = (n: number, base: WeaponId = 'smg', from = 1) =>
 
 /** `n` survivors on the pistol; `held` gives survivor i (from 0) a gun in hand. */
 function camp(n: number, stash: OwnedWeapon[] = [], held: OwnedWeapon[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     roster: Array.from({ length: n }, (_, i) => {

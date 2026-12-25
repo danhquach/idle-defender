@@ -1,9 +1,8 @@
 // Enemy deaths, plates, boss skills and skill marks on the canvas (renderenemy.ts).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { newGame } from '../core/game.ts';
 import { type EnemyKind } from '../core/data.ts';
 import type { Enemy, HordeState } from '../core/hordetypes.ts';
-import { enemy, horror, fieldHorde } from '../core/testing.ts';
+import { crewGame, enemy, horror, fieldHorde } from '../core/testing.ts';
 import { ANIM, Animator, PLATE_BURST, STILL } from './anim.ts';
 import { CUTS, DEATH, deathOf, type Cut, type Death } from './death.ts';
 import { BOSS_LOOK, limbPose, crackLook, enemyArtOf } from './renderenemy.ts';
@@ -378,7 +377,7 @@ describe('Hell boss skills (ID-222)', () => {
     return { ...(s as unknown as Scene), ...extra };
   }
   const game0 = (): HordeState => {
-    const g = newGame();
+    const g = crewGame();
     return fieldHorde(g, 1);
   };
 
@@ -438,7 +437,7 @@ describe('Cauterise and Adrenaline on the canvas (ID-245)', () => {
     return { r, strokes, fills };
   }
   const base = (): HordeState => {
-    const g = newGame();
+    const g = crewGame();
     return fieldHorde(g, 1);
   };
   const scene = (extra: Partial<Scene> = {}): Scene => ({ ...blank(), time: 5, ...extra });

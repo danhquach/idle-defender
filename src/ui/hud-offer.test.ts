@@ -20,7 +20,7 @@ const noop = () => {};
 function mount(onChoose: (i: number) => void = noop, onReroll: () => void = noop) {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const hud = createHud(root, onChoose, noop, noop, noop, noop, onReroll, noop);
+  const hud = createHud(root, onChoose, noop, noop, onReroll, noop);
   const panel = root.querySelector<HTMLElement>('.hud-cards')!;
   const cards = () => [...panel.querySelectorAll<HTMLButtonElement>('.hud-card')];
   return { hud, panel, cards };
@@ -29,7 +29,7 @@ function mount(onChoose: (i: number) => void = noop, onReroll: () => void = noop
 const offer = (...ids: (typeof UPGRADE_IDS)[number][]): Card[] =>
   ids.map((id) => ({ kind: 'upgrade', id }));
 const withOffer = (o: Card[] | null): HordeState => ({
-  ...newHorde(1, { ...setup(), harder: true }),
+  ...newHorde(1, setup()),
   offer: o,
 });
 

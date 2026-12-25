@@ -45,7 +45,7 @@ const gun = (uid: string, level: number, step = 0): OwnedWeapon => ({
  * a bench survivor (the Bench tab shares the stash side) and 2,000 Scrap. `top`: every squad gun at +5.
  */
 function camp(top: boolean, tech: TechId[] = ['bulk-upgrade']): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const arm = (no: number, w: OwnedWeapon) => {
     const who = recruit(no);
     return { ...who, loadout: { ...who.loadout, primary: w } };

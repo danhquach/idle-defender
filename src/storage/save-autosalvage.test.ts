@@ -16,7 +16,7 @@ import { NOW } from './testing.ts';
 type Loose = any;
 
 function camp(tech: GameState['tech'] = ['auto-salvage']): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const all = Array.from({ length: SQUAD_CAP }, (_, i) => recruit(i + 1));
   return {
     ...g,

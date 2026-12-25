@@ -62,7 +62,7 @@ const BOTH: TechId[] = ['grade-legendary', 'grade-mythic'];
 function base(): GameState {
   // The same guns on every call (ID-326: CI runs these tests in any order, sharded).
   n = 0;
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 51,

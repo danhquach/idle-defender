@@ -12,7 +12,7 @@ import { shamblerHp } from './hordelookup.ts';
 import type { Enemy, HordeState } from './hordetypes.ts';
 import { skillLeft, skillLock, useSkill } from './skills.ts';
 import type { TechId } from './techdata.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 
 const hold = { hp: 1e9, maxHp: 1e9, stunnedUntil: 1e9 };
 const clock = (): Enemy['horror'] =>
@@ -21,8 +21,7 @@ const clock = (): Enemy['horror'] =>
 /** A fight with both skills picked, nothing to spawn, no squad fire, `tech` researched. */
 function fight(tech: TechId[] = [], skills: HordeState['skills'] = [...SKILL_IDS]): HordeState {
   const s = newHorde(1, { ...setup(), skills: [...skills], ...(tech.length ? { tech } : {}) });
-  s.toSpawn = 0;
-  s.cash = 100;
+  noSpawns(s);
   for (const d of s.defenders) d.nextShotAt = 1e9;
   return s;
 }
@@ -52,7 +51,6 @@ describe('the skill (ID-291)', () => {
   it('has the design’s starting numbers', () => {
     expect(SKILLS.gunship).toEqual({
       aim: 'none',
-      cost: 40,
       cooldown: 60,
       arrive: 0.8,
       stay: 6,
@@ -65,10 +63,9 @@ describe('the skill (ID-291)', () => {
     expect(SKILL_IDS).toEqual(['airstrike', 'gunship']);
   });
 
-  it('ignores the aim, pays like the Airstrike and cools down from the call', () => {
+  it('ignores the aim, cools down like the Airstrike from the call', () => {
     const s = fight();
     const g = called(s);
-    expect(g.cash).toBe(60);
     expect(skillLeft(g, 'gunship')).toBe(60);
     expect(skillLock(g, 'gunship')).toEqual({ ok: false, code: 'not-ready' });
     expect(g.gunship).toEqual({ from: 0.8, until: 6.8, lookAt: 0.8 });
@@ -80,15 +77,12 @@ describe('the skill (ID-291)', () => {
     expect(() => useSkill(s, 'airstrike', NaN, 0)).toThrow(RangeError);
   });
 
-  it('is refused unless picked, and with no cash in the full game', () => {
+  it('is refused unless picked', () => {
     expect(useSkill(fight([], ['airstrike']), 'gunship', 0, 0)).toEqual({
       ok: false,
       code: 'research-skill',
       skill: 'gunship',
     });
-    const s = fight();
-    s.cash = 10;
-    expect(useSkill(s, 'gunship', 0, 0)).toEqual({ ok: false, code: 'no-cash' });
   });
 });
 
@@ -177,7 +171,7 @@ describe('timing', () => {
     expect(from - e.hp).toBeCloseTo(shamblerHp(s), 4);
     // Picked alone it works ×2 (SQUAD_SKILLS.solo, ID-100).
     const t = called(fight());
-    t.freeSkills = { power: 2 };
+    t.skillPower = 2;
     const f = enemy(t, { x: 1000, y: 400, ...hold });
     run(t, 0.8);
     const fromT = f.hp;

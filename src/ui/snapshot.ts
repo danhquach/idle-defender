@@ -112,7 +112,9 @@ function fightOf(s: HordeState): Json {
     outcome: s.outcome,
     walls: wallsOf(s.layers),
     enemiesOnField: field,
-    ...(s.timed ? { sent: s.timed.sent, total: s.timed.total, dropped: s.timed.dropped ?? 0 } : {}),
+    sent: s.timed.sent,
+    total: s.timed.total,
+    dropped: s.timed.dropped ?? 0,
     ...(t ? { kills: { ...t.kills }, damage: dealt } : {}),
     swaps: s.swaps?.length ?? 0,
     injuries: s.injured.length,
@@ -156,7 +158,7 @@ export function balanceSnapshot(i: SnapshotInput): Snapshot {
       isBoss,
       miniBoss: bosses.some((b) => b.elite),
       recommendedPower: recommendedPower(eff, mode, size),
-      ...(s?.timed
+      ...(s
         ? { clock: { elapsed: round(s.time + (s.timed.skip ?? 0)), total: s.timed.seconds } }
         : {}),
     },

@@ -1,9 +1,9 @@
 // Balance: campaign pace and earned floors (ID-364 #730, ID-360 #726; design §11 "Pace", "Earned floors"). Five worst-luck
 // scripted campaigns to Normal Horde 50 (`playSquadCampaign(i x 1000, 50, { worstLuck: true })`, the default fight cap);
-// hours = fight seconds plus a fixed minute a fight, as the design counts them. Asserted: the total between 0.8 x the wave
-// path's measured hours and 48.6 h, the median try count at Hordes 20, 30, 40 and 50, every seed reaching Horde 50 with room
+// hours = fight seconds plus a fixed minute a fight, as the design counts them. Asserted: the total between 0.8 x the measured
+// `WAVE_HOURS` and 48.6 h, the median try count at Hordes 20, 30, 40 and 50, every seed reaching Horde 50 with room
 // under the fight cap, and the Scrap measured on first reaching Hordes 20 / 30 / 40 / 50 at or above `REF_EARNED_FLOOR`.
-// The earned floor is stated as tries and hours, not as the wave path's Scrap factor (design §11). No per-seed pins.
+// The earned floor is stated as tries and hours, not as a Scrap factor (design §11). No per-seed pins.
 // Seeds 1000 and 2000 are also the farming guard's (the old farming.test.ts worst-luck test, ID-102): the replays
 // before Horde 13 is won are checked below.
 import { describe, expect, it } from 'vitest';
@@ -53,7 +53,7 @@ describe('campaign pace and earned floors (ID-364, ID-360)', () => {
   it('five worst-luck campaigns to Normal Horde 50 take 32.4 to 48.6 h (the wave campaign’s x0.8 to x1.2)', () => {
     const hours = hoursOf(all());
     console.log(
-      `pace: ${hours.toFixed(1)} h over ${SEEDS} worst-luck campaigns (wave path ${WAVE_HOURS} h)`,
+      `pace: ${hours.toFixed(1)} h over ${SEEDS} worst-luck campaigns (measured before: ${WAVE_HOURS} h)`,
     );
     expect(hours, `${hours.toFixed(1)} h`).toBeGreaterThanOrEqual(WINDOW[0]);
     expect(hours, `${hours.toFixed(1)} h`).toBeLessThanOrEqual(WINDOW[1]);

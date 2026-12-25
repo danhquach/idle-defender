@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
 // ID-339: the fight HUD, squad screen, result and defeat screens on the clock: its texts (design
-// "Timed hordes" parts 1 and 6). A wave fight's texts are pinned by hud.test.
+// "Timed hordes" parts 1 and 6).
 import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import { RADIO_HORDES } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
-import { newHorde } from '../core/horde.ts';
-import { enemy, setup } from '../core/testing.ts';
+import { enemy } from '../core/testing.ts';
 import { createHud } from './hud.ts';
 import { clockLine, gotInAt, heldChip, heldLine, mmss, picksDone } from './hudclock.ts';
 import { swarmCue, swarmEdge, swarmMarker } from './hudcues.ts';
@@ -20,7 +19,7 @@ const NOW = 1_700_000_000_000;
 const noop = (): void => {};
 
 function game(horde: number): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: horde,
@@ -38,7 +37,7 @@ function timedFight(n: number, t = 0): HordeState {
 function hud() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+  const h = createHud(root, noop, noop, noop, noop, noop);
   const line = (): HTMLElement => root.querySelector<HTMLElement>('.hud-corner-wave')!;
   const bar = (): HTMLElement => root.querySelector<HTMLElement>('.hud-corner-clock')!;
   return { root, h, line, bar };
@@ -126,10 +125,9 @@ describe('the corner on the clock path', () => {
 });
 
 describe('the swarm marker on the clock', () => {
-  it("ignores the wave path's swarm test: a plain enemy with a stage never marks a swarm", () => {
-    // Timed Horde 11 at t=105 (between its surges, which end at 75 and 150): the enemy's `wave` is its stage (3), and shipping fights are harder.
+  it('a plain enemy with a stage never marks a swarm', () => {
+    // Timed Horde 11 at t=105 (between its surges, which end at 75 and 150): the enemy's `wave` is its stage (3).
     const s = timedFight(11, 105);
-    expect(s.harder).toBe(true);
     enemy(s, { wave: 3 });
     expect(swarmMarker(s)).toBe(false);
     expect(clockLine(s, swarmMarker(s))).toBe('0:45 · 1 on the field');
@@ -139,10 +137,10 @@ describe('the swarm marker on the clock', () => {
 describe('the XP bar at the pick cap', () => {
   it('shows no bar once a timed fight has had every pick, and a plain bar before', () => {
     const s = timedFight(2);
-    const before = xpBar({ ...s, level: s.timed!.picks, xp: 3 });
+    const before = xpBar({ ...s, level: s.timed.picks, xp: 3 });
     expect(before.done).toBeUndefined();
     expect(before.text).toMatch(/^Lv \d+ · 3\//);
-    const capped = { ...s, level: s.timed!.picks + 1, xp: 999 };
+    const capped = { ...s, level: s.timed.picks + 1, xp: 999 };
     expect(picksDone(capped)).toBe(true);
     expect(xpBar(capped)).toMatchObject({
       done: true,
@@ -157,12 +155,6 @@ describe('the XP bar at the pick cap', () => {
     );
     h.update({ ...s, level: 2, xp: 1 });
     expect(root.querySelector<HTMLElement>('.hud-xp-meter')!.hidden).toBe(false);
-  });
-
-  it('a wave fight never caps', () => {
-    const s = newHorde(1, setup());
-    expect(picksDone({ ...s, level: 99 })).toBe(false);
-    expect(xpBar({ ...s, level: 99, xp: 5 }).done).toBeUndefined();
   });
 });
 

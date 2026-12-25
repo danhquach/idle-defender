@@ -20,7 +20,7 @@ const noop = (): void => {};
 function mount() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+  const hud = createHud(root, noop, noop, noop, noop, noop);
   const strip = root.querySelector<HTMLElement>('.hud-held')!;
   const chips = () => [...strip.querySelectorAll<HTMLButtonElement>('.hud-held-card')];
   const tip = strip.querySelector<HTMLElement>('.hud-held-tip')!;
@@ -29,7 +29,7 @@ function mount() {
 
 /** A fresh horde holding `levels`, picked in the order given. */
 const holding = (levels: Partial<Record<UpgradeId, number>>): HordeState => ({
-  ...newHorde(1, { ...setup(), harder: true }),
+  ...newHorde(1, setup()),
   taken: Object.keys(levels) as UpgradeId[],
   cardLevels: levels,
 });
@@ -124,14 +124,14 @@ describe('heldCards (ID-113)', () => {
   });
 
   it('is empty before any pick', () => {
-    expect(heldCards(newHorde(1, { ...setup(), harder: true }))).toEqual([]);
+    expect(heldCards(newHorde(1, setup()))).toEqual([]);
   });
 });
 
 describe('the held cards strip (ID-113)', () => {
   it('stays hidden until a card is held', () => {
     const { hud, strip } = mount();
-    hud.update(newHorde(1, { ...setup(), harder: true }));
+    hud.update(newHorde(1, setup()));
     expect(strip.hidden).toBe(true);
   });
 

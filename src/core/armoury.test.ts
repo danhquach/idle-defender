@@ -2,13 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { affixCount, rollWeapon, statsOf, type OwnedWeapon } from './armoury.ts';
 import { RARITY_ORDER, STEP, WEAPONS, type AffixId, type Rarity } from './data.ts';
-import { equip, newGame, type GameState } from './game.ts';
+import { equip, type GameState } from './game.ts';
 import { newHorde, tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
 import type { Loadout } from './loadout.ts';
 import { createRng } from './rng.ts';
 import { reloadTime } from './stats.ts';
-import { enemy, landed, setup, fieldHorde } from './testing.ts';
+import { crewGame, enemy, landed, setup, fieldHorde, noSpawns } from './testing.ts';
 
 const owned = (
   base: OwnedWeapon['base'],
@@ -25,7 +25,7 @@ function alone(loadout: Loadout): HordeState {
     roster: [{ id: 'd', name: 'D', loadout }],
     startDefenderId: 'd',
   });
-  s.toSpawn = 0;
+  noSpawns(s);
   return s;
 }
 const gun = (primary: Loadout['primary']): Loadout => ({ primary, secondary: null, item: null });
@@ -181,7 +181,7 @@ describe('rolling a weapon', () => {
 
 describe('equipping owned weapons', () => {
   const mil = owned('pistol', 'military', one('damage', 12), 'h3');
-  const withArmoury = (): GameState => ({ ...newGame(), hordeNumber: 5, armoury: [mil] });
+  const withArmoury = (): GameState => ({ ...crewGame(), hordeNumber: 5, armoury: [mil] });
 
   it('takes it out of the armoury, and puts back the one it replaces', () => {
     const game = withArmoury();

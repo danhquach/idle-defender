@@ -32,7 +32,7 @@ function camp(
     secondary?: boolean;
   } = {},
 ): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const arm = (who: ReturnType<typeof recruit>, w: OwnedWeapon | null) =>
     w ? { ...who, loadout: { ...who.loadout, primary: w } } : who;
   const roster = squad.map((w, i) => arm(recruit(i + 1), w));

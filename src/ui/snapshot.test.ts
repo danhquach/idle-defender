@@ -15,7 +15,7 @@ const NOW = 1_700_000_000_000;
 const NAME = 'Zed<img src=x onerror=alert(1)>';
 
 function camp(): GameState {
-  const g = newGame('horde', 1);
+  const g = newGame(1);
   const r = { ...recruit(2, 3), name: NAME };
   const rifle = rollWeapon(createRng(1), 'h1', 'rifle', 'military', 3);
   return {

@@ -17,7 +17,7 @@ const OPEN = { hordeNumber: 51, modes: { nightmare: 51, hell: 1 } } as const;
 const cleanOpen = (list: readonly unknown[]): TechId[] => cleanTech(list, OPEN);
 
 const withScrap = (scrap: number, tech?: TechId[]): GameState => {
-  const g = newGame('horde');
+  const g = newGame();
   return { ...g, stock: { ...g.stock, scrap }, ...(tech ? { tech } : {}) };
 };
 
@@ -381,7 +381,7 @@ describe('researchTech', () => {
   });
 
   it('a game with nothing researched has no tech key', () => {
-    expect('tech' in newGame('horde')).toBe(false);
+    expect('tech' in newGame()).toBe(false);
   });
 });
 

@@ -95,7 +95,7 @@ function boot(search: string, open = true, run: typeof start = start) {
   };
 }
 
-const REAL = encodeSave({ ...newGame('horde', 1), hordeNumber: 4 }, NOW);
+const REAL = encodeSave({ ...newGame(1), hordeNumber: 4 }, NOW);
 
 beforeEach(() => {
   frames = [];
@@ -301,7 +301,7 @@ describe('debug mode on (ID-197)', () => {
     type('Horde', '5');
     press('Horde', 'Start');
     step();
-    expect(lastFight().timed?.total).toBe(210);
+    expect(lastFight().timed.total).toBe(210);
     // Pause holds the clock: no tick runs.
     press('Speed', 'Pause');
     vi.mocked(tick).mockClear();
@@ -312,11 +312,11 @@ describe('debug mode on (ID-197)', () => {
     type('Clock time', '100');
     expect(press('Clock', 'Set clock')).toBe('Clock moved');
     step();
-    expect(lastFight().timed!.skip).toBeGreaterThan(95);
-    expect(lastFight().timed!.skip).toBeLessThan(105);
+    expect(lastFight().timed.skip).toBeGreaterThan(95);
+    expect(lastFight().timed.skip).toBeLessThan(105);
     expect(press('End', 'Jump to 0:00')).toBe('Clock at 0:00');
     step();
-    expect(lastFight().timed!.skip).toBeGreaterThan(0);
+    expect(lastFight().timed.skip).toBeGreaterThan(0);
     expect(press('End', 'Win')).toBe('Win forced');
     for (let i = 0; i < 1000 && !resultUp(); i++) step();
     expect(resultTitle()).toMatch(/^Normal 5 - /);
@@ -332,7 +332,7 @@ describe('debug mode on (ID-197)', () => {
     again.type('Horde', '5');
     again.press('Horde', 'Start');
     step();
-    expect(vi.mocked(freshHorde.tick).mock.lastCall![0].timed?.total).toBe(210);
+    expect(vi.mocked(freshHorde.tick).mock.lastCall![0].timed.total).toBe(210);
   });
 
   it('shows what each camp field holds now while it is empty', () => {
@@ -400,7 +400,7 @@ describe('debug balance tools (ID-372)', () => {
     s.press('Squad', 'Set');
     startAt(s, '5');
     expect(lastFight().tally).toBeDefined();
-    expect(lastFight().timed!.total).toBe(210);
+    expect(lastFight().timed.total).toBe(210);
     expect(s.badge()!.textContent).toBe('DEBUG');
   });
 
@@ -409,13 +409,13 @@ describe('debug balance tools (ID-372)', () => {
     expect(pickSpawns(s, '2')).toBe('Spawns set to 2×');
     expect(s.badge()!.textContent).toBe('DEBUG · spawns 2×');
     startAt(s, '5');
-    expect(lastFight().timed!.total).toBe(420);
+    expect(lastFight().timed.total).toBe(420);
     expect(lastFight().toSpawn).toBeGreaterThan(300);
     // Bosses are as they were.
     expect(lastFight().bosses.length).toBeGreaterThan(0);
     expect(pickSpawns(s, '1')).toBe('Spawns set to 1×');
     expect(s.badge()!.textContent).toBe('DEBUG');
-    expect(lastFight().timed!.total).toBe(210);
+    expect(lastFight().timed.total).toBe(210);
   });
 
   it('a spawn amount picked mid-fight applies to the live fight, never below what is sent', () => {
@@ -426,24 +426,24 @@ describe('debug balance tools (ID-372)', () => {
     for (let i = 0; i < 20; i++) step();
     expect(pickSpawns(s, '0.25')).toBe('Spawns set to 0.25×');
     const f = lastFight();
-    expect(f.timed!.rate).toBe(210 * 0.25);
-    expect(f.timed!.total).toBeGreaterThanOrEqual(f.timed!.sent);
+    expect(f.timed.rate).toBe(210 * 0.25);
+    expect(f.timed.total).toBeGreaterThanOrEqual(f.timed.sent);
     expect(pickSpawns(s, '4')).toBe('Spawns set to 4×');
     // The rest of the curve is rebuilt on 4x the count: a little under 840 in all.
-    expect(lastFight().timed!.rate).toBe(840);
-    expect(lastFight().timed!.total).toBeLessThanOrEqual(840);
-    expect(lastFight().timed!.total).toBeGreaterThan(lastFight().timed!.sent);
+    expect(lastFight().timed.rate).toBe(840);
+    expect(lastFight().timed.total).toBeLessThanOrEqual(840);
+    expect(lastFight().timed.total).toBeGreaterThan(lastFight().timed.sent);
   });
 
   it('the spawn amount stays set for the session: the next fight takes it too', () => {
     const s = boot('?debug=1');
     pickSpawns(s, '3');
     startAt(s, '5');
-    expect(lastFight().timed!.total).toBe(630);
+    expect(lastFight().timed.total).toBe(630);
     expect(s.press('End', 'Win')).toBe('Win forced');
     for (let i = 0; i < 1000 && !s.resultUp(); i++) step();
     startAt(s, '6');
-    expect(lastFight().timed!.total).toBeGreaterThan(0);
+    expect(lastFight().timed.total).toBeGreaterThan(0);
     expect(s.badge()!.textContent).toBe('DEBUG · spawns 3×');
   });
 

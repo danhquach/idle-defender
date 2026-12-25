@@ -39,7 +39,7 @@ const tabNodes = (tab: Tab): TechId[] =>
 
 const NOW = 1_800_000_000_000;
 function camp(tech: TechId[], scrap: number): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 3,

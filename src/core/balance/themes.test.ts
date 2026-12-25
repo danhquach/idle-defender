@@ -3,7 +3,7 @@
 // should hold a themed one too: only the lopsided squads (one gun type) pay for it.
 // Lower bounds only ("OP ok, stuck not"): nothing here asserts a squad does not win.
 //
-// Seed 0 (a save with no theme seed, which is what every fixture's `newGame('horde')` and the
+// Seed 0 (a save with no theme seed, which is what every fixture's `newGame()` and the
 // older saves have) meets, on Normal: Horde 15 Crawl, Horde 25 Iron Wall, Horde 35 Stampede,
 // Horde 45 Crawl (Nightmare 15 Crawl, Hell 15 Bloat Tide). So these balance tests now meet a
 // themed Horde 15 where they once played the plain one, and are re-measured, never loosened:

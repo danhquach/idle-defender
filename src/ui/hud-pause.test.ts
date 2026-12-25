@@ -11,7 +11,7 @@ const noop = (): void => {};
 function mount() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+  const hud = createHud(root, noop, noop, noop, noop, noop);
   const pause = root.querySelector<HTMLButtonElement>('.hud-pause')!;
   const veil = root.querySelector<HTMLElement>('.hud-paused-veil')!;
   const group = root.querySelector<HTMLElement>('.hud-speed')!;
@@ -25,7 +25,7 @@ describe('the pause button (ID-165)', () => {
     expect(group.lastElementChild).toBe(pause);
     expect(pause.hidden).toBe(true);
     // A start screen's preview state reads as fighting: that alone never shows it.
-    const preview = newHorde(1, { ...setup(), harder: true });
+    const preview = newHorde(1, setup());
     expect(preview.outcome).toBe('fighting');
     hud.update(preview);
     expect(pause.hidden).toBe(true);

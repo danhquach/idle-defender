@@ -1,8 +1,9 @@
+import { crewGame } from '../core/testing.ts';
 import { describe, expect, it } from 'vitest';
 import type { OwnedWeapon } from '../core/armoury.ts';
 import { newCamp, recruit } from '../core/camp.ts';
 import { MAX_COUNT, RECOVERY_MS, SQUAD_JOIN } from '../core/data.ts';
-import { newGame, type GameState } from '../core/game.ts';
+import type { GameState } from '../core/game.ts';
 import { type Loadout } from '../core/loadout.ts';
 import {
   decodeSave,
@@ -43,7 +44,7 @@ function memory(): SaveStorage & { items: Map<string, string> } {
 
 describe('save', () => {
   it('round-trips a new game and a played one exactly', () => {
-    for (const game of [newGame(), played()]) {
+    for (const game of [crewGame(), played()]) {
       const save = decodeSave(encodeSave(game, NOW));
       expect(save).toEqual({ game, savedAt: NOW });
     }
@@ -85,7 +86,7 @@ describe('save', () => {
       },
     };
     expect(loadSave(blocked)).toEqual({ save: null, rejected: false });
-    expect(writeSave(blocked, newGame(), NOW)).toBe(false);
+    expect(writeSave(blocked, crewGame(), NOW)).toBe(false);
   });
 
   describe('refuses hostile or broken saves', () => {
@@ -539,7 +540,7 @@ describe('save: the taller field (ID-047)', () => {
     });
 
   it('saves again as the current version and reloads the same', () => {
-    const first = decodeSave(v1(newGame(), oldStart()))!;
+    const first = decodeSave(v1(crewGame(), oldStart()))!;
     const raw = encodeSave(first.game, NOW);
     expect(JSON.parse(raw).v).toBe(SAVE_VERSION);
     expect(decodeSave(raw)).toEqual({ game: first.game, savedAt: NOW });
@@ -547,10 +548,10 @@ describe('save: the taller field (ID-047)', () => {
 
   it('loads through storage', () => {
     const s = memory();
-    s.setItem(SAVE_KEY, v1(newGame(), oldStart()));
+    s.setItem(SAVE_KEY, v1(crewGame(), oldStart()));
     const loaded = loadSave(s);
     expect(loaded.rejected).toBe(false);
-    expect(loaded.save?.game).toEqual(decodeSave(v1(newGame(), oldStart()))!.game);
+    expect(loaded.save?.game).toEqual(decodeSave(v1(crewGame(), oldStart()))!.game);
   });
 });
 
@@ -569,7 +570,7 @@ describe('save: version 2', () => {
 
 describe('save: resource inventory (ID-025)', () => {
   const raw = (v: number, game: Loose) => decodeSave(JSON.stringify({ v, savedAt: NOW, game }));
-  const withStock = (stock: Loose) => ({ ...newGame(), stock });
+  const withStock = (stock: Loose) => ({ ...crewGame(), stock });
   const full = { scrap: 99 };
 
   it('refuses hostile counts and keys', () => {
@@ -729,7 +730,7 @@ describe('save: full-game patrol weapons (ID-029)', () => {
     decodeSave(JSON.stringify({ v, savedAt: NOW, game }));
   const gun = (uid: string) => ({ uid, base: 'pistol', rarity: 'rusty', affixes: [] });
   const withUid = (uid: string) => ({
-    ...newGame(),
+    ...crewGame(),
     hordeNumber: 6,
     armoury: [gun(uid)],
   });
@@ -754,7 +755,7 @@ describe('save: full-game patrol weapons (ID-029)', () => {
 
   it('round-trips a three-building haul of more than ten weapons', () => {
     const g: GameState = {
-      ...newGame(),
+      ...crewGame(),
       hordeNumber: 6,
       armoury: Array.from({ length: 13 }, (_, k) => gun(`p1-${k}`)) as GameState['armoury'],
     };

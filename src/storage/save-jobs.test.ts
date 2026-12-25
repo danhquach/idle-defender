@@ -14,7 +14,7 @@ type Loose = any;
 
 /** A horde-only game with 3 survivors (one a Hunter) and one in the reserve. */
 function squad(): GameState {
-  const g = newGame('horde', 5);
+  const g = newGame(5);
   return {
     ...g,
     roster: [{ ...recruit(1), job: 'hunter' }, recruit(2, 9), recruit(3, 11)],

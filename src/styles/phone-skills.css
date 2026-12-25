@@ -4,12 +4,12 @@
   /* --- The skills: icon-only buttons at the foot of the right rail, under the speeds
      (ID-275). The Airstrike is the lowest (first in the DOM, so column-reverse puts it at the
      bottom edge) and Gunship Run (ID-291) stands above it. Each name stays for a screen
-     reader; the cost and key are not drawn. Nothing floats over the field: the hints and
+     reader; the key is not drawn. Nothing floats over the field: the hints and
      notes sit left of the rail. At 303 px: Scrap 0-28, the speeds 28-204, Gunship Run 207-251,
      Airstrike 255-299, 4 px clear of the screen's rounded corner and its gesture edge (a test
      guards the sum). Field Repairs, once held, stands above them in a one-skill fight; with two
      skills it would not fit, so it stands left of the rail (ID-291). --- */
-  .hud-shop {
+  .hud-skills {
     top: auto;
     right: 0;
     bottom: 4px;
@@ -25,14 +25,14 @@
   /* With two skills on the bar a third button would not fit the rail's height: Field Repairs then stands
      beside the rail, 8 px clear of it, at the bottom; the caption and notes make room for it (ID-291).
      With one skill it keeps its place in the rail, above it. */
-  .hud-shop:has(> .hud-strike:not([hidden]) ~ .hud-strike:not([hidden]))
-    > .hud-repairs.hud-shop-item:not([hidden]) {
+  .hud-skills:has(> .hud-strike:not([hidden]) ~ .hud-strike:not([hidden]))
+    > .hud-repairs.hud-skills-item:not([hidden]) {
     position: absolute;
     right: calc(100% + var(--space-8));
     bottom: 0;
   }
 
-  .hud-shop:has(> .hud-strike:not([hidden]) ~ .hud-strike:not([hidden])):has(
+  .hud-skills:has(> .hud-strike:not([hidden]) ~ .hud-strike:not([hidden])):has(
       > .hud-repairs:not([hidden])
     )
     > :is(.hud-aim-caption, .hud-auto-note) {
@@ -40,18 +40,18 @@
   }
 
   /* With two skills the caption keeps to one line, so the note 28 px above it is never over its second. */
-  .hud-shop:has(> .hud-strike:not([hidden]) ~ .hud-strike:not([hidden])) > .hud-aim-caption {
+  .hud-skills:has(> .hud-strike:not([hidden]) ~ .hud-strike:not([hidden])) > .hud-aim-caption {
     max-width: 340px;
   }
 
   /* The Auto pill no longer rides over the strike's top edge: the gap stays the rail's 4 px. */
-  .hud-shop:has(> .hud-strike:not([hidden])) {
+  .hud-skills:has(> .hud-strike:not([hidden])) {
     row-gap: var(--space-4);
   }
 
-  /* Never over [hidden]: the build-mode items stay hidden in a horde, as they are on desktop. */
-  .hud-shop .hud-shop-item:not([hidden]),
-  .hud-shop .hud-strike .hud-skill:not([hidden]) {
+  /* Never over [hidden]: a hidden item stays hidden, as it does on desktop. */
+  .hud-skills .hud-skills-item:not([hidden]),
+  .hud-skills .hud-strike .hud-skill:not([hidden]) {
     position: relative;
     box-sizing: border-box;
     display: flex;
@@ -64,19 +64,18 @@
     padding: 0;
   }
 
-  .hud-shop .hud-strike:not([hidden]) {
+  .hud-skills .hud-strike:not([hidden]) {
     display: flex;
     margin: 0;
   }
 
-  .hud-shop .hud-icon {
+  .hud-skills .hud-icon {
     width: 28px;
     height: 28px;
     margin: 0;
   }
 
-  .hud-shop .hud-shop-label,
-  .hud-shop .btn-cost {
+  .hud-skills .hud-skills-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -86,7 +85,7 @@
   }
 
   /* The armed skill's caption sits left of the column; the Auto pill and hints keep to it. */
-  .hud-shop > .hud-aim-caption {
+  .hud-skills > .hud-aim-caption {
     position: absolute;
     right: calc(100% + var(--space-6));
     bottom: 0;
@@ -98,7 +97,7 @@
 
   /* The notes and the one-time hint sit left of the rail, at the field's edge, one above the
      other (caption 0, note 28, hint 56 px up), never over its middle. */
-  .hud-shop > .hud-auto-note {
+  .hud-skills > .hud-auto-note {
     right: calc(100% + var(--space-6));
     bottom: 28px;
     left: auto;
@@ -155,11 +154,11 @@
   }
 
   /* Cooling, the button keeps its frame so the thumb still finds it; only the icon dims. */
-  .hud-shop .hud-skill:disabled {
+  .hud-skills .hud-skill:disabled {
     border-color: var(--color-border-strong);
   }
 
-  .hud-shop .hud-skill:disabled .hud-icon {
+  .hud-skills .hud-skill:disabled .hud-icon {
     opacity: 0.55;
   }
 

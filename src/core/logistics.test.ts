@@ -34,7 +34,7 @@ const BANS = [EB1, EB2];
 
 /** A horde-only game at Horde `next` with two survivors, `tech` researched and Scrap to spend. */
 function camp(tech?: TechId[], scrap = 99_999, next = 1): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: next,
@@ -90,8 +90,8 @@ describe('the nodes', () => {
   });
 
   it('drop out of a tech list whose prerequisite is missing', () => {
-    expect(cleanTech([ER3, EB2], newGame('horde'))).toEqual([]);
-    expect(cleanTech([EB2, ER2, ER1, EB1, 'x', 7], newGame('horde'))).toEqual([ER1, ER2, EB1, EB2]);
+    expect(cleanTech([ER3, EB2], newGame())).toEqual([]);
+    expect(cleanTech([EB2, ER2, ER1, EB1, 'x', 7], newGame())).toEqual([ER1, ER2, EB1, EB2]);
   });
 });
 

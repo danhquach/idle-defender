@@ -36,11 +36,11 @@ const NOW = 1_800_000_000_000;
 const TOTAL = 33;
 /** Cards a fresh save has locked: the boss, mode and Tier 4 cards (the ammo cards and throwables are in every pool). */
 const FRESH_LOCKED = 10;
-if (cardIndex(newGame('horde')).filter((r) => !r.unlocked).length !== FRESH_LOCKED)
+if (cardIndex(newGame()).filter((r) => !r.unlocked).length !== FRESH_LOCKED)
   throw new Error('fresh save: the locked count changed');
 
 function camp(late: boolean): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     stock: { ...g.stock, scrap: 5000 },

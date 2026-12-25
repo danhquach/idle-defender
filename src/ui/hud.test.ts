@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { newGame } from '../core/game.ts';
 import { newHorde } from '../core/horde.ts';
 import type { HordeState } from '../core/hordetypes.ts';
-import { enemy, horror, setup } from '../core/testing.ts';
+import { crewGame, enemy, horror, setup } from '../core/testing.ts';
 import { bossBars, bossCue, FIRE_TAG, SCORCH_TAG } from './hudcues.ts';
 import { bossFates, bossName, defenderLabel } from './hudbase.ts';
 import { fallingText, skillButtons } from './hudstatus.ts';
@@ -13,7 +12,7 @@ const horde = (): HordeState => newHorde(1, setup());
 
 describe('hud', () => {
   it('one boss bar per boss on the field, in order, naming skills and the wind-up (ID-099)', () => {
-    const s = newHorde(1, { ...setup(), hordeNumber: 20, harder: true });
+    const s = newHorde(1, { ...setup(), hordeNumber: 20 });
     const [a, b] = s.bosses;
     const second = horror(s, b!.skills, { hp: 500, maxHp: 4000 }, { boss: 1, nextAt: 100 });
     const first = horror(s, a!.skills, { hp: 4000, maxHp: 4000 }, { boss: 0, nextAt: 1 });
@@ -50,8 +49,7 @@ describe('hud', () => {
   });
 
   it('a boss bar names a Hell skill through its wind-up and its effect (ID-222)', () => {
-    const s = newHorde(1, { ...setup(), hordeNumber: 10, harder: true });
-    s.toSpawn = 0;
+    const s = newHorde(1, { ...setup(), hordeNumber: 10 });
     const e = horror(s, ['regen', 'enrage'], {}, { nextAt: 100 });
     s.bosses[0]!.id = e.id;
     expect(bossCue(s, e)).toBeNull();
@@ -68,8 +66,7 @@ describe('hud', () => {
   });
 
   it('a boss bar keeps naming a skill through its effect, not just the wind-up (ID-099)', () => {
-    const s = newHorde(1, { ...setup(), hordeNumber: 10, harder: true });
-    s.toSpawn = 0;
+    const s = newHorde(1, { ...setup(), hordeNumber: 10 });
     const e = horror(s, ['brood', 'roar'], {}, { nextAt: 100 });
     s.bosses[0]!.id = e.id;
     expect(bossCue(s, e)).toBeNull();
@@ -107,15 +104,15 @@ describe('hud', () => {
     };
     expect(bossBars(s)).toEqual([
       {
-        name: 'Mutated Horror (Brood)',
-        nameHead: 'Mutated Horror (Brood)',
+        name: 'Mutated Horror (Brood, Roar)',
+        nameHead: 'Mutated Horror (Brood, Roar)',
         nameTail: '',
         cue: null,
         winding: false,
         fire: false,
         scorch: false,
         hpText: '1,234/2,000',
-        label: 'Mutated Horror (Brood) · 1,234/2,000',
+        label: 'Mutated Horror (Brood, Roar) · 1,234/2,000',
         hp: 1234,
         maxHp: 2000,
       },
@@ -124,7 +121,7 @@ describe('hud', () => {
     e.fireUntil = s.time + 1;
     expect(bossBars(s)[0]).toMatchObject({
       fire: true,
-      label: `Mutated Horror (Brood) · ${FIRE_TAG} · 1,234/2,000`,
+      label: `Mutated Horror (Brood, Roar) · ${FIRE_TAG} · 1,234/2,000`,
     });
     // Gone the moment the fire ends, with the ring.
     e.fireUntil = s.time;
@@ -133,11 +130,11 @@ describe('hud', () => {
     e.scorchUntil = s.time + 3;
     expect(bossBars(s)[0]).toMatchObject({
       scorch: true,
-      label: `Mutated Horror (Brood) · ${SCORCH_TAG} · 1,234/2,000`,
+      label: `Mutated Horror (Brood, Roar) · ${SCORCH_TAG} · 1,234/2,000`,
     });
     e.fireUntil = s.time + 1;
     expect(bossBars(s)[0]!.label).toBe(
-      `Mutated Horror (Brood) · ${FIRE_TAG} · ${SCORCH_TAG} · 1,234/2,000`,
+      `Mutated Horror (Brood, Roar) · ${FIRE_TAG} · ${SCORCH_TAG} · 1,234/2,000`,
     );
     e.scorchUntil = s.time;
     expect(bossBars(s)[0]!.scorch).toBe(false);
@@ -145,47 +142,37 @@ describe('hud', () => {
 
   it('shows the skill button as a dry run, cooling down and armed (ID-019, ID-139)', () => {
     const s = horde();
-    expect(
-      skillButtons(s, null)
-        .map((b) => [b.label, b.cost, b.variant, b.reason])
-        .slice(0, 1),
-    ).toEqual([['Airstrike', '40', 'locked', 'Research Airstrike first']]);
+    expect(skillButtons(s, null)[0]).toMatchObject({
+      hidden: true,
+      disabled: true,
+      reason: 'Research Airstrike first',
+    });
     s.skills = ['airstrike'];
-    s.cash = 50;
     s.time = 0.5;
     const [ready] = skillButtons(s, 'airstrike');
     expect(ready).toEqual({
       skill: 'airstrike',
       label: 'Airstrike',
-      cost: '40',
-      variant: 'secondary',
       disabled: false,
-      reason: 'Click: aim · Hold or press E: Auto',
+      reason: 'Q: aim · Hold Q or press E: Auto',
       armed: true,
       hidden: false,
-      key: null,
+      key: 'Q',
       cooling: false,
       coolFrac: 0,
     });
     s.cooldowns.airstrike = 12.2;
     expect(skillButtons(s, null)[0]).toMatchObject({
       label: 'Airstrike 12s',
-      cost: '',
-      variant: 'secondary',
       disabled: true,
       reason: 'Not ready yet',
     });
     // A skill that can't be used never shows as armed.
     expect(skillButtons(s, 'airstrike')[0]!.armed).toBe(false);
-    // Researched and ready, short only of cash: unaffordable, not locked (ID-056).
-    expect(skillButtons({ ...s, cash: 0, cooldowns: { airstrike: 0 } }, null)[0]).toMatchObject({
-      variant: 'unaffordable',
-      reason: 'Not enough cash',
-    });
   });
 
   it("names each defender's profession from their weapon", () => {
-    expect(newGame().roster.map(defenderLabel)).toEqual([
+    expect(crewGame().roster.map(defenderLabel)).toEqual([
       'Bob — Gunner',
       'Jack — Ripper',
       'John — Engineer',

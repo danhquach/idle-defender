@@ -25,7 +25,7 @@ import {
 
 /** A horde-only camp at local Horde `n` of `mode` with two survivors. */
 function camp(n: number, mode: Mode = 'normal'): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: n,

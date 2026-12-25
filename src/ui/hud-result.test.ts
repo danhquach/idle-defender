@@ -17,7 +17,7 @@ const NOW = 1_700_000_000_000;
 const noop = (): void => {};
 
 function squadGame(n: number, horde = 1, xp = 0): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: horde,
@@ -33,7 +33,7 @@ const ended = (g: GameState, outcome: 'won' | 'lost', seed = 1) => ({
 function hud() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+  const h = createHud(root, noop, noop, noop, noop, noop);
   return { root, h };
 }
 

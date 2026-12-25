@@ -1,42 +1,16 @@
 // Pure reads of the fight state (ID-331): due-time check, card / research / Mk / perk
-// lookups, shop buffs.
+// lookups.
 import { gunCrit, type Held } from './armoury.ts';
-import {
-  type BuffId,
-  CARD,
-  CARD_MAX_LEVEL,
-  type PerkId,
-  SHOP,
-  SKILLS,
-  type SkillId,
-  PERK_LEVEL,
-} from './data.ts';
+import { CARD, CARD_MAX_LEVEL, type PerkId, SKILLS, type SkillId, PERK_LEVEL } from './data.ts';
 import { TECH_FX, type TechId } from './techdata.ts';
 import { gunOf, isGun } from './loadout.ts';
 import { critChance, magazineBonus, reloadTime } from './stats.ts';
 import { timedHp, timedScale } from './timedhorde.ts';
-import { enemyHp } from './waves.ts';
 import type { HordeState, UpgradeId } from './hordetypes.ts';
 
 // Accumulated float time can land a hair before a due time; count it as due.
 export const EPS = 1e-9;
 export const due = (time: number, at: number): boolean => time >= at - EPS;
-
-/** Whether the bought buff `id` is still running (fight time stops during picks, so it does too). */
-export function buffOn(state: Pick<HordeState, 'time' | 'buffs'>, id: BuffId): boolean {
-  return !due(state.time, state.buffs[id]);
-}
-
-/** The `damage` or `fireRate` factor the running shop buffs give defenders and turrets. */
-export function boost(
-  state: Pick<HordeState, 'time' | 'buffs'>,
-  stat: 'damage' | 'fireRate',
-): number {
-  let f = 1;
-  if (buffOn(state, 'adrenaline')) f *= SHOP.adrenaline[stat];
-  if (buffOn(state, 'overdrive')) f *= SHOP.overdrive[stat];
-  return f;
-}
 
 /** Whether upgrade card `id` is held this horde. */
 export const took = (state: Pick<HordeState, 'taken'>, id: UpgradeId): boolean =>
@@ -280,19 +254,12 @@ export function squadCanCrit(
   );
 }
 
-/** How many times as hard each skill use works this fight (ID-100): 1 unless picked alone. */
-export const skillPower = (s: Pick<HordeState, 'freeSkills'>): number => s.freeSkills?.power ?? 1;
-
 /**
- * This wave's Shambler HP, on the fight's HP curve: what the skills and cards that keep up
+ * The horde's Shambler HP, on the fight's HP curve: what the skills and cards that keep up
  * with the hordes deal a share of (ID-114, ID-124).
  */
-export const shamblerHp = (
-  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed'>,
-): number =>
-  s.timed
-    ? timedHp('shambler', s.hordeNumber, timedScale(s))
-    : enemyHp('shambler', s.hordeNumber, s.wave, s.hpScale);
+export const shamblerHp = (s: Pick<HordeState, 'hordeNumber' | 'hpScale'>): number =>
+  timedHp('shambler', s.hordeNumber, timedScale(s));
 
 /**
  * A skill's research tier on one of its two paths this fight (ID-291): 0 (none), 1 or 2, the highest

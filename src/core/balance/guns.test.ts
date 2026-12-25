@@ -6,8 +6,7 @@ import { STEP, type GunBase } from '../data.ts';
 import { newHorde, tick } from '../horde.ts';
 import type { HordeState } from '../hordetypes.ts';
 import { createRng } from '../rng.ts';
-import { answerOffer } from '../sim.ts';
-import { enemy, horror, setup } from '../testing.ts';
+import { enemy, horror, setup, noSpawns } from '../testing.ts';
 import { cacheFor } from './cache.ts';
 
 const keep = cacheFor(import.meta.url);
@@ -70,7 +69,7 @@ describe('the guns (ID-046, roster reworked in ID-135)', () => {
           { id: 'a', name: 'A', loadout: { primary: held(g), secondary: null, item: null } },
         ],
       });
-      s.toSpawn = 0;
+      noSpawns(s);
       const rng = createRng(seed * 7919);
       for (let i = 0; i < count; i++) {
         const ex = scene === 'lane' ? x[0] + i * 15 : x[0] + rng() * x[1];
@@ -78,7 +77,7 @@ describe('the guns (ID-046, roster reworked in ID-135)', () => {
       }
       let t = s;
       for (let i = 0; i < seconds / STEP && t.outcome === 'fighting'; i++) {
-        t = t.offer ? gunNeutral(t) : t.replace ? answerOffer(t) : tick(t, STEP);
+        t = t.offer ? gunNeutral(t) : tick(t, STEP);
       }
       total += count - t.enemies.filter((e) => e.hp > 0).length;
     }
@@ -92,7 +91,7 @@ describe('the guns (ID-046, roster reworked in ID-135)', () => {
       ...setup(),
       roster: [{ id: 'a', name: 'A', loadout: { primary: held(g), secondary: null, item: null } }],
     });
-    s.toSpawn = 0;
+    noSpawns(s);
     return s;
   };
   const play = (s: HordeState, seconds: number): HordeState => {

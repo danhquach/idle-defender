@@ -43,7 +43,7 @@ const people = (n: number): RosterDefender[] => Array.from({ length: n }, (_, i)
 
 /** A horde-only camp at Horde `horde` with `squad` in the squad and `bench` on the bench. */
 function camp(squad: number, bench = 0, horde = 3, scrap = 0): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const all = people(squad + bench);
   return {
     ...g,

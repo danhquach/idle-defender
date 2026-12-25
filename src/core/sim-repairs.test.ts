@@ -25,6 +25,6 @@ const { repairsState } = await import('./skills.ts');
 
 describe('the scripted player uses Field Repairs (ID-231)', () => {
   it('the horde-only player', () => {
-    expect(repairsState(playSquadHorde(newGame('horde'), 1))).toBe('spent');
+    expect(repairsState(playSquadHorde(newGame(), 1))).toBe('spent');
   });
 });

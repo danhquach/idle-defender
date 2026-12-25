@@ -24,7 +24,7 @@ type Loose = any;
 
 /** A horde-only camp of `n` (up to 6 in the squad, the rest benched) at Horde 4. */
 function camp(n: number): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const all = Array.from({ length: n }, (_, i) => recruit(i + 1));
   return {
     ...g,
@@ -55,7 +55,7 @@ describe('save: asking to join (ID-150)', () => {
   });
 
   it('a reload mid-offer keeps the ask, and it can still be answered', () => {
-    const g = newGame('horde');
+    const g = newGame();
     const won = finishSquadHorde(g, { ...startSquadHorde(g, 7, NOW), outcome: 'won' });
     expect(joiningOf(won)).toHaveLength(1);
     const back = reread(won)?.game;

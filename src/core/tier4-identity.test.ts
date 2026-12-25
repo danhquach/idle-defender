@@ -5,6 +5,7 @@ import { squadAt } from './balance/shared.ts';
 import type { TechId } from './techdata.ts';
 import { playSquadHorde } from './sim.ts';
 import { startSquadHorde } from './hordeonly.ts';
+import { asRecorded } from './testing.ts';
 
 /** FNV-1a over the JSON text: enough to tell any change in the numbers. */
 function digest(value: unknown): string {
@@ -109,7 +110,7 @@ describe('Tier 4 leaves games without it byte-identical (ID-264)', () => {
       const done = playSquadHorde(game, 11, undefined, undefined, arm.n);
       const text = JSON.stringify(done) + JSON.stringify(startSquadHorde(game, 11, 0));
       for (const k of NEW_KEYS) expect(text).not.toContain(`"${k}"`);
-      expect([digest(done), done.rng.s]).toEqual(EXPECTED[name]);
+      expect([digest(asRecorded(done)), done.rng.s]).toEqual(EXPECTED[name]);
     });
   }
 });

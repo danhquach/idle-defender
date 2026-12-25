@@ -70,7 +70,7 @@ describe('the horde-only build, Hordes 1–10 (ID-066)', () => {
     expect(lead(4)).toBeGreaterThan(lead(5));
   });
 
-  // ID-171: overlapping waves ramp in (pacing.ts) instead of arriving with the Spewers, so
+  // ID-171: overlapping waves ramp in instead of arriving with the Spewers, so
   // Hordes 5–8 harden a step at a time: 13/20 won and 3.2 injured a try at Horde 6 before,
   // after 20/20 and none at Horde 5. A squad the injury forecast puts in "some" mostly wins.
   it('Hordes 5–8 harden a step at a time, and "some" squads mostly win (ID-171)', () => {
@@ -112,7 +112,7 @@ describe('the horde-only build, Hordes 1–10 (ID-066)', () => {
       for (let seed = 1; seed <= SEEDS; seed++) {
         const outcome = keep(
           `lone ${n} ${seed}`,
-          () => playSquadHorde({ ...newGame('horde'), hordeNumber: n }, seed).outcome,
+          () => playSquadHorde({ ...newGame(), hordeNumber: n }, seed).outcome,
         );
         expect(outcome, `Horde ${n}, seed ${seed}`).toBe('lost');
       }
@@ -122,9 +122,7 @@ describe('the horde-only build, Hordes 1–10 (ID-066)', () => {
   // The scripted player looks every second to use its skills (ID-102): 5.5 s on CI.
   it('the starting survivor wins Horde 1 (the first fight) on every seed', () => {
     for (let seed = 1; seed <= SEEDS; seed++) {
-      expect(keep(`first ${seed}`, () => playSquadHorde(newGame('horde'), seed).outcome)).toBe(
-        'won',
-      );
+      expect(keep(`first ${seed}`, () => playSquadHorde(newGame(), seed).outcome)).toBe('won');
     }
   }, 60_000);
 });

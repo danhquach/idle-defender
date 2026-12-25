@@ -9,7 +9,7 @@ import { newHorde, tick, wireMax } from './horde.ts';
 import { scavengeOf, shamblerHp } from './hordelookup.ts';
 import { wallFront } from './hordefield.ts';
 import type { Bullet, HordeState, UpgradeId } from './hordetypes.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns, toNextStage } from './testing.ts';
 
 const tough = { hp: 1000, maxHp: 1000 };
 const ROW4 = 4.5 * SEGMENT_HEIGHT;
@@ -18,7 +18,7 @@ const FRONT = 520;
 /** Horde 1, nothing to spawn, nobody fires; `tech` researched. */
 function quiet(tech: readonly TechId[] = []): HordeState {
   const s = newHorde(1, { ...setup(), ...(tech.length > 0 ? { tech } : {}) });
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders[0]!.nextShotAt = 1e9;
   return s;
 }
@@ -132,7 +132,7 @@ describe('Razor Wire', () => {
 });
 
 describe('Thick Coils', () => {
-  it('rows have 50% more HP at the pick, at a wave break and at the start', () => {
+  it('rows have 50% more HP at the pick, at a stage change and at the start', () => {
     expect(wireMax(2, 5)).toBe(20);
     expect(wireMax(2, 5, 1.5)).toBe(30);
     expect(wireMax(1, 60, 1.5)).toBe(Math.round(10 * 2 * 1.5));
@@ -140,7 +140,7 @@ describe('Thick Coils', () => {
     expect(quiet().wire.every((r) => r.max === 10)).toBe(true);
     const pick = at('barbed-wire', 2, ['razor-wire', 'thick-coils']);
     expect(pick.wire.every((r) => r.durability === 30 && r.max === 30)).toBe(true);
-    const next = tick(pick, STEP);
+    const next = tick(toNextStage(pick), STEP);
     expect(next.wave).toBe(2);
     expect(next.wire.every((r) => r.max === 30)).toBe(true);
   });

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // ID-039: the Menu — its button and Esc, focus kept inside, the Save tab's code, load and
 // new camp (asked first, off in a fight), the save-problem dot, Reduce motion, Sound and Help.
+import { crewGame } from '../core/testing.ts';
 import { JOB_IDS, STASH_CAP } from '../core/data.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,7 +34,7 @@ import {
 function setup(over: Partial<MenuOptions> & { fighting?: boolean; game?: GameState } = {}) {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  let game = over.game ?? newGame();
+  let game = over.game ?? crewGame();
   let fighting = over.fighting ?? false;
   const loaded: GameState[] = [];
   const fresh: GameState[] = [];
@@ -124,7 +125,7 @@ describe('readCode', () => {
   });
 
   it('a good code gives its camp, an old one too', () => {
-    const g = { ...newGame(), hordeNumber: 5 };
+    const g = { ...crewGame(), hordeNumber: 5 };
     expect(readCode(exportCode(encodeSave(g, NOW)))).toEqual({ game: g, message: IMPORT_DONE });
     // A v1 code loads with nothing more to say.
     const old = JSON.parse(encodeSave(g, NOW));
@@ -137,7 +138,7 @@ describe('readCode', () => {
   });
 
   it('a code from before the level bonus says stat points are gone (ID-146)', () => {
-    const g = newGame();
+    const g = crewGame();
     g.roster[0]!.xp = 25;
     const old = { v: 12, savedAt: NOW, game: preStats(g) };
     const loaded = readCode(exportCode(JSON.stringify(old)));
@@ -253,7 +254,7 @@ describe('the Menu', () => {
   });
 
   it("the Save tab shows this camp's code, and keeps up with changes while open", () => {
-    const g = { ...newGame(), hordeNumber: 7 };
+    const g = { ...crewGame(), hordeNumber: 7 };
     const { menuButton, code, menu, fight } = setup({ game: g });
     menuButton.click();
     expect(readCode(code.value).game).toEqual(g);
@@ -274,7 +275,7 @@ describe('the Menu', () => {
   });
 
   it('Load code: asks inside the menu; Keep changes nothing, Replace loads and clears', () => {
-    const g = { ...newGame(), hordeNumber: 9 };
+    const g = { ...crewGame(), hordeNumber: 9 };
     const { menuButton, tab, button, paste, dialog, loaded, key, menu } = setup();
     const confirm = vi.spyOn(window, 'confirm');
     menuButton.click();
@@ -303,7 +304,7 @@ describe('the Menu', () => {
   });
 
   it('a confirm closes when its tab is left, or when the pasted code is edited', () => {
-    const g = { ...newGame(), hordeNumber: 9 };
+    const g = { ...crewGame(), hordeNumber: 9 };
     const { menuButton, tab, button, paste, dialog, menu, key, loaded } = setup();
     const open = () => dialog.querySelector('[role="alertdialog"]:not([hidden])');
     menuButton.click();
@@ -340,7 +341,7 @@ describe('the Menu', () => {
 
   it('New camp: asked first, then a new horde-only camp from Horde 1 (ID-066)', () => {
     const { menuButton, tab, button, dialog, fresh } = setup({
-      game: { ...newGame(), hordeNumber: 12 },
+      game: { ...crewGame(), hordeNumber: 12 },
     });
     menuButton.click();
     tab('save').click();
@@ -354,7 +355,7 @@ describe('the Menu', () => {
     // The first survivor's profession rolls with the new camp's start time (ID-149).
     const job = fresh[0]!.roster[0]!.job;
     expect(JOB_IDS).toContain(job);
-    const want = newGame('horde');
+    const want = newGame();
     // A new camp has its own theme seed (ID-238), from the same start time.
     const seed = fresh[0]!.themes?.seed;
     expect(Number.isInteger(seed)).toBe(true);

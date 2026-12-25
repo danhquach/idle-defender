@@ -1,5 +1,5 @@
 // Active skills (design §4, as built ID-019, ID-041, ID-139): abilities researched at the
-// Lab, paid with horde cash and then cooling down for a while. They hit enemies only. Pure:
+// Lab, each cooling down for a while after use. They hit enemies only. Pure:
 // `useSkill` returns a new state, or a refusal (a code the UI words).
 import {
   type AreaSkillId,
@@ -32,9 +32,8 @@ export function skillLock(s: HordeState, id: SkillId): Refusal | null {
   if (!Object.hasOwn(SKILLS, id)) throw new RangeError(`skill: unknown skill ${String(id)}`);
   if (!s.skills.includes(id)) return { ok: false, code: 'research-skill', skill: id };
   if (s.outcome !== 'fighting') return { ok: false, code: 'horde-over' };
-  if (s.offer !== null || s.replace !== null) return { ok: false, code: 'pick-first' };
+  if (s.offer !== null) return { ok: false, code: 'pick-first' };
   if (skillLeft(s, id) > 0) return { ok: false, code: 'not-ready' };
-  if (!s.freeSkills && s.cash < SKILLS[id].cost) return { ok: false, code: 'no-cash' };
   return null;
 }
 
@@ -63,7 +62,7 @@ export function throwArea(
 }
 
 /**
- * Uses skill `id`: pays its cash and starts its cooldown. An airstrike aimed at `(x, y)` drops
+ * Uses skill `id` and starts its cooldown. An airstrike aimed at `(x, y)` drops
  * its bombs over the area round it (`throwArea`), each at a seeded random spot spread evenly over
  * the circle, kept past the walls and on the field (ID-139, as Flashbang's bursts did, ID-107).
  * Each falls `THROW_FALL` s before it lands, one every `every` s. Gunship Run (ID-291) has no aim:
@@ -81,8 +80,6 @@ export function useSkill(state: HordeState, id: SkillId, x: number, y: number): 
     return { ok: false, code: 'aim-field' };
   }
   const s = structuredClone(state);
-  // The horde-only build's skills cost nothing (ID-100).
-  if (!s.freeSkills) s.cash -= skill.cost;
   s.cooldowns[id] = s.time + skillCooldown(s, id);
   if (skill.aim === 'none') {
     // The cooldown counts from the call, the fly-in included (design §4).
@@ -144,7 +141,7 @@ export function strikeAim(
 
 /**
  * Auto-aim's strike (ID-140): the Airstrike used at `strikeAim` the moment it can be (ready,
- * no pick open, the cash in hand), through `useSkill` as a tap is; `s` as it was otherwise.
+ * no pick open), through `useSkill` as a tap is; `s` as it was otherwise.
  */
 export function autoStrike(s: HordeState): HordeState {
   if (skillLock(s, 'airstrike') !== null) return s;

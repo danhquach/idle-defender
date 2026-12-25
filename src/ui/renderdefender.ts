@@ -111,25 +111,21 @@ export function drawDefender(
 }
 
 /**
- * A defender's HP bar and, right under it, their ammo bar (ID-143). A survivor's bars always
- * show (ID-068); any other defender's (not `plain`) once hurt. The HP bar sits the ammo bar's height
- * higher, gun or not.
+ * A defender's HP bar and, right under it, their ammo bar (ID-143); they always show (ID-068).
+ * The HP bar sits the ammo bar's height higher, gun or not.
  */
 export function drawBars(
   ctx: CanvasRenderingContext2D,
-  d: Pick<Defender, 'x' | 'y' | 'hp' | 'maxHp' | 'plain'>,
+  d: Pick<Defender, 'x' | 'y' | 'hp' | 'maxHp'>,
   z0: number,
   cam: Camera,
   ammo: AmmoLook | null,
 ): void {
-  if (!d.plain && !(d.hp < d.maxHp)) return;
-  const size: { w: number; h: number; min?: { w: number; h: number } } = d.plain
-    ? SURVIVOR_BAR
-    : HP_BAR;
   const bar = { x: d.x, y: d.y, z: z0 + DEFENDER_TOP + HP_BAR.gap / 2 };
   const hp = { ...bar, z: bar.z + ammoStack(cam) / (cam.zoom * HEIGHT_SCALE) };
-  drawHpBar(ctx, hp, d.hp, d.maxHp, cam, undefined, size, true);
-  if (ammo) drawAmmoBar(ctx, bar, ammo, Math.max(size.min?.w ?? 0, size.w * cam.zoom), cam);
+  drawHpBar(ctx, hp, d.hp, d.maxHp, cam, undefined, SURVIVOR_BAR, true);
+  if (ammo)
+    drawAmmoBar(ctx, bar, ammo, Math.max(SURVIVOR_BAR.min.w, SURVIVOR_BAR.w * cam.zoom), cam);
 }
 
 /**
@@ -168,12 +164,11 @@ function drawAmmoBar(
 }
 
 /**
- * A defender's name tag in a fight (ID-074), by name: a survivor's just over their HP
- * bar; a defender that is not `plain` a little higher (`TAG_SPOT`). Either way clear of the head.
+ * A defender's name tag in a fight (ID-074), by name: just over their HP bar, clear of the head.
  */
 export function drawNameTag(
   ctx: CanvasRenderingContext2D,
-  d: Pick<Defender, 'x' | 'y' | 'name' | 'plain'>,
+  d: Pick<Defender, 'x' | 'y' | 'name'>,
   z0: number,
   cam: Camera,
 ): void {
@@ -219,7 +214,7 @@ export function reloadShare(
  */
 export function drawReloadPie(
   ctx: CanvasRenderingContext2D,
-  d: Pick<Defender, 'x' | 'y' | 'plain'>,
+  d: Pick<Defender, 'x' | 'y'>,
   share: number,
   z0: number,
   cam: Camera,

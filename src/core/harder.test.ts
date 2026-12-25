@@ -1,4 +1,4 @@
-// ID-099: harder hordes in the horde-only build. Late HP growth, swarm waves, boss skills
+// ID-099: late-horde difficulty. Late HP growth, swarm waves, boss skills
 // (Roar, Slab throw, Armour plates, a growing Brood), several bosses and mini-bosses.
 import { describe, expect, it } from 'vitest';
 import {
@@ -21,14 +21,14 @@ import { chooseCard } from './cards.ts';
 import { newGame } from './game.ts';
 import { plated, roared, windingUp, withSquadSkills } from './hordeboss.ts';
 import { hitDamage } from './hordeshots.ts';
-import { newHorde, tick, wavesCleared } from './horde.ts';
+import { newHorde, tick } from './horde.ts';
 import { radiusOf } from './hordefield.ts';
 import type { HordeState } from './hordetypes.ts';
 import { squadHpScale, startSquadHorde, timedTune } from './hordeonly.ts';
 import { MODE_IDS, MODES, modeBosses, type Mode } from './modes.ts';
 import { hordeHp, recommendedPower } from './squadpower.ts';
 import { speedScale, timedBudget, timedHp, timedSeconds } from './timedhorde.ts';
-import { enemy, horror, setup } from './testing.ts';
+import { enemy, horror, setup, noSpawns, atClock } from './testing.ts';
 import { enemyHp, hordeBosses, kindFor, swarmWave, waveCount, waveMix, waveSize } from './waves.ts';
 
 /** `s` ticked for `seconds`. */
@@ -37,27 +37,20 @@ function run(s: HordeState, seconds: number): HordeState {
   for (let i = 0; i < Math.round(seconds / STEP); i++) t = tick(t, STEP);
   return t;
 }
-/**
- * Horde 1 under the harder rules with nothing spawning, its wave held open (one spawn left,
- * never due: horde-only waves move on once all spawned, ID-128); its defender never fires.
- */
+/** Horde 1 with nothing spawning; its defender never fires. */
 function quiet(): HordeState {
-  const s = newHorde(1, { ...setup(), harder: true });
-  s.toSpawn = 1;
-  s.nextSpawnAt = 1e9;
+  const s = newHorde(1, setup());
+  noSpawns(s);
   s.defenders[0]!.nextShotAt = 1e9;
   return s;
 }
 const one = (s: HordeState, id: number) => s.enemies.find((e) => e.id === id)!;
-/** Horde `n` under the harder rules, at the start of wave `wave`, nothing on the field. */
-function atWave(n: number, wave: number, seed = 1): HordeState {
-  const s = newHorde(seed, { ...setup(), hordeNumber: n, harder: true });
+/** Horde `n` at clock time `share` of its length, nothing on the field. */
+function atShare(n: number, share: number, seed = 1): HordeState {
+  const s = newHorde(seed, { ...setup(), hordeNumber: n });
   s.defenders[0]!.nextShotAt = 1e9;
   Object.assign(s.defenders[0]!, { hp: 1e9, maxHp: 1e9 });
-  s.wave = wave;
-  s.swarm = swarmWave(n, wave);
-  s.toSpawn = waveSize(n, wave, true) * (s.swarm ? SWARM.size : 1);
-  return s;
+  return atClock(s, s.timed.seconds * share);
 }
 
 describe('late HP growth (ID-099)', () => {
@@ -157,45 +150,11 @@ describe('Recommended Power steps (ID-360)', () => {
 });
 
 describe('shorter fights (ID-128)', () => {
-  it('waves stop growing at WAVE_GROWTH.until, the full game’s keep growing', () => {
+  it('waves stop growing at WAVE_GROWTH.until', () => {
     expect(WAVE_GROWTH.until).toBe(6);
-    expect(waveSize(7, 1, true)).toBe(waveSize(6, 1, true));
-    expect(waveSize(30, 5, true)).toBe(waveSize(6, 5, true));
-    expect(waveSize(6, 1, true)).toBeGreaterThan(waveSize(5, 1, true));
-    expect(waveSize(7, 1)).toBeGreaterThan(waveSize(6, 1));
-  });
-
-  it('the full game’s waves wait for a clear', () => {
-    const full = newHorde(1, { ...setup(), hordeNumber: 12 });
-    full.toSpawn = 0;
-    enemy(full, { x: 1400 });
-    expect(tick(full, STEP).wave).toBe(1);
-  });
-
-  it('waves cleared counts only waves with none of their enemies left (the full game’s loss XP)', () => {
-    const s = newHorde(1, { ...setup(), hordeNumber: 12 });
-    s.wave = 4;
-    s.bosses = [];
-    expect(wavesCleared(s)).toBe(3);
-    enemy(s, { wave: 2 });
-    expect(wavesCleared(s)).toBe(1);
-    s.enemies[0]!.hp = 0;
-    expect(wavesCleared(s)).toBe(3);
-    s.toSpawn = 0;
-    expect(wavesCleared(s)).toBe(4);
-    enemy(s, {});
-    expect(wavesCleared(s)).toBe(3);
-    expect(wavesCleared({ ...s, outcome: 'won' })).toBe(s.waveCount);
-    // A mini-boss still to come holds its wave open.
-    const mid = Math.ceil(waveCount(13) / 2);
-    const held = newHorde(1, {
-      ...setup(),
-      hordeNumber: 13,
-      bosses: [{ kind: 'brute', skills: ['roar'], stage: mid, hp: ELITE.hp, elite: true }],
-    });
-    held.wave = mid;
-    held.toSpawn = 0;
-    expect(wavesCleared(held)).toBe(held.wave - 1);
+    expect(waveSize(7, 1)).toBe(waveSize(6, 1));
+    expect(waveSize(30, 5)).toBe(waveSize(6, 5));
+    expect(waveSize(6, 1)).toBeGreaterThan(waveSize(5, 1));
   });
 });
 
@@ -230,15 +189,6 @@ describe('swarm waves (ID-099)', () => {
     expect(swarm.get('shambler')).toBeCloseTo(plain.get('shambler')! - plain.get('runner')!, 9);
     expect(kindFor(8, 0.999, true)).toBe(kindFor(8, 0.999));
   });
-
-  it('the full game never has a swarm wave', () => {
-    const full = newHorde(1, { ...setup(), hordeNumber: 6 });
-    full.wave = 6;
-    full.toSpawn = 0;
-    const next = tick(full, STEP);
-    expect(next.swarm).toBe(false);
-    expect(next.toSpawn).toBe(waveSize(6, 7));
-  });
 });
 
 describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
@@ -250,7 +200,7 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
       [40, BOSSES.max],
       [70, BOSSES.max],
     ] as const) {
-      const bosses = hordeBosses(n, true);
+      const bosses = hordeBosses(n);
       expect(bosses.length, `Horde ${n}`).toBe(count);
       const skills = bosses.flatMap((b) => b.skills);
       expect(new Set(skills).size, `Horde ${n}`).toBe(skills.length);
@@ -263,13 +213,11 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
         });
         expect(b.skills).toHaveLength(2);
       }
-      expect(hordeBosses(n, true)).toEqual(bosses);
+      expect(hordeBosses(n)).toEqual(bosses);
     }
-    expect(hordeBosses(10, true)[0]!.skills).toEqual(['brood', 'roar']);
+    expect(hordeBosses(10)[0]!.skills).toEqual(['brood', 'roar']);
     // Every new skill shows up within the first boss hordes.
-    const seen = new Set(
-      [10, 20, 30].flatMap((n) => hordeBosses(n, true).flatMap((b) => b.skills)),
-    );
+    const seen = new Set([10, 20, 30].flatMap((n) => hordeBosses(n).flatMap((b) => b.skills)));
     for (const k of ['roar', 'slab', 'plates', 'brood', 'charge', 'regen'] as BossSkill[]) {
       expect(seen.has(k), k).toBe(true);
     }
@@ -278,10 +226,10 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
   it('a mini-boss on every odd horde from Horde 5: an elite Brute or Swollen with one skill', () => {
     for (let n = 1; n < ELITE.from; n++) {
       if (n === ELITE.preview.horde) continue;
-      expect(hordeBosses(n, true), `Horde ${n}`).toEqual([]);
+      expect(hordeBosses(n), `Horde ${n}`).toEqual([]);
     }
-    for (const n of [6, 8]) expect(hordeBosses(n, true), `Horde ${n}`).toEqual([]);
-    expect(hordeBosses(5, true)).toEqual([
+    for (const n of [6, 8]) expect(hordeBosses(n), `Horde ${n}`).toEqual([]);
+    expect(hordeBosses(5)).toEqual([
       {
         kind: 'brute',
         skills: ['roar'],
@@ -290,9 +238,9 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
         elite: true,
       },
     ]);
-    expect(hordeBosses(7, true)[0]).toMatchObject({ kind: 'swollen', skills: ['plates'] });
+    expect(hordeBosses(7)[0]).toMatchObject({ kind: 'swollen', skills: ['plates'] });
     for (let n = 5; n <= 49; n += 2) {
-      const [b] = hordeBosses(n, true);
+      const [b] = hordeBosses(n);
       expect(b?.elite, `Horde ${n}`).toBe(true);
       expect(b!.stage, `Horde ${n}`).toBe(Math.ceil(waveCount(n) / 2));
       expect(ELITE.kinds).toContain(b!.kind);
@@ -303,20 +251,18 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
   it("Horde 4 previews Horde 5's elite in its last wave, at less HP (ID-163)", () => {
     expect(ELITE.preview.horde).toBe(4);
     expect(ELITE.preview.hp).toBeLessThan(ELITE.hp);
-    expect(hordeBosses(4, true)).toEqual([
+    expect(hordeBosses(4)).toEqual([
       { kind: 'brute', skills: ['roar'], stage: waveCount(4), hp: ELITE.preview.hp, elite: true },
     ]);
-    // The full game has no elites.
-    expect(hordeBosses(4, false)).toEqual([]);
   });
 
   it('from Horde 11, every horde but a boss horde brings one more, with its last wave (ID-128)', () => {
     expect(ELITE.more).toBe(11);
     for (let n = ELITE.from; n < ELITE.more; n++) {
-      expect(hordeBosses(n, true).filter((b) => b.elite).length, `Horde ${n}`).toBe(n % 2);
+      expect(hordeBosses(n).filter((b) => b.elite).length, `Horde ${n}`).toBe(n % 2);
     }
     for (let n = ELITE.more; n <= 49; n++) {
-      const bosses = hordeBosses(n, true);
+      const bosses = hordeBosses(n);
       if (n % HORROR.every === 0) {
         expect(
           bosses.every((b) => !b.elite),
@@ -336,30 +282,22 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
       // An odd horde's two differ in kind.
       if (n % 2 === 1) expect(bosses[0]!.kind, `Horde ${n}`).not.toBe(last.kind);
     }
-    expect(hordeBosses(12, true)).toEqual([
+    expect(hordeBosses(12)).toEqual([
       { kind: 'brute', skills: ['regen'], stage: waveCount(12), hp: ELITE.hp, elite: true },
     ]);
   });
 
-  it('the full game keeps one Horror with one ability, and no mini-bosses', () => {
-    expect(hordeBosses(10, false)).toEqual([
-      { kind: 'horror', skills: ['brood'], stage: waveCount(10), hp: 1, elite: false },
-    ]);
-    expect(hordeBosses(20, false)).toHaveLength(1);
-    expect(hordeBosses(5, false)).toEqual([]);
-  });
-
   it('Horde 20’s two bosses come at their stage’s HP; it is won once both are dead', () => {
-    const s = newHorde(1, { ...setup(), hordeNumber: 20, harder: true });
+    const s = newHorde(1, { ...setup(), hordeNumber: 20 });
     s.defenders[0]!.nextShotAt = 1e9;
     Object.assign(s.defenders[0]!, { hp: 1e9, maxHp: 1e9 });
     // The clock jumped to its end: every boss has come.
-    s.timed!.skip = s.timed!.seconds;
+    s.timed.skip = s.timed.seconds;
     let t = tick(s, STEP);
     const bosses = t.enemies.filter((e) => e.horror);
     expect(bosses).toHaveLength(2);
     expect(bosses.map((e) => e.horror!.skills)).toEqual(
-      withSquadSkills(hordeBosses(20, true), 20).map((b) => b.skills),
+      withSquadSkills(hordeBosses(20), 20).map((b) => b.skills),
     );
     for (const e of bosses) {
       expect(e.maxHp).toBe(
@@ -376,17 +314,16 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
   });
 
   it('the shipping Horde 30 brings its three Horrors at 47, 82 and 117 s of its 210 s clock (ID-364, ID-366)', () => {
-    const s = newHorde(1, { ...setup(), hordeNumber: 30, harder: true });
+    const s = newHorde(1, { ...setup(), hordeNumber: 30 });
     expect(s.bosses.map((b) => b.at)).toEqual([47, 82, 117]);
   });
 
   it('a mini-boss listed first does not shift the Horrors’ stagger, and keeps its own time', () => {
-    const [horrorA, horrorB] = hordeBosses(20, true);
-    const mini = hordeBosses(5, true)[0]!;
+    const [horrorA, horrorB] = hordeBosses(20);
+    const mini = hordeBosses(5)[0]!;
     const s = newHorde(1, {
       ...setup(),
       hordeNumber: 20,
-      harder: true,
       bosses: [mini, horrorA!, horrorB!],
     });
     expect(s.bosses.map((b) => b.at)).toEqual([TIMED.elite.mid * TIMED.seconds.boss, 82, 117]);
@@ -394,10 +331,10 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
 
   it('a mini-boss comes at its time, bigger', () => {
     const elite = (n: number): HordeState['enemies'][number] => {
-      const s = newHorde(1, { ...setup(), hordeNumber: n, harder: true });
+      const s = newHorde(1, { ...setup(), hordeNumber: n });
       s.defenders[0]!.nextShotAt = 1e9;
       Object.assign(s.defenders[0]!, { hp: 1e9, maxHp: 1e9 });
-      s.timed!.skip = s.timed!.seconds;
+      s.timed.skip = s.timed.seconds;
       return tick(s, STEP).enemies.find((e) => e.elite)!;
     };
     const brute = elite(5);
@@ -414,12 +351,11 @@ describe('bosses and mini-bosses, fixed by horde number (ID-099)', () => {
   });
 
   it('a replay meets the same bosses: the horde-only start brings them (and their squad skills, ID-338)', () => {
-    const g = { ...newGame('horde'), hordeNumber: 31 };
+    const g = { ...newGame(), hordeNumber: 31 };
     expect(startSquadHorde(g, 1, 0, 30).bosses.map((b) => b.skills)).toEqual(
-      withSquadSkills(hordeBosses(30, true), 30).map((b) => b.skills),
+      withSquadSkills(hordeBosses(30), 30).map((b) => b.skills),
     );
     expect(startSquadHorde(g, 2, 0, 30).bosses).toEqual(startSquadHorde(g, 1, 0, 30).bosses);
-    expect(startSquadHorde(g, 1, 0, 30).harder).toBe(true);
   });
 
   it('Recommended Power counts the surges and bosses', () => {
@@ -507,7 +443,7 @@ describe('boss skills (ID-099)', () => {
     // The boss gone and the clock at the edge of its next stage: the next step changes the stage,
     // which keeps the row broken.
     t.enemies = t.enemies.filter((e) => e.id !== h.id);
-    t.timed!.skip = (t.timed!.seconds * wave) / t.waveCount - STEP - t.time;
+    t.timed.skip = (t.timed.seconds * wave) / t.waveCount - STEP - t.time;
     t = tick(t, STEP);
     expect(t.wave).toBe(wave + 1);
     expect(t.wire[4]!.broken).toBe(true);
@@ -530,7 +466,7 @@ describe('boss skills (ID-099)', () => {
     // The boss dies with its slab in flight, at the edge of the next stage.
     t.enemies = t.enemies.filter((e) => e.id !== h.id);
     const wave = t.wave;
-    t.timed!.skip = (t.timed!.seconds * wave) / t.waveCount - STEP - t.time;
+    t.timed.skip = (t.timed.seconds * wave) / t.waveCount - STEP - t.time;
     t = tick(t, STEP);
     expect(t.wave).toBe(wave + 1);
     expect(t.wire[row]!.broken).toBe(false);
@@ -578,7 +514,7 @@ describe('boss skills (ID-099)', () => {
           },
         ],
       });
-      s.toSpawn = 0;
+      noSpawns(s);
       enemy(s, { x: 700, hp: 1e6, maxHp: 1e6 });
       let t = s;
       for (let i = 0; i < 300 && t.bullets.length === 0; i++) t = tick(t, STEP);
@@ -598,11 +534,11 @@ describe('boss skills (ID-099)', () => {
     expect(plain).toBeGreaterThan(0);
   });
 
-  it('Brood grows by one Shambler with each brood in the harder hordes', () => {
+  it('Brood grows by one Shambler with each brood', () => {
     const s = quiet();
     // Nothing else comes: only the brood's Shamblers count.
-    s.timed!.total = 0;
-    s.toSpawn = 0;
+    s.timed.total = 0;
+    noSpawns(s);
     horror(s, 'brood');
     let t = run(s, 1 + STEP);
     expect(t.enemies.filter((e) => e.kind === 'shambler')).toHaveLength(HORROR.brood.count);
@@ -651,7 +587,7 @@ describe('boss skills (ID-099)', () => {
   });
 
   it('a boss horde with every skill is seeded: the same seed plays the same', () => {
-    const play = (seed: number) => run(atWave(30, waveCount(30), seed), 40);
+    const play = (seed: number) => run(atShare(30, 0.8, seed), 40);
     expect(play(4)).toEqual(play(4));
   });
 });

@@ -17,7 +17,7 @@ const gun = (uid: string, base: WeaponId, rarity: Rarity, level?: number): Owned
   rollWeapon(createRng(3), uid, base, rarity, level);
 
 function camp(stash: OwnedWeapon[], tech: GameState['tech'] = ['auto-combine']): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     tech,

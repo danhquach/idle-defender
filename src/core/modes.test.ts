@@ -58,7 +58,7 @@ function game(n: number, level: number, nm?: number, h?: number): GameState {
 
 describe('the model (ID-218)', () => {
   it('Normal is the default and its horde is the game’s', () => {
-    const g = newGame('horde');
+    const g = newGame();
     expect(modeOf(g)).toBe('normal');
     expect(localHorde(g)).toBe(1);
     expect(effHorde('normal', 7)).toBe(7);
@@ -74,7 +74,7 @@ describe('the model (ID-218)', () => {
     expect(beatenIn(g)).toBe(4);
     expect(topBeaten(g)).toBe(59);
     expect(topBeaten({ ...g, modes: { nightmare: 30 } })).toBe(29 + 50);
-    expect(topBeaten(newGame('horde'))).toBe(0);
+    expect(topBeaten(newGame())).toBe(0);
   });
 
   it('unlocks come from holding Horde 50 on the mode before, and read off the hordes', () => {

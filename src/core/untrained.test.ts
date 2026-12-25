@@ -147,7 +147,7 @@ describe('non-fighting jobs reload slower (ID-287)', () => {
     expect(ratedDps(squadSpec(chef), lmg)).toBeLessThan(ratedDps(squadSpec(police), lmg));
     expect(survivorPower(chef)).toBeLessThan(survivorPower(police));
     const camp = (roster: RosterDefender[]): GameState => {
-      const g = newGame('horde');
+      const g = newGame();
       return { ...g, roster, camp: { ...g.camp, recruits: roster.length } };
     };
     expect(squadPower(camp([chef]))).toBeLessThan(squadPower(camp([police])));

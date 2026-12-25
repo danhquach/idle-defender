@@ -42,7 +42,7 @@ const LEG: TechId[] = ['grade-legendary'];
 
 /** A horde-only game with two survivors, `next` the next new horde, `tech` researched. */
 function squadGame(next: number, tech?: TechId[], stash: OwnedWeapon[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: next,

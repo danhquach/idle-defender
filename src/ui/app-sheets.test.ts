@@ -289,7 +289,7 @@ describe('a patrol that is back (ID-278)', () => {
 
   /** A camp with one survivor out on a patrol that came back a day ago, saved and booted. */
   function backCamp() {
-    const g = newGame('horde');
+    const g = newGame();
     const away = withMap(
       {
         ...g,

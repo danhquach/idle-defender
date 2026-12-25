@@ -33,7 +33,7 @@ const PHONES: readonly [string, number, number][] = [
 
 const NOW = 1_800_000_000_000;
 const SEED = (() => {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 3,
@@ -305,7 +305,7 @@ test.describe('Field Repairs on the phone rail (ID-291)', () => {
         expect(repairs.w, 'Repairs is 44 px wide').toBeGreaterThanOrEqual(44);
         expect(repairs.h, 'Repairs is 44 px tall').toBeGreaterThanOrEqual(44);
         const rail = [
-          ...(await boxOf(page, '.hud-shop .hud-skill')),
+          ...(await boxOf(page, '.hud-skills .hud-skill')),
           ...(await boxOf(page, '.hud-speed-button')),
           ...(await boxOf(page, '.scrap-chip')),
         ];
@@ -352,7 +352,7 @@ test.describe('Field Repairs on the phone rail (ID-291)', () => {
       test(`one skill: Repairs keeps its place in the rail: ${name}`, async ({ page }) => {
         await repairsFight(page, ['airstrike']);
         const repairs = await rectOf(page, '.hud-repairs');
-        const strike = await rectOf(page, '.hud-shop .hud-skill');
+        const strike = await rectOf(page, '.hud-skills .hud-skill');
         expect(repairs.x, 'in the rail, over the Airstrike').toBeCloseTo(strike.x, 0);
         expect(repairs.y + repairs.h).toBeLessThanOrEqual(strike.y + 0.5);
         expect(meet(repairs, strike)).toBe(false);

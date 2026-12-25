@@ -44,7 +44,7 @@ const veteran = (no: number): RosterDefender => ({
 
 /** Horde 20 with Auto Salvage at Military and lower, a strong squad of four and a bench of four. */
 function camp(): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const squad = [1, 2, 3, 4].map(veteran);
   const bench = [11, 12, 13, 14].map((n) => recruit(n));
   return {

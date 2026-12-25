@@ -46,7 +46,7 @@ const person = (no: number, extra: Partial<RosterDefender> = {}): RosterDefender
 });
 
 function campGame(squad: RosterDefender[], bench: RosterDefender[] = [], horde = 3): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: horde,
@@ -71,7 +71,6 @@ function won(game: GameState, seed = 1, down: string[] = []): HordeState {
       defender: { id, name: d.name, loadout: d.loadout },
       postId: d.postId,
       at: 0,
-      offered: false,
       by: null,
     });
   }

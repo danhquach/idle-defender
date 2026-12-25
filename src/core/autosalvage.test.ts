@@ -55,7 +55,7 @@ function camp(
   extra: Partial<GameState> = {},
   horde = 20,
 ): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: horde,
@@ -122,7 +122,7 @@ describe('the setting (ID-318)', () => {
     const stash = [gun('h1', 'rusty'), gun('h2', 'common')];
     const locked = { ...strong(null, { armoury: stash }), tech: [] };
     expect(setAutoSalvage(locked, 'rusty')).toEqual({ ok: false, code: 'kit-locked' });
-    const g = strong(null, { armoury: stash, stock: { ...newGame('horde').stock, scrap: 7 } });
+    const g = strong(null, { armoury: stash, stock: { ...newGame().stock, scrap: 7 } });
     const on = setAutoSalvage(g, 'military');
     expect(on.ok && on.game.autoSalvage).toBe('military');
     // Changing it sweeps nothing: the stash and the Scrap are as they were.

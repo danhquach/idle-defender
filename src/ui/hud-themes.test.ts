@@ -12,14 +12,13 @@ import { withTheme } from '../core/balance/shared.ts';
 import { createHud } from './hud.ts';
 import { hordePicker, themeBeatenText, themeWarning } from './hudpickers.ts';
 import { squadScreen, squadStart } from './hudsquad.ts';
-import { THEME } from '../core/data.ts';
 import { THEME_NAME, THEME_TIP } from './text/index.ts';
 
 const noop = (): void => {};
 
 /** A horde-only camp of 2 on Normal Horde `next` that meets `theme` at 15. */
 function camp(next: number, theme: ThemeId, extra: Partial<GameState> = {}): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const base: GameState = {
     ...g,
     hordeNumber: next,
@@ -33,7 +32,7 @@ function camp(next: number, theme: ThemeId, extra: Partial<GameState> = {}): Gam
 function hud() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+  const h = createHud(root, noop, noop, noop, noop, noop);
   return { root, h };
 }
 
@@ -231,7 +230,7 @@ describe('the first-clear announcement and the other designer fixes (ID-238)', (
     expect(
       squadScreen(done, won(done, 15)).debrief!.chips.some((c) => c.text.includes('beaten')),
     ).toBe(false);
-    expect(themeBeatenText('crawl', 'genes')).toBe(`Crawl beaten · +${THEME.genes} Genes`);
+    expect(themeBeatenText('crawl')).toBe('Crawl beaten · reward gun');
   });
 
   it('the theme reward tile carries a tag, shown first, on the page', () => {

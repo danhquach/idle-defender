@@ -21,7 +21,7 @@ const overlaps = (a: Box, b: Box): boolean => {
 
 const NOW = 1_800_000_000_000;
 function camp(): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const ids = [1, 2, 3, 4, 5, 6, 7, 8];
   return {
     ...g,

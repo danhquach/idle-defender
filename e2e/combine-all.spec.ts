@@ -42,7 +42,7 @@ const gun = (uid: string, base: WeaponId, rarity: Rarity, level?: number): Owned
  * buy button shows too. `sets` false: singles only, nothing to combine.
  */
 function camp(sets: boolean, tech: TechId[] = ['auto-combine']): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const stash: OwnedWeapon[] = sets
     ? [
         ...Array.from({ length: 9 }, (_, i) => gun(`h${i + 2}`, 'smg', 'common', 3 + i)),

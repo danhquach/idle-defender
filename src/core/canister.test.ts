@@ -12,7 +12,7 @@ import { heldThrowable } from './hordethrow.ts';
 import { newHorde, tick } from './horde.ts';
 import { WALL_GUN } from './hordeshots.ts';
 import type { Bullet, Cloud, Enemy, HordeState, UpgradeId } from './hordetypes.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 
 const ROW4 = 4.5 * SEGMENT_HEIGHT;
 const BIG = 1e6;
@@ -23,7 +23,7 @@ const FRONT = 520;
 /** Horde 1, nothing to spawn, nobody fires; `tech` researched. */
 function quiet(tech: readonly TechId[] = []): HordeState {
   const s = newHorde(1, { ...setup(), ...(tech.length > 0 ? { tech } : {}) });
-  s.toSpawn = 0;
+  noSpawns(s);
   for (const d of s.defenders) d.nextShotAt = 1e9;
   return s;
 }
@@ -451,12 +451,14 @@ describe('throwing it (ID-286)', () => {
     const after = find(tick(t, STEP), probe.id).hp;
     expect(before - after).toBeCloseTo(c.share * shamblerHp(t) * STEP, 6);
     // Its haze still works with the canister no longer held.
+    t.enemies = [];
     const e = still(t, c.x + 5, c.y);
     shoot(t, e, 10);
     const u = tick(t, STEP);
-    expect(BIG - find(u, e.id).hp).toBeLessThan(
-      10 * CARD.canister.haze + c.share * shamblerHp(u) * STEP + 1e-6,
-    );
+    // The bullet lights the gas, so the thrown explosion lands on it too.
+    const shot = BIG - find(u, e.id).hp - c.burst * shamblerHp(u);
+    expect(shot).toBeGreaterThanOrEqual(10 * CARD.canister.haze - 1e-6);
+    expect(shot).toBeLessThan(10 * CARD.canister.haze + c.share * shamblerHp(u) * STEP + 1e-6);
   });
 
   it('stays in the throwable slot: a Molotov swap leaves no canister throw', () => {

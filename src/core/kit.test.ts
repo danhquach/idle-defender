@@ -10,7 +10,7 @@ import { tick } from './horde.ts';
 import type { HordeState, UpgradeId } from './hordetypes.ts';
 import { kitCards, kitOf, pickKit, startSquadHorde } from './hordeonly.ts';
 import { playSquadHorde } from './sim.ts';
-import { enemy } from './testing.ts';
+import { enemy, noSpawns } from './testing.ts';
 
 const ALL_UNLOCKS: TechId[] = [
   'incendiary-rounds',
@@ -107,7 +107,7 @@ describe('the starting pick holds at Lv 1 (ID-284)', () => {
 
   it('a starting throwable throws at the first enemy in reach', () => {
     const s = fightOf(game(ALL_UNLOCKS, { throwable: 'frag-grenades' }));
-    s.toSpawn = 0;
+    noSpawns(s);
     const d = s.defenders[0]!;
     enemy(s, { hp: 1e6, maxHp: 1e6, x: d.x + CARD.frag.range + 60, y: d.y });
     // Out of reach: nothing thrown.

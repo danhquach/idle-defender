@@ -1,5 +1,6 @@
 // Fixtures shared by the storage tests; never imported by game code.
-import { newGame, type GameState, type RosterDefender } from '../core/game.ts';
+import { crewGame } from '../core/testing.ts';
+import type { GameState, RosterDefender } from '../core/game.ts';
 import { jobFor, textSeed } from '../core/jobs.ts';
 import { levelOf } from '../core/stats.ts';
 
@@ -132,7 +133,7 @@ export const NOW = 1_800_000_000_000;
 
 /** A game a player could reach: a horde lost with Bob injured, and some Scrap. */
 export function played(): GameState {
-  const g = newGame();
+  const g = crewGame();
   return {
     ...g,
     stock: { scrap: 331 },

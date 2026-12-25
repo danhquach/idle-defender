@@ -46,7 +46,7 @@ const BLOCKED = [
 ];
 
 function camp(blocks: readonly string[]): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 51,

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { newHorde, tick } from '../core/horde.ts';
 import type { HordeState } from '../core/hordetypes.ts';
-import { enemy, horror, setup } from '../core/testing.ts';
+import { enemy, horror, setup, noSpawns } from '../core/testing.ts';
 import { cuesBetween } from './sound.ts';
 
 const fight = (): HordeState => newHorde(7, setup());
@@ -179,7 +179,7 @@ describe('Sound cues (ID-080)', () => {
   });
   it('a boss skill winding up, once as it starts (ID-099)', () => {
     const s = fight();
-    s.toSpawn = 0;
+    noSpawns(s);
     horror(s, 'roar', {}, { nextAt: 5 });
     const [prev, next] = frames(s);
     expect(cuesBetween(prev, next)).toEqual([]);
@@ -193,7 +193,7 @@ describe('Sound cues (ID-080)', () => {
 
   it('Hell’s skills going off, once each (ID-222)', () => {
     const s = fight();
-    s.toSpawn = 0;
+    noSpawns(s);
     const b = horror(s, ['enrage', 'shield', 'poison'], {}, { nextAt: 100 });
     const [prev, next] = frames(s);
     expect(cuesBetween(prev, next)).toEqual([]);
@@ -240,7 +240,7 @@ describe('Sound cues (ID-080)', () => {
   });
 
   it('a surge starting on the clock (ID-339)', () => {
-    const [prev, next] = frames(newHorde(7, { ...setup(), harder: true }));
+    const [prev, next] = frames(newHorde(7, setup()));
     next.swarm = true;
     expect(cuesBetween(prev, next)).toEqual(['swarm']);
     const after = structuredClone(next);

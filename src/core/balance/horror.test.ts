@@ -1,17 +1,21 @@
 // Balance: the Mutated Horror boss fight (see shared.ts).
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { segmentMaxHp } from '../base.ts';
 import { postUsable } from '../cards.ts';
-import { HORROR, type HorrorAbility } from '../data.ts';
+import { BOSS_SKILL, HORROR, STEP, TIMED, type HorrorAbility } from '../data.ts';
 import { hordeXp } from '../game.ts';
-import { layoutOf, standing, tick } from '../horde.ts';
+import { layoutOf, standing, tickInPlace } from '../horde.ts';
 import type { HordeState } from '../hordetypes.ts';
 import { answerOffer } from '../sim.ts';
-import { fieldGame, fieldHorde, linedWall, type FieldGame } from '../testing.ts';
+import { fieldGame, fieldHorde, linedWall, type FieldGame, noSpawns } from '../testing.ts';
 import { cacheFor } from './cache.ts';
 import { bareGame, SEEDS } from './shared.ts';
 
 const keep = cacheFor(import.meta.url);
+const grow = BOSS_SKILL.broodGrow;
+const armourFrom = TIMED.armour.from;
+const wallHp = (s: HordeState): number =>
+  s.layers[0]!.segments.reduce((n, g) => n + Math.max(0, g.hp), 0);
 
 describe('the Mutated Horror (ID-024)', () => {
   // A Horde 10 reference camp: the starting wall in concrete, every wall-walk spot
@@ -35,15 +39,25 @@ describe('the Mutated Horror (ID-024)', () => {
     }
     return { ...game, base };
   }
-  function bossFight(game: FieldGame, ability: HorrorAbility, seed: number): HordeState {
+  /**
+   * How the fight ended, and the wall HP at the first step with the boss come and nobody left
+   * (at the end if lost): the clock runs on after that, and the wall is repaired meanwhile.
+   */
+  function bossFight(
+    game: FieldGame,
+    ability: HorrorAbility,
+    seed: number,
+  ): { outcome: HordeState['outcome']; wall: number } {
     // The first defender on the usable post furthest forward, the rest on the bench.
     const { layers, posts } = layoutOf(game.base);
     const front = posts.filter((p) => postUsable(layers, p)).reduce((a, b) => (b.x > a.x ? b : a));
     let s = fieldHorde(game, seed, game.roster[0]!.id, front.id);
     s.wave = s.waveCount;
-    s.toSpawn = 0;
+    noSpawns(s);
+    // Due at once, at its stage's HP: the clock's ×`bossHp` taken back out.
+    const hp = 1 / TIMED.bossHp;
     s.bosses = [
-      { kind: 'horror', skills: [ability], stage: s.waveCount, hp: 1, elite: false, id: null },
+      { kind: 'horror', skills: [ability], stage: s.waveCount, hp, elite: false, id: null, at: 0 },
     ];
     for (const spec of s.bench) {
       const post = s.posts.find(
@@ -55,21 +69,22 @@ describe('the Mutated Horror (ID-024)', () => {
       s.tookPart.push(spec.id);
     }
     s.bench = [];
+    let wall: number | undefined;
     while (s.outcome === 'fighting') {
       if (s.time > 900) throw new RangeError('bossFight: never ended');
-      s = s.offer || s.replace ? answerOffer(s) : tick(s, 60);
+      s = s.offer ? answerOffer(s) : tickInPlace(s, STEP);
+      if (wall === undefined && s.bosses[0]!.id !== null && s.enemies.length === 0) {
+        wall = wallHp(s);
+      }
     }
-    return s;
+    return { outcome: s.outcome, wall: wall ?? wallHp(s) };
   }
   /** Wins out of SEEDS, and the wall HP left over all of them. */
   function play(game: FieldGame, ability: HorrorAbility): { won: number; wall: number } {
     const runs = Array.from({ length: SEEDS }, (_, i) => bossFight(game, ability, i + 1));
     return {
       won: runs.filter((r) => r.outcome === 'won').length,
-      wall: runs.reduce(
-        (n, r) => n + r.layers[0]!.segments.reduce((m, g) => m + Math.max(0, g.hp), 0),
-        0,
-      ),
+      wall: runs.reduce((n, r) => n + r.wall, 0),
     };
   }
   /** `fn` run with every ability switched off. */
@@ -90,6 +105,18 @@ describe('the Mutated Horror (ID-024)', () => {
       Object.assign(h, saved);
     }
   }
+  // The camp measures one ability as designed: no Brood growth (ID-099), which the shipped
+  // bosses have and which would also keep the switched-off Broodmother spawning. Nor the
+  // clock's armour growth (from Horde 8), which the camp's Horde 10 would add to the Horror. A
+  // Brood's Shamblers have the clock's HP: 141 here, where a wave's had 176 (ID-382).
+  beforeAll(() => {
+    (BOSS_SKILL as { broodGrow: number }).broodGrow = 0;
+    (TIMED.armour as { from: number }).from = 10;
+  });
+  afterAll(() => {
+    (BOSS_SKILL as { broodGrow: number }).broodGrow = grow;
+    (TIMED.armour as { from: number }).from = armourFrom;
+  });
   const line = camp(true, 3);
   const abilities: HorrorAbility[] = ['brood', 'charge', 'regen'];
 

@@ -203,7 +203,7 @@ export function researchHp(n: number): number {
 
 /**
  * The timed-only factors on Horde `n`'s enemy HP (ID-341): the early hordes' (`TIMED.earlyHp`,
- * which `SQUAD_EARLY_HP` could not give, as it feeds the wave path), the mode's (`TIMED.modeHp`)
+ * in place of `SQUAD_EARLY_HP`'s), the mode's (`TIMED.modeHp`)
  * the bigger squad's steeper or gentler stretch (`TIMED.bigHp`) and the longer clock's (`TIMED.clockHp`,
  * ID-366, by kind of horde: `isBoss` as `timedSeconds` and `hordeKindHp` read it, true only where a
  * Horror comes, so an elite-only horde reads as plain). Read by the fight's `hpScale`
@@ -905,7 +905,7 @@ export function slotsByReach(squad: readonly DefenderSpec[], order: readonly num
  * horde-only wall (full HP), each survivor in a slot by gun reach (`slotsByReach`: the
  * shortest from the middle out, `SQUAD_LINE.order`), with enemies spawning at `SQUAD_SPAWN_X`,
  * at `now`. No towers, turrets or traps; the bench waits to swap in mid-fight (`swapBench`,
- * ID-148), and no cash or bank come in.
+ * ID-148), and no bank comes in.
  * The only research is the cards beaten boss hordes unlocked (ID-127). The skills picked
  * (ID-100) come in on cooldown only.
  */
@@ -952,8 +952,6 @@ export function startSquadHorde(
     perks: SQUAD_PERKS,
     perkLevels: { [START_PERK]: 1 },
     research: squadUnlocks(game),
-    cashRate: 0,
-    startCash: 0,
     cards: fightCards(game),
     hpScale:
       squadHpScale(eff, squad.length) *
@@ -968,9 +966,8 @@ export function startSquadHorde(
     xpRate: SQUAD_XP_RATE,
     line: line.slots,
     spawnX: SQUAD_SPAWN_X,
-    harder: true,
     skills: picked,
-    freeSkills: { power: skillPickPower(picked) },
+    skillPower: skillPickPower(picked),
     tech: techOf(game),
   });
   if (mode !== 'normal') s.mode = mode;
@@ -984,7 +981,7 @@ export function startSquadHorde(
     const demand =
       hordeKindHp(eff, mode, squad.length, theme).reduce((sum, [, hp]) => sum + hp, 0) *
       researchOf(eff);
-    s.gunDps = (CARD.wallGun.share * demand) / s.timed!.seconds;
+    s.gunDps = (CARD.wallGun.share * demand) / s.timed.seconds;
   }
   // The rest of the squad take their slots too.
   squad.slice(1).forEach((spec, k) => {
@@ -993,7 +990,7 @@ export function startSquadHorde(
     s.defenders.push(standing(spec, post, 0));
     s.tookPart.push(spec.id);
   });
-  // No recruit cards or replacement offers: the bench comes in only by mid-fight swaps.
+  // No recruit cards: the bench comes in only by mid-fight swaps.
   s.bench = [];
   s.subs = swapBench(game).map(squadSpec);
   s.swapsLeft = MID_SWAP.max;

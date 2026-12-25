@@ -7,6 +7,7 @@ import { finishSquadHorde, squadResult, startSquadHorde } from './hordeonly.ts';
 import { playSquadHorde } from './sim.ts';
 import { hordeHp, recommendedPower, squadPower } from './squadpower.ts';
 import { squadAt } from './balance/shared.ts';
+import { asRecorded } from './testing.ts';
 
 /** FNV-1a over the JSON text: enough to tell any change in the numbers. */
 function digest(value: unknown): string {
@@ -88,8 +89,8 @@ describe('the timed path is pinned (ID-341)', () => {
       const fresh = startSquadHorde(game, 11, 0);
       const horde = playSquadHorde(game, 11, undefined, undefined, n);
       out[`h${n}-L${level}-${horde.outcome}`] = digest({
-        fresh,
-        horde,
+        fresh: asRecorded(fresh),
+        horde: asRecorded(horde),
         next: finishSquadHorde(game, horde),
         result: squadResult(game, horde),
         power: squadPower(game),
@@ -101,7 +102,7 @@ describe('the timed path is pinned (ID-341)', () => {
     const far = squadAt(30, 20);
     const replay = playSquadHorde(far, 5, undefined, undefined, 10);
     out[`replay-${replay.outcome}`] = digest({
-      replay,
+      replay: asRecorded(replay),
       next: finishSquadHorde(far, replay),
       result: squadResult(far, replay),
     });

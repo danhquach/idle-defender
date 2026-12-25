@@ -19,7 +19,7 @@ import type { HordeState } from './hordetypes.ts';
 import { skillLeft, useSkill } from './skills.ts';
 import { SKILL_NODES, TECH, TECH_FX, type TechId } from './techdata.ts';
 import { cleanTech, techRefusal } from './techtree.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 
 const OPEN = { hordeNumber: 51, modes: { nightmare: 51, hell: 1 } } as const;
 const tech = (...t: TechId[]): Pick<HordeState, 'tech'> => ({ tech: t });
@@ -154,7 +154,7 @@ describe('the paths', () => {
   });
 
   it('II is locked until I of the same path, and neither path needs the other', () => {
-    const g = { ...newGame('horde'), stock: { ...newGame('horde').stock, scrap: 1e6 } };
+    const g = { ...newGame(), stock: { ...newGame().stock, scrap: 1e6 } };
     expect(techRefusal(g, 'airstrike-ready-2')).toEqual({
       ok: false,
       code: 'needs-tech',
@@ -206,8 +206,7 @@ describe('the paths', () => {
 describe('in the fight', () => {
   const fight = (techList: TechId[]): HordeState => {
     const s = newHorde(1, { ...setup(), skills: ['airstrike', 'gunship'], tech: techList });
-    s.toSpawn = 0;
-    s.cash = 100;
+    noSpawns(s);
     return s;
   };
 
@@ -242,7 +241,7 @@ describe('in the fight', () => {
       9,
     );
     const solo = fight(['airstrike-fire-2']);
-    solo.freeSkills = { power: 2 };
+    solo.skillPower = 2;
     expect(bombDamage(solo)).toBeCloseTo(bombDamage(base) * 2 * 1.2, 9);
     // A bomb 70 px off hits only with the 72 px blast.
     for (const [techList, hit] of [

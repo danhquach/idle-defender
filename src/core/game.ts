@@ -20,7 +20,6 @@ import type { DefenderSpec, HordeState, UpgradeId } from './hordetypes.ts';
 import { loadoutError, type Loadout } from './loadout.ts';
 import type { WorldMap } from './scout.ts';
 import type { Refusal } from './refusal.ts';
-import { jobFor } from './jobs.ts';
 import { levelOf } from './stats.ts';
 
 /**
@@ -158,41 +157,20 @@ export interface Farm {
 /** A new game's farming: nothing replayed. */
 export const newFarm = (): Farm => ({ replays: 0, badLuck: 0 });
 
-// The starter roster: one per profession, each with a pistol (design §6, §11).
-const STARTER_ROSTER: readonly DefenderSpec[] = [
-  { id: 'bob', name: 'Bob', loadout: { primary: 'pistol', secondary: null, item: null } },
-  { id: 'jack', name: 'Jack', loadout: { primary: 'pistol', secondary: 'knife', item: null } },
-  { id: 'john', name: 'John', loadout: { primary: 'pistol', secondary: 'toolkit', item: null } },
-];
-
-/**
- * A new game: the horde-only one (`'horde'`, ID-066): Horde 1 with one survivor carrying a
- * pistol, free recruit 1; or `'full'`, the three starting survivors, which only tests use.
- */
-export function newGame(preset: 'full' | 'horde' = 'full', seed = 0): GameState {
+/** A new game (ID-066): Horde 1 with one survivor carrying a pistol, free recruit 1. */
+export function newGame(seed = 0): GameState {
   // A seed other than 0 also seeds the themed hordes (ID-238); 0 shares the older saves' sequence.
   const themes = seed === 0 ? {} : { themes: { seed: seed >>> 0 } };
-  const game = { ...starterGame(), ...themes };
-  if (preset === 'full') return game;
-  return { ...game, roster: [recruit(1, seed)], camp: { ...game.camp, recruits: 1 } };
-}
-
-function starterGame(): GameState {
   return {
     hordeNumber: 1,
     stock: { ...START_STOCK },
-    roster: STARTER_ROSTER.map((d) => ({
-      ...d,
-      loadout: { ...d.loadout },
-      xp: 0,
-      job: jobFor(d.id),
-      injuredUntil: null,
-    })),
+    roster: [recruit(1, seed)],
     armoury: [],
-    camp: newCamp(),
+    camp: { ...newCamp(), recruits: 1 },
     reserve: [],
     farm: newFarm(),
     skillPick: [...START_SKILLS],
+    ...themes,
   };
 }
 

@@ -37,7 +37,7 @@ const MINUTES = { I: '108 min', III: '84 min' } as const;
 
 /** A camp whose map has a Dangerous area (the first map seed that draws one). */
 function camp(tech: readonly TechId[], out = false): GameState {
-  const base = newGame('horde');
+  const base = newGame();
   const g: GameState = {
     ...base,
     hordeNumber: 9,

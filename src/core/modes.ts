@@ -193,7 +193,7 @@ export function bossTrios(
  */
 export function modeBosses(mode: Mode, local: number): BossSpec[] {
   const eff = effHorde(mode, local);
-  const base = hordeBosses(eff, true);
+  const base = hordeBosses(eff);
   const boss = base.find((b) => !b.elite);
   if (mode === 'normal' || !boss) return base;
   const count = Math.min(local / HORROR.every, BOSSES.max) + MODES[mode].extraBoss;

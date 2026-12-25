@@ -13,7 +13,7 @@ import { NOW } from './testing.ts';
 type Loose = any;
 
 function camp(drawn?: number): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const base = withMap(
     {
       ...g,

@@ -21,7 +21,7 @@ const relic = (): OwnedWeapon => ({
 });
 
 function camp(squad: RosterDefender[], bench: RosterDefender[] = [], armoury: OwnedWeapon[] = []) {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 4,
@@ -301,7 +301,7 @@ describe('the Roster cards show the held gun (ID-180)', () => {
     const fight: HordeState = {
       ...s,
       defenders: [{ ...a!, hp: 41.2 }],
-      injured: [{ defender: b!, postId: b!.postId, at: 3, offered: true, by: null }],
+      injured: [{ defender: b!, postId: b!.postId, at: 3, by: null }],
     };
     const m = mount(g, false, fight);
     const down = m.tab('recruit-2');

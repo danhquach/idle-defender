@@ -9,11 +9,11 @@ import { newHorde, tick } from './horde.ts';
 import type { HordeState, UpgradeId } from './hordetypes.ts';
 import { useRepairsIfLow } from './sim.ts';
 import { repairsLock, repairsState, useRepairs } from './skills.ts';
-import { setup } from './testing.ts';
+import { setup, noSpawns } from './testing.ts';
 
 function fight(): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   s.research = ['hollow-points', 'field-repairs'];
   return s;
 }
@@ -118,12 +118,10 @@ describe('Field Repairs as a skill (ID-231, ID-352)', () => {
     expect(repairsLock(s)).toEqual({ ok: false, code: 'wall-full' });
   });
 
-  it('is usable with a card offer or a replacement open, and while the fight is held', () => {
-    for (const open of [{ offer: [] }, { replace: { injuredId: 1, postId: null } }]) {
-      const s = { ...hurt(), ...open } as HordeState;
-      expect(repairsLock(s), JSON.stringify(open)).toBeNull();
-      expect(useRepairs(s).ok).toBe(true);
-    }
+  it('is usable with a card offer open, and while the fight is held', () => {
+    const s = { ...hurt(), offer: [] };
+    expect(repairsLock(s)).toBeNull();
+    expect(useRepairs(s).ok).toBe(true);
     // Held is the app's pause: the state itself carries nothing that refuses.
     expect(repairsLock(hurt())).toBeNull();
   });
