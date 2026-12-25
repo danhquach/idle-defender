@@ -1,0 +1,254 @@
+/* Phone shell: the info strip, boss bars, warning and toast. */
+
+@media (pointer: coarse) and (max-height: 540px) {
+  /* --- The info strip: the horde, the wave, the level and Power in one line, the held
+     cards at its right end; never a second line. --- */
+  .hud-bar,
+  .hud-fight-bar {
+    top: 0;
+    right: 44px;
+    left: 44px;
+    box-sizing: border-box;
+    height: 22px;
+    padding: 0;
+  }
+
+  .hud:has(.hud-debrief:not([hidden])) .hud-fight-bar {
+    visibility: hidden;
+  }
+
+  .hud-corner {
+    gap: 6px;
+    align-items: center;
+    height: 22px;
+    padding-left: 4px;
+  }
+
+  .hud-badge {
+    flex-direction: row;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-sm);
+  }
+
+  .hud-badge-label {
+    display: none;
+  }
+
+  .hud-badge-num {
+    margin-top: 0;
+    font-size: 12px;
+  }
+
+  .hud-badge-boss {
+    top: -1px;
+    right: -4px;
+    font-size: 9px;
+  }
+
+  .hud-corner-panel {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    /* The gaps close from 8 px to 6 px by 600 px wide (no width query: the shell has none): on the
+       narrowest phone the held cards' share leaves the strip short of its Power line (ID-367). */
+    gap: clamp(6px, calc(100vw - 600px), 8px);
+    width: auto;
+    max-width: calc(100vw - 88px - 40px - var(--strip-held));
+    height: 22px;
+    padding: 0 clamp(2px, calc(100vw - 600px), 4px);
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    font-size: 10px;
+    line-height: 22px;
+  }
+
+  /* The wave line keeps its enemy count whole ("1:19 · …" hid it on the smallest phone) and the
+     swaps chip drops the word "left" ("Swaps 3"); the Power label, last in the strip, is what an
+     overflow cuts (ID-367). */
+  .hud-corner-top {
+    flex: none;
+    gap: clamp(6px, calc(100vw - 600px), 10px);
+    margin-bottom: 0;
+  }
+
+  .hud-swaps-word {
+    display: none;
+  }
+
+  .hud-corner-row.hud-power {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .hud-corner-row {
+    flex: none;
+    gap: 0;
+    height: auto;
+  }
+
+  .hud-xp-label,
+  .hud-power-label {
+    flex: none;
+  }
+
+  .hud-power-label {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-xp-meter,
+  .hud-power-meter,
+  .hud-corner-clock {
+    display: none;
+  }
+
+  .hud-held {
+    top: 0;
+    right: 44px;
+    left: auto;
+    width: var(--strip-held);
+    max-width: none;
+    height: 22px;
+  }
+
+  /* Chips 22 px tall and at least 32 wide, flush; more than fit scroll sideways, never wrap.
+     Only the row scrolls: the tip below is the strip's sibling and is not clipped. */
+  .hud-held-row {
+    flex-wrap: nowrap;
+    gap: 0;
+    height: 22px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .hud-held-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hud-held-card {
+    flex: none;
+    width: 32px;
+    height: 22px;
+    border-radius: 0;
+  }
+
+  .hud-held-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .hud-held-badge {
+    right: 0;
+    bottom: 0;
+    padding: 0 2px;
+    font-size: 8px;
+    line-height: 9px;
+  }
+
+  .hud-held-addon {
+    top: 0;
+    left: 0;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+  }
+
+  .hud-held-tip {
+    max-width: min(280px, calc(100vw - 96px));
+  }
+
+  /* --- Under the strip: the boss bars, the warning and the toast, set outright. --- */
+  /* Right of the wall and its survivors (the wall stands about a fifth of the way across; their
+     bubbles reach further, under the bars), and left of the speeds: three bars no longer cover the
+     top survivor. Compact rows (ID-339; the wave path's bars had the same frame). */
+  .hud-boss {
+    top: 24px;
+    left: 25vw;
+    gap: 2px;
+    width: min(420px, calc(75vw - 78px));
+    padding: 2px var(--space-8);
+    transform: none;
+  }
+
+  .hud-boss-row {
+    gap: 0;
+  }
+
+  .hud-boss-label {
+    font-size: 0.65rem;
+    line-height: 1.2;
+  }
+
+  .hud-boss-hp {
+    height: 6px;
+  }
+
+  .hud-toast {
+    top: 26px;
+    max-width: calc(100vw - 96px);
+  }
+
+  .hud-swap-note {
+    top: calc(26px + 2.5rem);
+    max-width: calc(100vw - 96px);
+  }
+
+  .hud-warning {
+    top: 24px;
+  }
+
+  .hud-boss:not([hidden]) ~ .hud-warning {
+    top: 56px;
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(2):not([hidden])) ~ .hud-warning {
+    top: 77px;
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(3):not([hidden])) ~ .hud-warning {
+    top: 98px;
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(4):not([hidden])) ~ .hud-warning {
+    top: 119px;
+  }
+
+  .hud-swarm,
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(4):not([hidden])) ~ .hud-swarm {
+    top: 30%;
+  }
+
+  .hud-swarm {
+    padding: var(--space-4) var(--space-12);
+    font-size: 1.15rem;
+    letter-spacing: 0.04em;
+  }
+
+  /* Under the camp-falling line (it sits under the boss bars, 36px tall) while it shows: at a short
+     phone the swarm's 30% is its own top edge. 8px clear, more than the hit's pulse grows (ID-341). */
+  .hud-swarm:has(~ .hud-warning:not([hidden])) {
+    top: max(30%, 100px);
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(2):not([hidden]))
+    ~ .hud-swarm:has(~ .hud-warning:not([hidden])) {
+    top: max(30%, 121px);
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(3):not([hidden]))
+    ~ .hud-swarm:has(~ .hud-warning:not([hidden])) {
+    top: max(30%, 142px);
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(4):not([hidden]))
+    ~ .hud-swarm:has(~ .hud-warning:not([hidden])) {
+    top: max(30%, 163px);
+  }
+}

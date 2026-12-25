@@ -3,7 +3,6 @@
 // once Nightmare is unlocked), the class icons, the picker's trait chips and Fit pill (higher
 // modes only), the damage number's look and the Help table. Text reaches the page only
 // through textContent.
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { rollWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
@@ -36,6 +35,7 @@ import {
   traitText,
 } from './statlines.ts';
 import { affixText, ENEMY_TRAIT_NAME } from './text/index.ts';
+import { readPageCss } from './pagecss-source.ts';
 
 const noop = (): void => {};
 const owned = (base: GunBase) => rollWeapon(createRng(1), 'x', base, 'military', 1);
@@ -92,7 +92,7 @@ describe('the class line on a gun (ID-237)', () => {
 });
 
 describe('the layout goals (ID-237)', () => {
-  const css = readFileSync('src/page.css', 'utf8');
+  const css = readPageCss();
   /** The declarations of the rule that starts a line with `selector {`. */
   const rule = (selector: string): string => {
     const at = css.indexOf(`\n${selector} {`);
@@ -182,7 +182,7 @@ describe('the details’ scroll cue (ID-237)', () => {
   });
 
   it('the cue is a mask on the foot, in the page CSS', () => {
-    expect(readFileSync('src/page.css', 'utf8')).toMatch(
+    expect(readPageCss()).toMatch(
       /\.inv-details-info\.inv-more \{[^}]*mask-image: linear-gradient/,
     );
   });

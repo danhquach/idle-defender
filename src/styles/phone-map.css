@@ -1,0 +1,105 @@
+/* Phone shell: the World map and patrol report. */
+
+@media (pointer: coarse) and (max-height: 540px) {
+  /* The World map (ID-278): the four areas side by side, each a short picture, its drops and the
+     44 px button, so Send is on show without scrolling: about 177 px of card at 667 px, 195 px
+     at 862 px, under the 250 px a sheet leaves below its header. The countdown moves to the
+     picture's top so it never covers the name. */
+  .camp-scrim .map-body {
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-8);
+  }
+
+  .camp-scrim .map-areas {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* The tag may take two lines (ID-315): "Dangerous" over "108 min" in a card a quarter of a 568 px
+     screen wide, the separator dropped, the name lifted over them. */
+  .camp-scrim .map-area .map-danger {
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .camp-scrim .map-area .map-trip {
+    display: block;
+  }
+
+  .camp-scrim .map-area .map-sep {
+    display: none;
+  }
+
+  /* A team out: the countdown shows the time and the tag keeps both ratings on its two lines. */
+  .camp-scrim .map-area[data-out='true'] .map-trip {
+    display: none;
+  }
+
+  /* A team out: the countdown shows the time and the tag keeps both ratings on its two lines. */
+
+  .camp-scrim .map-area .map-art .map-area-name {
+    bottom: 34px;
+  }
+
+  .camp-scrim .map-area {
+    gap: var(--space-4);
+    padding-bottom: var(--space-6);
+  }
+
+  .camp-scrim .map-time {
+    top: var(--space-4);
+    transform: translateX(-50%);
+    font-size: var(--text-sm);
+  }
+
+  .camp-scrim .map-drops {
+    gap: 0 var(--space-8);
+  }
+
+  .camp-scrim .map-send,
+  .camp-scrim .map-open-report {
+    min-height: 44px;
+  }
+
+  /* One line on the narrowest card (ID-367): "Send a patrol" was three lines of one word. */
+  .camp-scrim .map-send {
+    padding-inline: var(--space-4);
+    font-size: 12px;
+    text-wrap: balance;
+  }
+
+  /* A drop wider than the card ("Blueprints 20%" at 568 px) puts its percentage under its name
+     instead of through the card's edge. */
+  .camp-scrim .map-drop {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  /* Tall enough for the two lines of a name over the danger tag's two. */
+  .camp-scrim .map-area .map-art {
+    aspect-ratio: 3 / 2;
+  }
+
+  /* The name wraps by whole words in two short lines that stay inside the picture, instead of
+     one cut with an ellipsis ("Hardware …"). */
+  .camp-scrim .map-area-name {
+    font-size: 12px;
+    line-height: 1.1;
+    white-space: normal;
+  }
+
+  /* The team out takes the button's 44 px, one member to a line, so the cards line up. */
+  .camp-scrim .map-team {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 44px;
+  }
+
+  /* The report's title takes the focus when it opens, to be read out: no ring on it. */
+  .camp-scrim .map-area-name:focus {
+    outline: none;
+  }
+
+  .camp-scrim .map-note {
+    font-size: 11px;
+    text-align: center;
+  }
+}

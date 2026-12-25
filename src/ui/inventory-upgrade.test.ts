@@ -3,8 +3,6 @@
 // and its cost ("Upgrade to +2 · 60 Scrap"), it is greyed with the Scrap progress when short,
 // at +5 and for the free pistol, and works between hordes and in a fight. The step shows after
 // the gun's name.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { Refused } from './text/index.ts';
 import { type OwnedWeapon } from '../core/armoury.ts';
@@ -16,6 +14,7 @@ import { combinePreview, inventoryView, slotLabel } from './invview.ts';
 import { createInventory } from './inventory.ts';
 import { UPGRADE_LOCK_MS, UPGRADE_NOT_GUN_TEXT, UPGRADE_PISTOL_TEXT } from './invpanels.ts';
 import { levelName } from './text/index.ts';
+import { readPageCss } from './pagecss-source.ts';
 
 const gun = (uid: string, extra: Partial<OwnedWeapon> = {}): OwnedWeapon => ({
   uid,
@@ -320,7 +319,7 @@ describe('the label fits the dock', () => {
   });
 
   it('the CSS lets the button wrap inside its block instead of clipping or widening the dock', () => {
-    const css = readFileSync(resolve(__dirname, '../page.css'), 'utf8');
+    const css = readPageCss();
     const rule = (sel: string) =>
       new RegExp(`${sel.replace('.', '\\.')} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
     const button = rule('.inv-upgrade-button');

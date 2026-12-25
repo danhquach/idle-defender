@@ -1,0 +1,253 @@
+/* Phone shell: the skills column and the fight's notes and states. */
+
+@media (pointer: coarse) and (max-height: 540px) {
+  /* --- The skills: icon-only buttons at the foot of the right rail, under the speeds
+     (ID-275). The Airstrike is the lowest (first in the DOM, so column-reverse puts it at the
+     bottom edge) and Gunship Run (ID-291) stands above it. Each name stays for a screen
+     reader; the cost and key are not drawn. Nothing floats over the field: the hints and
+     notes sit left of the rail. At 303 px: Scrap 0-28, the speeds 28-204, Gunship Run 207-251,
+     Airstrike 255-299, 4 px clear of the screen's rounded corner and its gesture edge (a test
+     guards the sum). Field Repairs, once held, stands above them in a one-skill fight; with two
+     skills it would not fit, so it stands left of the rail (ID-291). --- */
+  .hud-shop {
+    top: auto;
+    right: 0;
+    bottom: 4px;
+    left: auto;
+    flex-direction: column-reverse;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: var(--space-4);
+    width: 44px;
+  }
+
+  /* With two skills on the bar a third button would not fit the rail's height: Field Repairs then stands
+     beside the rail, 8 px clear of it, at the bottom; the caption and notes make room for it (ID-291).
+     With one skill it keeps its place in the rail, above it. */
+  .hud-shop:has(> .hud-strike:not([hidden]) ~ .hud-strike:not([hidden]))
+    > .hud-repairs.hud-shop-item:not([hidden]) {
+    position: absolute;
+    right: calc(100% + var(--space-8));
+    bottom: 0;
+  }
+
+  .hud-shop:has(> .hud-strike:not([hidden]) ~ .hud-strike:not([hidden])):has(
+      > .hud-repairs:not([hidden])
+    )
+    > :is(.hud-aim-caption, .hud-auto-note) {
+    right: calc(100% + var(--space-8) + 44px + var(--space-6));
+  }
+
+  /* With two skills the caption keeps to one line, so the note 28 px above it is never over its second. */
+  .hud-shop:has(> .hud-strike:not([hidden]) ~ .hud-strike:not([hidden])) > .hud-aim-caption {
+    max-width: 340px;
+  }
+
+  /* The Auto pill no longer rides over the strike's top edge: the gap stays the rail's 4 px. */
+  .hud-shop:has(> .hud-strike:not([hidden])) {
+    row-gap: var(--space-4);
+  }
+
+  /* Never over [hidden]: the build-mode items stay hidden in a horde, as they are on desktop. */
+  .hud-shop .hud-shop-item:not([hidden]),
+  .hud-shop .hud-strike .hud-skill:not([hidden]) {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .hud-shop .hud-strike:not([hidden]) {
+    display: flex;
+    margin: 0;
+  }
+
+  .hud-shop .hud-icon {
+    width: 28px;
+    height: 28px;
+    margin: 0;
+  }
+
+  .hud-shop .hud-shop-label,
+  .hud-shop .btn-cost {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The armed skill's caption sits left of the column; the Auto pill and hints keep to it. */
+  .hud-shop > .hud-aim-caption {
+    position: absolute;
+    right: calc(100% + var(--space-6));
+    bottom: 0;
+    flex: none;
+    width: max-content;
+    max-width: 240px;
+    text-align: right;
+  }
+
+  /* The notes and the one-time hint sit left of the rail, at the field's edge, one above the
+     other (caption 0, note 28, hint 56 px up), never over its middle. */
+  .hud-shop > .hud-auto-note {
+    right: calc(100% + var(--space-6));
+    bottom: 28px;
+    left: auto;
+    margin: 0;
+    transform: none;
+  }
+
+  .hud-strike-hint {
+    right: calc(100% + var(--space-6));
+    bottom: 56px;
+    left: auto;
+  }
+
+  /* The Auto pill is gone from the screen: holding the Airstrike button toggles Auto. It stays
+     in the page for a keyboard and a screen reader (focusable, named, aria-pressed) but
+     clipped to nothing, with no tap area: its focus ring shows on the Airstrike button. */
+  .hud-auto-pill {
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+
+  .hud-auto-pill::before {
+    content: none;
+  }
+
+  .hud-strike:has(.hud-auto-pill:focus-visible) .hud-skill {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -3px;
+  }
+
+  /* One look per state on the 44 px Airstrike. Cooling: a dark sweep over the icon that
+     shrinks clockwise as it recharges (--cool, 100 just used to 0 ready, a plain number).
+     Auto on: an inset accent frame and an "AUTO" label (the base outer ring would be cut off
+     by the screen's edge). Held: the progress ring, drawn only while the finger is down. */
+  .hud-strike::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: conic-gradient(
+      var(--color-scrim) calc(var(--cool, 0) * 1%),
+      transparent calc(var(--cool, 0) * 1%)
+    );
+    pointer-events: none;
+  }
+
+  /* Cooling, the button keeps its frame so the thumb still finds it; only the icon dims. */
+  .hud-shop .hud-skill:disabled {
+    border-color: var(--color-border-strong);
+  }
+
+  .hud-shop .hud-skill:disabled .hud-icon {
+    opacity: 0.55;
+  }
+
+  /* Choosing a card to ban: Reroll and Skip step back, so the next tap reads as the ban. */
+  .hud-cards-banning .hud-offer-reroll,
+  .hud-cards-banning .hud-offer-skip {
+    opacity: 0.6;
+  }
+
+  .hud-strike[data-auto='on']:has(.hud-auto-pill:not([hidden])) .hud-skill,
+  .hud-strike[data-auto='on']:has(.hud-auto-pill:not([hidden])) .hud-skill:disabled {
+    border-color: var(--color-accent);
+    box-shadow: inset 0 0 0 2px var(--color-accent);
+  }
+
+  .hud-strike[data-auto='on']:has(.hud-auto-pill:not([hidden]))::after {
+    content: 'AUTO';
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    left: 2px;
+    z-index: 2;
+    background: var(--color-accent);
+    color: var(--color-text-on-accent);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 11px;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .hud-hold-ring {
+    inset: 2px;
+    width: calc(100% - 4px);
+    height: calc(100% - 4px);
+  }
+
+  /* Field Repairs (ID-231) in the rail: ready is the plain icon; its fire-rate cost running
+     pulses it; spent is greyed with a slash. Absent until the card is held (no button). */
+  .hud-repairs-cost {
+    animation: hud-repairs-cost 1s ease-in-out infinite alternate;
+  }
+
+  @keyframes hud-repairs-cost {
+    to {
+      opacity: 0.55;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hud-repairs-cost {
+      animation: none;
+      opacity: 0.7;
+    }
+  }
+
+  :root[data-reduce-motion] .hud-repairs-cost {
+    animation: none;
+    opacity: 0.7;
+  }
+
+  .hud-repairs-spent {
+    opacity: 0.5;
+  }
+
+  .hud-repairs-spent::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to top right,
+      transparent calc(50% - 1px),
+      var(--color-text-muted) calc(50% - 1px),
+      var(--color-text-muted) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    );
+    pointer-events: none;
+  }
+
+  /* The version label leaves the field: Menu → Help shows it (ID-275). */
+  .version {
+    display: none;
+  }
+
+  .menu-version {
+    display: block;
+    margin: var(--space-12) 0 0;
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
+  }
+}

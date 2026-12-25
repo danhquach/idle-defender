@@ -1,0 +1,276 @@
+/* Phone shell: the Roster. */
+
+@media (pointer: coarse) and (max-height: 540px) {
+  /* --- Roster and Weapons use the whole sheet (ID-277). Roster: one row of cards (the squad's
+     never wraps), the details in a 260 px pane beside them, or where the cards are on a narrow
+     sheet (under 700 px, the swap). Weapons: the squad list, the stash and the details side by
+     side, each scrolling on its own; the pane is a 240 px column, or takes the squad list's
+     place (667 and 640), the stash never moving. The close "x" is one look in both tabs: a 44 px
+     box, shown only while a pane is open (the attribute, set by the script). --- */
+  .pane-x:not([hidden]) {
+    display: block;
+    flex: none;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .pane-x:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Roster: the cards are in boxes no longer, the controls are 44 px, and with no pane the
+     Details box is not there at all (a card opens it). */
+  .camp-scrim .roster-dialog {
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-8) var(--space-8);
+  }
+
+  .camp-scrim .roster-dialog .rv-box:not(.rv-box-details) {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .camp-scrim .roster-dialog:not([data-details]) > .rv-box-details,
+  .camp-scrim .rv-box-details > .rv-fold {
+    display: none;
+  }
+
+  /* The controls are 44 px; the fold headers (Bench, a patrol) are whole-row 44 px taps. */
+  .camp-scrim .rv-btn,
+  .camp-scrim .rv-auto,
+  .camp-scrim .rv-fold {
+    min-height: 44px;
+  }
+
+  /* The squad's controls (the count, the slot to buy, Best squad, Auto) are in the sheet header
+     beside "Best gun" (the script moves them there): one row of 44 px controls, 8 px apart. In a
+     fight the greyed buttons' reason is in their names. */
+  .camp-scrim .camp-tools {
+    flex-wrap: nowrap;
+  }
+
+  .camp-scrim .camp-tools > .rv-squad-row {
+    display: contents;
+  }
+
+  .camp-scrim .camp-tools .rv-tabs-label {
+    display: flex;
+    flex: none;
+    gap: var(--space-4);
+    align-items: center;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+  }
+
+  .camp-scrim .camp-tools .rv-squad-wait {
+    display: none;
+  }
+
+  .camp-scrim .camp-tools .rv-btn,
+  .camp-scrim .camp-tools .rv-auto {
+    flex: none;
+  }
+
+  /* The label's 44 px height is the target; its sides stay slim so the header's one row holds. */
+  .camp-scrim .camp-tools .rv-auto {
+    padding-inline: var(--space-4);
+  }
+
+  /* Auto Best Gun's switch (ID-319) takes the room "for everyone" needed: with it shown the
+     button reads "Best gun" (its name for a screen reader is still the whole). */
+  .camp-scrim .camp-tools .rv-best:has(+ .rv-auto-guns:not([hidden])) .camp-long {
+    display: none;
+  }
+
+  /* The two Best / Auto pairs read apart: Best squad + Auto, then a divider, then Best gun + Auto. */
+  .camp-scrim .camp-tools .rv-best:has(+ .rv-auto-guns:not([hidden])) {
+    position: relative;
+    margin-inline-start: var(--space-12);
+  }
+
+  .camp-scrim .camp-tools .rv-best:has(+ .rv-auto-guns:not([hidden]))::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--space-8);
+    inset-inline-start: calc(-1 * var(--space-6) - 1px);
+    width: 1px;
+    background: var(--color-border-strong);
+  }
+
+  /* A gun's DPS line wraps by words, never cut. */
+  .camp-scrim .rv-slot-line {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  /* One row of cards, at most 124 px each and the row hugging the left: six share what the
+     sheet gives, a squad of eight a little less each; never a second row. */
+  .camp-scrim .roster-dialog .rv-tabs:not(.rv-bench) {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 124px);
+    gap: var(--space-4);
+    padding: 0 var(--space-6) 0 0;
+  }
+
+  .camp-scrim .roster-dialog .rv-bench:not(.rv-patrol) {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 124px));
+    gap: var(--space-4);
+    padding: 0 var(--space-6) 0 0;
+  }
+
+  .camp-scrim .roster-dialog .rv-tab .roster-avatar-xs {
+    width: min(100%, 40px);
+  }
+
+  /* The pane open: a grid of the boxes (one column) and the pane (260 px), the pane's own row
+     the last, stretching, so it never lengthens the rows of the boxes. It sticks to the top and
+     scrolls on its own inside what the sheet leaves. */
+  .camp-scrim .roster-dialog[data-details='open']:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-rows: repeat(3, auto) 1fr;
+    align-content: start;
+    gap: 0 var(--space-8);
+  }
+
+  .camp-scrim .roster-dialog[data-details='open'] > .rv-box:not(.rv-box-details) {
+    grid-column: 1;
+    min-width: 0;
+    margin-bottom: var(--space-4);
+  }
+
+  .camp-scrim .roster-dialog[data-details='open'] > .rv-box-details {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    min-width: 0;
+    max-height: calc(100dvh - 64px);
+    container-type: inline-size;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The x sits at the top right of the name (or the picker's title) row, which wraps beside it:
+     it takes no row of its own (the negative margin), and sticks while the pane scrolls. */
+  .camp-scrim .rv-box-details > .pane-x:not([hidden]) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    align-self: flex-end;
+    margin-bottom: -44px;
+  }
+
+  .camp-scrim .rv-box-details .rv-who-head,
+  .camp-scrim .rv-box-details .rv-phead {
+    padding-right: 48px;
+  }
+
+  /* In the pane the gun slot comes straight under the name, level and XP (with the portrait
+     beside them), the buttons after it: the gun row, its DPS in full, shows at the pane's first
+     scroll position. */
+  .camp-scrim .rv-box-details .rv-top {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'pic head'
+      'pic sub'
+      'pic xp'
+      'slot slot'
+      'act act';
+  }
+
+  .camp-scrim .rv-box-details .rv-who-text {
+    display: contents;
+  }
+
+  .camp-scrim .rv-box-details .rv-who-head {
+    grid-area: head;
+  }
+
+  .camp-scrim .rv-box-details .rv-who-level {
+    grid-area: sub;
+  }
+
+  .camp-scrim .rv-box-details .rv-xprow {
+    grid-area: xp;
+  }
+
+  .camp-scrim .rv-box-details .rv-actions {
+    grid-area: act;
+  }
+
+  /* With the pane open the cards are compact (portrait, short name, level): the pane has the
+     rest. Six fit a row beside it (about 75 px each). */
+  .camp-scrim .roster-dialog[data-details='open'] .rv-tab {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    min-height: 44px;
+    text-align: center;
+  }
+
+  .camp-scrim .roster-dialog[data-details='open'] .rv-tab .roster-avatar-xs {
+    width: min(100%, 32px);
+  }
+
+  .camp-scrim .roster-dialog[data-details='open'] .rv-tab-text {
+    align-items: center;
+  }
+
+  .camp-scrim .roster-dialog[data-details='open'] .rv-tab-job,
+  .camp-scrim .roster-dialog[data-details='open'] .rv-tab-gun,
+  .camp-scrim .roster-dialog[data-details='open'] .rv-tab-stat {
+    display: none;
+  }
+
+  .camp-scrim .roster-dialog[data-details='open'] .rv-bench:not(.rv-patrol) {
+    grid-template-columns: repeat(auto-fill, minmax(70px, 124px));
+  }
+
+  .camp-scrim .roster-dialog[data-details='open'] .rv-patrol {
+    grid-auto-columns: 78px;
+  }
+
+  /* The gun picker starts at the pane's top: the survivor row (the picker's own head has "Stats"
+     to go back) steps aside while it shows. */
+  .camp-scrim .rv-box-details:has(.rv-phead) .rv-top {
+    display: none;
+  }
+
+  /* Under 700 px the pane is the swap: it takes the sheet's width and the boxes go (Esc, the x
+     or the card's own tap brings them back). */
+  @container (max-width: 699px) {
+    .camp-scrim .roster-dialog[data-details='open']:not([hidden]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .camp-scrim .roster-dialog[data-details='open'] > .rv-box:not(.rv-box-details) {
+      display: none;
+    }
+
+    .camp-scrim .roster-dialog[data-details='open'] > .rv-box-details {
+      grid-column: 1;
+      position: static;
+      max-height: none;
+      overflow: visible;
+    }
+  }
+}

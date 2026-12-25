@@ -1,0 +1,401 @@
+/* Boss bars, the swarm banner and alarm, and the held cards. */
+
+/* One row per boss on the field (ID-099): its name, skills and wind-up over its HP. */
+.hud-boss {
+  position: absolute;
+  /* Under the held cards' strip (ID-113) while it shows. */
+  top: calc(40px + var(--hud-held-push));
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: min(480px, calc(100% - 32px));
+  padding: var(--space-6) var(--space-12);
+  transform: translateX(-50%);
+  border: 1px solid var(--color-boss);
+  border-radius: var(--radius-md);
+  background: var(--color-boss-bg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.hud-boss[hidden] {
+  display: none;
+}
+
+.hud-boss-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hud-boss-row[hidden] {
+  display: none;
+}
+
+.hud-boss-label {
+  display: flex;
+  gap: var(--space-6);
+  align-items: center;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.hud-boss-name {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+/* The ellipsis cuts the head only; the squad skill listed last (ID-340) always shows whole. */
+.hud-boss-name-head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-boss-name-tail {
+  flex: none;
+  white-space: pre;
+}
+
+/* The skill it is using (ID-099): a pill that never pushes the HP out. */
+.hud-boss-cue {
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--color-boss);
+  color: var(--color-boss-bg);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.hud-boss-cue[hidden] {
+  display: none;
+}
+
+/* Winding up: an outlined, pulsing pill; solid once the skill goes off. */
+.hud-boss-cue-winding {
+  outline: 1px solid var(--color-boss);
+  background: transparent;
+  color: var(--color-boss);
+  animation: hud-swarm-pulse-pill 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes hud-swarm-pulse-pill {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* Suppressing Fire (ID-235): a pale outlined tag while the boss is under fire. */
+.hud-boss-fire {
+  flex: none;
+  padding: 0 var(--space-6);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.hud-boss-fire[hidden] {
+  display: none;
+}
+
+/* Cauterise (ID-245): an orange outlined tag while the boss is scorched. */
+.hud-boss-scorch {
+  flex: none;
+  padding: 0 var(--space-6);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-pill);
+  color: var(--color-warn);
+  font-weight: 700;
+}
+
+.hud-boss-scorch[hidden] {
+  display: none;
+}
+
+.hud-boss-hptext {
+  flex: none;
+}
+
+.hud-boss-hp {
+  width: 100%;
+  min-width: 0;
+}
+
+/* A swarm wave's banner (ID-099, ID-121), in the field's upper middle: through the break
+   before it, "Swarm incoming" and a countdown, held still; when it hits, "Swarm!" bigger,
+   solid red and pulsing, for its first seconds. */
+.hud-swarm {
+  position: absolute;
+  /* Moved down with the boss bars under the held cards' strip (ID-113). */
+  top: calc(30% + var(--hud-held-push));
+  left: 50%;
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  padding: var(--space-6) var(--space-18);
+  transform: translateX(-50%);
+  border: 2px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-danger-text);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.hud-swarm[hidden],
+.hud-swarm-count[hidden] {
+  display: none;
+}
+
+/* The seconds to go, in a red disc beside the title. */
+.hud-swarm-count {
+  display: grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+  letter-spacing: 0;
+}
+
+.hud-swarm-hit {
+  padding: var(--space-8) var(--space-24);
+  border-color: var(--color-on-danger);
+  background: var(--color-danger);
+  box-shadow: 0 0 24px var(--color-swarm-glow);
+  color: var(--color-on-danger);
+  font-size: 2.25rem;
+  letter-spacing: 0.12em;
+  animation: hud-swarm-pulse 0.5s ease-in-out infinite alternate;
+}
+
+/* The alarm at the field's edges while a swarm hits (ID-121): a red glow from the right,
+   where the horde comes in, and along the top and bottom; faded out over the left third,
+   so the wall and the defenders on it stay clear. */
+.hud-swarm-edge {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(to left, var(--color-swarm-edge), transparent 9%),
+    linear-gradient(to bottom, var(--color-swarm-edge-soft), transparent 12%),
+    linear-gradient(to top, var(--color-swarm-edge-soft), transparent 12%);
+  mask-image: linear-gradient(to right, transparent 25%, var(--color-mask) 55%);
+  -webkit-mask-image: linear-gradient(to right, transparent 25%, var(--color-mask) 55%);
+  pointer-events: none;
+  animation: hud-swarm-glow 0.5s ease-in-out infinite alternate;
+}
+
+.hud-swarm-edge[hidden] {
+  display: none;
+}
+
+@keyframes hud-swarm-glow {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.45;
+  }
+}
+
+@keyframes hud-swarm-pulse {
+  from {
+    transform: translateX(-50%) scale(1);
+  }
+
+  to {
+    transform: translateX(-50%) scale(1.08);
+  }
+}
+
+/* The upgrade cards held this horde (ID-113), under the fight corner: a chip per card in
+   its rarity's frame with its level on it, wrapping; a tip under the strip names one. */
+.hud-held {
+  position: absolute;
+  top: 48px;
+  left: 16px;
+  /* Room for every card in one row on a desktop window. */
+  max-width: min(640px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+/* Where the speeds sit under the Menu button (641-1060px, ID-226), the boss bars (centred)
+   and the held cards' strip share their band: both keep clear of the speeds' 160 px. */
+@media (min-width: 641px) and (max-width: 1060px) {
+  .hud-boss {
+    /* Its padding and border come on top of the width (ID-339): 392px keeps 12px clear of the speeds. */
+    width: min(480px, calc(100% - 392px));
+  }
+
+  .hud-held {
+    max-width: min(640px, calc(100vw - 192px));
+  }
+}
+
+/* The boss bars and what stacks under them move down by as much as the strip reaches
+   past their own top. */
+.hud {
+  --hud-held-push: max(0px, var(--hud-held-bottom) - 40px);
+}
+
+.hud-held[hidden] {
+  display: none;
+}
+
+.hud-held-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hud-held-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--color-common);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.hud-held-rare {
+  border-color: var(--color-rare);
+  background: radial-gradient(circle, var(--color-rare-glow), transparent 70%)
+    var(--color-surface-sunken);
+}
+
+.hud-held-epic {
+  border-color: var(--color-epic);
+  background: radial-gradient(circle, var(--color-epic-glow), transparent 72%)
+    var(--color-surface-sunken);
+}
+
+.hud-held-card:focus-visible,
+.hud-held-card[aria-expanded='true'] {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.hud-held-icon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+/* The level, on the chip's lower right corner. */
+.hud-held-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -5px;
+  padding: 0 3px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-bar-bg);
+  color: var(--color-text);
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 11px;
+  white-space: nowrap;
+}
+
+/* The slot's add-on (ID-350): its own icon, small, inside the chip's upper left so no strip clips it. */
+.hud-held-addon {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  padding: 1px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-bar-bg);
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.hud-held-tip-addon {
+  font-weight: 600;
+}
+
+/* A timed cost still running (ID-137): its countdown, in the warning colour. */
+.hud-held-badge-cost {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+}
+
+/* Adrenaline running (ID-245): its chip glows amber, red-orange for the 35% boost; the
+   seconds left are on its badge. Momentum's chip flashes for a moment after a reload. */
+.hud-held-live {
+  border-color: var(--color-rush);
+  box-shadow: 0 0 6px var(--color-rush);
+}
+
+.hud-held-live-heavy {
+  border-color: var(--color-rush-heavy);
+  box-shadow: 0 0 8px var(--color-rush-heavy);
+}
+
+.hud-held-flash {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 8px var(--color-focus);
+}
+
+.hud-held-tip-live {
+  font-weight: 600;
+}
+
+.hud-held-tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 32px));
+  padding: var(--space-6) var(--space-10);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-panel-bg);
+  font-size: var(--text-sm);
+  text-align: left;
+  pointer-events: none;
+}
+
+.hud-held-tip[hidden] {
+  display: none;
+}
+
+.hud-held-tip-kind {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.hud-held-tip-cost {
+  color: var(--color-danger-text);
+  font-weight: 600;
+}

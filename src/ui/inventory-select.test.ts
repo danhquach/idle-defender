@@ -22,6 +22,7 @@ import {
   SELECT_NOT_GUN,
   SELECT_ON,
 } from './invpanels.ts';
+import { readPageCss } from './pagecss-source.ts';
 
 const gun = (uid: string, extra: Partial<OwnedWeapon> = {}): OwnedWeapon => ({
   uid,
@@ -384,9 +385,7 @@ describe('Select on the stash', () => {
 
 describe('the selection panel in a short window', () => {
   it('pins the Salvage button: the count and picks scroll above it', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { resolve } = await import('node:path');
-    const css = readFileSync(resolve(__dirname, '../page.css'), 'utf8');
+    const css = readPageCss();
     const block =
       /@media \(max-height: 540px\) \{\s*\.inv-details\.inv-details-select \{([^}]*)\}\s*\.inv-details-select \.inv-select-info \{([^}]*)\}/.exec(
         css,

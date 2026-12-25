@@ -2,8 +2,6 @@
 // ID-207: the Salvage button in a stash gun's details (Weapons tab): its label names what it
 // pays ("Salvage · +25 Scrap", the rarity's Scrap and half the upgrade steps' cost), a gun in
 // hand says to put it back first, the gun leaves the stash, and a double tap salvages one gun.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
@@ -18,6 +16,7 @@ import {
   SALVAGE_NOT_GUN_TEXT,
   SALVAGE_PISTOL_TEXT,
 } from './invpanels.ts';
+import { readPageCss } from './pagecss-source.ts';
 
 const gun = (uid: string, extra: Partial<OwnedWeapon> = {}): OwnedWeapon => ({
   uid,
@@ -264,7 +263,7 @@ describe('the label fits the dock', () => {
   });
 
   it('the CSS lets the button wrap inside its block instead of clipping or widening the dock', () => {
-    const css = readFileSync(resolve(__dirname, '../page.css'), 'utf8');
+    const css = readPageCss();
     const rule = (sel: string) =>
       new RegExp(`${sel.replace('.', '\\.')} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
     const button = rule('.inv-salvage-button');
@@ -282,7 +281,7 @@ describe('the label fits the dock', () => {
   });
 
   it('a short window scrolls the details as one box, so the dock’s buttons are never hidden or sideways', () => {
-    const css = readFileSync(resolve(__dirname, '../page.css'), 'utf8');
+    const css = readPageCss();
     const block =
       /@media \(max-height: 540px\) \{\s*\.inv-details \{([^}]*)\}\s*\.inv-details-info \{([^}]*)\}/.exec(
         css,
@@ -309,7 +308,7 @@ describe('the label fits the dock', () => {
   });
 
   it('the enabled button has the danger border, the disabled one stays dashed', () => {
-    const css = readFileSync(resolve(__dirname, '../page.css'), 'utf8');
+    const css = readPageCss();
     expect(css).toMatch(
       /\.inv-salvage-button:not\(:disabled\) \{\s*border-color: var\(--color-danger\)/,
     );

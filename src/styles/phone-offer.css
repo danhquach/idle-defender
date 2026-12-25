@@ -1,0 +1,228 @@
+/* Phone shell: the level-up offer. */
+
+@media (pointer: coarse) and (max-height: 540px) {
+  /* --- The level-up offer (ID-275): under the 22 px strip (top 26), never over it, and at
+     most 200 px tall at 862 x 303. The cards fill the left; the right 88 px column holds the
+     heading over Reroll, Skip and Ban, each 44 px tall with 8 px between, anchored at the
+     bottom. Taller than the window allows, the panel scrolls (the buttons never leave it:
+     they stay in the column's own row). --- */
+  .hud-cards {
+    top: 26px;
+    width: calc(100vw - 96px);
+    max-width: calc(100vw - 96px);
+    max-height: calc(100dvh - 30px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: var(--space-4) var(--space-8) var(--space-6);
+  }
+
+  /* A panel that has been put away stays put away: the rule below would show it again. */
+  .hud-panel.hud-cards[hidden] {
+    display: none;
+  }
+
+  .hud-cards:has(> .hud-offer-actions) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 88px;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-8);
+    align-items: start;
+  }
+
+  /* The row is the cards' own scroll box: were they ever taller than the window (narrow
+     cards wrap more), they scroll here and the heading and the three buttons stay in view.
+     It is also the container the narrow-card rules below ask about. */
+  .hud-cards:has(> .hud-offer-actions) > .hud-card-row {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: stretch;
+    min-width: 0;
+    max-height: calc(100dvh - 30px - 12px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    container-type: inline-size;
+    gap: var(--space-6);
+  }
+
+  .hud-cards:has(> .hud-offer-actions) > h2 {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0 0 var(--space-4);
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .hud-cards > .hud-offer-actions {
+    position: static;
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: var(--space-8);
+    margin: 0;
+  }
+
+  /* The shared 28 px look reset: 44 px tall, the label may wrap, and the tap zone is the
+     button itself (the shared one reached 8 px past it, into the gaps). */
+  .hud-cards .hud-offer-act {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 var(--space-4);
+    font-size: 12px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .hud-cards .hud-offer-act::after {
+    inset: 0;
+  }
+
+  /* Ban reads apart from the other two: a danger outline, always. */
+  .hud-cards .hud-offer-ban {
+    border-color: var(--color-danger);
+  }
+
+  /* No 1/2/3 key row on a touch screen; a card's name still carries its number for a screen reader. */
+  .hud-card-has-art .hud-card-key {
+    display: none;
+  }
+
+  /* Each card shares the row; its icon plate sits beside the name and rarity line (not above
+     them), the effect and the warning take the full width under. */
+  .hud-card.hud-card-has-art {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    flex: 1 1 0;
+    column-gap: var(--space-6);
+    row-gap: var(--space-4);
+    align-content: start;
+    width: auto;
+    min-width: 0;
+    padding: var(--space-6) var(--space-8);
+  }
+
+  .hud-card-has-art > .hud-card-art {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 44px;
+    height: 44px;
+  }
+
+  .hud-card-has-art > .hud-card-title,
+  .hud-card-has-art > .hud-card-kind {
+    grid-column: 2;
+    text-align: left;
+  }
+
+  .hud-card-has-art > .hud-card-title {
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .hud-card-has-art > .hud-card-kind {
+    grid-row: 2;
+    align-self: start;
+  }
+
+  .hud-card-has-art > .hud-card-body {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .hud-card-has-art > .hud-card-foot {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    margin-top: 0;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  /* No reserved room on the phone (ID-310): the button column beside the cards already sets
+     every card's height, so each offer is one size. */
+  .hud-card.hud-card-has-art > .hud-card-body,
+  .hud-card.hud-card-has-art > .hud-card-foot {
+    min-height: 0;
+  }
+
+  .hud-card-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Narrow cards (a row under 560 px: about 148 px a card or less): beside the plate the name
+     was cut mid-word. Here the plate (32 px) shares its row with the rarity line only, and the
+     name, effect and warning take the card's full width under it, so a name wraps by whole
+     words. By the card's row width, not the window's, so 640 and 641 px wide windows draw
+     alike. Still a grid, so every part starts at the top (a block-flow button centres them).
+     Every card is as tall as the longest words need at this width (ID-310), so each offer is
+     one size; with the panel's padding the offer stays 200 px tall or less. */
+  @container (max-width: 560px) {
+    /* A 32 px plate and 3 px rows (ID-367): the room the rarity line's two lines and Linux's wider
+       fonts need, so the longest words fit the 188 px card with 10 px to spare. */
+    .hud-card.hud-card-has-art {
+      grid-template-columns: 32px minmax(0, 1fr);
+      row-gap: 3px;
+      min-height: 188px;
+    }
+
+    .hud-card-has-art > .hud-card-art {
+      grid-row: 1;
+      width: 32px;
+      height: 32px;
+    }
+
+    /* The rarity line beside the plate wraps by whole words in two short lines (ID-367): on one
+       line "RARE BEHAVIOUR" was cut off; a row of its own made the card a line too tall. */
+    .hud-card-has-art > .hud-card-kind {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: center;
+      font-size: 10px;
+      line-height: 12px;
+      letter-spacing: 0;
+    }
+
+    .hud-card-has-art > .hud-card-title {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      align-self: start;
+      overflow: visible;
+    }
+
+    /* The swap warning as red words by a red bar, not a padded box: a line saved, so the
+       longest words fit the 188 px card (ID-310). */
+    .hud-card-has-art .hud-card-warning {
+      padding: 0 0 0 var(--space-4);
+      border-width: 0 0 0 2px;
+      border-radius: 0;
+      background: none;
+    }
+
+    .hud-card-icon {
+      width: 28px;
+      height: 28px;
+    }
+  }
+
+  /* "New" and "Lv 1 → 2" in the plate's corner, centred on its foot. */
+  .hud-card-has-art .hud-card-tag {
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: 50%;
+    padding: 0 3px;
+    transform: translateX(-50%);
+    font-size: 9px;
+    line-height: 12px;
+  }
+}

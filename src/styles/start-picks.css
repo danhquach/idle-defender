@@ -1,0 +1,464 @@
+/* Before a horde: the goal, difficulty, skills and starting pick, and a gun's and result's details. */
+
+/* The campaign's next goal (ID-217): one line, in the goal chips' amber. */
+.debrief-goal,
+.debrief-goal-head {
+  margin: 0;
+  color: var(--color-warn);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+}
+
+.debrief-callout {
+  padding: var(--space-12);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-surface);
+}
+
+.debrief-callout p {
+  margin: 0;
+}
+
+.debrief-callout-head {
+  font-weight: 600;
+}
+
+.debrief-callout-sub {
+  margin-top: var(--space-4) !important;
+  /* A boss horde's loss: one line per boss (ID-099). */
+  white-space: pre-line;
+  color: var(--color-text-muted);
+}
+
+.tile {
+  padding: var(--space-12);
+  border-left: 3px solid var(--color-recruit);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.tile[data-rarity='rusty'] {
+  border-left-color: var(--rarity-rusty);
+}
+
+.tile[data-rarity='common'] {
+  border-left-color: var(--rarity-common);
+}
+
+.tile[data-rarity='military'] {
+  border-left-color: var(--rarity-military);
+}
+
+.tile[data-rarity='prototype'] {
+  border-left-color: var(--rarity-prototype);
+}
+
+.tile[data-rarity='relic'] {
+  border-left-color: var(--rarity-relic);
+}
+
+.tile[data-rarity='legendary'] {
+  border-left-color: var(--rarity-legendary);
+}
+
+.tile[data-rarity='mythic'] {
+  border-left-color: var(--rarity-mythic);
+}
+
+.hud-horde-hint {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The difficulty pick (ID-218, ID-299), at the head of the skills' column over Start: a
+   select like the next horde's, a locked mode a greyed option saying what opens it. */
+.hud-mode-pick {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.hud-mode-pick[hidden] {
+  display: none;
+}
+
+/* Not the base picker's `flex: 1 1 14rem`: in this column it would grow the select tall. */
+.hud-mode-select {
+  flex: none;
+  width: 100%;
+  min-height: 40px;
+}
+
+@media (pointer: coarse) {
+  .hud-mode-select {
+    min-height: 44px;
+  }
+}
+
+/* The skill pick before a horde (ID-100): a toggle per skill, pressed when picked. */
+.hud-skill-pick {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.hud-skill-pick[hidden],
+.hud-shop-item[hidden],
+.hud-skill-key[hidden] {
+  display: none;
+}
+
+.hud-skill-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.hud-skill-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hud-skill-option:hover:enabled {
+  background: var(--color-surface-hover);
+}
+
+.hud-skill-option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.hud-skill-option[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.hud-skill-option:disabled {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
+
+.hud-skill-option:disabled .hud-icon {
+  opacity: 0.5;
+}
+
+.hud-skill-option-head {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+.hud-skill-option-name {
+  min-width: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .hud-skill-option {
+    padding: var(--space-6);
+  }
+
+  /* Three across leave no room for an icon beside the name; the fight's buttons keep theirs. */
+  .hud-skill-option-head .hud-icon {
+    display: none;
+  }
+
+  .hud-skill-option-name {
+    font-size: var(--text-sm);
+  }
+}
+
+.hud-skill-option-detail {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.hud-skill-option:disabled .hud-skill-option-detail {
+  color: inherit;
+}
+
+/* A skill ready again (ID-100): one brief pulse. */
+.hud-skill-ready {
+  animation: hud-skill-ready 0.6s ease-out;
+}
+
+@keyframes hud-skill-ready {
+  from {
+    box-shadow: 0 0 0 0 var(--color-accent);
+  }
+
+  to {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+.hud-skill-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The starting pick (ID-284): a button per slot with something unlocked, beside the skills; its
+   list floats over the button (fixed, on the hud root, inside the window by the script). */
+.hud-kit-pick {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.hud-kit-pick[hidden],
+.hud-kit-list[hidden] {
+  display: none;
+}
+
+.hud-kit-button,
+.hud-kit-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-4) var(--space-8);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* No pick: dashed and dim; a pick: solid (and on the phone a tick, below). */
+.hud-kit-button {
+  position: relative;
+}
+
+.hud-kit-button[data-state='none'] {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+.hud-kit-button:hover,
+.hud-kit-option:hover {
+  background: var(--color-surface-hover);
+}
+
+.hud-kit-button:focus-visible,
+.hud-kit-option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.hud-kit-button[aria-expanded='true'],
+.hud-kit-option[aria-selected='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.hud-kit-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+/* No pick: an empty, dashed box where the icon would be. */
+.hud-kit-empty {
+  box-sizing: border-box;
+  border: 1px dashed var(--color-border-disabled);
+  border-radius: var(--radius-md);
+}
+
+.hud-kit-text,
+.hud-kit-option-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hud-kit-label,
+.hud-kit-option-detail {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.hud-kit-card,
+.hud-kit-option-name {
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.hud-kit-card {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-kit-list {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  padding: var(--space-8);
+  overflow-y: auto;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-panel-solid);
+  box-shadow: 0 8px 18px var(--color-shadow);
+}
+
+.hud-kit-rule {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.hud-skill-key {
+  margin-left: var(--space-6);
+}
+
+.hud-horde-hint[hidden] {
+  display: none;
+}
+
+/* In a gun's details: where to farm instead, and what was thrown away, in the warning colour. */
+.tile-farm,
+.tile-thrown {
+  color: var(--color-warn);
+}
+
+.tile-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border: 2px solid var(--rarity-common);
+  border-radius: var(--radius-sm);
+  background: var(--slot-common);
+  box-sizing: border-box;
+}
+
+.tile[data-rarity='rusty'] .tile-icon {
+  border-color: var(--rarity-rusty);
+  background: var(--slot-rusty);
+}
+
+.tile[data-rarity='military'] .tile-icon {
+  border-color: var(--rarity-military);
+  background: var(--slot-military);
+}
+
+.tile[data-rarity='prototype'] .tile-icon {
+  border-color: var(--rarity-prototype);
+  background: var(--slot-prototype);
+}
+
+.tile[data-rarity='relic'] .tile-icon {
+  border-color: var(--rarity-relic);
+  background: var(--slot-relic);
+}
+
+.tile[data-rarity='legendary'] .tile-icon {
+  border-color: var(--rarity-legendary);
+  background: var(--slot-legendary);
+}
+
+.tile[data-rarity='mythic'] .tile-icon {
+  border-color: var(--rarity-mythic);
+  background: var(--slot-mythic);
+}
+
+.debrief-details {
+  padding: 2px 10px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.debrief-details::after {
+  content: ' \25BE';
+  content: ' \25BE' / '';
+}
+
+/* Open: filled, and it reads "Hide details", so the state never rests on the caret alone. */
+.debrief-details[aria-expanded='true'] {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  font-weight: 600;
+}
+
+.debrief-details[aria-expanded='true']::after {
+  content: ' \25B4';
+  content: ' \25B4' / '';
+}
+
+.debrief-details:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* A finger gets 40 px of each small toggle, the pill drawn no taller. */
+@media (pointer: coarse) {
+  .chip-details,
+  .debrief-details {
+    position: relative;
+  }
+
+  .chip-details::before,
+  .debrief-details::before {
+    content: '';
+    position: absolute;
+    inset: -8px -2px;
+  }
+}
+
+.debrief-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-8) var(--space-10) var(--space-8) var(--space-24);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.debrief-notes[hidden],
+.debrief-notes:empty {
+  display: none;
+}

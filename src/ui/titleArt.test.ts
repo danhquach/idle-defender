@@ -3,8 +3,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TITLE_ART_FOCUS } from './titleArt.ts';
+import { readPageCss } from './pagecss-source.ts';
 
-const css = readFileSync(new URL('../page.css', import.meta.url), 'utf8');
+const css = readPageCss();
 
 describe('the title art focus boxes (ID-282)', () => {
   it('were measured on this art file (re-measure in src/ui/titleArt.ts when the art changes)', () => {

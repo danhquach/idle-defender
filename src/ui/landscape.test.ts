@@ -16,6 +16,7 @@ import {
   setFullscreen,
   SHORT_TOUCH,
 } from './landscape.ts';
+import { readPageCss } from './pagecss-source.ts';
 
 interface Fake {
   coarse?: boolean;
@@ -273,7 +274,7 @@ describe('the turn prompt', () => {
 });
 
 describe('page.css and the page keep step with the module', () => {
-  const css = readFileSync('src/page.css', 'utf8');
+  const css = readPageCss();
 
   it('the prompt shows under the very query the fight holds by', () => {
     expect(css).toContain(`@media ${PORTRAIT_PHONE} {\n  .turn-prompt {`);

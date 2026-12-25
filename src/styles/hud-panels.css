@@ -1,0 +1,151 @@
+/* The frame-rate readout, build options, disabled buttons, warnings and the result box. */
+
+/* The frame-rate readout (ID-328, Menu → Settings): the bottom-left corner, off the field. */
+.fps-readout {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-faint);
+  pointer-events: none;
+}
+
+.fps-readout[hidden] {
+  display: none;
+}
+
+.hud[hidden],
+.hud-bar[hidden],
+.hud-shop[hidden] {
+  display: none;
+}
+
+.build-slot-note {
+  font-size: var(--text-body);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.build-option {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+  width: 100%;
+  padding: var(--space-8) var(--space-10);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.build-option:hover:not(:disabled),
+.build-option:focus-visible {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+}
+
+.build-option:disabled {
+  border-color: var(--color-border-disabled);
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
+
+.build-option-reason {
+  flex-basis: 100%;
+  font-size: var(--text-body-sm);
+  color: var(--color-reason);
+}
+
+.build-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  font-size: var(--text-body);
+  color: var(--color-text-muted);
+}
+
+.build-select,
+.build-code {
+  padding: var(--space-6);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.build-code {
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  word-break: break-all;
+}
+
+/* Greyed by colour, not opacity, so a disabled button's text keeps AA contrast. */
+.hud-button:disabled {
+  border-color: var(--color-border-disabled);
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
+
+.hud-button:disabled .hud-icon {
+  opacity: 0.5;
+}
+
+.hud-result-body {
+  margin: 0 0 var(--space-16);
+  color: var(--color-text-muted);
+}
+
+.hud-warning {
+  position: absolute;
+  top: max(48px, var(--hud-held-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--space-8) var(--space-18);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.hud-warning[hidden] {
+  display: none;
+}
+
+.hud-replace .build-field {
+  margin-bottom: var(--space-12);
+}
+
+.hud-skip {
+  margin-top: var(--space-16);
+}
+
+.hud-picker {
+  margin: 0 0 var(--space-16);
+}
+
+/* A win's result can stack XP lines, level cards and six gun pickers (ID-067): it
+   scrolls inside the window rather than running off it, centred clear of the top bar
+   and the XP bar (64 px each side). */
+.hud-result {
+  box-sizing: border-box;
+  max-height: calc(100dvh - 128px);
+  overflow-y: auto;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

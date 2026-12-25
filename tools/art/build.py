@@ -132,7 +132,7 @@ TEXTURE_PX = 256
 PICTURE_PX = 1152
 PICTURE_CROP = 0.05
 PICTURE_DARKEN = 0.22
-# The page background (src/page.css) a picture is darkened toward.
+# The page background (--color-bg, src/styles/base.css) a picture is darkened toward.
 PAGE = (21, 23, 26)
 # Ruins are muted (§15); only mutants keep their saturated colours.
 MUTED = 0.7

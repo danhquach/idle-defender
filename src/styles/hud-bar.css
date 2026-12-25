@@ -1,0 +1,248 @@
+/* The fight's status line, speeds, pause and the mid-fight swap note. */
+
+/* Above 1060px a fight's status line keeps clear of the speed buttons and Paused chip too. The top
+   bar's redesign (ID-058) should give the speed group its own slot instead. A wide Scrap chip
+   pushes both left (ID-239). */
+.hud-fight-bar {
+  padding-right: max(
+    calc(736px + var(--research-w)),
+    calc(615px + var(--research-w) + var(--scrap-chip-w, 0px))
+  );
+}
+
+/* Fight speed and the Space pause (ID-062), beside the Menu button. */
+.hud-speed {
+  position: absolute;
+  top: 5px;
+  /* Left of the Scrap chip and the World map, Roster, Weapons and Menu buttons (ID-086, ID-179),
+     8px clear of the chip however wide its balance grows (ID-239; its width is measured). */
+  right: max(
+    calc(460px + var(--research-w)),
+    calc(339px + var(--research-w) + var(--scrap-chip-w, 0px))
+  );
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.hud-speed .menu-chip {
+  margin-right: var(--space-4);
+  background: var(--color-bar-bg);
+}
+
+.hud-speed .menu-chip .menu-key {
+  margin-left: var(--space-6);
+  border-color: currentcolor;
+  color: inherit;
+  text-transform: none;
+}
+
+.hud-speed-button {
+  height: 26px;
+  padding: 0 var(--space-8);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hud-speed-button .menu-key {
+  margin-left: var(--space-6);
+}
+
+.hud-speed-button:hover {
+  background: var(--color-surface-hover);
+}
+
+.hud-speed-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.hud-speed-button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+.hud-speed-button[aria-pressed='true'] .menu-key {
+  border-color: currentcolor;
+  color: inherit;
+}
+
+/* The pause button (ID-165): two bars to pause; once paused, a play triangle to resume. */
+.hud-pause {
+  color: var(--color-text);
+}
+
+.hud-pause-icon {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 11px;
+  height: 13px;
+  border-right: 4px solid currentcolor;
+  border-left: 4px solid currentcolor;
+  vertical-align: -2px;
+}
+
+.hud-pause[aria-pressed='true'] .hud-pause-icon {
+  width: 0;
+  border-top: 6.5px solid transparent;
+  border-right: 0;
+  border-bottom: 6.5px solid transparent;
+  border-left: 11px solid currentcolor;
+}
+
+/* Held, the chosen speed steps back to an accent outline and text: the lit pause button is the state. */
+.hud-speed-held .hud-speed-button:not(.hud-pause)[aria-pressed='true'] {
+  background: var(--color-surface);
+  color: var(--color-accent);
+}
+
+/* The empty field fast-forwarded (ID-164): a chip hanging under the speed buttons, out of
+   the row so nothing shifts, and out of the way of clicks. */
+.hud-skip-chip {
+  position: absolute;
+  top: calc(100% + var(--space-4));
+  right: 0;
+  padding: var(--space-2) var(--space-8);
+  border-radius: var(--radius-md);
+  background: var(--color-bar-bg);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hud-skip-chip[hidden] {
+  display: none;
+}
+
+/* While fast-forwarded the 5× button, the pace the field runs at, is outlined dashed. */
+.hud-speed-skip .hud-speed-button[data-speed='5']:not([aria-pressed='true']) {
+  border-style: dashed;
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* A held fight (ID-165): the field dims under the word; clicks and taps pass through. */
+.hud-paused-veil {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-paused-veil);
+  pointer-events: none;
+}
+
+.hud-paused-veil[hidden] {
+  display: none;
+}
+
+.hud-paused-word {
+  padding: var(--space-6) var(--space-16);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bar-bg);
+  color: var(--color-text);
+  font-size: var(--text-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* A narrow desktop window: the speed group drops its key hints, as on a phone, so it stays
+   clear of the corner panel (ID-165). Help still lists the keys. */
+@media (max-width: 1210px) {
+  .hud-speed .menu-key {
+    display: none;
+  }
+}
+
+/* Up to 1060px it can't share the top row with the corner panel: it sits under the
+   Roster, Weapons and Menu buttons, at the right edge (ID-165), and the corner keeps clear
+   of those buttons only. With the speeds beside it, an iPad's corner ran under them and its
+   Squad Power meter all but vanished behind "rec … for 8" (ID-226). 1060px: the corner at
+   its narrowest (~325px with the badge) beside the speeds (266px) and the top row's 460px. */
+@media (min-width: 641px) and (max-width: 1060px) {
+  .hud-speed {
+    top: 44px;
+    right: 12px;
+  }
+
+  .hud-fight-bar {
+    padding-right: calc(460px + var(--research-w));
+  }
+}
+
+/* Up to 929px the corner panel (~219px at its narrowest, up to 300px wide) has no room left of
+   the Scrap chip, the World map and Research in the top row (ID-228, ID-263; 929px: the corner
+   at 300px beside the widest chip, 177px wide, 373px from the edge): all three step down under
+   the speeds (below), and a fight's bar keeps clear of the Roster, Weapons and Menu buttons only. */
+@media (min-width: 641px) and (max-width: 929px) {
+  .hud-fight-bar {
+    padding-right: 300px;
+  }
+}
+
+.hud-toast {
+  position: absolute;
+  /* Over the start and result screens' panel, which comes later in the HUD (ID-188): the
+     answer to a press on that panel showed under it. */
+  z-index: 2;
+  top: max(48px, var(--hud-held-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  /* As wide as its line, up to the screen less a gutter: `left: 50%` alone held it to half. */
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: var(--space-6) var(--space-14);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-toast-bg);
+  pointer-events: none;
+}
+
+.hud-toast[hidden] {
+  display: none;
+}
+
+/* A mid-fight swap's note (ID-148): a line under the toast's place, so both can show. */
+.hud-swap-note {
+  top: calc(max(48px, var(--hud-held-bottom)) + 2.5rem);
+  max-width: calc(100vw - 32px);
+  font-weight: 600;
+  text-align: center;
+}
+
+.hud-panel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: var(--space-20) var(--space-24);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel-bg);
+  text-align: center;
+}
+
+.hud-panel[hidden] {
+  display: none;
+}
+
+.hud-panel h2 {
+  margin: 0 0 var(--space-16);
+  font-size: var(--text-title);
+}
+
+.hud-card-row {
+  display: flex;
+  gap: var(--space-12);
+}

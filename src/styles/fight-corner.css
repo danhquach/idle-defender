@@ -1,0 +1,321 @@
+/* The fight's corner panel: horde badge, wave, clock, Power and the horde picker. */
+
+/* The horde-only fight corner (ID-098, layout B), top left in the 48px band: a square
+   horde badge, and beside it one panel of wave, fight level and XP, and Squad Power. */
+.hud-corner-bar {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.hud-corner {
+  display: flex;
+  gap: var(--space-8);
+  align-items: stretch;
+  height: 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-corner[hidden] {
+  display: none;
+}
+
+.hud-badge {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* A three-digit horde still fits: the badge only widens. */
+  min-width: 40px;
+  height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-accent);
+  line-height: 1;
+}
+
+.hud-badge-label {
+  color: var(--color-text-muted);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hud-badge-num {
+  margin-top: var(--space-2);
+  font-size: var(--text-title);
+  font-weight: 700;
+}
+
+.hud-badge-boss {
+  display: none;
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  padding: 0 2px;
+  border: 1px solid var(--color-boss);
+  border-radius: var(--radius-pill);
+  background: var(--color-boss-bg);
+  color: var(--color-danger-text);
+  font-size: 10px;
+}
+
+.hud-badge-boss-on {
+  border-color: var(--color-boss);
+  background: var(--color-boss-bg);
+  color: var(--color-danger-text);
+}
+
+.hud-badge-boss-on .hud-badge-boss {
+  display: block;
+}
+
+/* A long mode name ("Nightmare", ID-267) clears the boss mark in the corner. */
+.hud-badge-boss-on .hud-badge-label {
+  padding-right: 8px;
+}
+
+.hud-corner-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: min(300px, calc(100vw - 84px));
+  padding: 1px var(--space-8);
+  /* Edged, so the plate still reads on the fight's dark ground (ID-071). */
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bar-bg);
+  font-size: var(--text-xs);
+  line-height: 11px;
+}
+
+.hud-corner-wave {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The wave line, and the swaps left at its end (ID-148). */
+.hud-corner-top {
+  position: relative;
+  display: flex;
+  gap: var(--space-8);
+  align-items: baseline;
+  justify-content: space-between;
+  min-width: 0;
+  /* The timed horde's bar (below) rides in this 3px gap, clear of the XP row's text (ID-367). */
+  margin-bottom: 3px;
+}
+
+.hud-corner-top .hud-corner-wave {
+  min-width: 0;
+  /* The line is 11px tall, a font's descenders (g, p, y) reach past it: 2px of room under it, taken
+     back by the margin, so the overflow clip does not shave them (ID-367). */
+  padding-bottom: 2px;
+  margin-bottom: -2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-corner-swaps {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hud-corner-swaps[hidden] {
+  display: none;
+}
+
+/* A swarm wave's marker (ID-121): the wave line in red for as long as it lasts. */
+.hud-corner-wave-swarm {
+  color: var(--color-danger-text);
+  font-weight: 800;
+}
+
+/* A timed horde's clock (ID-339): the wave line becomes the countdown, in the warning colour once
+   the clock is out ("Clear the field"), with a thin bar under it in the XP row's spare 3px. */
+.hud-corner-wave-overtime {
+  color: var(--color-warn);
+  font-weight: 800;
+}
+
+.hud-corner-clock {
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-border-strong);
+}
+
+.hud-corner-clock[hidden] {
+  display: none;
+}
+
+.hud-corner-clock-fill {
+  height: 100%;
+  border-radius: 1px;
+  background: var(--color-accent);
+}
+
+.hud-corner-clock-out .hud-corner-clock-fill {
+  background: var(--color-warn);
+}
+
+.hud-corner-row {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  height: 12px;
+}
+
+.hud-corner-row[hidden] {
+  display: none;
+}
+
+.hud-xp-label,
+.hud-power-label {
+  flex: 0 0 12.5em;
+  white-space: nowrap;
+}
+
+.hud-xp-meter {
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+}
+
+.hud-power-meter {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-surface-sunken);
+}
+
+.hud-power-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--power-color);
+}
+
+/* Where Recommended Power sits: the fill passing it is green. */
+.hud-power-tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-text);
+}
+
+[data-band='ok'] {
+  --power-color: var(--color-band-ok);
+}
+
+[data-band='close'] {
+  --power-color: var(--color-band-close);
+}
+
+[data-band='short'] {
+  --power-color: var(--color-band-short);
+}
+
+.hud-power .hud-power-label {
+  color: var(--power-color);
+}
+
+/* The horde picker beside the start button (ID-098) and its Squad Power line. */
+.hud-horde-pick {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  /* No wider than the panel: at 320 px its row wanted 325 px of 238 (ID-151). */
+  min-width: 0;
+  gap: var(--space-6) var(--space-10);
+  align-items: center;
+}
+
+.hud-horde-pick[hidden] {
+  display: none;
+}
+
+.hud-horde-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.hud-horde-select {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.hud-horde-power,
+.hud-horde-fit,
+.menu-note.inv-power-line {
+  margin: 0;
+  color: var(--power-color);
+  font-size: var(--text-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-horde-band,
+.inv-power-band {
+  padding: 0 var(--space-6);
+  white-space: nowrap;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+}
+
+.hud-boss:not([hidden]) ~ .hud-warning {
+  top: calc(92px + var(--hud-held-push));
+}
+
+.hud-boss:not([hidden]):has(.hud-boss-row:nth-child(2):not([hidden])) ~ .hud-warning {
+  top: calc(132px + var(--hud-held-push));
+}
+
+.hud-boss:not([hidden]):has(.hud-boss-row:nth-child(3):not([hidden])) ~ .hud-warning {
+  top: calc(172px + var(--hud-held-push));
+}
+
+/* Hell's fourth boss (ID-218). */
+.hud-boss:not([hidden]):has(.hud-boss-row:nth-child(4):not([hidden])) ~ .hud-warning {
+  top: calc(212px + var(--hud-held-push));
+}
+
+/* Under 1280px the boss bars (centred, 506px with their border) reach left of the corner's right
+   edge (up to 364px), over its Power row (ID-339; the wave path had it too): they sit 8px lower,
+   with the warning stack under them. */
+@media (min-width: 641px) and (max-width: 1279px) {
+  .hud-boss {
+    top: calc(48px + var(--hud-held-push));
+  }
+
+  .hud-boss:not([hidden]) ~ .hud-warning {
+    top: calc(100px + var(--hud-held-push));
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(2):not([hidden])) ~ .hud-warning {
+    top: calc(140px + var(--hud-held-push));
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(3):not([hidden])) ~ .hud-warning {
+    top: calc(180px + var(--hud-held-push));
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(4):not([hidden])) ~ .hud-warning {
+    top: calc(220px + var(--hud-held-push));
+  }
+}

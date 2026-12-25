@@ -1,0 +1,313 @@
+/* The bench, patrols and the folding Roster boxes. */
+
+/* A patrol's row (ID-234) holds at most four, side by side, each tab as wide as the
+   squad's (ID-187). */
+.rv-bench {
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  grid-auto-columns: 100px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* The bench itself (ID-241) can outgrow the dialog: its tabs, the squad's size, fill the
+   row and wrap onto new rows; past about two and a half rows it scrolls down, never
+   sideways, the half row showing there is more. */
+.rv-bench:not(.rv-patrol) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fill, 100px);
+  grid-auto-columns: auto;
+  /* Two rows of 83px tabs, their gaps, the top padding and half a third row. */
+  max-height: 220px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* With a bench (ID-154), the squad stands out from it at a glance: the squad's tabs are
+   raised with an accent top edge and its label is in the accent; the bench's are flat,
+   dashed and dimmed. Without a bench the Roster looks as it did. */
+.roster-dialog:has(.rv-bench:not([hidden])) .rv-tabs:not(.rv-bench) .rv-tab {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  box-shadow: inset 0 2px 0 var(--color-accent);
+}
+
+/* The one shown still stands out among the squad: a full accent ring. */
+.roster-dialog:has(.rv-bench:not([hidden])) .rv-tabs:not(.rv-bench) .rv-tab[aria-current='true'] {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+/* On the bench too: solid and lit. */
+.rv-bench .rv-tab[aria-current='true'],
+.rv-bench .rv-tab[aria-current='true']:hover {
+  border-style: solid;
+  background: var(--color-surface-active);
+}
+
+/* A survivor down in the fight keeps their danger edge. */
+.roster-dialog:has(.rv-bench:not([hidden])) .rv-tabs:not(.rv-bench) .rv-tab.rv-tab-down {
+  border-color: var(--color-danger);
+}
+
+.rv-bench .rv-tab {
+  border-style: dashed;
+  background: transparent;
+}
+
+.rv-bench .rv-tab:hover {
+  background: var(--color-surface-sunken);
+}
+
+.rv-bench .rv-tab:not([aria-current='true']) .roster-avatar-img,
+.rv-bench .rv-tab:not([aria-current='true']) .rv-tab-gun .rv-gico-img {
+  opacity: 0.6;
+}
+
+.rv-bench .rv-tab:not([aria-current='true']) .rv-tab-name {
+  color: var(--color-text-subtle);
+}
+
+/* Resting on the bench: a solid red edge, apart from the merely benched. */
+.rv-bench .rv-tab.rv-tab-down {
+  border-style: solid;
+}
+
+/* Survivors on patrol (ID-234): one block per patrol, each the Patrol box's full width and
+   split from the one above by a divider (ID-256); a header names it and its mission, the
+   countdown on the right, over its cards. */
+.rv-patrols {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.rv-patrols[hidden] {
+  display: none;
+}
+
+/* Each Roster section in a box of its own (ID-256): Squad, Bench, Patrol and Details. A
+   fold hides only its body, so the boxes above never move. */
+.rv-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.rv-box[hidden],
+.rv-fold-body[hidden] {
+  display: none;
+}
+
+/* A header that folds its section: the whole row is the button, the arrow drawn by CSS. The
+   padding and the matching negative margin keep the words where a plain title's are. */
+.rv-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  align-self: stretch;
+  min-height: 28px;
+  margin: 0 -2px;
+  padding: var(--space-4) var(--space-6);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  /* The family only: the title classes set the size and weight (ID-256). */
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Only where a pointer really hovers: on touch the last tapped header would stay lit. */
+@media (hover: hover) {
+  .rv-fold:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+/* One arrow, turned to the side when closed. */
+.rv-fold::before {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  content: '\25BE' / '';
+  color: var(--color-text);
+  font-size: 12px;
+  line-height: 1;
+  text-align: center;
+  transition: transform 120ms ease;
+}
+
+.rv-fold[aria-expanded='false']::before {
+  transform: rotate(-90deg);
+}
+
+/* Shut, a box is just its title row. */
+.rv-box:has(> .rv-fold-body[hidden]) {
+  padding-block: 0;
+}
+
+@media (pointer: coarse) {
+  .rv-fold {
+    min-height: 40px;
+  }
+}
+
+.rv-patrol-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rv-patrol-block + .rv-patrol-block {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-divider);
+}
+
+/* The header is a button (ID-256), a sub-header: the arrow, then the name and countdown
+   over the mission. */
+.rv-patrol-head {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  align-items: start;
+  gap: 2px var(--space-4);
+  min-width: 0;
+}
+
+.rv-patrol-head::before {
+  grid-row: 1 / span 2;
+  margin-top: 2px;
+}
+
+.rv-patrol-name,
+.rv-patrol-mission {
+  grid-column: 2;
+}
+
+.rv-patrol-name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 var(--space-6);
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.rv-patrol-title {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.rv-patrol-time {
+  color: var(--color-accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rv-patrol-mission {
+  display: block;
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-2xs);
+}
+
+/* Shown and down or resting: the red edge stays, with the accent ring inside it. */
+.rv-tab.rv-tab-down[aria-current='true'] {
+  border-color: var(--color-danger);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+/* Injured (ID-220): a blood-dark fill, solid red edge, on the bench or in the squad; after
+   the bench's flat dashed look so it wins. Shown: the accent ring above stays inside it. */
+.rv-tabs .rv-tab.rv-tab-hurt {
+  border-style: solid;
+  border-color: var(--color-danger);
+  background: linear-gradient(160deg, var(--color-danger-bg), var(--color-danger-surface));
+}
+
+.rv-tabs .rv-tab.rv-tab-hurt:hover,
+.rv-tabs .rv-tab.rv-tab-hurt[aria-current='true'] {
+  background: var(--color-danger-bg-hover);
+}
+
+/* In the squad's row with a bench open, its raised look is more specific: the same red
+   there, the accent top edge or ring kept. */
+.roster-dialog:has(.rv-bench:not([hidden])) .rv-tabs:not(.rv-bench) .rv-tab.rv-tab-hurt {
+  border-color: var(--color-danger);
+  background: linear-gradient(160deg, var(--color-danger-bg), var(--color-danger-surface));
+}
+
+.roster-dialog:has(.rv-bench:not([hidden]))
+  .rv-tabs:not(.rv-bench)
+  .rv-tab.rv-tab-hurt[aria-current='true'] {
+  background: var(--color-danger-bg-hover);
+}
+
+/* Squad ⇄ bench, under the XP bar: small, so the row keeps its height. */
+.rv-squad {
+  min-height: 32px;
+  margin-top: var(--space-4);
+  padding: 0 var(--space-10);
+  font-size: var(--text-xs);
+}
+
+/* Squad ⇄ bench and Let go side by side (ID-150), wrapping on a narrow phone; the lock's
+   reason on the same line when it fits (ID-189). */
+.rv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  margin-top: var(--space-6);
+}
+
+.rv-actions .rv-squad {
+  margin-top: 0;
+}
+
+.rv-actions .rv-letgo-why {
+  flex: 1 1 150px;
+  margin: 0;
+  line-height: 1.25;
+}
+
+/* Let go can't be undone (ID-150): a faint danger tint marks it apart from the squad button. */
+.rv-letgo {
+  color: var(--color-danger-hover);
+}
+
+/* The Combine pick (ID-170) takes the column's width and wraps inside it, so long partner
+   names never widen the column and squeeze the gun slot beside it. */
+.rv-combine-pick {
+  width: 0;
+  min-width: 100%;
+}
+
+.rv-combine-pick .rv-squad {
+  white-space: normal;
+  text-align: left;
+}
+
+/* At 6 or fewer: looks unavailable, but a press still says why (ID-150). */
+.rv-letgo-locked {
+  opacity: 0.55;
+}
+
+/* The lock's reason under the button, so it shows on a phone without scrolling (ID-150);
+   the Combine pick's note (ID-170) reads the same. */
+.rv-letgo-why,
+.rv-combine-note {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}

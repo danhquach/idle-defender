@@ -1,0 +1,382 @@
+/* The Weapons tab: the grid, details, gun slots, grades and drag and drop. */
+
+.inv-panel {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The grid: a long-press on its note or names selects no text either (see drag below). */
+.inv-body {
+  flex: 1;
+  min-width: 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The details (ID-198): one fixed box whichever gun shows. What the gun is scrolls at the top;
+   the dock with its buttons is pinned at the foot, one shape for every gun. */
+.inv-details {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 240px;
+  min-height: 0;
+  border-left: 1px solid var(--color-divider);
+  box-sizing: border-box;
+}
+
+.inv-details-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-height: 0;
+  padding: var(--space-16);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.inv-dock {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-10);
+  padding: var(--space-10) var(--space-16) var(--space-16);
+  border-top: 1px solid var(--color-divider);
+}
+
+.inv-gear {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* One cell per survivor, always: a survivor's button keeps its spot from gun to gun. */
+.inv-equip {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  grid-auto-rows: 32px;
+  gap: var(--space-6);
+}
+
+/* Unequip (ID-213): over the whole first row, so the word fits at every width; the blank cells
+   under it keep the dock's height. */
+.inv-equip .inv-unequip {
+  position: absolute;
+  grid-area: 1 / 1 / 2 / -1;
+  inset: 0;
+}
+
+.inv-equip .menu-action {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 var(--space-4);
+  overflow: hidden;
+  line-height: 30px;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.inv-details p {
+  margin: 0;
+}
+
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--slot-size));
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inv-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* One square per stash place: the gun's icon on its rarity's tint, framed in its colour. */
+.inv-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--slot-size);
+  height: var(--slot-size);
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--rarity-common);
+  border-radius: var(--radius-md);
+  background: var(--slot-common);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.inv-slot[data-rarity='rusty'] {
+  border-color: var(--rarity-rusty);
+  background: var(--slot-rusty);
+}
+
+.inv-slot[data-rarity='military'] {
+  border-color: var(--rarity-military);
+  background: var(--slot-military);
+}
+
+.inv-slot[data-rarity='prototype'] {
+  border-color: var(--rarity-prototype);
+  background: var(--slot-prototype);
+}
+
+.inv-slot[data-rarity='relic'] {
+  border-color: var(--rarity-relic);
+  background: var(--slot-relic);
+}
+
+.inv-slot[data-rarity='legendary'] {
+  border-color: var(--rarity-legendary);
+  background: var(--slot-legendary);
+}
+
+.inv-slot[data-rarity='mythic'] {
+  border-color: var(--rarity-mythic);
+  background: var(--slot-mythic);
+}
+
+/* Gun grades (ID-305): Legendary and Mythic carry a second cue beside their hue, inside the frame so
+   it never meets the green ready ring or the selection outline outside it: a glow (both) and a
+   second thin frame (Mythic), then a few stars (the .grade-pip). A ready set's ring is added to
+   the same inner shadow below. */
+:is(.inv-slot, .rv-tile, .rv-slot)[data-rarity='legendary'],
+.tile[data-rarity='legendary'] .tile-icon {
+  box-shadow: inset 0 0 5px 1px var(--rarity-legendary);
+}
+
+:is(.inv-slot, .rv-tile, .rv-slot)[data-rarity='mythic'],
+.tile[data-rarity='mythic'] .tile-icon {
+  box-shadow:
+    inset 0 0 0 1px var(--color-bg),
+    inset 0 0 0 2px var(--rarity-mythic),
+    inset 0 0 6px 2px var(--rarity-mythic);
+}
+
+.inv-slot[data-ready='true'][data-rarity='legendary'] {
+  box-shadow:
+    0 0 0 2px var(--color-ready),
+    inset 0 0 5px 1px var(--rarity-legendary);
+}
+
+.inv-slot[data-ready='true'][data-rarity='mythic'] {
+  box-shadow:
+    0 0 0 2px var(--color-ready),
+    inset 0 0 0 1px var(--color-bg),
+    inset 0 0 0 2px var(--rarity-mythic),
+    inset 0 0 6px 2px var(--rarity-mythic);
+}
+
+.tile.gun-chip[data-rarity='legendary'] {
+  border-color: var(--rarity-legendary);
+  box-shadow: inset 0 0 6px 1px var(--rarity-legendary);
+}
+
+.tile.gun-chip[data-rarity='mythic'] {
+  border-color: var(--rarity-mythic);
+  box-shadow:
+    inset 0 0 0 1px var(--color-bg),
+    inset 0 0 0 2px var(--rarity-mythic),
+    inset 0 0 6px 2px var(--rarity-mythic);
+}
+
+.grade-pip {
+  position: absolute;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  /* A solid dark pill with a grade-coloured edge and light stars: it reads on a plate of its own hue. */
+  background: var(--color-bg);
+  box-shadow: 0 0 0 1px var(--rarity-legendary);
+  color: var(--color-text);
+  font-size: 7px;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.grade-pip[data-stars='5'] {
+  box-shadow: 0 0 0 1px var(--rarity-mythic);
+}
+
+.inv-slot > .grade-pip {
+  /* Above the dmg/s and class plates, never under a long dmg/s number. */
+  right: 2px;
+  bottom: 16px;
+  font-size: 6px;
+}
+
+.rv-tile > .grade-pip {
+  /* Under the Power change (`.rv-d`, the tile's top row), in the room a graded tile keeps there. */
+  top: 16px;
+  right: 3px;
+}
+
+.rv-tile:is([data-rarity='legendary'], [data-rarity='mythic']) {
+  padding-top: 26px;
+}
+
+.rv-gico > .grade-pip {
+  bottom: 1px;
+  left: 1px;
+}
+
+/* A Roster card's plate is narrow, with the class badge at its right: five stars stay left of it. */
+.rv-tab-gun > .grade-pip {
+  font-size: 5px;
+  letter-spacing: -0.6px;
+}
+
+.tile.gun-chip > .grade-pip {
+  bottom: 3px;
+  left: 5px;
+  font-size: 6px;
+}
+
+.inv-combine-next[data-rarity='legendary'] {
+  color: var(--rarity-legendary);
+}
+
+.inv-combine-next[data-rarity='mythic'] {
+  color: var(--rarity-mythic);
+}
+
+.inv-combine-ghost {
+  visibility: hidden;
+}
+
+.inv-slot-empty {
+  border: 1px dashed var(--color-divider);
+  background: var(--color-surface-sunken);
+  cursor: default;
+}
+
+/* The slot under the pointer, whose details show: a dashed ring, the selected one solid. */
+.inv-slot[data-key]:not([aria-pressed='true']):hover {
+  outline: 2px dashed var(--color-focus);
+  outline-offset: 2px;
+  filter: brightness(1.12);
+}
+
+/* The selected slot: a ring outside the frame, so its rarity colour still shows. */
+.inv-slot[aria-pressed='true'] {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.inv-slot:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Drag and drop (ID-095): a slot that can be picked up; a long-press opens no menu on it.
+   Safari needs the -webkit- user-select: without it a long-press on iOS selects the grid's
+   text and opens the Copy menu instead of lifting the gun (#272). A swipe still scrolls. */
+.inv-slot[data-drag] {
+  cursor: grab;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.inv-dragging,
+.inv-dragging * {
+  cursor: grabbing;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* While dragging: the gun's own place faded, valid drops lit, invalid ones dimmed. */
+.inv-slot[data-drag-from] {
+  opacity: 0.35;
+}
+
+.inv-slot[data-drop='ok'] {
+  outline: 2px dashed var(--color-ok-border);
+  outline-offset: 2px;
+}
+
+.inv-slot[data-drop='no'] {
+  opacity: 0.45;
+  filter: grayscale(0.8);
+}
+
+.inv-slot[data-drop='ok'][data-over] {
+  outline: 3px solid var(--color-ok-border);
+  filter: brightness(1.2);
+}
+
+.inv-slot[data-drop='no'][data-over] {
+  outline: 3px solid var(--color-danger);
+  outline-offset: 2px;
+}
+
+.inv-stash-zone {
+  border-radius: var(--radius-md);
+}
+
+.inv-stash-zone[data-drop='ok'][data-over] {
+  outline: 2px dashed var(--color-ok-border);
+  outline-offset: var(--space-4);
+}
+
+.inv-stash-zone[data-drop='no'][data-over] {
+  outline: 2px dashed var(--color-danger);
+  outline-offset: var(--space-4);
+}
+
+/* The gun under the pointer: its slot's face in its rarity frame, centred on the pointer. */
+.inv-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  margin: calc(var(--slot-size) / -2) 0 0 calc(var(--slot-size) / -2);
+  pointer-events: none;
+  box-shadow: 0 6px 16px var(--color-shadow);
+  opacity: 0.92;
+}
+
+/* Dragged by touch: a slot above the finger, so the finger hides neither gun nor target. */
+.inv-ghost[data-touch] {
+  margin-top: calc(var(--slot-size) * -1.5);
+}
+
+/* What the last move did, in the foot so the grid never shifts; kept in the page while
+   empty, so a screen reader hears it fill. */
+.inv-status {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+  text-align: right;
+}
+
+/* A refused move reads as a no at a glance. */
+.inv-status[data-tone='refused'] {
+  color: var(--color-danger-text);
+}
+
+.inv-slot-text {
+  padding: 0 var(--space-4);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-align: center;
+}

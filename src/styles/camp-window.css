@@ -1,0 +1,181 @@
+/* The camp window's frame and header row, shared by its tabs. */
+
+/* The Inventory (ID-079, a grid since ID-092): its "Weapons" button left of the Menu's; a
+   Weapons tab of square slots (squad row over the stash) with the details beside them. */
+.inv-button {
+  right: 119px;
+}
+
+/* A dialog head over a list (the Roster's): a divider under the title. */
+.inv-head {
+  padding-bottom: var(--space-12);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+/* The Weapons tab's panel in the camp window (ID-183). */
+.inv-dialog {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The camp window (ID-183): one frame for the Roster and Weapons tabs, the same width and
+   top edge for both so the tab strip never moves on a switch. The Roster hugs its content;
+   Weapons keeps a fixed box for its grid to scroll in, and Craft one for its blueprint list
+   (ID-250). */
+.camp-dialog {
+  container-type: inline-size;
+  /* Solid: the scrim does the dimming, and small text stays clear of the screen behind. */
+  background: var(--color-panel-solid);
+  width: min(720px, 100%);
+  height: auto;
+  max-height: 100%;
+}
+
+.camp-dialog[data-tab='weapons'] {
+  height: min(620px, 100%);
+}
+
+.inv-dialog[hidden],
+.roster-dialog[hidden],
+.camp-tools[hidden] {
+  display: none;
+}
+
+/* One header row: the tabs, the open tab's tools, the close. */
+.camp-head {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-12) 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.camp-tabs {
+  display: flex;
+  gap: var(--space-4);
+  margin-right: auto;
+}
+
+.camp-tab {
+  min-height: 36px;
+  padding: 0 var(--space-14);
+  font-size: var(--text-body);
+}
+
+/* A gold top edge: the tab on show reads at a glance on the dark frame. */
+.camp-tab[aria-selected='true'] {
+  box-shadow: inset 0 2px 0 var(--color-accent);
+}
+
+.camp-tab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.camp-tools {
+  display: flex;
+  gap: var(--space-6);
+  align-self: center;
+  padding-bottom: var(--space-4);
+}
+
+.camp-tools .hud-button {
+  min-height: 32px;
+  padding: 0 var(--space-12);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.camp-close {
+  flex: none;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 0 var(--space-4);
+  font-size: 18px;
+}
+
+.camp-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 44px;
+  padding: var(--space-6) var(--space-12);
+  border-top: 1px solid var(--color-divider);
+  box-sizing: border-box;
+}
+
+.camp-status {
+  flex: 1;
+  min-width: 0;
+}
+
+.camp-done {
+  flex: none;
+  min-height: 32px;
+  margin-left: auto;
+  padding: 0 var(--space-16);
+}
+
+.camp-foot button:focus-visible,
+.camp-head button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.camp-head .camp-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+/* A middling window (the full label needs about 545px beside the four tabs and the close):
+   "Best gun for everyone" reads "Best gun". */
+@container (min-width: 480px) and (max-width: 559px) {
+  .camp-long {
+    display: none;
+  }
+}
+
+/* A phone-wide window (ID-255): not even "Best gun" fits beside the tabs and the close, so
+   the tools take a row of their own above the tabs, at the right, and read in full.
+   ID-258: tighter tabs keep the four tabs and the close on one row under them; the strip
+   starts from nothing, so it never pushes the close down, and a label longer than these (a
+   big Craft count) is shortened with "…" rather than wrapped. */
+@container (max-width: 479px) {
+  .camp-head {
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  .camp-tools {
+    flex: 1 1 100%;
+    order: -1;
+    justify-content: flex-end;
+  }
+
+  .camp-tabs {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: var(--space-2);
+  }
+
+  /* Beats the narrow window's tab padding (max-width: 640px, further down). */
+  .camp-tabs .camp-tab {
+    min-width: 0;
+    padding: 0 var(--space-6);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* The narrowest (320 px): the tabs' small text. */
+@container (max-width: 359px) {
+  .camp-tabs .camp-tab {
+    padding: 0 var(--space-4);
+    font-size: var(--text-sm);
+  }
+}

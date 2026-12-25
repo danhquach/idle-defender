@@ -1,0 +1,317 @@
+/* Phone and narrow window layouts outside the camp window. */
+
+/* A phone (ID-086): the speed group and the Roster, Weapons and Menu buttons share the
+   top row, their key hints dropped; the status line goes under them, then the XP and
+   boss plates. */
+@media (max-width: 640px) {
+  /* 112px on the right: the World map's globe and Research hold the second row's right end. */
+  .hud-bar,
+  .hud-fight-bar {
+    padding: 54px 112px 6px 12px;
+  }
+
+  .hud-speed {
+    left: 8px;
+    right: auto;
+  }
+
+  /* No room under the speeds on a phone (the status line is there): the outlined 5× says it. */
+  .hud-skip-chip {
+    display: none;
+  }
+
+  .hud-speed .menu-key,
+  .hud-skill .menu-key,
+  .hud-repairs .menu-key,
+  .menu-button .menu-key,
+  .camp-key {
+    display: none;
+  }
+
+  /* The fight's skill row (ID-100) takes the bottom edge: the version label steps aside. */
+  body:has(.hud:not([hidden]) .hud-shop:not([hidden]) :is(.hud-skill, .hud-repairs):not([hidden]))
+    .version {
+    display: none;
+  }
+
+  /* Touch-sized (44px) on a phone. */
+  .menu-button,
+  .inv-button,
+  .roster-button,
+  .hud-speed {
+    top: 4px;
+  }
+
+  .menu-button,
+  .inv-button,
+  .roster-button,
+  .hud-speed-button {
+    height: 44px;
+    padding: 0 var(--space-8);
+  }
+
+  /* Each speed a 40×44px target, spaced so a thumb doesn't hit its neighbour, and still
+     clear of Roster on a 360px phone (ID-145). */
+  .hud-speed {
+    gap: var(--space-6);
+  }
+
+  .hud-speed-button {
+    min-width: 40px;
+  }
+
+  .menu-button {
+    right: 8px;
+  }
+
+  /* Touch-sized like its neighbours, in the same row: Roster, Weapons and Menu stay as
+     they were, the chip fits left of them at 375px. */
+  .scrap-chip {
+    top: 4px;
+    right: 228px;
+    height: 44px;
+    padding: 0 var(--space-6);
+    font-size: var(--text-body-sm);
+  }
+
+  .inv-button {
+    right: 70px;
+  }
+
+  .roster-button {
+    right: 156px;
+  }
+
+  /* No room left in the top row at 360px: the World map's globe takes the second row's right
+     end, under Menu, across from the speeds (a 44px square). */
+  .map-button {
+    top: 52px;
+    right: 8px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .map-globe {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Research (ID-263) beside the globe on that row, a 44px square: never off the screen. */
+  .research-button {
+    top: 52px;
+    right: 60px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .research-flask {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Under the held cards' strip (ID-113), which sits under the corner here: the boss bars
+     and what stacks under them move down by as much as the strip reaches past 108px. */
+  .hud {
+    --hud-held-push: max(0px, var(--hud-held-bottom) - 108px);
+  }
+
+  .hud-held {
+    top: 98px;
+    left: 12px;
+    max-width: calc(100vw - 24px);
+  }
+
+  .hud-held-card {
+    width: 36px;
+    height: 36px;
+  }
+
+  .hud-held-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .hud-boss {
+    top: calc(108px + var(--hud-held-push));
+  }
+
+  /* Below a full stack of three boss bars (ID-099). */
+  .hud-swarm {
+    top: max(30%, calc(260px + var(--hud-held-push)));
+    /* Smaller and tighter, so "Swarm incoming" and its count fit a 320 px phone (ID-121). */
+    padding: var(--space-4) var(--space-12);
+    font-size: 1.15rem;
+    letter-spacing: 0.04em;
+  }
+
+  .hud-swarm-hit {
+    padding: var(--space-4) var(--space-16);
+    font-size: 1.75rem;
+  }
+
+  .hud-boss:not([hidden]) ~ .hud-warning {
+    top: calc(160px + var(--hud-held-push));
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(2):not([hidden])) ~ .hud-warning {
+    top: calc(200px + var(--hud-held-push));
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(3):not([hidden])) ~ .hud-warning {
+    top: calc(240px + var(--hud-held-push));
+  }
+
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(4):not([hidden])) ~ .hud-warning {
+    top: calc(280px + var(--hud-held-push));
+  }
+
+  /* Below Hell's fourth boss bar (ID-218). */
+  .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(4):not([hidden])) ~ .hud-swarm {
+    top: max(30%, calc(300px + var(--hud-held-push)));
+  }
+}
+
+/* The narrowest phones (ID-121): "Swarm incoming" a step smaller again, so it stays clear
+   of the wall's top at the field's left edge. */
+@media (max-width: 360px) {
+  .hud-swarm:not(.hud-swarm-hit) {
+    font-size: 1rem;
+  }
+}
+
+/* Up to 640px the speed group (with its pause button, ID-165), the Scrap chip and the
+   Roster, Weapons and Menu buttons don't fit one row (ID-145; 407px before the chip,
+   ID-179): the speeds take a row of their own under them, the status line below. */
+@media (max-width: 640px) {
+  .hud-fight-bar {
+    padding-top: 102px;
+  }
+
+  .hud-speed {
+    top: 52px;
+  }
+}
+
+/* On a phone the offer's cards stack (ID-097): side by side they ran off both edges,
+   hiding a card's before → after line and an ammo swap's warning. Up to 719px, as three
+   one-size cards side by side need 708px (ID-195). */
+@media (max-width: 719px) and (min-height: 541px) {
+  .hud-cards {
+    /* Opaque, so the XP bar behind it doesn't show through the heading. */
+    background: var(--color-panel-solid);
+    /* The width includes the padding and border, so the panel keeps 16 px from each edge (it
+       ran 1 px past both on a 390 px window, ID-310). */
+    box-sizing: border-box;
+    width: calc(100vw - 2 * var(--space-16));
+    max-height: calc(100dvh - 2 * var(--space-16));
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: var(--space-16);
+  }
+
+  .hud-card-row {
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  /* The offer's cards: one column, every row as tall as its longest card (ID-204). Not the
+     camp picker's or a swap's one-line buttons, which keep their own heights. */
+  .hud-card-row:has(> .hud-card-has-art) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 1fr;
+  }
+
+  .hud-card {
+    width: auto;
+  }
+
+  /* Dealt in place: rising from below would grow the scrolling panel for a moment. */
+  .hud-card:not(.hud-card-picked) {
+    animation-name: hud-card-deal-in-place;
+  }
+
+  /* A short lift and shadow, so the scrolling panel never clips them (ID-103). */
+  .hud-card:focus-visible {
+    box-shadow: 0 2px 8px var(--color-shadow);
+  }
+
+  .hud-card-epic:focus-visible {
+    box-shadow:
+      inset 0 0 0 1px var(--color-epic-glow),
+      0 2px 8px var(--color-shadow);
+  }
+
+  /* Stacked, a card's icon sits at its left (ID-103), so three cards still fit the height;
+     every card is still one size, its parts in the same rows (ID-195), as tall as the
+     offer's longest card (ID-204). */
+  .hud-card.hud-card-has-art {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: var(--space-12);
+    row-gap: var(--space-6);
+    width: auto;
+  }
+
+  .hud-card-has-art > * {
+    grid-column: 2;
+    justify-self: stretch;
+  }
+
+  /* Stacked, the key sits over the plate (ID-177, ID-195), so the text takes one row less. */
+  .hud-card-has-art > .hud-card-key {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+  }
+
+  .hud-card-has-art > .hud-card-title {
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .hud-card-has-art > .hud-card-body {
+    grid-row: 3;
+  }
+
+  .hud-card-has-art > .hud-card-foot {
+    grid-row: 4;
+  }
+
+  .hud-card-has-art > .hud-card-art {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    align-self: start;
+    height: 64px;
+  }
+
+  .hud-card-has-art .hud-card-icon {
+    width: 52px;
+    height: 52px;
+  }
+
+  /* Stacked, the key sits over the plate, so the tag goes on the plate instead: centred on
+     its bottom edge, as the plate is narrower than a long tag ("Lv 2 → Max"). */
+  .hud-card-has-art .hud-card-art {
+    position: relative;
+  }
+
+  .hud-card-has-art .hud-card-tag {
+    top: auto;
+    right: auto;
+    bottom: calc(-1 * var(--space-8));
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .hud-card-rare .hud-card-art {
+    background: radial-gradient(circle, var(--color-rare-glow-strong), transparent 80%)
+      var(--color-surface-sunken);
+  }
+
+  .hud-card-epic .hud-card-art {
+    background: radial-gradient(circle, var(--color-epic-glow-strong), transparent 80%)
+      var(--color-surface-sunken);
+  }
+}

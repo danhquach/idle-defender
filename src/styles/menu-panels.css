@@ -1,0 +1,294 @@
+/* The Menu's settings and Help panels. */
+
+/* A setting picked from a short list (ID-085): its name and the select, then a note. */
+.menu-choice-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.menu-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.menu-select {
+  min-width: 7em;
+  cursor: pointer;
+}
+
+.menu-range {
+  display: grid;
+  grid-template-columns: 8.5em 1fr 3.5em;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.menu-range-muted {
+  opacity: 0.55;
+}
+
+.menu-range-label {
+  font-weight: 600;
+}
+
+.menu-range-input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.menu-range-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.menu-code {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.menu-action {
+  width: auto;
+  align-self: flex-start;
+}
+
+.menu-danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+.menu-danger:hover:not(:disabled),
+.menu-danger:focus-visible {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-bg-hover);
+}
+
+.menu-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.menu-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  padding: var(--space-12);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-surface);
+}
+
+.menu-confirm[hidden] {
+  display: none;
+}
+
+.menu-status {
+  padding: var(--space-8) var(--space-10);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: var(--text-body);
+}
+
+.menu-status-ok {
+  border-color: var(--color-ok-border);
+  color: var(--color-ok-text);
+}
+
+.menu-status-warn {
+  border-color: var(--color-warn-border);
+  background: var(--color-warn-bg);
+  color: var(--color-warn);
+}
+
+.menu-status-bad {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+
+.menu-keys {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-6) var(--space-16);
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+.menu-keys dt {
+  white-space: nowrap;
+}
+
+.menu-keys kbd {
+  padding: 0 5px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.menu-keys dd {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.menu-keys .menu-group {
+  grid-column: 1 / -1;
+  margin-top: var(--space-6);
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.menu-how {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin: 0;
+  padding-left: var(--space-20);
+  font-size: var(--text-body);
+  color: var(--color-text-muted);
+}
+
+.menu-how b {
+  color: var(--color-text);
+}
+
+/* The fight marks in Help (ID-168): a swatch drawn like the mark, in the field's colour. */
+.menu-marks,
+.menu-skills,
+.menu-pops {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-body);
+  color: var(--color-text-muted);
+}
+
+.menu-marks li,
+.menu-skills li,
+.menu-pops li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
+.menu-marks b,
+.menu-skills b,
+.menu-pops b {
+  color: var(--color-text);
+}
+
+.menu-mark {
+  flex: none;
+  display: inline-block;
+  box-sizing: border-box;
+  width: 22px;
+}
+
+/* A hurt survivor's 4 px HP bar (green left, red lost) over their 2 px ammo bar, part spent. */
+.menu-mark-bars {
+  height: 7px;
+  background:
+    linear-gradient(to right, var(--color-mark-hp) 65%, var(--color-mark-hp-lost) 65%) top / 100%
+      4px no-repeat,
+    linear-gradient(to right, var(--color-mark-ammo) 60%, var(--color-mark-ammo-empty) 60%) bottom /
+      100% 2px no-repeat,
+    var(--color-mark-edge);
+  box-shadow: 0 0 0 1px var(--color-mark-edge);
+}
+
+/* The ring on the ground under a roared enemy. */
+.menu-mark-roar {
+  height: 10px;
+  border: 2px solid var(--color-mark-roar);
+  border-radius: 50%;
+}
+
+/* The squad skills' rings (ID-340): a ring in each skill's wind-up colour. */
+.menu-mark-toxic,
+.menu-mark-howl,
+.menu-mark-fling {
+  height: 10px;
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+.menu-mark-toxic {
+  border-color: var(--color-mark-toxic);
+  border-style: dashed;
+}
+
+.menu-mark-howl {
+  border-color: var(--color-mark-howl);
+}
+
+.menu-mark-fling {
+  border-color: var(--color-mark-fling);
+  background: var(--color-mark-fling);
+}
+
+/* A sample damage number (ID-262): its fight colour on the fight's dark edge; size says weak or resist too. */
+.menu-pop {
+  flex: none;
+  box-sizing: border-box;
+  width: 34px;
+  font-weight: 700;
+  font-size: 13px;
+  text-align: center;
+  text-shadow:
+    -1px -1px 0 var(--color-pop-edge),
+    1px -1px 0 var(--color-pop-edge),
+    -1px 1px 0 var(--color-pop-edge),
+    1px 1px 0 var(--color-pop-edge);
+}
+
+.menu-pop-hit {
+  color: var(--color-pop-hit);
+}
+
+.menu-pop-crit {
+  color: var(--color-pop-crit);
+}
+
+.menu-pop-top {
+  color: var(--color-pop-top);
+}
+
+.menu-pop-weak {
+  color: var(--color-pop-weak);
+  font-size: 14px;
+}
+
+.menu-pop-resist {
+  color: var(--color-pop-resist);
+  font-size: 11px;
+}
+
+.menu-pop-wall {
+  color: var(--color-pop-wall);
+}
+
+.menu-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-12) var(--space-16);
+  border-top: 1px solid var(--color-divider);
+}
+
+.menu-hint,
+.camp-hint {
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+}

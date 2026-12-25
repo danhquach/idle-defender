@@ -1,0 +1,202 @@
+/* The panel's Squad section and the people asking to join. */
+
+/* The Squad section (ID-196): who fights, or who levelled up, three cards to a row. */
+.debrief-squad-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+  margin-bottom: var(--space-6);
+}
+
+.debrief-squad-title {
+  margin: 0 auto 0 0;
+  font-size: var(--text-body);
+}
+
+/* The start screen's link to the Roster (ID-147) and "Best gun for everyone", beside the Squad heading. */
+.debrief-change-squad,
+.debrief-best-guns {
+  min-height: 32px;
+  padding: 0 var(--space-12);
+  font-size: var(--text-xs);
+}
+
+/* Auto Best Gun's "Auto" switch (ID-319), beside "Best gun for everyone". */
+.debrief-auto-guns {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 32px;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+/* The bench line under the squad (ID-147). */
+.debrief-hint {
+  margin: var(--space-6) 0 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+
+/* A win with no level-up (ID-134): one line where the cards would be. */
+.debrief-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.squad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+/* Two columns: the avatar, then the name (with a triangle after it for a level-up). */
+.squad-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+  padding: var(--space-4) var(--space-10) var(--space-4) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+/* Just accepted into the squad (ID-157): green, apart from a level-up's amber. */
+.squad-card-new {
+  border-color: var(--color-ok-border);
+}
+
+.squad-card-up {
+  border-color: var(--color-warn-border);
+}
+
+.squad-card-avatar {
+  width: 32px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+}
+
+/* One line (ID-111): a long name ends in "…" (its title and the Roster still give it whole).
+   Under `.squad-card`, so it outranks the name button's own reset (`.squad-card-open`). */
+.squad-card .squad-card-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-body-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.squad-up {
+  flex: none;
+  color: var(--color-warn);
+  font-size: var(--text-body-sm);
+}
+
+.squad-badge {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.squad-badge-new {
+  border-color: var(--color-ok-border);
+  color: var(--color-ok-text);
+}
+
+/* Someone asking to join (ID-150, ID-196): one line each, the name and profession, then
+   Accept and Refuse. An answer given stays as a line in its place. The body's first card
+   (ID-200), on the warn tint: on screen without scrolling, and nothing scrolls under it. */
+.debrief-join {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-12);
+  border: 1px solid var(--color-warn-border);
+  border-radius: var(--radius-md);
+  background: var(--color-warn-bg);
+}
+
+/* While anyone still asks (`data-asking`), it sticks to the body's top: at rest it sits
+   there anyway; a scroll or a newcomer's revealed card never takes the answers away. Over
+   the gun chips, which are positioned. */
+.hud-debrief .debrief-join[data-asking] {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+}
+
+/* Two asking: a thin rule ties each name to its own answers. */
+.join-row + .join-row {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-warn-border);
+}
+
+/* More below the body's edge (`data-more`, set by the HUD): a cue at its foot, over a
+   fade, so a card cut at the edge reads as "more below". It takes no room (pulled up
+   over the last gap) and no clicks. */
+.hud-debrief .hud-result-scroll[data-more]::after {
+  /* The first is the fallback where alt text after "/" is not supported: keep both. */
+  /* Both on purpose: the first for a browser without alt text after "/", which a screen
+     reader then skips. */
+  content: '\25BE  more below';
+  content: '\25BE  more below' / '';
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  /* Reaches down over the scroll box's bottom padding, so the cue sits in the card's edge, not on
+     the last line's text (ID-367). */
+  bottom: calc(-1 * var(--space-10));
+  height: 38px;
+  padding-bottom: var(--space-10);
+  box-sizing: border-box;
+  margin-top: calc(-38px - var(--scroll-gap));
+  background: linear-gradient(to bottom, transparent, var(--color-panel-solid) 75%);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+
+.debrief-join[hidden] {
+  display: none;
+}
+
+.join-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+/* The line wraps rather than cut "asks to join" (ID-200); the answers keep their size. */
+.join-who {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-body-sm);
+}
+
+/* A square tick or cross (ID-200); 44 px for a finger (below). */
+.join-btn {
+  flex: none;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.join-answer {
+  margin: 0;
+  color: var(--color-ok-text);
+  font-size: var(--text-sm);
+}

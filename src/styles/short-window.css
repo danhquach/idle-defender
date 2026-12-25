@@ -1,0 +1,86 @@
+/* Any window 540 px tall or less. */
+
+/* --- A window 540 px tall or less (ID-205): a phone on its side, or a rare short desktop
+   window. The offer's three cards sit side by side at a shorter size. iPad windows are
+   always taller and never match. --- */
+@media (max-height: 540px) {
+  /* The offer: from under the top buttons to the bottom edge, three cards in a row. In a
+     shorter window still (iPhone Safari's bars leave about 330 px), the panel scrolls. */
+  .hud-cards {
+    top: 34px;
+    box-sizing: border-box;
+    max-height: calc(100dvh - 34px - var(--space-4));
+    overflow-y: auto;
+    transform: translateX(-50%);
+    padding: var(--space-6) var(--space-12) var(--space-8);
+    background: var(--color-panel-solid);
+  }
+
+  .hud-cards h2 {
+    margin-bottom: var(--space-6);
+    font-size: var(--text-heading);
+  }
+
+  .hud-card-row {
+    gap: var(--space-8);
+  }
+
+  .hud-card.hud-card-has-art {
+    gap: var(--space-4);
+    width: 204px;
+    padding: var(--space-8);
+  }
+
+  .hud-card-has-art .hud-card-key {
+    font-size: var(--text-heading);
+  }
+
+  .hud-card-has-art .hud-card-tag {
+    top: var(--space-8);
+    right: var(--space-8);
+  }
+
+  .hud-card-art {
+    height: 44px;
+  }
+
+  .hud-card-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .hud-card-has-art > .hud-card-body,
+  .hud-card-has-art > .hud-card-foot {
+    font-size: var(--text-sm);
+    line-height: 1.35;
+  }
+
+  /* Reroll, Skip and Ban join the heading's row (ID-210), so they never fall under the cards. */
+  .hud-cards > .hud-offer-actions {
+    position: absolute;
+    top: var(--space-6);
+    right: var(--space-12);
+    flex-wrap: nowrap;
+    gap: var(--space-4);
+    margin: 0;
+  }
+
+  /* No room beside the heading for the key hints, where a keyboard is rare. */
+  .hud-cards .hud-offer-act .menu-key {
+    display: none;
+  }
+
+  .hud-cards .hud-offer-act {
+    position: relative;
+    height: auto;
+    padding: var(--space-2) var(--space-8);
+    font-size: var(--text-sm);
+  }
+
+  /* 28 px tall: 8 px more above and below for a finger. */
+  .hud-cards .hud-offer-act::after {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
+}
