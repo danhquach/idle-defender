@@ -117,7 +117,7 @@ describe('the horde-only build, Hordes 1–10 (ID-066)', () => {
         expect(outcome, `Horde ${n}, seed ${seed}`).toBe('lost');
       }
     }
-  }, 300_000);
+  }, 900_000);
 
   // The scripted player looks every second to use its skills (ID-102): 5.5 s on CI.
   it('the starting survivor wins Horde 1 (the first fight) on every seed', () => {

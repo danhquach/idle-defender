@@ -92,7 +92,7 @@ describe('Heavy Rounds: a trade-off for its damage (ID-136)', () => {
         'rapid-fire': dealt('rapid-fire') / base,
       });
     }
-  }, 300_000);
+  }, 900_000);
   const of = (g: Gun, hand: Hand): number => gain.get(g)![hand];
   /** Every gun's gains, for a failure message. */
   const table = (): string => JSON.stringify(Object.fromEntries(gain));

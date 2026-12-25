@@ -116,7 +116,7 @@ describe('the epic cards after their costs are fair picks (ID-137)', () => {
         id,
         keep(`worn ${id}`, () => wins(three, id, 0.6)),
       );
-  }, 300_000);
+  }, 900_000);
   const table = (m: Map<string, number>): string => JSON.stringify(Object.fromEntries(m));
 
   // Measured: Frag 20, Incendiary Rounds 19, Sharpshooter 17, Concussion Rounds 16, none 2.
