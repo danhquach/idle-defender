@@ -25,6 +25,8 @@ export default mergeConfig(
       // One test file at a time on a laptop (ID-142): a balance file is one long fight loop
       // per worker, and several side by side drained the machine. CI keeps its default.
       maxWorkers: process.env.CI ? undefined : 1,
+      // A CI runner can be about 5 times slower than usual (ID-382): a 1 s fight hit the default 5 s.
+      testTimeout: 30_000,
     },
   }),
 );
