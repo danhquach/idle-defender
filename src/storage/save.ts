@@ -335,6 +335,67 @@ export const REJECTED_KEY = 'idle-defender.save.rejected';
  * start at 0), and a v2 one less its perks too.
  */
 export const SAVE_VERSION = 34;
+/**
+ * The version each thing in a save dates from: a save has what its version is at least, and
+ * nothing newer. A version that adds a field adds one line here.
+ */
+const SINCE = {
+  /** Today's field, not the 5 rows of `V1_GRID`. */
+  grid: 2,
+  /** All of `MATERIALS` in the stock, not only the building ones. */
+  allMaterials: 4,
+  patrols: 5,
+  /** Patrol risk: weapons left on the map, casualties in reports. */
+  risk: 6,
+  camp: 7,
+  plazas: 8,
+  survivors: 9,
+  cars: 10,
+  /** The research queue and perk levels. */
+  queue: 11,
+  reserve: 12,
+  /** A patrol's strength without Grit (ID-084). */
+  noGrit: 13,
+  farm: 15,
+  skillPick: 16,
+  /** No stat points: an older save's are dropped (ID-146). */
+  noPoints: 17,
+  /** Professions: an older save's survivors roll theirs (ID-149). */
+  jobs: 18,
+  rest: 19,
+  joining: 20,
+  autoSquad: 21,
+  /** `startHp` on a survivor (ID-155); before it a rest may be up to `OLD_REST_MAX`. */
+  startHp: 22,
+  /** `slots`, and `craft`, which came without a new version (ID-209). */
+  slots: 23,
+  /** `mode` and `modes`. */
+  modes: 24,
+  /** `map` and `medicine`. */
+  map: 25,
+  themes: 26,
+  tech: 27,
+  kit: 28,
+  /** Legendary and Mythic guns and their nodes. */
+  grades: 29,
+  autoSalvage: 30,
+  autoBestGun: 31,
+  cardBlock: 32,
+  /** Card Block I and II in `tech`; an older save's Card Block is the third tier. */
+  cardTiers: 33,
+  /** The Skills nodes in `tech` and Gunship Run in `skillPick`. */
+  skills: 34,
+} as const;
+/** What a save of one version has, by name (ID-378). */
+export type SaveFeatures = Readonly<Record<keyof typeof SINCE, boolean>>;
+
+/** What a save of version `ver` has. */
+export function featuresOf(ver: number): SaveFeatures {
+  return Object.fromEntries(
+    Object.entries(SINCE).map(([name, since]) => [name, ver >= since]),
+  ) as SaveFeatures;
+}
+
 /** The most a save can have asking to join (ID-150): one, and a second with them (`SQUAD_JOIN`). */
 const MAX_JOINING = 2;
 /** Rows a save's base holds, and how far down today's field they sit. */
@@ -495,147 +556,28 @@ export function loadSave(storage: SaveStorage): { save: Save | null; rejected: b
 
 function readSave(v: unknown): Save {
   const o = obj(v, ['v', 'savedAt', 'game']);
-  if (
-    ![
-      SAVE_VERSION,
-      33,
-      32,
-      31,
-      30,
-      29,
-      28,
-      27,
-      26,
-      25,
-      24,
-      23,
-      22,
-      21,
-      20,
-      19,
-      18,
-      17,
-      16,
-      15,
-      14,
-      13,
-      12,
-      11,
-      10,
-      9,
-      8,
-      7,
-      6,
-      5,
-      4,
-      3,
-      2,
-      1,
-    ].includes(o.v as number)
-  ) {
-    fail('version');
-  }
+  const ver = int(o.v, 1, SAVE_VERSION);
   const savedAt = int(o.savedAt, 0, MAX_TIME);
-  const ver = o.v as number;
-  const materials = ver >= 4 ? MATERIALS : BUILDING_MATERIALS;
-  const patrols = ver >= 8 ? 'plazas' : ver >= 6 ? 'risk' : ver === 5 ? 'patrols' : null;
-  const camp = ver >= 7 ? (ver >= 10 ? 'cars' : ver === 9 ? 'survivors' : 'camp') : null;
-  const queue = ver >= 11;
-  const reserve = ver >= 12;
-  const farm = ver >= 15;
-  const pick = ver >= 16;
+  const has = featuresOf(ver);
   const stats: StatsRead = {
-    legacy: ver < 13,
-    points: ver < 17,
+    legacy: !has.noGrit,
+    points: !has.noPoints,
     reworked: false,
     // A v17 or older save's survivors roll their profession from its time (ID-149).
-    jobSeed: ver < 18 ? textSeed(String(savedAt)) : null,
-    rest: ver >= 19,
-    startHp: ver >= 22,
+    jobSeed: has.jobs ? null : textSeed(String(savedAt)),
+    rest: has.rest,
+    startHp: has.startHp,
   };
-  const grid = ver === 1 ? V1_GRID : GRID;
-  const game = readGame(
-    o.game,
-    savedAt,
-    grid,
-    materials,
-    patrols,
-    camp,
-    queue,
-    reserve,
-    farm,
-    pick,
-    stats,
-    ver >= 20,
-    ver >= 21,
-    ver >= 23,
-    ver >= 24,
-    ver >= 25,
-    ver >= 26,
-    ver >= 27,
-    ver >= 28,
-    ver >= 29,
-    ver >= 30,
-    ver >= 31,
-    ver >= 32,
-    ver >= 33,
-    ver >= 34,
-  );
+  const game = readGame(o.game, savedAt, has, stats);
   return {
     game,
     savedAt,
-    ...(ver === 1 ? { grew: true as const } : {}),
+    ...(has.grid ? {} : { grew: true as const }),
     ...(stats.reworked ? { reworked: true as const } : {}),
   };
 }
 
-function readGame(
-  v: unknown,
-  savedAt: number,
-  grid: Grid,
-  materials: readonly Material[],
-  /** What the save's patrols carry: none (v4 and older), no risk yet (v5), no plazas yet (v6, v7), or all of it. */
-  patrols: 'patrols' | 'risk' | 'plazas' | null,
-  /** What the save's camp carries: none (v6 and older), no survivors yet (v7, v8), no car yet (v9), or all of it. */
-  hasCamp: 'camp' | 'survivors' | 'cars' | null,
-  /** Whether the save has the research queue and perk levels (v11). */
-  hasQueue: boolean,
-  /** Whether the save has the reserve (v12). */
-  hasReserve: boolean,
-  /** Whether the save has farming (v15). */
-  hasFarm: boolean,
-  /** Whether the save has the horde-only skill pick (v16). */
-  hasPick: boolean,
-  stats: StatsRead,
-  /** Whether the save may hold `joining` (v20). */
-  mayJoin: boolean,
-  /** Whether the save may hold `autoSquad` (v21). */
-  mayAuto: boolean,
-  /** Whether the save may hold `slots` (v23). */
-  maySlots: boolean,
-  /** Whether the save may hold `mode` and `modes` (v24). */
-  mayModes: boolean,
-  /** Whether the save may hold `map` and `medicine` (v25). */
-  mayMap: boolean,
-  /** Whether the save may hold `themes` (v26). */
-  mayThemes: boolean,
-  /** Whether the save may hold `tech` (v27). */
-  mayTech: boolean,
-  /** Whether the save may hold `kit` (v28). */
-  mayKit: boolean,
-  /** Whether the save may hold a Legendary or Mythic gun (v29). */
-  mayGrades: boolean,
-  /** Whether the save may hold `autoSalvage` (v30). */
-  mayAutoSalvage: boolean,
-  /** Whether the save may hold `autoBestGun` (v31). */
-  mayAutoBestGun: boolean,
-  /** Whether the save may hold `cardBlock` (v32). */
-  mayCardBlock: boolean,
-  /** Whether the save may hold Card Block I and II in `tech` (v33); an older save's Card Block is the third tier. */
-  mayCardTiers: boolean,
-  /** Whether the save may hold the Skills nodes in `tech` and Gunship Run in `skillPick` (v34). */
-  maySkills: boolean,
-): GameState {
+function readGame(v: unknown, savedAt: number, has: SaveFeatures, stats: StatsRead): GameState {
   const lacks = (key: string): boolean =>
     typeof v === 'object' && v !== null && !Object.hasOwn(v, key);
   // A save from before the armoury (0.4.5 and older) has none: it starts empty. One
@@ -658,39 +600,39 @@ function readGame(
     ...(old.lab ? [] : ['lab', 'research']),
     ...(old.power ? [] : ['power']),
     ...(old.perks ? [] : ['perks']),
-    ...(patrols ? ['patrols', 'patrolsSent', 'reports'] : []),
-    ...(patrols === 'risk' || patrols === 'plazas' ? ['leftBehind'] : []),
-    ...(hasCamp ? ['camp'] : []),
-    ...(hasQueue ? ['queue', 'perkLevels'] : []),
-    ...(hasReserve ? ['reserve'] : []),
-    ...(hasFarm ? ['farm'] : []),
-    ...(hasPick ? ['skillPick'] : []),
+    ...(has.patrols ? ['patrols', 'patrolsSent', 'reports'] : []),
+    ...(has.risk ? ['leftBehind'] : []),
+    ...(has.camp ? ['camp'] : []),
+    ...(has.queue ? ['queue', 'perkLevels'] : []),
+    ...(has.reserve ? ['reserve'] : []),
+    ...(has.farm ? ['farm'] : []),
+    ...(has.skillPick ? ['skillPick'] : []),
     // Written only while someone is asking to join (ID-150).
-    ...(mayJoin && !lacks('joining') ? ['joining'] : []),
+    ...(has.joining && !lacks('joining') ? ['joining'] : []),
     // Written only while ticked (ID-154).
-    ...(mayAuto && !lacks('autoSquad') ? ['autoSquad'] : []),
+    ...(has.autoSquad && !lacks('autoSquad') ? ['autoSquad'] : []),
     // Written only once a slot is bought (ID-179).
-    ...(maySlots && !lacks('slots') ? ['slots'] : []),
+    ...(has.slots && !lacks('slots') ? ['slots'] : []),
     // Written only on a difficulty mode, or once one has been played (ID-218).
-    ...(mayModes && !lacks('mode') ? ['mode'] : []),
-    ...(mayModes && !lacks('modes') ? ['modes'] : []),
+    ...(has.modes && !lacks('mode') ? ['mode'] : []),
+    ...(has.modes && !lacks('modes') ? ['modes'] : []),
     // Written only once a blueprint has dropped (ID-209).
-    ...(maySlots && !lacks('craft') ? ['craft'] : []),
+    ...(has.slots && !lacks('craft') ? ['craft'] : []),
     // Written only once the map is drawn, and once a patrol brought Medicine (ID-219).
-    ...(mayMap && !lacks('map') ? ['map'] : []),
-    ...(mayMap && !lacks('medicine') ? ['medicine'] : []),
+    ...(has.map && !lacks('map') ? ['map'] : []),
+    ...(has.map && !lacks('medicine') ? ['medicine'] : []),
     // Written only once the game has a theme seed or has beaten a theme (ID-238).
-    ...(mayThemes && !lacks('themes') ? ['themes'] : []),
+    ...(has.themes && !lacks('themes') ? ['themes'] : []),
     // Written only once a Research Center node is bought (ID-263).
-    ...(mayTech && !lacks('tech') ? ['tech'] : []),
+    ...(has.tech && !lacks('tech') ? ['tech'] : []),
     // Written only once a starting card is picked (ID-284).
-    ...(mayKit && !lacks('kit') ? ['kit'] : []),
+    ...(has.kit && !lacks('kit') ? ['kit'] : []),
     // Written only while Auto Salvage is set (ID-318).
-    ...(mayAutoSalvage && !lacks('autoSalvage') ? ['autoSalvage'] : []),
+    ...(has.autoSalvage && !lacks('autoSalvage') ? ['autoSalvage'] : []),
     // Written only while Auto Best Gun is on (ID-319).
-    ...(mayAutoBestGun && !lacks('autoBestGun') ? ['autoBestGun'] : []),
+    ...(has.autoBestGun && !lacks('autoBestGun') ? ['autoBestGun'] : []),
     // Written only while a card is blocked (ID-334).
-    ...(mayCardBlock && !lacks('cardBlock') ? ['cardBlock'] : []),
+    ...(has.cardBlock && !lacks('cardBlock') ? ['cardBlock'] : []),
   ]);
   const craft = Object.hasOwn(o, 'craft') ? readCraft(o.craft) : null;
   const slots = Object.hasOwn(o, 'slots') ? readSlots(o.slots) : null;
@@ -704,9 +646,7 @@ function readGame(
   const mode = Object.hasOwn(o, 'mode') ? oneOf(o.mode, HIGHER_MODES) : null;
   const progress = { hordeNumber, ...(modes ? { modes } : {}), ...(mode ? { mode } : {}) };
   // Read after the modes (ID-304): a grade node is kept only once its mode is open.
-  const tech = Object.hasOwn(o, 'tech')
-    ? readTech(o.tech, progress, mayGrades, mayCardTiers, maySkills)
-    : [];
+  const tech = Object.hasOwn(o, 'tech') ? readTech(o.tech, progress, has) : [];
   const kit = Object.hasOwn(o, 'kit') ? readKit(o.kit, tech) : null;
   // An exact allow-list; anything else, or a setting whose node is not researched, reads as off (ID-318).
   const autoSalvage =
@@ -732,13 +672,13 @@ function readGame(
   if (themes?.cleared && themes.cleared.length > themedSlotsBeaten(progress)) {
     fail('more themes cleared than themed hordes beaten');
   }
-  const perkLevels = hasQueue
+  const perkLevels = has.queue
     ? readPerkLevels(o.perkLevels, research, hordeNumber)
     : ownedLevels(research);
-  const queue = hasQueue ? readQueue(o.queue, savedAt, { lab, research, perkLevels }) : newQueue();
-  const patrolsSent = patrols ? int(o.patrolsSent, 0, PATROL.max) : 0;
+  const queue = has.queue ? readQueue(o.queue, savedAt, { lab, research, perkLevels }) : newQueue();
+  const patrolsSent = has.patrols ? int(o.patrolsSent, 0, PATROL.max) : 0;
   const roster = readRoster(o.roster, savedAt, hordeNumber, patrolsSent, 1, stats);
-  const reserve = hasReserve
+  const reserve = has.reserve
     ? readRoster(o.reserve, savedAt, hordeNumber, patrolsSent, 0, stats)
     : [];
   // Only a v20 save gets this far with the key (the allow-list above refuses it before).
@@ -752,20 +692,16 @@ function readGame(
   if (new Set(everyone.map((d) => d.id)).size !== everyone.length) fail('id twice');
   if (joining.some((j) => everyone.some((d) => d.id === j.id))) fail('joiner already in the camp');
   if (everyone.length + joining.length > SQUAD_JOIN.max) fail('camp past its cap with joiners');
-  const cars = hasCamp === 'cars';
-  const survivors = hasCamp === 'survivors' || cars;
-  const risk = patrols === 'risk' || patrols === 'plazas';
-  const plazas = patrols === 'plazas';
-  const out = patrols
-    ? readPatrols(o.patrols, savedAt, hordeNumber, patrolsSent, everyone, plazas, cars, stats)
+  const out = has.patrols
+    ? readPatrols(o.patrols, savedAt, hordeNumber, patrolsSent, everyone, has, stats)
     : [];
   const game: GameState = {
     hordeNumber,
     ...(mode ? { mode } : {}),
     ...(modes ? { modes } : {}),
     ...(themes ? { themes } : {}),
-    base: readBase(o.base, tiers, research.includes('auto-turret'), grid),
-    stock: readStock(o.stock, materials),
+    base: readBase(o.base, tiers, research.includes('auto-turret'), has.grid ? GRID : V1_GRID),
+    stock: readStock(o.stock, has.allMaterials ? MATERIALS : BUILDING_MATERIALS),
     tiers,
     roster: everyone,
     armoury: old.armoury
@@ -779,16 +715,12 @@ function readGame(
     perkLevels,
     patrols: out,
     patrolsSent,
-    reports: patrols
-      ? readReports(o.reports, savedAt, patrolsSent, out, risk, plazas, survivors, stats)
-      : [],
-    leftBehind: risk ? readLeftBehind(o.leftBehind, hordeNumber, patrolsSent, plazas) : [],
-    camp: hasCamp
-      ? readCamp(o.camp, savedAt, survivors, cars, carLimit({ research }), stats)
-      : newCamp(),
+    reports: has.patrols ? readReports(o.reports, savedAt, patrolsSent, out, has, stats) : [],
+    leftBehind: has.risk ? readLeftBehind(o.leftBehind, hordeNumber, patrolsSent, has.plazas) : [],
+    camp: has.camp ? readCamp(o.camp, savedAt, has, carLimit({ research }), stats) : newCamp(),
     reserve: [],
-    farm: hasFarm ? readFarm(o.farm) : newFarm(),
-    skillPick: hasPick ? readSkillPick(o.skillPick, research, tech) : [...START_SKILLS],
+    farm: has.farm ? readFarm(o.farm) : newFarm(),
+    skillPick: has.skillPick ? readSkillPick(o.skillPick, research, tech) : [...START_SKILLS],
   };
   // Each car out is one the camp built, on one patrol at a time.
   const taken = out.flatMap((p) => (p.car === null ? [] : [p.car]));
@@ -825,7 +757,7 @@ function readGame(
   const isGrade = (w: { rarity: string }): boolean =>
     w.rarity === 'legendary' || w.rarity === 'mythic';
   if (
-    !mayGrades &&
+    !has.grades &&
     [...every, ...game.reports.flatMap((r) => [...r.weapons, ...r.recovered])].some(isGrade)
   ) {
     fail('grade gun in an old save');
@@ -878,7 +810,7 @@ function readGame(
   // so this is the check that holds for all.
   const top = Math.max(1, topBeaten(game));
   for (const w of every) {
-    if (w.level !== undefined && (!hasFarm || w.level > top)) fail('gun level');
+    if (w.level !== undefined && (!has.farm || w.level > top)) fail('gun level');
   }
   const people = [...game.roster.map((d) => d.id), ...waiting.map((s) => s.id)];
   if (new Set(people).size !== people.length) fail('survivor twice');
@@ -1046,23 +978,17 @@ function readSlots(v: unknown): { squad: number; stash: number } | null {
  * nothing else. Never throws: anything that is not a list loads as none researched, and a
  * list cut to twice the node count before any work, so a hostile one costs nothing.
  */
-function readTech(
-  v: unknown,
-  progress: ModeProgress,
-  mayGrades: boolean,
-  mayCardTiers: boolean,
-  maySkills: boolean,
-): TechId[] {
+function readTech(v: unknown, progress: ModeProgress, has: SaveFeatures): TechId[] {
   if (!Array.isArray(v)) return [];
   const list = v.slice(0, TECH_IDS.length * 2);
   // The gun grade nodes (ID-304) are v29's: an older save never wrote one, so it has none.
-  const graded = mayGrades
+  const graded = has.grades
     ? list
     : list.filter((id) => id !== 'grade-legendary' && id !== 'grade-mythic');
   // Card Block I and II (ID-345) are v33's: an older save never wrote them, so they are dropped, and an
   // older save's `card-block` (one 1,000 Scrap node, now the third tier) brings both, so its owner keeps
   // every block and is not charged again.
-  const tiered = mayCardTiers
+  const tiered = has.cardTiers
     ? graded
     : [
         ...graded.filter((id) => id !== 'card-block-1' && id !== 'card-block-2'),
@@ -1070,7 +996,7 @@ function readTech(
       ];
   // The Skills nodes (ID-291) are v34's: an older save never wrote one, so it has none.
   return cleanTech(
-    maySkills ? tiered : tiered.filter((id) => !(SKILL_NODES as readonly TechId[]).includes(id)),
+    has.skills ? tiered : tiered.filter((id) => !(SKILL_NODES as readonly TechId[]).includes(id)),
     progress,
   );
 }
@@ -1131,8 +1057,7 @@ function readJoining(v: unknown, savedAt: number, stats: StatsRead): RosterDefen
 function readCamp(
   v: unknown,
   savedAt: number,
-  survivors: boolean,
-  cars: boolean,
+  { survivors, cars }: SaveFeatures,
   maxCars: number,
   stats: StatsRead,
 ): Camp {
@@ -1730,9 +1655,8 @@ function readPatrols(
   hordeNumber: number,
   patrolsSent: number,
   roster: readonly RosterDefender[],
-  plazas: boolean,
-  /** Whether a patrol names the car it took (v10); an older one went on foot. */
-  cars: boolean,
+  /** A patrol from before cars went on foot. */
+  { plazas, cars }: SaveFeatures,
   stats: StatsRead,
 ): Patrol[] {
   const seen = new Set<string>();
@@ -1901,10 +1825,7 @@ function readReports(
   savedAt: number,
   patrolsSent: number,
   out: readonly Patrol[],
-  risk: boolean,
-  plazas: boolean,
-  /** Whether reports list survivors waiting (v9). */
-  survivors: boolean,
+  { risk, plazas, survivors }: SaveFeatures,
   stats: StatsRead,
 ): PatrolReport[] {
   const reports = arr(v, 0, PATROL.reports).map((x): PatrolReport => {
