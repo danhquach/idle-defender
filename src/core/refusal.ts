@@ -1,23 +1,9 @@
 // Why an action is refused (ID-269): a code and the facts it needs, never a sentence. The UI
 // words each code (`refusalText`, ui/text/refusals.ts), so rewording one never touches the
-// simulation or replays balance. `short` marks a refusal where only the cost stands in the way
-// (the UI shows it unaffordable, ID-056); it is set only from a cost check.
+// simulation or replays balance.
 import type { Held } from './armoury.ts';
-import type {
-  AreaId,
-  CampPickId,
-  Focus,
-  GradeId,
-  HigherMode,
-  Material,
-  PerkId,
-  PlaceId,
-  ResearchId,
-  SkillId,
-  Tier,
-} from './data.ts';
+import type { AreaId, GradeId, HigherMode, PerkId, ResearchId, SkillId } from './data.ts';
 import type { TechId } from './techdata.ts';
-import type { QueueId } from './research.ts';
 
 /** What a too-small camp blocks (`letGoLock`): the words are the UI's. */
 export type CampAct = 'let-go' | 'combine' | 'combine-or-let-go';
@@ -107,50 +93,13 @@ export type RefusalWhy =
   | { code: 'patrol-not-back' }
   | { code: 'no-areas' }
   | { code: 'areas-busy' }
-  // A loadout (full game's equip; a save's loadouts are checked with it too).
+  // A loadout: a save's loadouts are checked with it too.
   | { code: 'primary-gun' }
   | { code: 'secondary-sidearm' }
   | { code: 'shield-blade' }
   | { code: 'carries'; who: string; held: Held }
   | { code: 'one-weapon-two-slots' }
-  // The full game: building the base, the camp, patrols, research, perks and power.
-  | { code: 'short'; material: Material }
-  | { code: 'slot-taken' }
-  | { code: 'tier-locked'; tier: Tier }
-  | { code: 'one-gate' }
-  | { code: 'nothing-built' }
-  | { code: 'top-tier' }
-  | { code: 'nothing-to-repair' }
-  | { code: 'walk-needs-wall' }
-  | { code: 'post-needs-front'; post: 'tower' | 'ground' }
-  | { code: 'no-free-spot' }
-  | { code: 'mount-walk-wall' }
-  | { code: 'mount-tower-front' }
-  | { code: 'research-turret' }
-  | { code: 'camp-max' }
-  | { code: 'short-materials' }
-  | { code: 'cars-max' }
-  | { code: 'cars-research' }
-  | { code: 'dismiss-floor'; floor: number }
-  | { code: 'no-camp-pick' }
-  | { code: 'not-on-offer'; choice: CampPickId | 'join' | 'away' }
-  | { code: 'camp-full' }
-  | { code: 'armoury-full' }
-  | { code: 'not-injured'; who: string }
-  | { code: 'no-item'; item: Material }
-  | { code: 'patrols-locked' }
-  | { code: 'patrols-max' }
-  | { code: 'place-hidden'; place: PlaceId }
-  | { code: 'building-outside'; place: PlaceId }
-  | { code: 'tick-building' }
-  | { code: 'focus-none'; focus: Focus }
-  | { code: 'need-gate' }
-  | { code: 'injured'; who: string }
-  | { code: 'keep-one' }
-  | { code: 'build-car' }
-  | { code: 'car-out' }
-  | { code: 'gas'; need: number; have: number }
-  | { code: 'lab-top' }
+  // The research queue: a save's entries are checked with `queueLock`.
   | { code: 'queue-full' }
   | { code: 'researched' }
   | { code: 'owned' }
@@ -160,14 +109,6 @@ export type RefusalWhy =
   | { code: 'needs-research'; node: ResearchId }
   | { code: 'needs-perk'; perk: PerkId }
   | { code: 'perk-top'; perk: PerkId }
-  | { code: 'not-queued' }
-  /** `level`: the perk level a perk-level entry raises to (`entryLevel`); null for a node. */
-  | { code: 'needed-by'; entry: QueueId; level: number | null }
-  | { code: 'perk-equipped' }
-  | { code: 'perk-unresearched' }
-  | { code: 'perk-slots-full' }
-  | { code: 'perk-not-equipped' }
-  | { code: 'generator-built' }
   // The Research Center (ID-263, horde-only).
   | { code: 'unknown-tech' }
   | { code: 'needs-tech'; node: TechId }
@@ -183,5 +124,5 @@ export type RefusalWhy =
   | { code: 'tech-scrap'; need: number };
 
 /** A refusal: `ok: false`, the code and its facts. */
-export type Refusal = { ok: false; short?: true } & RefusalWhy;
+export type Refusal = { ok: false } & RefusalWhy;
 export type RefusalCode = RefusalWhy['code'];

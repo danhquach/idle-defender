@@ -125,7 +125,7 @@ describe('the streams', () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it('Scrap Find’s stream is none of the inline XOR literals either (camp, game, patrol, chatter)', () => {
+  it('Scrap Find’s stream is none of the inline XOR literals either (chatter)', () => {
     const files = import.meta.glob('../**/*.ts', {
       query: '?raw',
       import: 'default',
@@ -136,10 +136,9 @@ describe('the streams', () => {
       if (path.includes('.test.') || path.includes('/balance/')) continue;
       for (const m of text.matchAll(/\^ (0x[0-9a-f]{6,})/g)) literals.add(Number(m[1]));
     }
-    // The named streams are among them (as the same literal where code reuses one on purpose).
-    expect(literals.size).toBeGreaterThanOrEqual(6);
+    // The scan finds the one left (the chatter's); the full game's went with its rules (ID-376).
+    expect(literals.has(0x5bd1e995)).toBe(true);
     expect(literals.has(SCRAP_STREAM)).toBe(false);
-    expect(literals.has(0xc2b2ae35)).toBe(true);
   });
 });
 

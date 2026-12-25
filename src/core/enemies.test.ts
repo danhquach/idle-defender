@@ -1,6 +1,6 @@
 // Design §9 (ID-023): the enemy roster, its share of each wave and each kind's behaviour.
 import { describe, expect, it } from 'vitest';
-import { buildPost, buildTurret, newBase, type Base } from './base.ts';
+import { newBase, type Base } from './base.ts';
 import {
   SWOLLEN,
   BRUTE,
@@ -16,8 +16,6 @@ import {
   WEAPONS,
   meleeReach,
   type EnemyKind,
-  type Stock,
-  stockOf,
 } from './data.ts';
 import { hitDamage } from './hordeshots.ts';
 import { newHorde, standing, tick } from './horde.ts';
@@ -25,10 +23,9 @@ import type { Bullet, HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
 import { createRng } from './rng.ts';
 import { answerOffer } from './sim.ts';
-import { enemy, landed, setup } from './testing.ts';
+import { enemy, landed, setup, withPost, withTurret } from './testing.ts';
 import { kindFor, waveMix } from './waves.ts';
 
-const RICH: Stock = stockOf({ scrap: 9999, wood: 9999, metal: 9999, concrete: 9999 });
 const tough = { hp: 1000, maxHp: 1000 };
 /** Row 4's middle: level with defender a on the upper tower (420, 360). */
 const ROW4 = 4.5 * SEGMENT_HEIGHT;
@@ -235,9 +232,8 @@ describe('Crawler', () => {
   });
 
   it('is in reach of wall-walk melee while it climbs', () => {
-    const built = buildPost(newBase(), RICH, { kind: 'wall-walk', column: 0, row: 4 });
-    if (!built.ok) throw new Error(built.code);
-    const s = newHorde(1, { ...setup(), base: built.base });
+    const built = withPost(newBase(), 'wall-walk', 0, 4);
+    const s = newHorde(1, { ...setup(), base: built });
     s.toSpawn = 0;
     s.defenders = [];
     for (const p of s.posts) p.defenderId = null;
@@ -341,16 +337,14 @@ describe('Spewer', () => {
   });
 
   it('spits at a turret in range, wearing its condition', () => {
-    const built = buildTurret(newBase(), RICH, true, 'tower', 0, 5);
-    if (!built.ok) throw new Error(built.code);
-    const s = quiet(built.base);
+    const built = withTurret(newBase(), 'tower', 0, 5);
+    const s = quiet(built);
     s.defenders[0]!.x = -1000;
     const turret = s.turrets[0]!;
     enemy(s, { ...tough, kind: 'spewer', x: turret.x + 180, y: turret.y, stunnedUntil: 0 });
     const t = tick(s, STEP);
     // The turret's own shot wears it too; the spit takes its damage on top.
-    const shotWear =
-      turret.condition - tick(quietTurretOnly(built.base), STEP).turrets[0]!.condition;
+    const shotWear = turret.condition - tick(quietTurretOnly(built), STEP).turrets[0]!.condition;
     expect(t.turrets[0]!.condition).toBeCloseTo(
       turret.condition - shotWear - ENEMIES.spewer.damage,
       9,
@@ -358,9 +352,8 @@ describe('Spewer', () => {
   });
 
   it('leaves a turret whose wall broke alone', () => {
-    const built = buildTurret(newBase(), RICH, true, 'wall-walk', 0, 4);
-    if (!built.ok) throw new Error(built.code);
-    const s = quiet(built.base);
+    const built = withTurret(newBase(), 'wall-walk', 0, 4);
+    const s = quiet(built);
     s.defenders[0]!.x = -1000;
     s.layers[0]!.segments[4]!.hp = 0;
     const turret = s.turrets[0]!;
@@ -416,9 +409,8 @@ describe('Brute', () => {
 
   it('a blade ignores the armour', () => {
     const gate = START_BASE.gate;
-    const built = buildPost(newBase(), RICH, { kind: 'wall-walk', column: 0, row: gate });
-    if (!built.ok) throw new Error(built.code);
-    const s = newHorde(1, { ...setup(), base: built.base });
+    const built = withPost(newBase(), 'wall-walk', 0, gate);
+    const s = newHorde(1, { ...setup(), base: built });
     s.toSpawn = 0;
     s.defenders = [];
     for (const p of s.posts) p.defenderId = null;

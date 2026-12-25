@@ -1,34 +1,18 @@
 // Design §4, as built ID-018: kills drop horde cash, spent mid-fight on timed buffs
 // (defenders and turrets), a wall patch and a turret fix; it is gone when the horde ends.
 import { describe, expect, it } from 'vitest';
-import { buildTurret, newBase } from './base.ts';
-import {
-  ENEMIES,
-  MAX_CONDITION,
-  SHOP,
-  SHOP_ITEMS,
-  STEP,
-  TURRET,
-  type Stock,
-  stockOf,
-} from './data.ts';
-import { finishHorde, newGame } from './game.ts';
+import { newBase } from './base.ts';
+import { ENEMIES, MAX_CONDITION, SHOP, SHOP_ITEMS, STEP, TURRET } from './data.ts';
 import { boost } from './hordelookup.ts';
 import { newHorde, tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
 import { buffLeft, buy, shopLock } from './shop.ts';
-import { enemy, landed, setup } from './testing.ts';
-
-const RICH: Stock = stockOf({ scrap: 999, wood: 999, metal: 0, concrete: 0 });
+import { enemy, landed, setup, withTurret } from './testing.ts';
 
 /** A horde with no spawns left, `cash` in hand, and `a` on post 0. */
 function fight(cash = 100, turrets = 0): HordeState {
   let base = newBase();
-  for (let row = 0; row < turrets; row++) {
-    const r = buildTurret(base, RICH, true, 'wall-walk', 0, row);
-    if (!r.ok) throw new Error(r.code);
-    base = r.base;
-  }
+  for (let row = 0; row < turrets; row++) base = withTurret(base, 'wall-walk', 0, row);
   const s = newHorde(1, { ...setup(), base });
   s.toSpawn = 0;
   s.cash = cash;
@@ -49,16 +33,6 @@ describe('horde cash', () => {
     enemy(s, { hp: 0 });
     enemy(s, { hp: -3, x: 900 });
     expect(tick(s, STEP).cash).toBe(2 * ENEMIES.shambler.cash);
-  });
-
-  it('never reaches the base or the game when the horde ends', () => {
-    const game = newGame();
-    const s = newHorde(1, { ...setup(), roster: game.roster, startDefenderId: game.roster[0]!.id });
-    s.cash = 500;
-    s.outcome = 'won';
-    const after = finishHorde(game, s, 0);
-    expect(JSON.stringify(after)).not.toContain('cash');
-    expect(newHorde(2, setup()).cash).toBe(0);
   });
 });
 

@@ -29,7 +29,7 @@ import {
   winStash,
 } from './hordeonly.ts';
 import { recruit } from './camp.ts';
-import { finishHorde, newGame, startHorde, type GameState } from './game.ts';
+import { newGame, type GameState } from './game.ts';
 import { effHorde, localHorde, MODE_IDS, type Mode } from './modes.ts';
 import {
   THEME_GUN_STREAM,
@@ -304,10 +304,6 @@ describe('the theme stays until it is beaten', () => {
     expect(startSquadHorde(game, 1, NOW).theme).toBe('bloat');
     expect(startSquadHorde({ ...game, hordeNumber: 16 }, 1, NOW, 16).theme).toBeUndefined();
     expect(startSquadHorde({ ...game, hordeNumber: 16 }, 1, NOW, 15).theme).toBe('bloat');
-    const full = { ...newGame('full', 1), hordeNumber: 15 };
-    const withSeed = withTheme(full, 'normal', 15, 'ironwall');
-    const h = startHorde(withSeed, 1, withSeed.roster[0]!.id, 0, NOW);
-    expect(h.theme).toBe('ironwall');
   });
 
   it('each mode’s own horde has its own theme, on the same save', () => {
@@ -450,26 +446,6 @@ describe('the first-clear reward', () => {
     const next = finishSquadHorde(g, won(g, 15));
     expect(tGuns(next)).toHaveLength(1);
     expect(next.themes?.cleared).toEqual(['crawl']);
-  });
-});
-
-describe('the full game’s Genes', () => {
-  it('the first win over a theme pays THEME.genes once', () => {
-    const full = withTheme({ ...newGame('full', 1), hordeNumber: 15 }, 'normal', 15, 'crawl');
-    const fought = (g: GameState) => {
-      const h = startHorde(g, 1, g.roster[0]!.id, 0, NOW);
-      h.outcome = 'won';
-      return h;
-    };
-    const first = finishHorde(full, fought(full), NOW);
-    const plain = fought(full);
-    const base = first.stock.genes - full.stock.genes - THEME.genes;
-    expect(base).toBeGreaterThanOrEqual(0);
-    expect(first.themes?.cleared).toEqual(['crawl']);
-    // The same theme again (a later save at 15 with it cleared) pays no Genes for it.
-    const again = finishHorde({ ...full, themes: first.themes! }, plain, NOW);
-    expect(again.stock.genes - full.stock.genes).toBe(base);
-    expect(plain.theme).toBe('crawl');
   });
 });
 

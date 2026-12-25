@@ -1,7 +1,7 @@
 // Damage numbers and speech bubbles over the fight (renderpops.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recruit } from '../core/camp.ts';
-import { newGame, startHorde } from '../core/game.ts';
+import { newGame } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import type { Defender } from '../core/hordetypes.ts';
 import { DAMAGE_POP, SEGMENT_HEIGHT } from '../core/data.ts';
@@ -32,6 +32,7 @@ import {
 import { COLOR, PLATE_H, type Scene } from './renderbase.ts';
 import { drawScene } from './render.ts';
 import { recorder, stubCanvas } from './rendertesting.ts';
+import { fieldHorde } from '../core/testing.ts';
 
 describe('damage numbers (ID-082)', () => {
   beforeEach(stubCanvas);
@@ -502,7 +503,7 @@ describe('speech bubbles (ID-085)', () => {
 
   it('a bubble on a raised post sits higher than one on the ground', () => {
     const game = newGame();
-    const base = startHorde(game, 1, game.roster[0]!.id, 0, 0);
+    const base = fieldHorde(game, 1);
     const d = base.defenders[0]!;
     const cam = frameCamera({ w: 1280, h: 720 });
     const raised = base.posts.find((p) => postFloor(base.layers, p) > 0);

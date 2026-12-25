@@ -6,10 +6,9 @@ import { STEP, type GunBase } from '../data.ts';
 import { newHorde, tick } from '../horde.ts';
 import type { HordeState } from '../hordetypes.ts';
 import { createRng } from '../rng.ts';
-import { answerOffer, playHorde, summarise } from '../sim.ts';
+import { answerOffer } from '../sim.ts';
 import { enemy, horror, setup } from '../testing.ts';
 import { cacheFor } from './cache.ts';
-import { bareGame, winRate } from './shared.ts';
 
 const keep = cacheFor(import.meta.url);
 
@@ -247,27 +246,4 @@ describe('the guns (ID-046, roster reworked in ID-135)', () => {
       expect(at(g, 'far'), `${g} far`).toBeLessThan(at('pistol', 'far'));
     }
   });
-
-  it('in a real horde, a Gunner with any of them does at least as well as with the pistol, without trivialising the curve', () => {
-    const winRateWith = (g: Gun, n: number): number =>
-      keep(`win rate ${g} ${n}`, () => playedWinRate(g, n));
-    const playedWinRate = (g: Gun, n: number): number => {
-      const runs = Array.from({ length: 10 }, (_, i) => {
-        const game = bareGame(n);
-        game.roster[0]!.loadout = {
-          primary: held(g),
-          secondary: g === 'pistol' ? null : 'pistol',
-          item: null,
-        };
-        return summarise(playHorde(game, i + 1, 0), i + 1);
-      });
-      return winRate(runs);
-    };
-    const pistolH4 = winRateWith('pistol', 4);
-    for (const g of GUNS) {
-      expect(winRateWith(g, 4), `${g} H4`).toBeGreaterThanOrEqual(pistolH4);
-      expect(winRateWith(g, 6), `${g} H6`).toBeLessThanOrEqual(0.25);
-    }
-    // ~55 s cold on a laptop; CI runners are slower (ID-333).
-  }, 180_000);
 });

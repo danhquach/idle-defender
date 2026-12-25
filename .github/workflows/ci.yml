@@ -55,8 +55,8 @@ jobs:
     # A normal run takes a few minutes; a hung simulation must not hold the runner for hours.
     # A job may name its own limit (`timeout`); the rest stop at 15 minutes.
     timeout-minutes: ${{ matrix.timeout || 15 }}
-    # The unit tests run in 5 jobs at once (ID-105 to ID-323 split them finer; ID-342 folded the wave-path
-    # originals into the clock's files, so three clock groups, the full game's two files and the rest): a test
+    # The unit tests run in 7 jobs at once (ID-105 to ID-323 split them finer; ID-342 folded the wave-path
+    # originals into the clock's files, so the clock's groups, the pace file, the guns file and the rest): a test
     # file runs on one worker, so the slowest balance files set the time. (ID-146 removed the stats files,
     # ID-125's slowest, and their job.)
     # The last job runs every other file, so a new test file always runs somewhere; a file
@@ -74,8 +74,9 @@ jobs:
           # gun-parity 303, research 197, throwables 130 (A: 913 s, which needs 52 min, so A is split in two);
           # professions 196, professions-offgun 72, traits 125, horde-only 52, late-hordes 94, squad-power 15 (B: 554 s,
           # 31.4 min, limit 35); cards 86, epic-cards 44, cards-under-power 85, survivor-cards 28, wire 46, modes 59, hell 43,
-          # farming 82, squad8 49, pressure 23 (C: 545 s, 30.9 min, limit 35); pace 162 (9.2 min); guns 63 and firing-line 27;
-          # the last job: unit 240 s, lint, build and bare 13, campaign 16, heavy-rounds 8, horror 3 (about 280 s, 15.9 min, limit 20).
+          # farming 82, squad8 49, pressure 23 (C: 545 s, 30.9 min, limit 35); pace 162 (9.2 min); guns 63;
+          # the last job: unit 240 s, lint, build, heavy-rounds 8, horror 3 (about 250 s, limit 20; bare and campaign went with
+          # the full game's rules, ID-376).
           - id: clock-a1
             name: Unit (clock A1, themes, throwables)
             tests: >-
@@ -122,11 +123,10 @@ jobs:
             name: Unit (campaign pace)
             tests: src/core/balance/pace.test.ts
             timeout: 25
-          # ID-153: the full game's guns and firing-line files (the only balance files that play the wave
-          # path; the other full-game ones, bare, campaign, heavy rounds, horror and lead, run in the last job).
-          - id: full-game
-            name: Unit (guns, firing line)
-            tests: src/core/balance/guns.test.ts src/core/balance/firing-line.test.ts
+          # ID-153: the guns file plays the wave path; heavy rounds, horror and lead run in the last job.
+          - id: guns
+            name: Unit (guns)
+            tests: src/core/balance/guns.test.ts
             timeout: 25
           - id: rest
             name: Lint, build, other unit
@@ -156,7 +156,6 @@ jobs:
               --exclude src/core/balance/pressure.test.ts
               --exclude src/core/balance/pace.test.ts
               --exclude src/core/balance/guns.test.ts
-              --exclude src/core/balance/firing-line.test.ts
     steps:
       - name: Balance skipped
         if: env.RUN != 'true'

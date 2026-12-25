@@ -1,6 +1,6 @@
 // Balance tests (design §16): the starting numbers in data.ts, played by the
 // scripted player in sim.ts, still meet the design's targets. A retune that breaks
-// one fails here; `npm run balance` shows the full table.
+// one fails here.
 // One file per target group, so Vitest plays them on separate workers at once.
 // Fixtures shared by those files; never imported by game code.
 import { rollWeapon } from '../armoury.ts';

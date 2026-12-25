@@ -1,16 +1,7 @@
 // Names built from ids and numbers (ID-269), pinned to the text core gave before it moved.
 import { describe, expect, it } from 'vitest';
 import { ENEMY_TRAITS, PERK_IDS, RESEARCH_IDS } from '../../core/data.ts';
-import {
-  entryName,
-  hordeName,
-  PERK_NAME,
-  placeName,
-  RESEARCH_NAME,
-  restLabel,
-  traitName,
-  unlockHint,
-} from './names.ts';
+import { hordeName, PERK_NAME, RESEARCH_NAME, restLabel, traitName, unlockHint } from './names.ts';
 
 describe('name tables (ID-269)', () => {
   it('every perk and research node has a name; every enemy trait one too', () => {
@@ -36,17 +27,5 @@ describe('names (ID-269)', () => {
     expect(restLabel(1)).toBe('Resting: 1 horde');
     expect(restLabel(2)).toBe('Resting: 2 hordes');
     expect(restLabel(0)).toBe('Resting: 0 hordes');
-  });
-
-  it('a patrol place: a location or a plaza', () => {
-    expect(placeName('gas-station')).toBe('Gas station');
-    expect(placeName('crater')).toBe('The crater');
-    expect(placeName('riverside')).toBe('Riverside Plaza');
-  });
-
-  it('a research queue entry: a node, or a perk level', () => {
-    expect(entryName('auto-turret', null)).toBe('Auto-turret');
-    expect(entryName('level-steady-fire', 3)).toBe('Steady Fire level 3');
-    expect(entryName('level-fortify', 2)).toBe('Fortify level 2');
   });
 });

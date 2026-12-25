@@ -1,7 +1,7 @@
 // Design §3 and §6: the loadout decides the profession. Everyone shoots; a blade or
 // tool comes out only when an enemy is in reach, and never from a tower.
 import { describe, expect, it } from 'vitest';
-import { buildPost, buildSegment, newBase, type Base, type BasePost } from './base.ts';
+import { newBase, type Base, type BasePost } from './base.ts';
 import { chooseCard, rollOffer } from './cards.ts';
 import {
   ENGINEER_BUFF,
@@ -11,33 +11,25 @@ import {
   STEP,
   WALK_SPEED,
   WEAPONS,
-  type Stock,
   type FreeWeaponId,
-  stockOf,
 } from './data.ts';
 import { engineerBuff } from './hordeshots.ts';
 import { newHorde, standing, tick } from './horde.ts';
 import type { Card, DefenderSpec, HordeState } from './hordetypes.ts';
 import { loadoutFrom, type Loadout } from './loadout.ts';
 import { createRng } from './rng.ts';
-import { enemy, landed, setup } from './testing.ts';
+import { enemy, landed, setup, withPost, withSegment } from './testing.ts';
 
 /** The starting gate's row, and the `y` of its middle. */
 const GATE = START_BASE.gate;
 const GATE_Y = (GATE + 0.5) * SEGMENT_HEIGHT;
 
-const RICH: Stock = stockOf({ scrap: 9999, wood: 9999, metal: 9999, concrete: 9999 });
-
 /** The starting base plus `extra` posts. Posts sort by (column, kind, row). */
 function baseWith(...extra: BasePost[]): Base {
-  let base = newBase();
-  let stock = RICH;
-  for (const post of extra) {
-    const r = buildPost(base, stock, post);
-    if (!r.ok) throw new Error(r.code);
-    ({ base, stock } = r);
-  }
-  return base;
+  return extra.reduce(
+    (b, post) => withPost(b, post.kind, post.column, post.row, post.spot),
+    newBase(),
+  );
 }
 
 /** `id` carrying what `weapon` gave before loadouts: a pistol, plus a knife or toolkit. */
@@ -279,16 +271,9 @@ describe('Engineer (pistol + toolkit)', () => {
     /** Layers at columns 0 and 1, all wood walls; posts in column 1 at row 2. */
     function twoLayers(): Base {
       let base = newBase();
-      let stock = RICH;
-      for (let row = 0; row < SEGMENTS; row++) {
-        const r = buildSegment(base, stock, ['wood'], 1, row, 'wall', 'wood');
-        if (!r.ok) throw new Error(r.code);
-        ({ base, stock } = r);
-      }
+      for (let row = 0; row < SEGMENTS; row++) base = withSegment(base, 1, row);
       for (const kind of ['tower', 'wall-walk', 'ground'] as const) {
-        const r = buildPost(base, stock, { kind, column: 1, row: 2 });
-        if (!r.ok) throw new Error(r.code);
-        ({ base, stock } = r);
+        base = withPost(base, kind, 1, 2);
       }
       return base;
     }

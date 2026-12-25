@@ -1,19 +1,13 @@
 // Design §11, as built ID-014 and ID-035: the Research Lab is levelled with materials;
 // its nodes and perk levels are paid in Mutated Genes and run in a real-time queue.
 import { describe, expect, it } from 'vitest';
-import { buildSegment } from './base.ts';
-import { buildCar, carLimit } from './camp.ts';
+import { carLimit } from './camp.ts';
 import { chooseCard, eligible, rerollLock, rerollOffer, secondLookRerolls } from './cards.ts';
 import {
   BANK_CAP,
-  BOSS_PERK_GENES,
   CAR,
-  HORROR,
   LAB_LEVELS,
-  MUTANTS,
-  PATROL,
   PERK,
-  PERK_IDS,
   PERK_LEVEL,
   RESEARCH,
   RESEARCH_IDS,
@@ -22,36 +16,17 @@ import {
   type ResearchId,
   stockOf,
 } from './data.ts';
-import { finishHorde, hordeBossReward, hordeGenes, newGame, type GameState } from './game.ts';
-import { waveCount, waveMix, waveSize } from './waves.ts';
+import { newGame, type GameState } from './game.ts';
 import { newHorde } from './horde.ts';
 import { perkFactor } from './hordelookup.ts';
 import { trapStats } from './hordeeffects.ts';
 import type { HordeState } from './hordetypes.ts';
 import { bankCap, loadBatteries } from './power.ts';
-import {
-  advanceResearch,
-  entryOf,
-  labCost,
-  queueLock,
-  queueResearch,
-  researched,
-  researchLeft,
-  unqueue,
-  unqueueLock,
-  upgradeLab,
-  type QueueId,
-} from './research.ts';
+import { entryOf, queueLock, type QueueId } from './research.ts';
 import { useRepairs } from './skills.ts';
-import { BROOD_BOSS, researchNow, setup } from './testing.ts';
+import { researched, setup } from './testing.ts';
 
-const MIN = 60_000;
 const T = 1_700_000_000_000;
-
-function ok(r: ReturnType<typeof upgradeLab>): GameState {
-  if (!r.ok) throw new Error(r.code);
-  return r.game;
-}
 
 /** A game with the Lab at `lab` and `genes` Genes. */
 function lab(level: number, genes = 10_000): GameState {
@@ -62,7 +37,11 @@ function lab(level: number, genes = 10_000): GameState {
   };
 }
 
-const queue = (g: GameState, id: QueueId, now = T): GameState => ok(queueResearch(g, id, now));
+/** `g` with `ids` in its research queue, the first one running. */
+const queued = (g: GameState, ...ids: QueueId[]): GameState => ({
+  ...g,
+  queue: { ids, endsAt: ids.length > 0 ? T : null },
+});
 
 describe('Research Lab', () => {
   it('a new game has no Lab, nothing researched or queued, and Wood only', () => {
@@ -71,18 +50,6 @@ describe('Research Lab', () => {
     expect(g.research).toEqual([]);
     expect(g.queue).toEqual({ ids: [], endsAt: null });
     expect(g.tiers).toEqual(['wood']);
-  });
-
-  it('builds and upgrades for materials, up to the top level', () => {
-    let g = { ...newGame(), stock: stockOf({ scrap: 999, wood: 999 }) };
-    g = ok(upgradeLab(g));
-    expect(g.lab).toBe(1);
-    expect(g.stock).toMatchObject({ scrap: 999 - 20, wood: 999 - 30 });
-    g = ok(upgradeLab(g));
-    expect(g.stock).toMatchObject({ scrap: 999 - 80, wood: 999 - 110 });
-    expect(labCost(g)).toBeNull();
-    expect(upgradeLab(g)).toEqual({ ok: false, code: 'lab-top' });
-    expect(LAB_LEVELS).toHaveLength(2);
   });
 });
 
@@ -123,115 +90,36 @@ describe('the tree (AC1, AC3)', () => {
     expect(RESEARCH_IDS.some((id) => /area|location|map/.test(id))).toBe(false);
   });
 
-  it('pays in Genes, never materials', () => {
-    const g = queue(lab(1, 50), 'metal-walls');
-    expect(g.stock).toMatchObject({ genes: 40, scrap: 999, wood: 999 });
-    expect(queueResearch(lab(1, 9), 'metal-walls', T)).toEqual({
-      ok: false,
-      code: 'short',
-      material: 'genes',
-      short: true,
-    });
-  });
-
   it('throws on a node that does not exist, including inherited names', () => {
     for (const id of ['death-ray', '__proto__', 'constructor', 'toString', 'level-__proto__']) {
-      expect(() => queueResearch(lab(2), id as ResearchId, T)).toThrow(RangeError);
+      expect(() => queueLock(lab(2), id as ResearchId)).toThrow(RangeError);
     }
   });
 });
 
 describe('the queue (AC2)', () => {
-  it('runs one node at a time, in order, from when it was queued', () => {
-    let g = queue(lab(1), 'metal-walls');
-    expect(g.queue).toEqual({ ids: ['metal-walls'], endsAt: T + 15 * MIN });
-    g = queue(g, 'sharpened-spikes', T + MIN);
-    expect(g.queue.endsAt).toBe(T + 15 * MIN); // waiting entries don't move the end
-    expect(researchLeft(g.queue, T + 5 * MIN)).toBe(10 * MIN);
-    expect(advanceResearch(g, T + 15 * MIN - 1)).toBe(g);
-    const a = advanceResearch(g, T + 15 * MIN);
-    expect(a.research).toEqual(['metal-walls']);
-    expect(a.tiers).toEqual(['wood', 'metal']);
-    expect(a.queue).toEqual({ ids: ['sharpened-spikes'], endsAt: T + 30 * MIN });
-    expect(g.research).toEqual([]); // pure
-  });
-
-  it('catches up while the game is closed: each next one starts when the last ended', () => {
-    let g = lab(1);
-    for (const id of ['metal-walls', 'sharpened-spikes', 'glue-traps', 'fortify'] as const)
-      g = queue(g, id);
-    const later = advanceResearch(g, T + 45 * MIN);
-    expect(later.research).toEqual(['metal-walls', 'sharpened-spikes']);
-    expect(later.queue).toEqual({ ids: ['glue-traps', 'fortify'], endsAt: T + 60 * MIN });
-    const done = advanceResearch(g, T + 10 * 60 * MIN);
-    expect(done.research).toEqual(['metal-walls', 'sharpened-spikes', 'glue-traps', 'fortify']);
-    expect(done.perkLevels.fortify).toBe(1);
-    expect(done.queue).toEqual({ ids: [], endsAt: null });
-  });
-
   it('holds the running node and 3 more', () => {
-    let g = lab(1);
-    for (const id of ['metal-walls', 'sharpened-spikes', 'glue-traps', 'fortify'] as const)
-      g = queue(g, id);
+    const g = queued(lab(1), 'metal-walls', 'sharpened-spikes', 'glue-traps', 'fortify');
     expect(g.queue.ids).toHaveLength(RESEARCH_QUEUE.size);
-    expect(queueResearch(g, 'rally-call', T)).toEqual({
-      ok: false,
-      code: 'queue-full',
-    });
+    expect(queueLock(g, 'rally-call')).toEqual({ ok: false, code: 'queue-full' });
   });
 
-  it('removing a waiting node refunds it in full and leaves the running one alone', () => {
-    let g = queue(queue(lab(1, 100), 'metal-walls'), 'sharpened-spikes');
-    expect(g.stock.genes).toBe(80);
-    g = ok(unqueue(g, 'sharpened-spikes', T + 5 * MIN));
-    expect(g.stock.genes).toBe(90);
-    expect(g.queue).toEqual({ ids: ['metal-walls'], endsAt: T + 15 * MIN });
-  });
-
-  it('cancelling the running node refunds it, and the next starts now', () => {
-    let g = queue(queue(lab(1, 100), 'metal-walls'), 'sharpened-spikes');
-    g = ok(unqueue(g, 'metal-walls', T + 5 * MIN));
-    expect(g.stock.genes).toBe(90);
-    expect(g.queue).toEqual({ ids: ['sharpened-spikes'], endsAt: T + 20 * MIN });
-    g = ok(unqueue(g, 'sharpened-spikes', T + 6 * MIN));
-    expect(g.stock.genes).toBe(100);
-    expect(g.queue).toEqual({ ids: [], endsAt: null });
-  });
-
-  it('runs the queue to now first: a finished entry is done, not refunded, and makes room', () => {
-    let g = lab(1, 100);
-    for (const id of ['metal-walls', 'sharpened-spikes', 'glue-traps', 'fortify'] as const)
-      g = queue(g, id);
-    // Metal walls ended at T + 15 min, but nothing has run the queue yet.
-    expect(unqueue(g, 'metal-walls', T + 20 * MIN)).toEqual({
-      ok: false,
-      code: 'not-queued',
-    });
-    const more = queue(g, 'rally-call', T + 20 * MIN);
-    expect(more.research).toEqual(['metal-walls']);
-    expect(more.queue.ids).toEqual(['sharpened-spikes', 'glue-traps', 'fortify', 'rally-call']);
-  });
-
-  it('needs its earlier node done or ahead in the queue, and that one then stays', () => {
+  it('needs its earlier node done or ahead in the queue', () => {
     const g = lab(2);
     expect(queueLock(g, 'incendiary-traps')).toEqual({
       ok: false,
       code: 'needs-research',
       node: 'glue-traps',
     });
-    const q = queue(g, 'glue-traps');
-    expect(queueLock(q, 'incendiary-traps')).toBeNull();
-    const both = queue(q, 'incendiary-traps');
-    const needed = { ok: false, code: 'needed-by', entry: 'incendiary-traps', level: null };
-    expect(unqueueLock(both, 'glue-traps')).toEqual(needed);
-    expect(unqueue(both, 'glue-traps', T)).toEqual(needed);
-    expect(unqueueLock(both, 'incendiary-traps')).toBeNull();
+    expect(queueLock(queued(g, 'glue-traps'), 'incendiary-traps')).toBeNull();
   });
 
   it('refuses a node twice, one done, or one above the Lab', () => {
-    const q = queue(lab(1), 'metal-walls');
-    expect(queueLock(q, 'metal-walls')).toEqual({ ok: false, code: 'queued' });
-    expect(queueLock(advanceResearch(q, T + 99 * MIN), 'metal-walls')).toEqual({
+    expect(queueLock(queued(lab(1), 'metal-walls'), 'metal-walls')).toEqual({
+      ok: false,
+      code: 'queued',
+    });
+    expect(queueLock(researched(lab(1), 'metal-walls'), 'metal-walls')).toEqual({
       ok: false,
       code: 'researched',
     });
@@ -242,34 +130,29 @@ describe('the queue (AC2)', () => {
       level: 2,
     });
   });
-
-  it('a Metal walls tier from the queue lets Metal be built', () => {
-    const g = advanceResearch(queue(lab(1), 'metal-walls'), T + 15 * MIN);
-    expect(researched(g, 'metal-walls')).toBe(true);
-    const built = buildSegment(g.base, { ...g.stock, metal: 10 }, g.tiers, 1, 0, 'wall', 'metal');
-    expect(built.ok).toBe(true);
-  });
-
-  it('refuses a time that is not a number', () => {
-    expect(() => queueResearch(lab(1), 'metal-walls', NaN)).toThrow(RangeError);
-    expect(() => advanceResearch(lab(1), Infinity)).toThrow(RangeError);
-  });
 });
 
 describe('perk levels (AC4)', () => {
-  it('an owned perk goes up to level 3 through the queue, each level costing its Genes', () => {
-    let g = queue(lab(1, 1000), 'level-steady-fire');
-    expect(g.stock.genes).toBe(1000 - PERK_LEVEL.genes[0]);
-    expect(g.queue.endsAt).toBe(T + PERK_LEVEL.minutes[0] * MIN);
-    expect(queueLock(g, 'level-steady-fire')).toEqual({ ok: false, code: 'queued' });
-    g = advanceResearch(g, T + 999 * MIN);
-    expect(g.perkLevels['steady-fire']).toBe(2);
-    g = queue(g, 'level-steady-fire');
-    expect(entryOf(g, 'level-steady-fire').level).toBe(3);
-    expect(g.stock.genes).toBe(1000 - PERK_LEVEL.genes[0] - PERK_LEVEL.genes[1]);
-    g = advanceResearch(g, T + 9999 * MIN);
-    expect(g.perkLevels['steady-fire']).toBe(3);
-    expect(queueLock(g, 'level-steady-fire')).toEqual({
+  it('a perk level costs its Genes, and stops at the top level', () => {
+    const g = lab(1);
+    const at = (level: number): GameState => ({
+      ...g,
+      perkLevels: { ...g.perkLevels, 'steady-fire': level },
+    });
+    expect(entryOf(at(1), 'level-steady-fire')).toMatchObject({
+      level: 2,
+      genes: PERK_LEVEL.genes[0],
+      minutes: PERK_LEVEL.minutes[0],
+    });
+    expect(entryOf(at(2), 'level-steady-fire')).toMatchObject({
+      level: 3,
+      genes: PERK_LEVEL.genes[1],
+    });
+    expect(queueLock(queued(g, 'level-steady-fire'), 'level-steady-fire')).toEqual({
+      ok: false,
+      code: 'queued',
+    });
+    expect(queueLock(at(3), 'level-steady-fire')).toEqual({
       ok: false,
       code: 'perk-top',
       perk: 'steady-fire',
@@ -283,21 +166,9 @@ describe('perk levels (AC4)', () => {
       code: 'needs-perk',
       perk: 'fortify',
     });
-    const q = queue(queue(g, 'fortify'), 'level-fortify');
+    const q = queued(g, 'fortify');
+    expect(queueLock(q, 'level-fortify')).toBeNull();
     expect(entryOf(q, 'level-fortify').genes).toBe(PERK_LEVEL.genes[0]);
-    expect(unqueueLock(q, 'fortify')).toEqual({
-      ok: false,
-      code: 'needed-by',
-      entry: 'level-fortify',
-      level: 2,
-    });
-    const done = advanceResearch(q, T + 999 * MIN);
-    expect(done.perkLevels.fortify).toBe(2);
-  });
-
-  it('removing a perk level refunds what it cost', () => {
-    const g = queue(lab(1, 500), 'level-steady-fire');
-    expect(ok(unqueue(g, 'level-steady-fire', T)).stock.genes).toBe(500);
   });
 
   it('each level adds half the perk’s level-1 bonus', () => {
@@ -359,13 +230,11 @@ describe('perk levels (AC4)', () => {
 
 describe('new nodes in play (AC3)', () => {
   it('battery tiers raise the bank cap, and batteries fill the room', () => {
-    const g = researchNow(lab(2), 'metal-walls');
-    let x = ok(g);
-    x = ok(researchNow(x, 'auto-turret'));
+    let x = researched(researched(lab(2), 'metal-walls'), 'auto-turret');
     expect(bankCap(x)).toBe(BANK_CAP);
-    x = ok(researchNow(x, 'high-capacity-batteries'));
+    x = researched(x, 'high-capacity-batteries');
     expect(bankCap(x)).toBe(BANK_CAP + 500);
-    x = ok(researchNow(x, 'military-batteries'));
+    x = researched(x, 'military-batteries');
     expect(bankCap(x)).toBe(BANK_CAP + 1000);
     const full = loadBatteries({
       ...x,
@@ -409,128 +278,8 @@ describe('new nodes in play (AC3)', () => {
     for (const seg of fixed.state.layers.flatMap((l) => l.segments)) expect(seg.hp).toBe(seg.maxHp);
   });
 
-  it('More cars lets the camp build a second car', () => {
-    const rich = { ...lab(2), stock: stockOf({ metal: 999, parts: 999, scrap: 999, genes: 999 }) };
-    const one = ok(buildCar(rich));
-    expect(buildCar(one)).toEqual({ ok: false, code: 'cars-research' });
-    const more = ok(researchNow(one, 'more-cars'));
-    expect(carLimit(more)).toBe(CAR.limit + CAR.more);
-    const two = ok(buildCar(more));
-    expect(two.camp.cars).toBe(2);
-    expect(buildCar(two)).toEqual({ ok: false, code: 'cars-max' });
-  });
-});
-
-describe('boss horde unlocks (AC5)', () => {
-  /** Horde 10 of `game`, won as a boss horde with seed state `s`. */
-  const bossWin = (s: number): HordeState => ({
-    ...newHorde(1, { ...setup(), hordeNumber: 10 }),
-    outcome: 'won',
-    bosses: BROOD_BOSS,
-    rng: { s },
-  });
-
-  it('unlocks one perk not owned yet, the same for the same fight', () => {
-    const g = { ...newGame(), hordeNumber: 10 };
-    const r = hordeBossReward(g, bossWin(7));
-    expect(r).toEqual(hordeBossReward(g, bossWin(7)));
-    expect(r && 'perk' in r && r.perk !== 'steady-fire').toBe(true);
-    const picked = new Set(
-      Array.from({ length: 50 }, (_, i) => {
-        const x = hordeBossReward(g, bossWin(i));
-        return x && 'perk' in x ? x.perk : null;
-      }),
-    );
-    expect(picked.has('steady-fire')).toBe(false);
-    expect(picked.size).toBeGreaterThan(3);
-  });
-
-  it('pays Genes instead once every perk is owned; nothing without a boss win', () => {
-    const all = { ...newGame(), hordeNumber: 10 };
-    for (const id of PERK_IDS) all.perkLevels[id] = 1;
-    expect(hordeBossReward(all, bossWin(1))).toEqual({ genes: BOSS_PERK_GENES });
-    expect(hordeBossReward(newGame(), { ...bossWin(1), bosses: [] })).toBeNull();
-    expect(hordeBossReward(newGame(), { ...bossWin(1), outcome: 'lost' })).toBeNull();
-  });
-
-  it('finishHorde owns the perk, and refunds its node if it was queued', () => {
-    // A seed whose perk's node needs nothing first, so it can be queued at once.
-    const seed = Array.from({ length: 50 }, (_, i) => i).find((i) => {
-      const x = hordeBossReward(newGame(), bossWin(i));
-      return x !== null && 'perk' in x && RESEARCH[x.perk as ResearchId].needs === null;
-    })!;
-    const h = bossWin(seed);
-    const r = hordeBossReward(newGame(), h) as {
-      perk: Exclude<(typeof PERK_IDS)[number], 'steady-fire'>;
-    };
-    const g: GameState = { ...lab(2, 500), hordeNumber: 10 };
-    const q = ok(queueResearch(g, 'metal-walls', T));
-    const qq = ok(queueResearch(q, r.perk, T));
-    const done = finishHorde(qq, { ...h, startedAt: T }, T + MIN);
-    expect(done.perkLevels[r.perk]).toBe(1);
-    expect(done.queue.ids).toEqual(['metal-walls']);
-    expect(done.stock.genes).toBeGreaterThanOrEqual(q.stock.genes);
-  });
-
-  it('all perks owned: the win pays the extra Genes', () => {
-    const g: GameState = { ...newGame(), hordeNumber: 10 };
-    for (const id of PERK_IDS) g.perkLevels[id] = 1;
-    const h = { ...bossWin(1), startedAt: T };
-    const plain = finishHorde({ ...g, perkLevels: { ...newGame().perkLevels } }, h, T);
-    const all = finishHorde(g, h, T);
-    // The plain one got a perk instead of Genes.
-    expect(all.stock.genes - plain.stock.genes).toBe(BOSS_PERK_GENES);
-  });
-});
-
-describe('Genes against the tree (AC7)', () => {
-  /** Mutants a horde brings: every spawn of every wave, times the mutant share of its mix. */
-  function mutants(h: number): number {
-    let n = 0;
-    for (let w = 1; w <= waveCount(h); w++) n += waveSize(h, w);
-    const mix = waveMix(h);
-    const total = mix.reduce((a, [, x]) => a + x, 0);
-    const share = mix.filter(([k]) => MUTANTS.includes(k)).reduce((a, [, x]) => a + x, 0) / total;
-    return n * share;
-  }
-  /** Genes from winning hordes 1 … `last`, with every mutant killed or none. */
-  function earned(last: number, kills: boolean): number {
-    let genes = 0;
-    for (let h = 1; h <= last; h++) {
-      genes += hordeGenes({
-        hordeNumber: h,
-        outcome: 'won',
-        mutantKills: kills ? Math.floor(mutants(h)) : 0,
-        bosses: h % HORROR.every === 0 ? BROOD_BOSS : [],
-      });
-    }
-    return genes;
-  }
-  const nodes = RESEARCH_IDS.map((id) => RESEARCH[id].genes);
-  const levels = PERK_IDS.length * PERK_LEVEL.genes.reduce((a, b) => a + b, 0);
-  const tree = nodes.reduce((a, b) => a + b, 0) + levels;
-  /** How many nodes `genes` buys, cheapest first. */
-  const buys = (genes: number): number => {
-    let left = genes;
-    return [...nodes].sort((a, b) => a - b).filter((c) => (left -= c) >= 0).length;
-  };
-
-  it('by Horde 10 a meaningful early part: Metal walls, a trap upgrade and a perk slot, even with no mutant killed', () => {
-    const low = earned(10, false);
-    const starter = (['metal-walls', 'sharpened-spikes', 'perk-slot-2'] as const).reduce(
-      (n, id) => n + RESEARCH[id].genes,
-      0,
-    );
-    expect(low).toBeGreaterThanOrEqual(starter);
-    // Killing the mutants too, a dozen nodes or so, still well under a tenth of the tree.
-    const high = earned(10, true);
-    expect(buys(high)).toBeGreaterThanOrEqual(10);
-    expect(high).toBeLessThan(tree / 10);
-  });
-
-  it('not the whole tree before Horde 30: every horde won, every mutant killed, and patrol Genes to spare', () => {
-    // Plaza big hordes pay 1–2 Genes now and then; allow the most, every horde.
-    const patrols = 29 * PATROL.horde.genes.max;
-    expect(earned(29, true) + patrols).toBeLessThan(tree);
+  it('More cars raises the car limit', () => {
+    expect(carLimit(lab(2))).toBe(CAR.limit);
+    expect(carLimit(researched(lab(2), 'more-cars'))).toBe(CAR.limit + CAR.more);
   });
 });

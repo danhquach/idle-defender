@@ -6,9 +6,9 @@ import { recruit } from '../core/camp.ts';
 import { SQUAD_CAP, SQUAD_JOIN } from '../core/data.ts';
 import { newGame, type GameState, type RosterDefender } from '../core/game.ts';
 import { acceptJoins, capSquad, finishSquadHorde, startSquadHorde } from '../core/hordeonly.ts';
-import { sendPatrol } from '../core/patrol.ts';
 import { decodeSave, encodeSave, SAVE_VERSION } from './save.ts';
 import { NOW, preReserve, rolled } from './testing.ts';
+import { patrolOut } from './testing-patrols.ts';
 
 /** A parsed save, poked at freely to build hostile ones. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -46,9 +46,7 @@ function crowded(): GameState {
     roster: [...g.roster.map((d, i) => ({ ...d, xp: [0, 60, 40][i]! })), ...extra],
     camp: { ...g.camp, upgrades: 2 },
   };
-  const r = sendPatrol(game, 'gas-station', ['bob'], 0, NOW - H);
-  if (!r.ok) throw new Error(r.code);
-  return r.game;
+  return patrolOut(game, 'gas-station', ['bob'], { sentAt: NOW - H });
 }
 
 /** `json` written as a save of version `v`. */

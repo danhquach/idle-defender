@@ -933,20 +933,12 @@ export const TRAIT = {
 } as const;
 
 /**
- * A horde win's weapon drop (design §4): `base + perHorde × n` chance, capped; the
- * base weapon even across `WEAPONS`, the rarity by `rarity` weight (no Relic).
+ * A horde win's weapon drop (design §4): the base weapon even across `WEAPONS`, the rarity
+ * by `rarity` weight (no Relic).
  */
 export const WEAPON_DROP = {
-  base: 0.1,
-  perHorde: 0.01,
-  cap: 0.3,
   rarity: { rusty: 30, common: 45, military: 20, prototype: 5, relic: 0 },
-} as const satisfies {
-  base: number;
-  perHorde: number;
-  cap: number;
-  rarity: Record<BaseRarity, number>;
-};
+} as const satisfies { rarity: Record<BaseRarity, number> };
 /** Owned weapons the camp keeps, in the armoury and in hands together. */
 export const ARMOURY_CAP = 30;
 /** A piercing bullet goes through an enemy and hits the next one it crosses within `reach` px. */
@@ -1418,14 +1410,13 @@ export const COLUMNS: readonly number[] = [500, 760, 1020];
 export type Tier = 'wood' | 'metal' | 'concrete' | 'reinforced';
 /** In upgrade order. */
 export const TIER_ORDER: readonly Tier[] = ['wood', 'metal', 'concrete', 'reinforced'];
-export const TIERS: Readonly<Record<Tier, { readonly hp: number; readonly cost: Partial<Stock> }>> =
-  {
-    wood: { hp: 200, cost: { wood: 10, scrap: 5 } },
-    metal: { hp: 400, cost: { metal: 10, scrap: 10 } },
-    concrete: { hp: 800, cost: { concrete: 10, scrap: 15 } },
-    reinforced: { hp: 1600, cost: { concrete: 10, metal: 10, scrap: 20 } },
-  };
-/** A gate has this share of its tier's HP and costs the same. */
+export const TIERS: Readonly<Record<Tier, { readonly hp: number }>> = {
+  wood: { hp: 200 },
+  metal: { hp: 400 },
+  concrete: { hp: 800 },
+  reinforced: { hp: 1600 },
+};
+/** A gate has this share of its tier's HP. */
 export const GATE_HP = 0.75;
 
 export type PostKind = 'tower' | 'wall-walk' | 'ground';
@@ -1447,12 +1438,6 @@ export const POST_RANGE: Readonly<Record<PostKind, number>> = {
   'wall-walk': 1,
   ground: 0.75,
 };
-export const POST_COST: Readonly<Record<PostKind, Partial<Stock>>> = {
-  tower: { wood: 20, scrap: 10 },
-  'wall-walk': { wood: 5, scrap: 5 },
-  ground: { wood: 5 },
-};
-
 /** How fast a defender walks between posts, in px/s. */
 export const WALK_SPEED = 80;
 
@@ -1470,54 +1455,22 @@ export const MELEE_REACH = 2 * ENEMY_RADIUS;
 export const meleeReach = (kind: EnemyKind): number => ENEMIES[kind].radius + ENEMY_RADIUS;
 /** Seconds the camp holds with an enemy inside and no defender left, before the horde is lost. */
 export const FALL_WARNING = 10;
-/**
- * Horde payout: a win pays `base + perHorde × n` of each material (n = horde number);
- * a loss pays `lossShare × wave reached / wave count` of that, rounded down (design §2).
- */
-export const HORDE_PAYOUT = {
-  win: { scrap: { base: 15, perHorde: 5 }, wood: { base: 20, perHorde: 10 } },
-  lossShare: 0.25,
-} as const;
-/**
- * Mutated Genes for a win (design §4, §11, ID-025 starting points): `base + ⌊n / every⌋`,
- * plus 1 per `perMutants` mutants killed and `boss` for a boss horde. A loss pays none.
- */
-export const GENES = { base: 2, every: 5, perMutants: 5, boss: 10 } as const;
 /** The enemy kinds that count as mutants for Genes (design §9). */
 export const MUTANTS: readonly EnemyKind[] = ['crawler', 'spewer', 'swollen', 'brute', 'screamer'];
-/**
- * A win's material find (design §4 "a small chance of materials"): `chance` of
- * `base + ⌊n / every⌋` of one of `materials`, evenly.
- */
-export const FIND = {
-  chance: 0.2,
-  base: 2,
-  every: 5,
-  materials: ['parts', 'metal', 'food', 'medicine', 'chemicals'],
-} as const satisfies {
-  chance: number;
-  base: number;
-  every: number;
-  materials: readonly Material[];
-};
 /** Defender XP for a win: `base + perHorde × n`, in full to everyone who took part. */
 export const DEFENDER_XP = { base: 10, perHorde: 5 } as const;
 /** Real time an injured defender rests before they can defend again, in ms (design §11). */
 export const RECOVERY_MS = 2 * 60 * 60 * 1000;
-/** Rest each Food or Medicine used cuts, in ms (design §11): 4 Food or 2 Medicine is a full rest. */
-export const TREATMENT_MS = { food: 30 * 60 * 1000, medicine: 60 * 60 * 1000 } as const;
-
 // --- The camp (M8). Design §11, as built ID-033 (starting points). ---
 
 /**
- * Camp capacity, the roster floor and camp levels: `slots` people to start, `perUpgrade`
- * more per material camp upgrade; below `floor` living defenders a free recruit arrives
- * every `recruitMs`; camp XP from level L to L + 1 is `levelXp × L`.
+ * Camp capacity and camp levels: `slots` people to start, `perUpgrade` more per material
+ * camp upgrade; `recruitMs` caps a saved recruit timer; camp XP from level L to L + 1 is
+ * `levelXp × L`.
  */
 export const CAMP_SIZE = {
   slots: 5,
   perUpgrade: 2,
-  floor: 3,
   recruitMs: 60 * 60 * 1000,
   levelXp: 30,
 } as const;
@@ -1538,19 +1491,7 @@ export const CAMP_PICK_IDS: readonly CampPickId[] = [
 ];
 /** Ranks each camp-level pick stacks to. */
 export const CAMP_PICK_RANKS = 5;
-/**
- * The permanent camp-level picks (design §11 Camp level), each `per` rank: kill cash
- * (+%), cash at the start of a horde, repair cost (−%), injury rest (−%), patrol
- * materials and Gas (+%).
- */
-export const CAMP_PICKS: Readonly<Record<CampPickId, { per: number }>> = {
-  scavenging: { per: 5 },
-  stockpile: { per: 10 },
-  salvage: { per: 10 },
-  medic: { per: 10 },
-  foraging: { per: 5 },
-};
-/** Names the roster floor's free recruits are given. */
+/** Names new recruits are given. */
 export const RECRUIT_NAMES: readonly string[] = [
   'Ava',
   'Ben',
@@ -2188,23 +2129,19 @@ export const TRAP_RESEARCH = {
  */
 export const RESEARCH_QUEUE = { size: 4 } as const;
 export const PERK_LEVEL = { top: 3, step: 0.5, genes: [75, 250], minutes: [60, 120] } as const;
-/** What a boss horde win pays in Genes instead of a perk, once every perk is owned. */
-export const BOSS_PERK_GENES = 10;
-
 /** A turret sits on a tower or a wall-walk spot of the grid (design §7). */
 export type TurretMount = Extract<PostKind, 'tower' | 'wall-walk'>;
 export const TURRET_MOUNTS: readonly TurretMount[] = ['tower', 'wall-walk'];
 /** Condition runs 0 (jammed) … `MAX_CONDITION`. */
 export const MAX_CONDITION = 100;
 /**
- * The Auto-turret (design §7): its cost and gun (bullets at `speed` px/s, ±`spread`°, looking like `tracer`); `draw` charge per second it has a
- * target; condition lost per shot (`shotWear`) and per point of damage its wall
- * segment takes (`hitWear`); below `slowBelow` it fires slower, down to half speed.
- * A full repair costs `repairScrap`; salvage refunds `salvage` × cost × condition share.
- * A standing Engineer within its tool's `buffRadius` repairs `engineerRepair` condition/s.
+ * The Auto-turret (design §7): its gun (bullets at `speed` px/s, ±`spread`°, looking like
+ * `tracer`); `draw` charge per second it has a target; condition lost per shot (`shotWear`)
+ * and per point of damage its wall segment takes (`hitWear`); below `slowBelow` it fires
+ * slower, down to half speed. A standing Engineer within its tool's `buffRadius` repairs
+ * `engineerRepair` condition/s.
  */
 export const TURRET = {
-  cost: { scrap: 40, wood: 20 },
   damage: 5,
   fireInterval: 0.5,
   range: 500,
@@ -2215,8 +2152,6 @@ export const TURRET = {
   shotWear: 0.2,
   hitWear: 0.5,
   slowBelow: 50,
-  repairScrap: 20,
-  salvage: 0.5,
   engineerRepair: 0.5,
 } as const;
 /** Turret range multiplier by mount. */
@@ -2238,15 +2173,6 @@ export const BATTERIES: Readonly<Record<Battery, { readonly charge: number }>> =
 export const BATTERY_IDS = Object.keys(BATTERIES) as Battery[];
 /** The bank holds at most this much charge: 10 Standard batteries' worth, more with research (ID-035). */
 export const BANK_CAP = 10 * BATTERIES.standard.charge;
-/**
- * The generator (design §7): built once for `cost`; burns 1 Gas every `gasMs` of real
- * time for `gasCharge` charge, while there is Gas and room in the bank.
- */
-export const GENERATOR = {
-  cost: { scrap: 40, wood: 20 },
-  gasMs: 10 * 60 * 1000,
-  gasCharge: BATTERIES.standard.charge / 2,
-} as const;
 /** A new game's batteries and Gas (design §11 start, PM decision D1 for ID-015). */
 export const START_POWER: {
   readonly gas: number;
@@ -2254,37 +2180,23 @@ export const START_POWER: {
 } = { gas: 4, batteries: { makeshift: 2 } };
 /** Far past anything a game reaches; keeps every count a safe integer, and a save refuses more. */
 export const MAX_COUNT = 1e12;
-/** Gas each won horde pays, a stand-in until patrols bring it (PM decision D1). */
-export const GAS_PER_WIN = 1;
-
 // --- Basic traps (ID-017). Design §7. ---
 
 export type TrapKind = 'spikes' | 'wire';
 /** The outer layer's trap strip: one cell per row, `x` in `[x, x + width]` (PM decision D1). */
 export const TRAP_STRIP = { x: 1100, width: 120 } as const;
 /**
- * A basic trap (design §7): its cost, the damage it deals an enemy that triggers it,
+ * A basic trap (design §7): the damage it deals an enemy that triggers it,
  * and the speed factor it holds that enemy to while inside its cell.
  */
-export const TRAPS: Readonly<
-  Record<
-    TrapKind,
-    {
-      readonly cost: Partial<Stock>;
-      readonly damage: number;
-      readonly slow: number;
-    }
-  >
-> = {
-  spikes: { cost: { wood: 15, scrap: 10 }, damage: 8, slow: 1 },
-  wire: { cost: { wood: 10, scrap: 15 }, damage: 0, slow: 0.5 },
-};
+export const TRAPS: Readonly<Record<TrapKind, { readonly damage: number; readonly slow: number }>> =
+  {
+    spikes: { damage: 8, slow: 1 },
+    wire: { damage: 0, slow: 0.5 },
+  };
 export const TRAP_KINDS = Object.keys(TRAPS) as TrapKind[];
 /** Durability a trap is built with; each trigger costs 1, and at 0 it is broken (PM decision D2). */
 export const TRAP_DURABILITY = 30;
-/** Removing a trap refunds this share of its cost × its durability share, rounded down. */
-export const TRAP_REFUND = 0.5;
-
 // --- Horde cash shop (ID-018). Design §4. ---
 
 export type BuffId = 'adrenaline' | 'overdrive';
@@ -2630,128 +2542,26 @@ export type Order = keyof typeof ORDERS;
 export const ORDER_IDS = Object.keys(ORDERS) as Order[];
 
 /**
- * Where each location and the camp sit on the world map (ID-028), as shares of the
- * map's width and height. A longer trip sits farther from the camp.
- */
-export const MAP_CAMP = { x: 0.08, y: 0.5 } as const;
-export const MAP_SPOTS: Readonly<Record<PlaceId, { readonly x: number; readonly y: number }>> = {
-  'gas-station': { x: 0.22, y: 0.38 },
-  supermarket: { x: 0.25, y: 0.66 },
-  electronics: { x: 0.34, y: 0.28 },
-  hardware: { x: 0.44, y: 0.5 },
-  pharmacy: { x: 0.4, y: 0.8 },
-  construction: { x: 0.58, y: 0.28 },
-  police: { x: 0.6, y: 0.72 },
-  hospital: { x: 0.74, y: 0.2 },
-  military: { x: 0.8, y: 0.76 },
-  crater: { x: 0.92, y: 0.5 },
-  // Plazas (ID-029): a trip of 51 and 85 minutes, so between the places of that length.
-  'strip-mall': { x: 0.4, y: 0.65 },
-  riverside: { x: 0.48, y: 0.15 },
-};
-
-/**
- * Patrol rules (design §10, ID-026 starting points):
+ * Patrol limits (design §10, ID-026 starting points), still read by the save:
  * - `unlock`: the horde number from which patrols can be sent (after Horde 2).
- * - `rolls`: loot rolls per search; `bonusRolls` more at most, one per `need × tier` of party strength.
- * - `bump`: chance per bonus roll that a weapon comes one rarity up.
- * - `rarity`: a found weapon's rarity weights by tier (index 0 = tier 1).
- * - `xpDanger`: patrol XP multiplier per tier above 1 (tier 5 = 3×).
+ * - `rolls`: loot rolls per search; `bonusRolls` more at most.
  * - `reports`: patrol reports kept, newest last.
  * - `max`: patrols a game can send, so every patrol number fits in a weapon uid.
- * - `danger`: a location's danger is `danger × need × tier` of party strength (ID-027).
- * - `risk`: each rating, safest first, from the lowest strength-to-danger ratio it
- *   covers, with the chance each member is injured or killed and the party wiped out.
- * - `left`: weapons the dead may leave across the map; past that the oldest is lost,
- *   so a save stays small.
- * - `focus`: weight factor on the loot type a patrol favours (ID-029).
- * - `horde`: a plaza's big horde (ID-029): `chance` 10% + `perTier` per tier above 1 +
- *   `perBuilding` per building after the first (never for a single building); its
- *   strength is `strength` × the trip's danger; `odds` rows, best first, from the lowest
- *   party-to-horde ratio each covers; `xp` factor, `genes` and `injured` factor.
+ * - `left`: weapons the dead may leave across the map, so a save stays small.
  */
 export const PATROL = {
   unlock: 3,
   rolls: 3,
   bonusRolls: 2,
-  need: 3,
-  bump: 0.25,
-  rarity: [
-    { rusty: 50, common: 40, military: 10, prototype: 0, relic: 0 },
-    { rusty: 35, common: 45, military: 18, prototype: 2, relic: 0 },
-    { rusty: 20, common: 45, military: 28, prototype: 7, relic: 0 },
-    { rusty: 5, common: 35, military: 40, prototype: 18, relic: 2 },
-    { rusty: 0, common: 15, military: 40, prototype: 30, relic: 15 },
-  ],
-  xpDanger: 0.5,
   reports: 20,
   max: 999_999,
-  danger: 2,
-  risk: [
-    { rating: 'safe', from: 1, injured: 0.05, dead: 0, wipe: 0 },
-    { rating: 'risky', from: 0.6, injured: 0.15, dead: 0.03, wipe: 0 },
-    { rating: 'dangerous', from: 0.3, injured: 0.3, dead: 0.1, wipe: 0.05 },
-    { rating: 'deadly', from: 0, injured: 0.4, dead: 0.2, wipe: 0.2 },
-  ],
   left: 40,
-  focus: 2,
-  horde: {
-    chance: 0.1,
-    perTier: 0.05,
-    perBuilding: 0.05,
-    strength: 1.5,
-    xp: 1.5,
-    genes: { min: 1, max: 2 },
-    injured: 2,
-    odds: [
-      { from: 1, defeat: 0.7, fence: 0.25, overrun: 0.05 },
-      { from: 0.6, defeat: 0.35, fence: 0.45, overrun: 0.2 },
-      { from: 0.3, defeat: 0.1, fence: 0.4, overrun: 0.5 },
-      { from: 0, defeat: 0, fence: 0.25, overrun: 0.75 },
-    ],
-  },
-} as const satisfies {
-  unlock: number;
-  rolls: number;
-  bonusRolls: number;
-  need: number;
-  bump: number;
-  rarity: readonly Record<BaseRarity, number>[];
-  xpDanger: number;
-  reports: number;
-  max: number;
-  danger: number;
-  risk: readonly {
-    rating: string;
-    from: number;
-    injured: number;
-    dead: number;
-    wipe: number;
-  }[];
-  left: number;
-  focus: number;
-  horde: {
-    chance: number;
-    perTier: number;
-    perBuilding: number;
-    strength: number;
-    xp: number;
-    genes: { min: number; max: number };
-    injured: number;
-    odds: readonly { from: number; defeat: number; fence: number; overrun: number }[];
-  };
-};
+} as const;
 /**
- * The camp's car (design §10 Vehicle, ID-030, starting points): built for `cost`, at most
- * `limit`, and `more` more once More cars is researched (ID-035). A patrol that takes it travels each way in
- * half the time, rounded up; it burns 1 Gas per `gasPer` minutes of the round trip,
- * rounded up, and never less than the most Gas the trip could bring home.
+ * The camp's car (design §10 Vehicle, ID-030, starting points): at most `limit`, and
+ * `more` more once More cars is researched (ID-035).
  */
 export const CAR = {
-  cost: { metal: 40, parts: 20, scrap: 30 },
   limit: 1,
   more: 1,
-  gasPer: 10,
-} as const satisfies { cost: Partial<Stock>; limit: number; more: number; gasPer: number };
-/** How a patrol's odds read before it leaves (design §10 Risk and reward). */
-export type RiskRating = (typeof PATROL.risk)[number]['rating'];
+} as const;

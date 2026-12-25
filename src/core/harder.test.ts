@@ -18,8 +18,8 @@ import {
   type BossSkill,
 } from './data.ts';
 import { chooseCard } from './cards.ts';
-import { hordeBossReward, hordeGenes, newGame } from './game.ts';
-import { bossHorde, plated, roared, windingUp, withSquadSkills } from './hordeboss.ts';
+import { newGame } from './game.ts';
+import { plated, roared, windingUp, withSquadSkills } from './hordeboss.ts';
 import { hitDamage } from './hordeshots.ts';
 import { newHorde, tick, wavesCleared } from './horde.ts';
 import { radiusOf } from './hordefield.ts';
@@ -648,16 +648,6 @@ describe('boss skills (ID-099)', () => {
       return hp - t.layers[0]!.segments[4]!.hp;
     };
     expect(blastAt(true)).toBeCloseTo(blastAt(false) * ELITE.blast, 6);
-  });
-
-  it('a mini-boss horde is no boss horde: no boss Genes or boss reward', () => {
-    const s = atWave(5, waveCount(5));
-    expect(s.bosses).toHaveLength(1);
-    expect(bossHorde(s)).toBe(false);
-    const won = { ...s, outcome: 'won' as const, mutantKills: 0 };
-    expect(hordeGenes(won)).toBe(hordeGenes({ ...won, bosses: [] }));
-    expect(hordeBossReward(newGame(), won)).toBeNull();
-    expect(bossHorde(atWave(10, 1))).toBe(true);
   });
 
   it('a boss horde with every skill is seeded: the same seed plays the same', () => {

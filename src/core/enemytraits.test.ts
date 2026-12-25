@@ -2,7 +2,7 @@
 // squad gun's bullet, where it sits in the damage order, what it leaves alone, and the
 // damage numbers' fit and word.
 import { describe, expect, it } from 'vitest';
-import { buildTrap, buildTurret, newBase } from './base.ts';
+import { newBase } from './base.ts';
 import {
   BOSS_SKILL,
   BRUTE,
@@ -14,7 +14,6 @@ import {
   TRAIT_WORDS,
   TURRET,
   WEAPONS,
-  stockOf,
   type EnemyKind,
   type GunClass,
 } from './data.ts';
@@ -23,7 +22,7 @@ import { shamblerHp } from './hordelookup.ts';
 import type { Bullet, Enemy, HordeState } from './hordetypes.ts';
 import type { HigherMode } from './data.ts';
 import { useSkill } from './skills.ts';
-import { enemy, horror, landed, setup } from './testing.ts';
+import { enemy, horror, landed, setup, withTrap, withTurret } from './testing.ts';
 
 /** A fight in `mode` (none: Normal) with nothing to spawn, nobody shooting. */
 function fight(mode?: HigherMode): HordeState {
@@ -218,14 +217,8 @@ describe('what never carries a class (ID-237)', () => {
 
   it('spikes', () => {
     same((mode) => {
-      const r = buildTrap(
-        newBase(),
-        stockOf({ scrap: 999, wood: 999, metal: 0, concrete: 0 }),
-        'spikes',
-        1,
-      );
-      if (!r.ok) throw new Error(r.code);
-      const s = newHorde(1, { ...setup(), base: r.base });
+      const r = withTrap(newBase(), 'spikes', 1);
+      const s = newHorde(1, { ...setup(), base: r });
       s.toSpawn = 0;
       s.defenders = [];
       for (const p of s.posts) p.defenderId = null;
@@ -311,16 +304,8 @@ describe('what carries a class (ID-237)', () => {
 
   it('a turret’s bullet never has one, and a turret deals its damage whatever the kind', () => {
     let base = newBase();
-    const r = buildTurret(
-      base,
-      stockOf({ scrap: 999, wood: 999, metal: 0, concrete: 0 }),
-      true,
-      'tower',
-      0,
-      5,
-    );
-    if (!r.ok) throw new Error(r.code);
-    base = r.base;
+    const r = withTurret(base, 'tower', 0, 5);
+    base = r;
     const s = newHorde(1, { ...setup(), base });
     s.toSpawn = 0;
     s.defenders = [];

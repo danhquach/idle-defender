@@ -97,7 +97,8 @@ loot, and the further you push into danger, the more you can win — or lose.
   `data.ts` cuts the game to one loop: fight a horde → result screen → next
   horde. There is no build panel, so the world map, patrols, building,
   research, the workbench, the camp level and the perk screen can't be
-  reached. The full game is being removed (screens gone in ID-375).
+  reached. The full game is removed (screens in ID-375, rules in ID-376); the sections
+  that describe it record the original design.
   - Each horde-only fight is on its own fresh base: the one layer (Concrete,
     gate at row 6) at full HP and a tower for each squad slot. No repair
     step, and no damage carries over.
@@ -6625,8 +6626,8 @@ offline progress works across sessions.
 - Defender death in hordes (only patrols can kill).
 
 
-Cut (ID-066, the horde-only build; the full game is being removed, screens gone in
-ID-375; core rules and state still behind `HORDE_ONLY`):
+Cut (ID-066, the horde-only build; the full game is removed: screens in ID-375, rules in
+ID-376; its saved state goes in ID-377. Sections describing it record the original design):
 
 - The build panel and the build scene: walls, tiers, posts, turrets, traps,
   repairs, batteries and the generator.
@@ -7436,7 +7437,8 @@ original outline.
   scripted player; the tests in `src/core/balance/` hold the targets (Horde 1
   always won, Hordes 1–2 in 3–5 minutes, difficulty rising, a win paying
   for its repairs, a camp that doesn't build stalling by Horde 5), and
-  `npm run balance` (Node 22.6 or later) prints the full table for tuning.
+  `npm run balance` printed the full table for tuning (removed with the full
+  game's rules, ID-376, with the tests of that curve).
   Scrap and slots (ID-179, `data.ts`): `SQUAD_SCRAP` { base 10, perHorde 5 },
   `SQUAD_SLOT_COSTS` [500, 1,200], `STASH_SLOT` { add 10, costs [150, 250, 400,
   600] }, `SQUAD_LINE_WIDE` (the 7 and 8 fill orders); `SQUAD_CAP` (6) and

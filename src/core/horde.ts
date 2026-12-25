@@ -437,67 +437,6 @@ export function tickInPlace(s: HordeState, dt: number): HordeState {
   return s;
 }
 
-/**
- * The base after a fight: each built segment keeps the fight's HP, rounded up (a
- * sliver left standing stays standing) and capped at the base's max HP (so an
- * in-fight Bulwark never sticks); under Fortify, scaled back by its factor first.
- * Returns a new base.
- */
-export function baseAfter(base: Base, horde: HordeState): Base {
-  const b = structuredClone(base);
-  const match =
-    b.layers.length === horde.layers.length &&
-    b.layers.every(
-      (l, i) =>
-        l.column === horde.layers[i]!.column &&
-        l.slots.every((slot, row) => {
-          const seg = horde.layers[i]!.segments[row];
-          return (
-            seg !== undefined &&
-            seg.kind === (slot?.kind ?? null) &&
-            seg.tier === (slot?.tier ?? null)
-          );
-        }),
-    );
-  const sameTurrets =
-    b.turrets.length === horde.turrets.length &&
-    b.turrets.every((t, i) => {
-      const h = horde.turrets[i]!;
-      return (
-        h.mount === t.mount && h.column === t.column && h.row === t.row && spotOf(h) === spotOf(t)
-      );
-    });
-  const sameTraps =
-    b.traps.length === horde.traps.length &&
-    b.traps.every((t, i) => horde.traps[i]!.kind === t.kind && horde.traps[i]!.row === t.row);
-  if (!match || !sameTurrets || !sameTraps) {
-    throw new RangeError('baseAfter: the horde was not fought on this base');
-  }
-  // Turrets keep their exact wear, so a few shots per horde still add up (a whole-point
-  // round-up would erase every shot's 0.2).
-  b.turrets.forEach((t, i) => {
-    t.condition = Math.min(MAX_CONDITION, Math.max(0, horde.turrets[i]!.condition));
-  });
-  b.traps.forEach((t, i) => {
-    t.durability = Math.min(t.durability, Math.max(0, horde.traps[i]!.durability));
-  });
-  b.layers.forEach((l, i) => {
-    l.slots.forEach((slot, row) => {
-      // EPS: float noise from card maths (150 + 1e-12) must not round up a whole point.
-      // Fortify's extra HP lasts the fight: the base keeps the same share of its own max.
-      // So does a Construction worker's extra max HP (ID-149): the same share, of the max without it.
-      if (slot) {
-        const fortifyFactor = perkFactor(horde, 'fortify', PERK.fortify);
-        const seg = horde.layers[i]!.segments[row]!;
-        const share = seg.maxHp > 0 ? (seg.maxHp - (seg.built ?? 0)) / seg.maxHp : 1;
-        const hp = Math.ceil((seg.hp * share) / fortifyFactor - EPS);
-        slot.hp = Math.min(slot.maxHp, Math.max(0, hp));
-      }
-    });
-  });
-  return b;
-}
-
 /** Focuses every defender on enemy `enemyId` (null clears); returns a new state. */
 export function setFocus(state: HordeState, enemyId: number | null): HordeState {
   if (

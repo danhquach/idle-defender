@@ -1,50 +1,20 @@
 // Design §7, as built ID-017: basic traps (spikes, barbed wire) on the outer layer's
-// strip, built between hordes, triggered once per enemy, worn down and broken but
+// strip, standing on the base, triggered once per enemy, worn down and broken but
 // never destroyed.
 import { describe, expect, it } from 'vitest';
-import {
-  buildTrap,
-  newBase,
-  removeTrap,
-  repairAll,
-  repairAllCost,
-  repairTrap,
-  trapRefund,
-  trapRepairCost,
-  type Base,
-  type TrapKind,
-} from './base.ts';
-import {
-  ENEMIES,
-  SEGMENTS,
-  STEP,
-  TRAP_DURABILITY,
-  TRAP_STRIP,
-  TRAPS,
-  type Stock,
-  stockOf,
-} from './data.ts';
-import { finishHorde, newGame } from './game.ts';
-import { baseAfter, newHorde, tick } from './horde.ts';
+import { newBase, type Base, type TrapKind } from './base.ts';
+import { ENEMIES, STEP, TRAP_DURABILITY, TRAP_STRIP, TRAPS } from './data.ts';
+import { newHorde, tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, withTrap } from './testing.ts';
 
-const RICH: Stock = stockOf({ scrap: 999, wood: 999, metal: 0, concrete: 0 });
 /** Inside the strip, level with row 1. */
 const IN = { x: TRAP_STRIP.x + TRAP_STRIP.width / 2, y: 120 };
 const STRIDE = ENEMIES.shambler.speed * STEP;
 
 /** The starting base with traps at `cells`. */
-function baseWith(...cells: [TrapKind, number][]): Base {
-  let base = newBase();
-  let stock = RICH;
-  for (const [kind, row] of cells) {
-    const r = buildTrap(base, stock, kind, row);
-    if (!r.ok) throw new Error(r.code);
-    ({ base, stock } = r);
-  }
-  return base;
-}
+const baseWith = (...cells: [TrapKind, number][]): Base =>
+  cells.reduce((base, [kind, row]) => withTrap(base, kind, row), newBase());
 
 /** A horde on `base` with no spawns left and nobody on a post. */
 function fight(base: Base): HordeState {
@@ -55,106 +25,6 @@ function fight(base: Base): HordeState {
   for (const p of s.posts) p.defenderId = null;
   return s;
 }
-
-describe('trap build actions', () => {
-  it('builds a trap in a free cell for its cost, at full durability, kept in row order', () => {
-    const r = buildTrap(baseWith(['wire', 3]), RICH, 'spikes', 1);
-    expect(r.ok && r.base.traps).toEqual([
-      { kind: 'spikes', row: 1, durability: TRAP_DURABILITY },
-      { kind: 'wire', row: 3, durability: TRAP_DURABILITY },
-    ]);
-    expect(r.ok && r.stock).toEqual(stockOf({ scrap: 989, wood: 984, metal: 0, concrete: 0 }));
-    const w = buildTrap(newBase(), RICH, 'wire', 0);
-    expect(w.ok && w.stock).toEqual(stockOf({ scrap: 984, wood: 989, metal: 0, concrete: 0 }));
-  });
-
-  it('needs no research: a new game can build both', () => {
-    const g = newGame();
-    expect(buildTrap(g.base, g.stock, 'spikes', 0).ok).toBe(true);
-    expect(buildTrap(g.base, g.stock, 'wire', 0).ok).toBe(true);
-  });
-
-  it('refuses a taken cell and short materials, without changing anything', () => {
-    const base = baseWith(['spikes', 2]);
-    expect(buildTrap(base, RICH, 'wire', 2)).toEqual({ ok: false, code: 'slot-taken' });
-    expect(buildTrap(base, RICH, 'spikes', 2)).toEqual({ ok: false, code: 'slot-taken' });
-    const poor = stockOf({ scrap: 9, wood: 99, metal: 0, concrete: 0 });
-    expect(buildTrap(newBase(), poor, 'spikes', 0)).toEqual({
-      ok: false,
-      code: 'short',
-      material: 'scrap',
-      short: true,
-    });
-    expect(base.traps).toHaveLength(1);
-  });
-
-  it('throws on a programmer error: unknown kind or a row off the strip', () => {
-    expect(() => buildTrap(newBase(), RICH, 'mines' as TrapKind, 0)).toThrow(RangeError);
-    expect(() => buildTrap(newBase(), RICH, 'spikes', SEGMENTS)).toThrow(RangeError);
-    expect(() => buildTrap(newBase(), RICH, 'spikes', -1)).toThrow(RangeError);
-    expect(() => buildTrap(newBase(), RICH, 'spikes', 1.5)).toThrow(RangeError);
-    expect(() => repairTrap(newBase(), RICH, 0)).toThrow(RangeError);
-    expect(() => removeTrap(newBase(), RICH, 0)).toThrow(RangeError);
-  });
-
-  it('repairs for its cost × the missing share, rounded up; refuses at full', () => {
-    const base = baseWith(['spikes', 0]);
-    expect(repairTrap(base, RICH, 0)).toEqual({ ok: false, code: 'nothing-to-repair' });
-    base.traps[0]!.durability = 20; // a third missing: 5 Wood, 3.33 → 4 Scrap
-    expect(trapRepairCost(base.traps[0]!)).toEqual(
-      stockOf({ scrap: 4, wood: 5, metal: 0, concrete: 0 }),
-    );
-    const r = repairTrap(base, RICH, 0);
-    expect(r.ok && r.base.traps[0]!.durability).toBe(TRAP_DURABILITY);
-    expect(r.ok && r.stock).toEqual(stockOf({ scrap: 995, wood: 994, metal: 0, concrete: 0 }));
-    base.traps[0]!.durability = 0; // broken: the build cost
-    expect(trapRepairCost(base.traps[0]!)).toEqual(
-      stockOf({ scrap: 10, wood: 15, metal: 0, concrete: 0 }),
-    );
-    expect(repairTrap(base, stockOf({ scrap: 9, wood: 99, metal: 0, concrete: 0 }), 0)).toEqual({
-      ok: false,
-      code: 'short',
-      material: 'scrap',
-      short: true,
-    });
-  });
-
-  it('removes for half its cost × its durability share, rounded down, and frees the cell', () => {
-    const base = baseWith(['wire', 1], ['spikes', 4]);
-    expect(trapRefund(base.traps[0]!)).toEqual(
-      stockOf({ scrap: 7, wood: 5, metal: 0, concrete: 0 }),
-    );
-    base.traps[1]!.durability = 10; // a sixth: 2.5 → 2 Wood, 1.67 → 1 Scrap
-    expect(trapRefund(base.traps[1]!)).toEqual(
-      stockOf({ scrap: 1, wood: 2, metal: 0, concrete: 0 }),
-    );
-    base.traps[1]!.durability = 0;
-    expect(trapRefund(base.traps[1]!)).toEqual(
-      stockOf({ scrap: 0, wood: 0, metal: 0, concrete: 0 }),
-    );
-    const r = removeTrap(base, RICH, 0);
-    expect(r.ok && r.base.traps).toEqual([{ kind: 'spikes', row: 4, durability: 0 }]);
-    expect(r.ok && r.stock).toEqual(stockOf({ scrap: 1006, wood: 1004, metal: 0, concrete: 0 }));
-    expect(r.ok && buildTrap(r.base, r.stock, 'spikes', 1).ok).toBe(true);
-  });
-
-  it('Repair all repairs traps with the walls, all or nothing', () => {
-    const base = baseWith(['spikes', 0], ['wire', 1]);
-    base.traps[0]!.durability = 0;
-    base.traps[1]!.durability = 15;
-    base.layers[0]!.slots[0]!.hp -= 100;
-    const cost = repairAllCost(base);
-    // Spikes 15 Wood 10 Scrap; wire half of 10 Wood 15 Scrap → 5, 7.5 → 8; the wood wall half of 10 Wood 5 Scrap → 5, 3.
-    expect(cost).toEqual(stockOf({ scrap: 21, wood: 25, metal: 0, concrete: 0 }));
-    const r = repairAll(base, RICH);
-    expect(r.ok && r.base.traps.map((t) => t.durability)).toEqual([30, 30]);
-    expect(repairAll(base, { ...cost, scrap: cost.scrap - 1 }).ok).toBe(false);
-    const full = baseWith(['spikes', 0]);
-    expect(repairAll(full, RICH)).toEqual({ ok: false, code: 'nothing-to-repair' });
-    full.traps[0]!.durability = 29;
-    expect(repairAll(full, RICH).ok).toBe(true);
-  });
-});
 
 describe('traps in a fight', () => {
   it('spikes deal their damage once to each enemy that enters, costing 1 durability each', () => {
@@ -259,27 +129,5 @@ describe('traps in a fight', () => {
     s = tick(s, 3 * STEP);
     expect(s.enemies[0]!.hp).toBe(20 - 2 * TRAPS.spikes.damage);
     expect(s.traps.map((t) => t.hit)).toEqual([[e.id], [e.id]]);
-  });
-});
-
-describe('traps between hordes', () => {
-  it('keep their wear after a fight and are never removed by one', () => {
-    const base = baseWith(['spikes', 1], ['wire', 3]);
-    const s = fight(base);
-    s.traps[0]!.durability = 0;
-    s.traps[1]!.durability = 12;
-    expect(baseAfter(base, s).traps).toEqual([
-      { kind: 'spikes', row: 1, durability: 0 },
-      { kind: 'wire', row: 3, durability: 12 },
-    ]);
-    s.outcome = 'lost';
-    const g = finishHorde({ ...newGame(), base }, s, 0);
-    expect(g.base.traps.map((t) => t.durability)).toEqual([0, 12]);
-  });
-
-  it('refuses a horde fought with other traps', () => {
-    const s = fight(baseWith(['spikes', 1]));
-    expect(() => baseAfter(baseWith(['wire', 1]), s)).toThrow(RangeError);
-    expect(() => baseAfter(newBase(), s)).toThrow(RangeError);
   });
 });

@@ -3,7 +3,7 @@
 // later bosses carry one squad skill (Toxic Bomb, Howl, Fling) that aims at the survivors, and each
 // has its counter. The full game (no clock) is untouched by them.
 import { describe, expect, it } from 'vitest';
-import { buildTurret, newBase } from './base.ts';
+import { newBase } from './base.ts';
 import { chooseCard, eligible } from './cards.ts';
 import {
   BOSS_SKILL,
@@ -33,7 +33,7 @@ import { SQUAD_CARDS } from './hordeonly.ts';
 import { WALL_GUN } from './hordeshots.ts';
 import type { Enemy, HordeSetup, HordeState, UpgradeId } from './hordetypes.ts';
 import { effHorde, modeBosses, type Mode } from './modes.ts';
-import { enemy, horror, setup } from './testing.ts';
+import { enemy, horror, setup, withTurret } from './testing.ts';
 import { timedWon } from './timedhorde.ts';
 import { hordeBosses } from './waves.ts';
 
@@ -707,16 +707,8 @@ describe('Fling', () => {
 
   it('turrets and the wall gun keep firing on a Howl-stunned squad', () => {
     let base = newBase();
-    const r = buildTurret(
-      base,
-      { scrap: 999, wood: 999, metal: 0, concrete: 0 } as never,
-      true,
-      'tower',
-      0,
-      5,
-    );
-    if (!r.ok) throw new Error(r.code);
-    base = r.base;
+    const r = withTurret(base, 'tower', 0, 5);
+    base = r;
     const s = held(quiet(30, { base }), 'wall-machine-gun');
     s.gunDps = 12;
     for (const d of s.defenders) d.stunnedUntil = 1e9;
