@@ -871,7 +871,6 @@ export function createHud(
   let banning = false;
   // When the pick opened (performance.now), for the key guard.
   let offerOpenedAt = 0;
-  void 0;
   // Momentum's chip flash (ID-245): the last reload seen and when its flash ends (performance.now).
   let momentumReloadSeen: number | undefined;
   let momentumFlashUntil = 0;
