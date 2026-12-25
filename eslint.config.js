@@ -62,6 +62,19 @@ const pureCore = {
   ],
 };
 
+const maxFunction = (max) => ['error', { max, skipBlankLines: true, skipComments: true }];
+/** Files with a function over the cap, each capped at its longest one today. */
+const LONG_FUNCTIONS = {
+  'src/ui/app.ts': 1346, // start
+  'src/ui/hud.ts': 1704, // createHud
+  'src/ui/inventory.ts': 1144, // createInventory
+  'src/ui/mapview.ts': 470, // createMapView
+  'src/ui/menu.ts': 591, // createMenu
+  'src/ui/render.ts': 520, // drawScene
+  'src/ui/researchcenter.ts': 445, // createResearchCenter
+  'src/ui/squadroster.ts': 961, // createRoster
+};
+
 export default tseslint.config(
   { ignores: ['dist/', 'coverage/', 'node_modules/', '.claude/', '.cache/'] },
   js.configs.recommended,
@@ -85,5 +98,16 @@ export default tseslint.config(
     files: ['**/*.{js,mjs,ts}'],
     rules: { 'max-lines': ['error', { max: 2500, skipBlankLines: true, skipComments: true }] },
   },
+  // Functions too (ID-381): 300 lines at most. The files already over are named with their longest
+  // function's length: lower the number when that function shrinks, never raise it.
+  {
+    files: ['**/*.{js,mjs,ts}'],
+    ignores: ['**/*.test.ts', 'e2e/**'],
+    rules: { 'max-lines-per-function': maxFunction(300) },
+  },
+  ...Object.entries(LONG_FUNCTIONS).map(([file, max]) => ({
+    files: [file],
+    rules: { 'max-lines-per-function': maxFunction(max) },
+  })),
   prettier,
 );
