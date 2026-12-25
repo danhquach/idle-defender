@@ -3,8 +3,6 @@
 // detail's Needs line, the Combine words per grade, the slot and name colours, the Salvage ask,
 // the node art, and the CSS tokens and rules that colour them. Text reaches the page only through
 // textContent.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
@@ -21,8 +19,9 @@ import * as invPanelsModule from './invpanels.ts';
 import { slotFace } from './invpanels.ts';
 import { createResearchCenter, nodeFace, researchOffer } from './researchcenter.ts';
 import { ART_URLS, techArt } from './sprites.ts';
+import { readPageCss } from './pagecss-source.ts';
 
-const css = readFileSync(resolve(__dirname, '../page.css'), 'utf8');
+const css = readPageCss();
 
 const gun = (uid: string, base: WeaponId, rarity: Rarity): OwnedWeapon => ({
   uid,

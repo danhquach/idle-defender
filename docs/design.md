@@ -7195,7 +7195,7 @@ original outline.
   if any location lacks its icon.
 - **As built (ID-056):** a **UI kit** the rest of the redesign builds on.
   Every colour, size, radius and gap is a custom property on `:root` in
-  `src/page.css`; component rules take colours only from those tokens (a
+  `src/styles/base.css`; component rules take colours only from those tokens (a
   test fails on any colour literal outside `:root`, or on a token used but
   never defined). The **type scale** has two display sizes (2.25 and
   1.75 rem, for the top bar and build panel from ID-058 on) over title,

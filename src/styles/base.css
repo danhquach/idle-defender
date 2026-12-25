@@ -1,0 +1,255 @@
+/* The title font, the UI kit's tokens, the page's base elements and the fight's top bar. */
+
+/* The title logo's font (ID-281): Bebas Neue (SIL OFL 1.1, assets/fonts/OFL-bebas-neue.txt),
+   cut down to the logo's letters. Served from the game itself (CSP font-src 'self'). */
+@font-face {
+  font-family: 'Long Hold Title';
+  src: url('../assets/fonts/bebas-neue-title.woff') format('woff');
+  font-display: block;
+}
+
+/* The UI kit (design §15, ID-056): every colour, size, radius and gap the rules below use.
+   Component rules take colours only from these tokens; a test holds text pairs to WCAG AA. */
+:root {
+  /* The top bar's Research button with its 8px gap (ID-263): 100px as the labelled button from
+     1231px. Everything left of it, in the top row, is pushed left by this much. */
+  --research-w: 42px;
+  --research-btn: 34px;
+
+  /* Surfaces */
+  --color-bg: #15171a;
+  --color-surface-sunken: #1b1d20;
+  --color-surface: #24262a;
+  --color-surface-hover: #2d3035;
+  --color-surface-active: #363a40;
+  --color-bar-bg: rgb(21 23 26 / 75%);
+  --color-label-bg: rgb(21 23 26 / 85%);
+  --color-toast-bg: rgb(21 23 26 / 88%);
+  --color-panel-bg: rgb(21 23 26 / 92%);
+  --color-panel-solid: rgb(21 23 26);
+  --color-menu-bg: rgb(21 23 26 / 97%);
+  --color-scrim: rgb(0 0 0 / 55%);
+  --color-intro-dim: rgb(0 0 0 / 70%);
+  --color-intro-shade-top: rgb(0 0 0 / 45%);
+  --color-intro-shade-bottom: rgb(21 23 26 / 90%);
+  --color-intro-title-edge: rgb(0 0 0 / 85%);
+  /* The phone title art's fade mask (ID-281): only its alpha counts. */
+  --color-intro-art-mask: rgb(0 0 0);
+  --color-shadow: rgb(0 0 0 / 60%);
+
+  /* Lines */
+  --color-border: #4a4740;
+  --color-border-strong: #5e5546;
+  --color-border-disabled: #3a3833;
+  --color-divider: #3a3733;
+  --color-accent: #c9b98f;
+  --color-accent-hover: #e8dcb8;
+  /* The accent as a wash: the selected Roster card's fill (ID-180). */
+  --color-accent-soft: rgb(201 185 143 / 18%);
+  --color-focus: #e0d9c8;
+
+  /* Text */
+  --color-text: #d8d4cc;
+  --color-text-muted: #b3ada2;
+  --color-text-subtle: #a8a296;
+  --color-text-disabled: #9d978c;
+  --color-text-faint: #948f86;
+  --color-text-on-accent: #1b1a18;
+  --color-cost-short: #ff8a80;
+
+  /* Status */
+  --color-danger: #c43b3b;
+  --color-danger-hover: #e05555;
+  --color-danger-bg: #3a1c1c;
+  --color-danger-bg-hover: #4a2020;
+  --color-danger-surface: #2a1717;
+  --color-danger-text: #f0b4b4;
+  /* The Roster's bandage on an injured portrait (ID-220): gauze, its weave, a dried stain. */
+  --color-gauze: #e8dcc0;
+  --color-gauze-weave: #d3c4a2;
+  --color-gauze-stain: #8a3a2c;
+  --color-bandage-shadow: rgb(0 0 0 / 55%);
+  /* Text on solid danger red, and the swarm alarm's glows (ID-121). */
+  --color-on-danger: #ffffff;
+  --color-swarm-glow: rgb(196 59 59 / 80%);
+  --color-swarm-edge: rgb(196 59 59 / 32%);
+  --color-swarm-edge-soft: rgb(196 59 59 / 45%);
+  /* A mask's opaque stop. */
+  --color-mask: #000000;
+  --color-warning-bg: rgb(60 18 18 / 90%);
+  --color-boss: #d2453c;
+  --color-boss-bg: rgb(40 16 16 / 85%);
+  --color-warn: #e0b84a;
+  --color-warn-border: #8a6d1f;
+  --color-warn-bg: #2a2412;
+  --color-ok-border: #3d5a3d;
+  --color-ok-text: #b9d6b0;
+  --color-ready: #3fbf5a;
+  /* Squad Power against Recommended (ID-098): at or above, within 15% below, further below. */
+  --color-band-ok: #7cc47f;
+  --color-band-close: #e0b84a;
+  --color-band-short: #e86a6a;
+  /* The band colour in use: set by [data-band] on a power line or meter. */
+  --power-color: var(--color-text-muted);
+  /* The result panel body's gap (ID-200): set on the body, read by its "more below" cue. */
+  --scroll-gap: var(--space-10);
+  --color-synergy: #e9c46a;
+  --color-reason: #c98a6a;
+  --color-armed: #ffe066;
+  /* A held fight's dim over the field (ID-165). */
+  --color-paused-veil: rgb(0 0 0 / 30%);
+  /* The fight's marks in Help (ID-168), as the render modules draw them (COLOR in renderbase.ts, BOSS_LOOK.roar in renderenemy.ts). */
+  --color-mark-hp: #5ec24a;
+  --color-mark-hp-lost: #c43b3b;
+  --color-mark-ammo: #e8b04a;
+  --color-mark-edge: #1b1a18;
+  --color-mark-ammo-empty: #4a443a;
+  --color-mark-roar: rgb(255 176 32 / 55%);
+  /* The squad skills in Help (ID-340), as renderbase.ts draws their wind-up glows (WIND_COLOUR). */
+  --color-mark-toxic: #2fd6b8;
+  --color-mark-howl: #b48cff;
+  --color-mark-fling: #ff7ac8;
+  /* Damage numbers in Help (ID-262), as renderbase.ts draws them (COLOR.pop*). */
+  --color-pop-hit: #f4f1ea;
+  --color-pop-crit: #ffd23f;
+  --color-pop-top: #ff8c1a;
+  --color-pop-weak: #6ee7ff;
+  --color-net-rim: #7fe3ff;
+  --color-art-rim: rgb(255 255 255 / 55%);
+  --color-art-plate: #d8d3c2;
+  --color-pop-resist: #9aa0a6;
+  --color-pop-wall: #ff8a7a;
+  --color-pop-edge: rgb(17 17 16 / 85%);
+  /* Adrenaline's boost (ID-245), as renderenemy.ts draws it (BOSS_LOOK.rush): 20% amber, 35% red-orange. */
+  --color-rush: #ffb52e;
+  --color-rush-heavy: #ff5a2a;
+
+  /* Card rarity (design §8) and recruits */
+  --color-common: #6b6b6b;
+  --color-rare: #3f7fd0;
+  --color-rare-text: #7fb0ec;
+  --color-epic: #9a5ad6;
+  --color-epic-text: #c19aec;
+  --color-recruit: #4f6f94;
+  /* Offer card plates and the epic shine (ID-103): rarity light behind the icon. */
+  --color-rare-glow: rgb(63 127 208 / 30%);
+  --color-epic-glow: rgb(154 90 214 / 38%);
+  /* Stronger on a phone, where the plate is small (ID-103). */
+  --color-rare-glow-strong: rgb(63 127 208 / 48%);
+  --color-epic-glow-strong: rgb(154 90 214 / 56%);
+  --color-epic-shine: rgb(255 240 255 / 14%);
+  /* A recruit's offer card: olive drab, apart from every rarity's colour. */
+  --color-recruit-card: #7a8648;
+
+  /* Weapon rarity (ID-067), each AA on the panel and on a surface. */
+  --rarity-rusty: #c98a6a;
+  --rarity-common: #b3ada2;
+  --rarity-military: #7fb0ec;
+  --rarity-prototype: #c19aec;
+  --rarity-relic: #e9c46a;
+  /* Gun grades (ID-305): orange and red, each also marked by a glow and a pip, and Mythic by a double frame. */
+  --rarity-legendary: #ff7a1a;
+  --rarity-mythic: #ff4577;
+  /* An Inventory slot's fill (ID-092): its rarity mixed into a mid grey, light enough
+     that a dark gun with its pale rim reads on it. */
+  --slot-rusty: #8f7569;
+  --slot-common: #858582;
+  --slot-military: #6e86a3;
+  --slot-prototype: #8c7ca3;
+  --slot-relic: #ab9969;
+  --slot-legendary: #b07a4c;
+  --slot-mythic: #b0566e;
+  /* Gun class badge (ID-254): a colour per class, on a dark plate that is the page background. */
+  --class-light: #7cc4f0;
+  --class-medium: #f2efe6;
+  --class-heavy: #f0994a;
+  --class-spread: #f08fc0;
+  --class-badge-bg: var(--color-bg);
+  --color-gun-rim: rgb(240 236 224 / 85%);
+  --slot-size: 64px;
+
+  /* Type scale: display sizes for titles and big numbers (first used by the top bar,
+     ID-058 on), body sizes for the rest. */
+  --font-body: system-ui, sans-serif;
+  --font-display: system-ui, sans-serif;
+  --font-title: 'Long Hold Title', var(--font-display);
+  --font-mono: ui-monospace, monospace;
+  --text-display-lg: 2.25rem;
+  --text-display: 1.75rem;
+  --text-title: 1.25rem;
+  --text-heading: 1rem;
+  --text-body: 0.875rem;
+  --text-body-sm: 0.8125rem;
+  --text-sm: 0.75rem;
+  --text-xs: 0.6875rem;
+  --text-2xs: 0.625rem;
+
+  /* Radii */
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 10px;
+  --radius-round: 50%;
+
+  /* Spacing */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-24: 24px;
+
+  /* Where the fight's held cards strip ends (ID-113): set on the HUD by its script, 0
+     while it is hidden; and how far that pushes a phone's boss bars down. */
+  --hud-held-bottom: 0px;
+  --hud-held-push: 0px;
+
+  color-scheme: dark;
+  font-family: var(--font-body);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+.view {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* The backdrop's canvas (ID-087), under the scene's: clicks land on the scene's. */
+.view-under {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hud-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: var(--space-8) var(--space-16);
+  /* Clear of the Scrap chip and the World map, Roster, Weapons and Menu buttons on the right. */
+  padding-right: calc(460px + var(--research-w));
+  background: var(--color-bar-bg);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}

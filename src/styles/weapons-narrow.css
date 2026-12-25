@@ -1,0 +1,112 @@
+/* The camp window and Weapons in a narrow window. */
+
+/* A narrow window: the details go under the grid, with their own scroll. */
+@media (max-width: 640px) {
+  /* The camp window (ID-183): the screen's width, flush under the top bar. */
+  .camp-scrim {
+    padding: 52px 0 0;
+  }
+
+  .camp-dialog {
+    width: 100%;
+    border-width: 0 0 1px;
+    border-radius: 0 0 14px 14px;
+  }
+
+  .camp-dialog[data-tab='weapons'] {
+    height: 100%;
+    border-bottom: 0;
+    border-radius: 0;
+  }
+
+  .camp-head {
+    padding: var(--space-6) var(--space-10) 0;
+  }
+
+  .camp-tab {
+    min-height: 40px;
+    padding: 0 var(--space-10);
+  }
+
+  .camp-tools .hud-button {
+    min-height: 40px;
+    padding: 0 var(--space-8);
+  }
+
+  .camp-close {
+    width: 40px;
+    height: 40px;
+  }
+
+  .camp-foot {
+    padding: var(--space-6) var(--space-10);
+  }
+
+  .camp-done {
+    min-height: 40px;
+  }
+
+  .inv-panel {
+    flex-direction: column;
+  }
+
+  /* A set height, not a cap: the grid above never grows or shrinks from gun to gun. When the
+     dock is taller than the box (ID-257: at 320 px it ran past the box, under the camp
+     window's Close), the box scrolls down to the last button; where it fits, only the lines
+     scroll (ID-198). */
+  .inv-details {
+    width: auto;
+    height: 55%;
+    border-top: 1px solid var(--color-divider);
+    border-left: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  /* The confirm on one row: the 3 guns it uses up, then the one it makes; its name under. */
+  .inv-combine-confirm {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-4) var(--space-16);
+  }
+
+  /* Tighter on a phone, so a confirm's tiles, name and DPS all show above the dock; about one
+     line (the gun's name) always shows above it (ID-257). */
+  .inv-details-info {
+    min-height: 1lh;
+    padding: var(--space-8) var(--space-16);
+  }
+
+  .inv-combine-confirm > :nth-child(1) {
+    grid-area: 1 / 1;
+  }
+
+  .inv-combine-confirm > :nth-child(2) {
+    grid-area: 2 / 1;
+  }
+
+  .inv-combine-confirm > :nth-child(3) {
+    grid-area: 1 / 2;
+  }
+
+  .inv-combine-makes {
+    display: contents;
+  }
+
+  .inv-combine-makes > .inv-combine-list {
+    grid-area: 2 / 2;
+  }
+
+  .inv-combine-about {
+    grid-area: 3 / 1 / 4 / 3;
+  }
+
+  /* The full width holds a squad of 6 on one row, leaving the gun's lines more room; never more
+     than 6 columns, so a wide row doesn't squeeze each name into 48 px (ID-213). */
+  .inv-equip {
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(max(48px, calc((100% - 5 * var(--space-6)) / 6)), 1fr)
+    );
+  }
+}

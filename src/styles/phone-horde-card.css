@@ -1,0 +1,121 @@
+/* Phone shell: difficulty, the horde card, sheet odds and ends and the result sheet's box. */
+
+@media (pointer: coarse) and (max-height: 540px) {
+  /* The difficulty pick (ID-299) over the skills in the 208 px foot column: a 44 px select,
+     its label read out only (the select says "Normal"), like the skills'. */
+  .hud-debrief .hud-mode-pick > .hud-horde-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .hud-debrief .hud-mode-select {
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  /* The horde card, tightened (ID-278): 4 px between its text lines and 8 px around the select
+     and the mode buttons (the row's 4 px margin and the 4 px gap), so the mode row, its one-line
+     note, the select, Power and the win cost fit without scrolling at 862 x 303 and 667 x 320.
+     The Power words stay on one line (10 px at 640 px, 11 px from 667 px up, by viewport
+     units, as no width query decides the shell); its badge, the win cost and the Fit pill take
+     the next (ID-374). */
+  .hud-debrief .hud-horde-ready {
+    gap: 0 var(--space-8);
+  }
+
+  .hud-debrief .hud-horde-power,
+  .hud-debrief .hud-horde-fit {
+    font-size: clamp(10px, 1.65vw, 11px);
+    line-height: 14px;
+    white-space: nowrap;
+  }
+
+  /* A longer line ("… for 8" with a bought squad slot) has no room for its badge (ID-374): the words
+     take the whole first line and the badge leads the next, beside the win cost, so nothing runs past
+     the card's edge and the card grows by no line. The line's box steps aside (its colour and size
+     still reach the two); a screen reader reads words, badge, win cost, as before. */
+  .hud-debrief .hud-horde-power:not(.hud-horde-injury) {
+    display: contents;
+  }
+
+  .hud-debrief .hud-horde-power-text {
+    flex: 1 0 100%;
+    white-space: nowrap;
+  }
+
+  /* The "try Horde 8 to farm" and "no beaten horde" hints are not drawn here: the card has no
+     room for them beside the mode row, select, Power and win cost (designer sign-off, ID-278),
+     and the open select marks the horde to farm. A screen reader still reads them. */
+  .hud-debrief .hud-horde-hint:not(.hud-horde-fit-hint) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .hud-debrief .hud-horde-power:not(.hud-horde-injury) {
+    flex: 1 0 100%;
+  }
+
+  .hud-debrief .hud-horde-band {
+    padding: 0 var(--space-4);
+    font-size: 10px;
+    line-height: 13px;
+  }
+
+  /* A sheet header with nothing in it (no pill, tool or status message, as on Research) keeps
+     8 px under it, not the 24 px that controls hang into. */
+  .camp-head:not(
+    :has(
+      .camp-tab:not([hidden]),
+      .camp-tools:not([hidden]) > *,
+      .camp-status:not([hidden]) > :not(:empty)
+    )
+  ) {
+    margin-bottom: 8px;
+  }
+
+  /* The Menu sheet is solid: the panel behind it never shows through. */
+  .menu-scrim .menu {
+    background: var(--color-panel-solid);
+  }
+
+  /* The lit button: the open sheet's, filled with an accent edge toward the sheet. */
+  .roster-button[aria-expanded='true'],
+  .inv-button[aria-expanded='true'],
+  .map-button[aria-expanded='true'],
+  .research-button[aria-expanded='true'],
+  .menu-button[aria-expanded='true'] {
+    background: var(--color-surface-active);
+    box-shadow:
+      inset -3px 0 var(--color-accent),
+      inset -1px 0 var(--color-border-strong),
+      inset 0 -1px var(--color-border);
+    color: var(--color-text);
+  }
+
+  /* --- The squad / result panel (ID-274), between the rails: a definite height (the foot
+     column below needs one), a header across the top, the body at the left, and the foot
+     (the horde's card, the skills, Start) as a column at the right, so the squad, the horde
+     choice and Start show in one view. A short result fills the height too, by intent. --- */
+  .hud-result.hud-debrief {
+    top: 4px;
+    background: var(--color-panel-solid);
+    display: grid;
+    /* The foot column 224 px wide (ID-374): the horde card's power badge and win cost share a line,
+       also in wider fonts, and the skills' cell shows "Gunship Run" whole. */
+    grid-template-columns: minmax(0, 1fr) 224px;
+    grid-template-rows: auto minmax(0, 1fr);
+    max-width: calc(100vw - 96px);
+    height: calc(100dvh - 8px);
+    max-height: calc(100dvh - 8px);
+    width: min(780px, calc(100vw - 96px));
+  }
+}

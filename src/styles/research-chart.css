@@ -1,0 +1,361 @@
+/* The Research Center's chart, tabs and Logistics. */
+
+/* The Research Center (ID-263): the chart (branches down, tiers across, a line from each node
+   to what it unlocks) beside a detail panel, content-sized. ID-264 adds a fourth tier column, the
+   combos, with a purple edge and a line from each of their two parents. The lines are one SVG
+   over the tier columns: the grid has equal rows and columns, so a line's ends are cell centres and no
+   layout is measured. A narrow window stacks the panel under the chart, which scrolls sideways. */
+.research-body {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: var(--space-12);
+  min-height: 0;
+  padding: var(--space-12);
+  overflow-y: auto;
+}
+
+/* The window hides a tab's panel by the attribute; the flex above must not show it (ID-284). */
+.research-body[hidden] {
+  display: none;
+}
+
+.research-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.research-chart {
+  display: grid;
+  grid-template-columns: 72px repeat(4, minmax(124px, 1fr));
+  grid-template-rows: auto repeat(4, 128px);
+  min-width: 568px;
+}
+
+/* Wide enough for the chart (568px) beside the panel (260px) without scrolling; its own dialog,
+   so no tab strip moves. */
+.camp-dialog[data-tab='upgrades'],
+.camp-dialog[data-tab='kit'],
+.camp-dialog[data-tab='grades'],
+.camp-dialog[data-tab='skills'] {
+  width: min(900px, 100%);
+}
+
+/* Ammo & throwables (ID-284 to ID-286): eight rows (the cards; Piercing's has no Unlock) by three columns (Unlock, Mk II, Mk III), so
+   a chain reads left to right. The same chart and lines, 444px at least: no sideways scroll. The
+   rows are 68 px (72 px for seven): eight 72 px rows overflowed the 768 px iPad's dialog by 20 px
+   (measured, ID-296); 8 x 68 + the tier row fits it. */
+.research-chart[data-tab='kit'] {
+  grid-template-columns: 88px repeat(3, minmax(124px, 1fr));
+  grid-template-rows: auto repeat(8, 68px);
+  min-width: 460px;
+}
+
+.research-chart[data-tab='kit'] .research-lines {
+  grid-area: 2 / 2 / 10 / 5;
+}
+
+/* Gun grades (ID-305): one row, two columns (Legendary, Mythic); the chart and its lines as the other
+   tabs', the node as the Upgrades tab's (picture above the words). */
+.research-chart[data-tab='grades'] {
+  grid-template-columns: 88px repeat(2, minmax(124px, 1fr));
+  grid-template-rows: auto 112px;
+  min-width: 360px;
+}
+
+.research-chart[data-tab='grades'] .research-lines {
+  grid-area: 2 / 2 / 3 / 4;
+}
+
+.research-chart[data-tab='grades'] .research-node {
+  margin-inline: var(--space-4);
+  padding-block: var(--space-2);
+}
+
+/* Skills (ID-291): the skill's own tile, then each path's tiers I and II; two rows a skill (Readiness,
+   Firepower), so four rows by three columns, the chart and its lines as the Ammo & throwables tab's.
+   The Airstrike's tile is fixed (free, researched), Gunship Run's is the root of its two rows. */
+.research-chart[data-tab='skills'] {
+  grid-template-columns: 88px repeat(3, minmax(124px, 1fr));
+  grid-template-rows: auto repeat(4, 96px);
+  min-width: 460px;
+}
+
+.research-chart[data-tab='skills'] .research-lines {
+  grid-area: 2 / 2 / 6 / 5;
+}
+
+.research-fixed {
+  cursor: default;
+}
+
+/* A gun grade's picture (ID-305): its gun on a plate in the grade's colours, so the two nodes read
+   as the grades they raise; the same box as every node's picture, the frame inside it. Mythic
+   adds the second thin frame the guns carry. The state dims the plate with the rest. */
+.research-art[data-grade] {
+  box-sizing: border-box;
+  padding: 2px;
+  border: 1px solid var(--rarity-legendary);
+  border-radius: var(--radius-sm);
+  background: var(--slot-legendary);
+  box-shadow: inset 0 0 4px 1px var(--rarity-legendary);
+}
+
+.research-art[data-grade='mythic'] {
+  border-color: var(--rarity-mythic);
+  background: var(--slot-mythic);
+  box-shadow:
+    inset 0 0 0 1px var(--color-bg),
+    inset 0 0 0 2px var(--rarity-mythic),
+    inset 0 0 4px 2px var(--rarity-mythic);
+}
+
+.research-kit-note {
+  margin: 0 0 var(--space-6);
+}
+
+.research-lines {
+  z-index: 0;
+  grid-area: 2 / 2 / 6 / 6;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.research-lines line,
+.research-lines path {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.research-lines line[data-done='true'],
+.research-lines path[data-done='true'] {
+  stroke: var(--color-ok-border);
+}
+
+/* A combo's lines are faint until its node (or a parent) is selected or hovered, purple and
+   dashed while the source is not researched, green and solid once it is: not by hue alone. */
+.research-lines path[data-combo='true'] {
+  stroke: var(--color-epic);
+  stroke-dasharray: 5 4;
+  opacity: 0.25;
+}
+
+.research-lines path[data-combo='true'][data-done='true'] {
+  stroke: var(--color-ok-border);
+  stroke-dasharray: none;
+}
+
+.research-lines path[data-combo='true'][data-active='true'] {
+  opacity: 1;
+}
+
+.research-tier,
+.research-branch,
+.research-group {
+  align-self: center;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* An empty Unlock cell (Piercing Rounds has no unlock, ID-296): a muted dash, no box, under the lines. */
+.research-empty {
+  z-index: 0;
+  align-self: center;
+  justify-self: center;
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+
+.research-tier {
+  grid-row: 1;
+  padding-bottom: var(--space-4);
+  text-align: center;
+}
+
+.research-branch {
+  grid-column: 1;
+}
+
+/* Logistics (ID-312): the dialog as the other tabs', the group's name in a column of its own over
+   its rows, then the branch names and a column a tier (the tier columns and the rows are implicit: a
+   node is placed by its tier and branch, and the script spans the lines layer over them). No column headings: a node's numeral is its tier. The rows are 68 px as the kit's
+   are, and a node is the kit's too (the picture beside the name only, the state line under both). */
+/* 960 px since ID-314: "Gun Runner III" and its "Needs Gun Runner II" line need room on Linux fonts. The
+   fourth column (ID-318) keeps it: a node is a quarter narrower, so a long face ends in an ellipsis instead. */
+.camp-dialog[data-tab='logistics'] {
+  width: min(960px, 100%);
+}
+
+.research-group {
+  grid-column: 1;
+}
+
+/* The rows are `--logi-row` tall, a folded group's one head row `--logi-head` (ID-345; the script lists the tracks in
+   grid-template-rows). Twelve rows (the Block row since ID-345) must fit a 1024x768 window without a scroll, so a
+   row is 52 px; with a group folded there is room for the old 54 px. */
+.research-chart[data-tab='logistics'] {
+  --logi-row: 52px;
+  --logi-head: 36px;
+  grid-auto-columns: minmax(124px, 1fr);
+  grid-auto-rows: var(--logi-row);
+  grid-template-columns: 56px 72px;
+  grid-template-rows: none;
+  min-width: 468px;
+}
+
+.research-chart[data-tab='logistics'][data-folded='true'] {
+  --logi-row: 54px;
+}
+
+/* A group's label is a button (ID-345): its name, a chevron under it, and (folded) its count. */
+.research-chart[data-tab='logistics'] .research-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-height: 36px;
+  min-width: 0;
+  /* 8 px clear of the branch names beside it (ID-347). */
+  margin: 0 var(--space-8) 0 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.research-chart[data-tab='logistics'] .research-group:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.research-chart[data-tab='logistics'] .research-group:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* A folded group is one short row: the name, the count and the chevron on a line, across the chart. */
+.research-chart[data-tab='logistics'] .research-group[aria-expanded='false'] {
+  flex-direction: row;
+  align-self: stretch;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  min-height: 34px;
+  margin: 1px var(--space-4);
+  padding: 0 var(--space-8);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: start;
+}
+
+.research-group-count {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.research-group-chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.research-group[aria-expanded='false'] .research-group-chevron {
+  transform: translateX(-1px) rotate(-45deg);
+}
+
+.research-none {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* A name that wraps splits in halves, not "Extra Reroll" over a lone "I". */
+.research-chart[data-tab='logistics'] .research-node-name {
+  text-wrap: balance;
+}
+
+.research-chart[data-tab='logistics'] .research-branch {
+  grid-column: 2;
+}
+
+/* The names in the case they are written in (ID-314): in capitals "DRAFTSMAN" is wider than its 72 px
+   column, and a wider column would take the room the nodes' state lines need. */
+.research-chart[data-tab='logistics'] .research-branch,
+.research-chart[data-tab='logistics'] .research-group {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* 54 px rows since ID-316 (60 px since ID-315; eleven rows must fit a 1024x768 window without a scroll): a
+   50 px node, its picture and two-line name over the state line inside 2 px of padding. */
+.research-chart[data-tab='logistics'] .research-node {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: var(--space-4);
+  margin: 1px var(--space-4);
+  padding: 1px var(--space-6);
+}
+
+/* A window 800 px tall or less (1024x768, 1280x800): twelve rows must fit the body with no scroll, so the rows are 50 px,
+   the nodes lose their 1 px of padding (48 px tall with a 1 px margin, the words keep 2.5 px clear above and below) and
+   the Logistics body 4 px of its. The same 50 px with a group folded (its 54 px rule has the same weight). */
+@media (min-width: 700px) and (min-height: 600px) and (max-height: 800px) {
+  .research-chart[data-tab='logistics'],
+  .research-chart[data-tab='logistics'][data-folded='true'] {
+    --logi-row: 50px;
+  }
+
+  .research-chart[data-tab='logistics'] .research-node {
+    margin-block: 1px;
+    padding-block: 0;
+  }
+
+  /* A two-line name (Auto Best Gun) over the face line: 1.15 keeps 2 px clear below it in a 48 px node. */
+  .research-chart[data-tab='logistics'] .research-node-name {
+    line-height: 1.15;
+  }
+
+  .research-body:has(.research-chart[data-tab='logistics']) {
+    padding-block: var(--space-8);
+  }
+}
+
+/* iPad portrait: the detail panel sits under the chart, so twelve 52 px rows push it past the dialog. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .research-chart[data-tab='logistics'],
+  .research-chart[data-tab='logistics'][data-folded='true'] {
+    --logi-row: 50px;
+  }
+
+  .research-chart[data-tab='logistics'] .research-node {
+    margin-block: 0.5px;
+  }
+}
+
+.research-chart[data-tab='logistics'] .research-art {
+  grid-row: 1;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}

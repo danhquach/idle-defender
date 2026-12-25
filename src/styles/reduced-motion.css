@@ -1,0 +1,48 @@
+/* Less motion: the system setting and the game setting. */
+
+/* The player's system asks for less motion: no deal, lift, flash or shine (ID-103); the
+   icons and frames stay, and a pick closes the offer at once (hud.ts). */
+@media (prefers-reduced-motion: reduce) {
+  .rv-fold::before,
+  .hud-card,
+  .hud-card:not(.hud-card-picked),
+  .hud-card-picked,
+  .hud-card-epic::after {
+    animation: none;
+    transition: none;
+  }
+
+  .hud-card:hover:enabled,
+  .hud-card:focus-visible {
+    transform: none;
+  }
+
+  .hud-card-epic::after {
+    display: none;
+  }
+
+  /* The swarm cue and a boss's wind-up pill (ID-099) hold still. */
+  .hud-swarm,
+  .hud-swarm-edge,
+  .hud-boss-cue-winding {
+    animation: none;
+  }
+
+  /* The Airstrike's hold ring (ID-232) shows whole while held, no fill to watch. */
+  .hud-strike-holding .hud-hold-ring rect {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The game's own Reduce motion setting (ID-121): the swarm banner and glow hold still too. */
+:root[data-reduce-motion] .hud-swarm,
+:root[data-reduce-motion] .hud-swarm-edge {
+  animation: none;
+}
+
+/* ... and so does the Airstrike's hold ring (ID-232). */
+:root[data-reduce-motion] .hud-strike-holding .hud-hold-ring rect {
+  animation: none;
+  stroke-dashoffset: 0;
+}

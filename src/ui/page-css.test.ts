@@ -1,14 +1,16 @@
 // The UI kit's tokens (design §15, ID-056): colours live only in `:root`, every token a
 // rule uses is defined, and the text colours meet WCAG AA on the surfaces they sit on.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BOSS_LOOK } from './renderenemy.ts';
 import { COLOR, WIND_COLOUR } from './renderbase.ts';
 import { SHORT_TOUCH } from './landscape.ts';
 import { HUD_SPACE_SHORT } from './projection.ts';
+import { ENTRY_CSS, importedCss, readPageCss } from './pagecss-source.ts';
 
-const css = readFileSync(new URL('../page.css', import.meta.url), 'utf8');
+const css = readPageCss();
 
 const rootBlock = /:root\s*{([^}]*)}/.exec(css)![1]!;
 const rules = css.replace(/:root\s*{[^}]*}/, '').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -2439,5 +2441,34 @@ describe('Research node art (ID-298)', () => {
     expect(px('.camp-scrim .research-detail .research-art')).toMatch(
       /width: 40px;\s*height: 40px;/,
     );
+  });
+});
+
+describe('the CSS files (ID-380)', () => {
+  const styles = resolve(dirname(ENTRY_CSS), 'styles');
+  const files = readdirSync(styles, { recursive: true, encoding: 'utf8' })
+    .filter((name) => name.endsWith('.css'))
+    .map((name) => resolve(styles, name));
+  /** Lines holding something other than blanks and comments, as ESLint's `max-lines` counts. */
+  const codeLines = (file: string): string[] =>
+    readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ''))
+      .split('\n')
+      .filter((line) => line.trim() !== '');
+
+  it('each file is at most 2,500 lines, blank lines and comments not counted', () => {
+    const long = [ENTRY_CSS, ...files].filter((file) => codeLines(file).length > 2500);
+    expect(long).toEqual([]);
+  });
+
+  it('each file in src/styles is imported exactly once', () => {
+    expect(importedCss().sort()).toEqual(files.sort());
+  });
+
+  it('page.css holds only imports, no rule of its own', () => {
+    const own = codeLines(ENTRY_CSS).filter(
+      (line) => !/^@import '\.\/styles\/[\w-]+\.css';$/.test(line),
+    );
+    expect(own).toEqual([]);
   });
 });

@@ -1,0 +1,296 @@
+/* The Menu, World map and Research buttons and the Scrap chip. */
+
+/* The Menu (ID-039): the button sits top-right in both modes, over the top bar. */
+.menu-button,
+.inv-button,
+.roster-button,
+.research-button,
+.map-button {
+  position: absolute;
+  top: 5px;
+  right: 12px;
+  height: 26px;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-hover);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.menu-button:hover,
+.inv-button:hover,
+.roster-button:hover,
+.research-button:hover,
+.map-button:hover,
+.menu-button:focus-visible,
+.inv-button:focus-visible,
+.roster-button:focus-visible,
+.research-button:focus-visible,
+.map-button:focus-visible {
+  border-color: var(--color-accent-hover);
+  background: var(--color-surface-active);
+}
+
+.menu-button:focus-visible,
+.inv-button:focus-visible,
+.roster-button:focus-visible,
+.research-button:focus-visible,
+.map-button:focus-visible,
+.menu button:focus-visible,
+.menu textarea:focus-visible,
+.menu input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The World map (ID-219): a square globe button left of Roster, styled like Roster and
+   Weapons; a badge on its corner counts the patrols out, or says "!" when a report waits. */
+.map-button {
+  right: calc(289px + var(--research-w));
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  padding: 0;
+}
+
+.map-globe {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+}
+
+.map-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  padding: 0 var(--space-4);
+  border-radius: 8px;
+  background: var(--color-surface-sunken);
+  box-shadow: 0 0 0 1px var(--color-border-strong);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.map-badge-ready {
+  background: var(--color-accent);
+  box-shadow: none;
+  color: var(--color-text-on-accent);
+  font-weight: 800;
+}
+
+/* Research (ID-263): beside Roster, left of the World map's globe. A flask icon (34px, as the
+   globe) below 1024px; from 1024px a labelled button (76px, "Research", no icon), except from
+   1061 to 1110px with Medicine beside the Scrap (the chip is at its widest there), which keeps
+   the icon. --research-w is the room it takes with its 8px gap: everything left of it (the
+   globe, the Scrap chip, the speeds and the fight's bar) is pushed left by that much. A dot
+   says an upgrade is affordable between hordes. */
+.research-button {
+  right: 289px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  width: var(--research-btn);
+  padding: 0;
+}
+
+.research-flask {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.research-label {
+  display: none;
+}
+
+.research-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--color-surface-sunken);
+  border-radius: 50%;
+  background: var(--color-accent);
+  pointer-events: none;
+}
+
+.research-dot[hidden] {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --research-w: 84px;
+    --research-btn: 76px;
+  }
+
+  .research-flask {
+    display: none;
+  }
+
+  .research-label {
+    display: inline;
+  }
+}
+
+/* Medicine shown, 1061-1110px: the widest chip leaves no room for the label. */
+@media (min-width: 1061px) and (max-width: 1110px) {
+  body:has(.medicine-chip-count) {
+    --research-w: 42px;
+    --research-btn: 34px;
+  }
+
+  body:has(.medicine-chip-count) .research-flask {
+    display: flex;
+  }
+
+  body:has(.medicine-chip-count) .research-label {
+    display: none;
+  }
+}
+
+/* The Scrap balance (ID-179): a read-only chip left of the World map, on the page itself so it
+   stays above the camp window (the Roster and Weapons); styled as the speed buttons, no button. */
+.scrap-chip {
+  position: fixed;
+  top: 5px;
+  right: calc(331px + var(--research-w));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 26px;
+  gap: var(--space-4);
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  cursor: default;
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.scrap-chip-label {
+  color: var(--color-text-muted);
+}
+
+.scrap-chip:empty,
+body:has(.intro-scrim:not([hidden])) .scrap-chip {
+  display: none;
+}
+
+/* 641-929px (ID-228, ID-263): the chip, then Research, then the World map's globe at the right
+   edge, under the speeds: a third row clear of the held cards' strip and the boss bars, so the
+   fight's corner panel has the top row's room. They stay in the top row while the camp window or the menu is
+   open (the chip would sit on the window's tabs), and on a phone on its side, which has its
+   own top row. */
+@media (min-width: 641px) and (max-width: 929px) and (min-height: 541px),
+  (min-width: 641px) and (max-width: 929px) and (pointer: fine) {
+  body:not(:has(.camp-scrim:not([hidden]), .menu-scrim:not([hidden]))) .scrap-chip {
+    top: 77px;
+    right: calc(54px + var(--research-w));
+  }
+
+  body:not(:has(.camp-scrim:not([hidden]), .menu-scrim:not([hidden]))) .research-button {
+    top: 77px;
+    right: 54px;
+  }
+
+  body:not(:has(.camp-scrim:not([hidden]), .menu-scrim:not([hidden]))) .map-button {
+    top: 77px;
+    right: 12px;
+  }
+
+  /* "Fast-forward »" hangs under the speeds, onto the third row: the dashed 5× says it too. */
+  .hud-skip-chip {
+    display: none;
+  }
+
+  /* The boss bars (centred, 402px wide at 768px) reach under the chip's third row: they and what
+     stacks under them start below it (ID-367). */
+  .hud {
+    --hud-held-push: max(0px, var(--hud-held-bottom) - 40px, 72px);
+  }
+
+  /* The swarm banner takes that floor only under a boss's bars; otherwise it follows the held
+     strip alone, as at other widths. */
+  .hud-swarm {
+    top: calc(30% + max(0px, var(--hud-held-bottom) - 40px));
+  }
+
+  .hud-boss:not([hidden]) ~ .hud-swarm {
+    top: calc(30% + var(--hud-held-push));
+  }
+}
+
+.menu-key {
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+  font: inherit;
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
+.menu-button .menu-key {
+  margin-left: var(--space-8);
+}
+
+/* Saving is off or a write failed: a red dot, so the warning shows with the menu shut. */
+.menu-dot {
+  display: none;
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-bg);
+  border-radius: var(--radius-round);
+  background: var(--color-danger);
+  box-sizing: border-box;
+}
+
+.menu-alert .menu-dot {
+  display: block;
+}
+
+/* Outside #app, so the field behind can go inert; a click on it does nothing. */
+.menu-scrim,
+.camp-scrim,
+.confirm-scrim {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  /* One cell the window's size, so a dialog's 100% height is the window's, not its content's. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: var(--space-16);
+  background: var(--color-scrim);
+  color: var(--color-text);
+}

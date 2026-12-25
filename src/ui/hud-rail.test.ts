@@ -2,18 +2,17 @@
 // ID-275: the phone's fight rail. The Airstrike's cooldown sweep is a pure number the HUD writes
 // to the button's wrapper (--cool, 0-100, only when it changes); the right rail's skill buttons
 // fit under the speeds at 303 px tall; the version label is shown in Menu → Help.
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { SKILLS, SKILL_IDS } from '../core/data.ts';
 import { newGame } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { coolFrac, skillButtons } from './hudstatus.ts';
 import { createHud } from './hud.ts';
+import { readPageCss } from './pagecss-source.ts';
 
 const NOW = 1_700_000_000_000;
 const noop = (): void => {};
-const css = readFileSync(join(process.cwd(), 'src/page.css'), 'utf8');
+const css = readPageCss();
 
 /** A picked Airstrike with `left` seconds of cooldown to run. */
 const cooling = (left: number) => {

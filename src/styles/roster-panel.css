@@ -1,0 +1,607 @@
+/* The Roster's Stats and Choose a gun panel, down to a narrow dialog. */
+
+/* The one panel: Stats or Choose a gun. */
+.rv-panel {
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+}
+
+/* In the Details box (ID-256) the box is the frame: a divider only, no box in a box. */
+.rv-box-details .rv-panel {
+  padding: var(--space-6) 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+  background: none;
+}
+
+.rv-phead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 40px;
+  margin-bottom: var(--space-2);
+}
+
+.rv-ttl {
+  font-weight: 600;
+}
+
+.rv-left {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  font-size: var(--text-body-sm);
+}
+
+/* Level 1 only (ID-189): what levels will bring, under the stats. Above level 1 the
+   Level column says what the level gives. */
+.rv-level {
+  margin: var(--space-6) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+/* The profession's benefit (ID-149), highlighted in the accent; greyed when the gun held
+   isn't one of a fighting job's. */
+.rv-job {
+  margin: 0 0 var(--space-6);
+  padding: var(--space-4) var(--space-8);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.rv-job-line {
+  margin: 0;
+  color: var(--color-accent);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rv-job[data-off] {
+  border-left-color: var(--color-border);
+}
+
+.rv-job[data-off] .rv-job-line {
+  color: var(--color-text-faint);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.rv-job-note {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+
+/* Every stat, split into the level's part and the profession's (ID-149), in two short
+   tables side by side (ID-189), so no wide gaps open between the columns. */
+.rv-statcols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-16);
+}
+
+/* Fixed columns, the same in both tables, so they line up when they stack on a phone. */
+.rv-stats {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.rv-stats tr > :nth-child(1) {
+  width: 32%;
+}
+
+.rv-stats tr > :nth-child(2),
+.rv-stats tr > :nth-child(3) {
+  width: 21%;
+}
+
+.rv-stats tr > :nth-child(4) {
+  width: 26%;
+}
+
+.rv-stats th,
+.rv-stats td {
+  padding: 2px var(--space-4);
+  border-top: 1px solid var(--color-divider);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rv-stats th:first-child {
+  padding-left: 0;
+  color: var(--color-text-subtle);
+  font-weight: 400;
+  text-align: left;
+}
+
+.rv-stats thead th {
+  padding-bottom: 1px;
+  border-top: 0;
+  color: var(--color-text-faint);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* The parts read lighter than the total; a part that is none is a faint dash. */
+.rv-stat-lv {
+  color: var(--color-text-muted);
+}
+
+.rv-stats td[data-none] {
+  color: var(--color-border-strong);
+}
+
+/* Narrow dialog: the two tables stack into one (the second's heads would repeat). */
+@container (max-width: 540px) {
+  .rv-statcols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rv-stats + .rv-stats thead {
+    display: none;
+  }
+}
+
+.rv-stat-total {
+  font-weight: 600;
+}
+
+/* The Chef's part of Max HP, on its own full-width row under it (ID-216). */
+.rv-stats .rv-stat-field {
+  padding-top: 0;
+  border-top: 0;
+  color: var(--color-accent);
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.rv-stat-job {
+  color: var(--color-accent);
+}
+
+.rv-stat-job[data-off] {
+  color: var(--color-text-faint);
+  text-decoration: line-through;
+}
+
+/* A gun that suits the survivor's fighting job (ID-149). */
+.rv-fit {
+  position: absolute;
+  bottom: 1px;
+  left: 3px;
+  color: var(--color-accent);
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+
+.rv-hint {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+}
+
+/* The comparison above the tiles. */
+.rv-cmp {
+  margin-bottom: var(--space-6);
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.rv-verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.rv-v {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-body-sm);
+}
+
+.rv-ctab {
+  width: 100%;
+  margin-top: var(--space-4);
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.rv-ctab th,
+.rv-ctab td {
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--color-divider);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rv-ctab th:first-child,
+.rv-ctab td:first-child {
+  color: var(--color-text-subtle);
+  font-weight: 400;
+  text-align: left;
+}
+
+.rv-ctab thead th {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-top: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.rv-ctab .rv-chg {
+  color: var(--color-text-muted);
+  white-space: normal;
+}
+
+.rv-chg[data-tone='better'] {
+  color: var(--color-ok-text);
+}
+
+.rv-chg[data-tone='worse'] {
+  color: var(--color-danger-text);
+}
+
+.rv-empty {
+  margin: 0 0 var(--space-6);
+  padding: var(--space-8);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-subtle);
+  font-size: var(--text-body-sm);
+  text-align: center;
+}
+
+.rv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rv-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  /* Name, Power and DPS stack under the change (ID-248): taller than wide at the narrowest. */
+  min-height: 66px;
+  padding: 3px 2px;
+  border: 2px solid var(--slot-common);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rv-tile:hover {
+  background: var(--color-surface-hover);
+}
+
+.rv-tile[aria-pressed='true'] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+  background: var(--color-surface-active);
+}
+
+.rv-tile[data-rarity='rusty'] {
+  border-color: var(--slot-rusty);
+}
+
+.rv-tile[data-rarity='military'] {
+  border-color: var(--slot-military);
+}
+
+.rv-tile[data-rarity='prototype'] {
+  border-color: var(--slot-prototype);
+}
+
+.rv-tile[data-rarity='relic'] {
+  border-color: var(--slot-relic);
+}
+
+.rv-tile[data-rarity='legendary'] {
+  border-color: var(--slot-legendary);
+}
+
+.rv-tile[data-rarity='mythic'] {
+  border-color: var(--slot-mythic);
+}
+
+.rv-ty {
+  margin: 16px 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.rv-tile[data-rarity='rusty'] .rv-ty {
+  color: var(--rarity-rusty);
+}
+
+.rv-tile[data-rarity='common'] .rv-ty {
+  color: var(--rarity-common);
+}
+
+.rv-tile[data-rarity='military'] .rv-ty {
+  color: var(--rarity-military);
+}
+
+.rv-tile[data-rarity='prototype'] .rv-ty {
+  color: var(--rarity-prototype);
+}
+
+.rv-tile[data-rarity='relic'] .rv-ty {
+  color: var(--rarity-relic);
+}
+
+.rv-tile[data-rarity='legendary'] .rv-ty {
+  color: var(--rarity-legendary);
+}
+
+.rv-tile[data-rarity='mythic'] .rv-ty {
+  color: var(--rarity-mythic);
+}
+
+.rv-pw {
+  max-width: 100%;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.rv-dps {
+  color: var(--color-text-subtle);
+  font-size: var(--text-2xs);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.rv-d {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  left: 2px;
+  padding: 0 2px;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-sunken);
+  font-size: var(--text-2xs);
+  white-space: nowrap;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.rv-d[data-kind='up'] {
+  color: var(--color-ok-text);
+}
+
+.rv-d[data-kind='down'] {
+  color: var(--color-danger-text);
+}
+
+.rv-d[data-kind='same'] {
+  color: var(--color-text-subtle);
+}
+
+.rv-status {
+  /* In the camp window's foot (ID-183; pinned there since ID-154): what a button at the top
+     did stays in sight on a phone, however long the panel above it. */
+  margin: 0;
+  color: var(--color-ok-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: right;
+}
+
+.rv-status[data-tone='danger'] {
+  color: var(--color-danger-text);
+}
+
+.rv-status:empty {
+  display: none;
+}
+
+/* A thin dialog (ID-255, under 580 px): beside the name and buttons the gun slot is left
+   under 100 px for its name, so it goes under them. Portrait beside the name and buttons,
+   the gun slot full width under them, right over the panel it opens (ID-189). */
+@container (max-width: 579px) {
+  .rv-top {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'pic who' 'slot slot';
+    gap: var(--space-6) var(--space-8);
+  }
+
+  .rv-top > .rv-slot {
+    max-width: none;
+  }
+
+  .rv-top > .rv-combine-pick {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Narrow dialog (a phone, or a thin window): the tabs and rows shrink to fit. */
+@container (max-width: 460px) {
+  .roster-avatar-lg {
+    width: 44px;
+    height: 55px;
+  }
+
+  /* Beside the portrait at 320 px there is no room for "Move to bench" on one line:
+     it wraps, so it never runs under the gun slot. */
+  .rv-actions .rv-squad {
+    white-space: normal;
+    line-height: 1.15;
+    padding: var(--space-2) var(--space-6);
+    text-align: left;
+  }
+
+  .rv-tab-job {
+    font-size: var(--text-2xs);
+    /* "Student" stays whole down to a 320 px phone. */
+    letter-spacing: -0.02em;
+  }
+
+  /* The squad in rows of four (ID-180): a two-column card needs ~80 px, so eight (the
+     squad cap bought out) take two rows at 375px, none pushed off; the label row wraps
+     ("Squad 8/8", the buy button, Best squad, Auto). */
+  .rv-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    padding-right: 4px;
+  }
+
+  /* Four cards to a phone's row: a smaller gap between the gun and its DPS (ID-249). */
+  .rv-tab-gun {
+    width: calc(100% - var(--space-2));
+  }
+
+  .rv-squad-row {
+    gap: var(--space-2) var(--space-6);
+  }
+
+  /* Four columns stay on one row: the parts get the room they need. */
+  .rv-stats th,
+  .rv-stats td {
+    padding: 2px var(--space-2);
+  }
+
+  .rv-xp {
+    flex-basis: 110px;
+  }
+
+  /* Five or six cards in rows of three that fill the row (ID-189). */
+  .rv-tabs:not(.rv-bench):is([data-count='5'], [data-count='6']) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* The bench (ID-241) wraps in rows of four cards that fill the row, scrolling down past
+     about two and a half rows (ID-147, ID-241). */
+  .rv-bench:not(.rv-patrol) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* Over a squad in rows of three, the bench's cards are the same size as the squad's
+     (ID-189): rows of three. */
+  .roster-dialog:has(.rv-tabs:not(.rv-bench):is([data-count='5'], [data-count='6']))
+    .rv-bench:not(.rv-patrol) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* A patrol's block (ID-234) takes the row, its (at most four) cards a quarter each, so a
+     full patrol is never cut off, whatever the squad's rows above. */
+  .rv-patrol-block {
+    flex: 1 1 100%;
+  }
+
+  .roster-dialog .rv-patrols .rv-patrol-block .rv-tabs.rv-bench.rv-patrol {
+    grid-auto-columns: calc((100% - 3 * var(--space-4)) / 4);
+  }
+
+  .rv-th-type {
+    display: none;
+  }
+
+  .rv-ctab {
+    table-layout: fixed;
+  }
+
+  /* Fixed columns: a long value (a role like "Swarm shredder") wraps in its own cell
+     rather than running into the next. */
+  .rv-ctab th,
+  .rv-ctab td {
+    padding: var(--space-2) 3px;
+    font-size: var(--text-xs);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .rv-ctab th:first-child {
+    width: 21%;
+  }
+
+  .rv-ctab th:nth-child(2),
+  .rv-ctab th:nth-child(3) {
+    width: 22%;
+  }
+}
+
+/* A 320 px phone (ID-187): equal columns leave "Student" ~5 px short, so the card splits
+   2:3, still close to even, and the profession stays whole. */
+@container (max-width: 340px) {
+  .rv-tab {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .roster-dialog {
+    padding: var(--space-6) var(--space-10) var(--space-10);
+  }
+}
+
+.squad-card-open {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dotted var(--color-text-subtle);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.squad-card-open:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.squad-card-open:hover {
+  color: var(--color-accent-hover);
+}
+
+@media (max-width: 480px) {
+  /* No Esc key on a phone: the foot keeps room for its two buttons, or for the
+     Inventory's status line (ID-095). */
+  .camp-hint {
+    display: none;
+  }
+
+  .inv-status,
+  .rv-status {
+    text-align: left;
+  }
+}

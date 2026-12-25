@@ -1,0 +1,433 @@
+/* Phone shell: the inside of the squad and result panel. */
+
+@media (pointer: coarse) and (max-height: 540px) {
+  /* The header is one row: the title, the numbers, the tags, "Details" (a 44 px target). */
+  .hud-debrief .hud-result-head {
+    grid-column: 1 / -1;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-12);
+    padding-block: 0;
+  }
+
+  .hud-debrief .hud-result-title {
+    text-align: left;
+  }
+
+  .debrief-stats,
+  .debrief-chips {
+    justify-content: flex-start;
+  }
+
+  /* A stat that wraps to a new line never starts with its divider (ID-367): the divider is the
+     left border pulled under the row's clipped edge. */
+  .debrief-stats {
+    overflow: hidden;
+  }
+
+  .debrief-stat {
+    margin-left: -1px;
+  }
+
+  /* The chips centre on the 44 px Details button, so a boss chip's text is not top-aligned. */
+  .debrief-chips {
+    align-items: center;
+  }
+
+  .debrief-chips .debrief-details {
+    min-height: 44px;
+  }
+
+  /* Tighter chips: on the narrowest phone Details stays on the chips' row instead of wrapping onto
+     a 44 px row of its own, which left the horde card and Start 44 px less (ID-367). */
+  .debrief-chips {
+    column-gap: var(--space-4);
+  }
+
+  .debrief-chips .chip,
+  .debrief-chips .debrief-details {
+    padding-inline: var(--space-6);
+  }
+
+  .hud-debrief .hud-result-scroll {
+    grid-column: 1;
+    padding-inline: var(--space-12);
+  }
+
+  /* The actions are a 44 px icon column at the squad's right, by the foot column, the cards a
+     grid of their own beside it (three to a row at 862), so a survivor never shares a row with
+     a button (ID-288). The DOM and focus order stay: Best guns, Change squad, then the cards.
+     The title is read out only. */
+  section.debrief-squad {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: start;
+    gap: var(--space-8);
+  }
+
+  .debrief-squad-head {
+    grid-row: 1;
+    grid-column: 2;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: var(--space-8);
+    margin: 0;
+  }
+
+  .squad-grid {
+    grid-row: 1;
+    grid-column: 1;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: var(--space-8);
+  }
+
+  section.debrief-squad > .debrief-empty {
+    grid-row: 1;
+    grid-column: 1;
+    align-self: center;
+  }
+
+  section.debrief-squad > .debrief-bench {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .debrief-squad-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Icon buttons: the words are the name, read out only (the icon is 22 px). */
+  .debrief-change-squad,
+  .debrief-best-guns {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .debrief-change-squad > .rail-icon,
+  .debrief-best-guns > .rail-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Auto Best Gun's switch (ID-319): a 44 px square in the icon column, its word under the box. */
+  .debrief-auto-guns {
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    gap: 0;
+    font-size: 11px;
+    line-height: 1.1;
+  }
+
+  .debrief-action-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The whole card is one tap target, 44 px tall at least: the name button's overlay. A
+     card holds no other control. */
+  .squad-card {
+    position: relative;
+    min-height: 44px;
+  }
+
+  .squad-card-open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Someone asking to join: two 220 px columns where they fit (862), else stacked rows, 8 px
+     apart; the text 32 px tall, the answers 44 px. */
+  .debrief-join {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-8);
+  }
+
+  .join-row {
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* Plain text, centred on the 44 px answers by the row (a flex line split the name from the
+     rest and dropped the space before its dot). */
+  .join-who {
+    font-size: var(--text-sm);
+    line-height: 16px;
+  }
+
+  /* The foot is the right column: the horde's card scrolls on its own, the skills and
+     Start stay pinned under it. */
+  .hud-debrief .hud-result-foot {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-height: 0;
+    padding: 0 var(--space-12) 1px;
+    border-top: 0;
+    border-left: 1px solid var(--color-divider);
+  }
+
+  /* Sized to its content (no empty box under it), scrolling only when taller than the
+     column; the skills and Start sit at the column's foot. */
+  /* One column that scrolls, never a second one: the base card wraps, and with its height
+     capped the select, Power and hint wrapped into a column past the card's right edge. */
+  .hud-debrief .hud-horde-pick {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    gap: var(--space-4);
+    /* Never shorter than its select (44 px) and the card's padding, so a header that wraps cannot
+       cut the select off (ID-367). */
+    min-height: 56px;
+    /* 2 px above and below (ID-374): with the 8-strong squad's power line the card's content fits the
+       568 x 320 phone whole, with no scroll. */
+    padding: var(--space-2) var(--space-8);
+    overflow-y: auto;
+    /* Its top edge sits on the header's divider: one line, not a double one (the border keeps its 1px). */
+    border-top-color: transparent;
+  }
+
+  /* The skills and the starting pick share a row (the empty card slot beside the Airstrike), the
+     difficulty and the button each take a whole one: the column is a row or two shorter, so
+     Start and the horde card show whole (ID-367). */
+  .hud-debrief .hud-start-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-8);
+    align-items: center;
+    flex: none;
+    margin-top: auto;
+  }
+
+  /* No kit slot (hidden): the skills take the whole row. */
+  .hud-debrief .hud-start-row:has(> .hud-kit-pick[hidden]) .hud-skill-pick {
+    grid-column: 1 / -1;
+  }
+
+  .hud-debrief .hud-mode-pick,
+  .hud-debrief .hud-start-row > .hud-button {
+    grid-column: 1 / -1;
+  }
+
+  .hud-debrief .hud-skill-pick {
+    grid-column: 1;
+  }
+
+  /* Start is the 44 px touch size here (52 px on a roomier screen), one more row for the card. */
+  .hud-debrief .hud-start-row > .hud-button {
+    min-height: 44px;
+    padding-block: var(--space-4);
+  }
+
+  /* In the narrower cell the option's icon, name and cooldown sit tighter, so none spills out. */
+  .hud-debrief .hud-skill-pick .hud-skill-option {
+    gap: var(--space-4);
+    padding-inline: var(--space-8);
+  }
+
+  /* No icon in the narrower cell (the fight's button keeps it): the name and the cooldown fit whole. */
+  .hud-debrief .hud-skill-pick .hud-skill-option-head .hud-icon {
+    display: none;
+  }
+
+  /* A long name ("Gunship Run") wraps at its space in the narrow cell instead of running past the
+     button's edge (ID-374). */
+  .hud-debrief .hud-skill-pick .hud-skill-option-name {
+    font-size: var(--text-sm);
+    line-height: 15px;
+    white-space: normal;
+  }
+
+  .hud-debrief .hud-skill-pick .hud-skill-option-detail {
+    font-size: 10px;
+    line-height: 11px;
+  }
+
+  .hud-debrief .hud-kit-pick {
+    grid-column: 2;
+  }
+
+  .hud-debrief .hud-skill-pick > .hud-horde-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .hud-debrief .hud-skill-options {
+    flex-flow: row wrap;
+    gap: var(--space-8);
+  }
+
+  .hud-debrief .hud-skill-option {
+    flex: 1 1 88px;
+    width: auto;
+    min-width: 0;
+  }
+
+  /* The starting pick (ID-284): two 44 px icon buttons 8 px apart (the words stay for a screen
+     reader), and its list a sheet between the rails, as tall as its content. */
+  .hud-debrief .hud-kit-pick {
+    flex: none;
+    flex-flow: row nowrap;
+    order: 0;
+    gap: var(--space-8);
+  }
+
+  /* With two skills the two stand one over the other, beside the two skill buttons (ID-374): the
+     skills' cell gets the width to show "Gunship Run" and its cooldown on one line each, so the
+     column comes out shorter, not taller. One skill keeps the whole width and the row. */
+  .hud-debrief .hud-start-row:has(.hud-skill-option + .hud-skill-option) .hud-kit-pick {
+    flex-flow: column nowrap;
+  }
+
+  .hud-debrief .hud-kit-pick > .hud-kit-button {
+    flex: none;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+
+  /* The icon alone shows whether a card is picked: a tick on a pick, dashed and dim with none. */
+  .hud-kit-button[data-state='none'] .hud-kit-icon {
+    opacity: 0.6;
+  }
+
+  .hud-kit-button[data-state='set'] {
+    border-color: var(--color-accent);
+  }
+
+  .hud-kit-button[data-state='set']::after {
+    content: '\2713';
+    position: absolute;
+    top: 0;
+    right: 3px;
+    color: var(--color-ok-text);
+    font-size: 11px;
+    line-height: 13px;
+  }
+
+  .hud-kit-button .hud-kit-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .hud-kit-list {
+    inset: auto 52px 4px;
+    width: auto;
+    max-height: calc(100dvh - 8px);
+  }
+
+  /* A win's weapons: the gun's name on its own line, wrapping between words (never cut with
+     "…"), the level and DPS on one line under it. Three chips to a row. */
+  /* The icon stays beside the words, which wrap by whole words in what is left: stacking
+     the icon over them made a 667 px chip twice as tall and pushed its DPS under the cue. */
+  /* Chips at least 150 px wide (ID-367): three narrow ones left "Hand Cannon Lv 10 · 40.3 DPS"
+     one word to a line on the smallest phone. */
+  .gun-row {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+
+  .tile.gun-chip {
+    flex-wrap: nowrap;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-4) var(--space-16) var(--space-4) var(--space-6);
+  }
+
+  .gun-chip .tile-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .gun-chip-text {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-flow: row wrap;
+    align-content: flex-start;
+    align-items: baseline;
+    column-gap: var(--space-4);
+  }
+
+  .gun-chip-name {
+    display: contents;
+  }
+
+  .gun-chip-gun {
+    flex: 0 0 100%;
+    order: 0;
+    overflow-wrap: break-word;
+  }
+
+  .gun-chip-lost .gun-chip-lv,
+  .gun-chip-lost .gun-chip-gun {
+    color: var(--color-text-muted);
+    text-decoration: line-through;
+  }
+
+  .gun-chip-lv {
+    order: 1;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .gun-chip-lv::after {
+    content: ' \00B7';
+    content: ' \00B7' / '';
+  }
+
+  .gun-chip-power {
+    order: 2;
+    white-space: nowrap;
+  }
+
+  /* "Salvaged · +25 Scrap" (ID-318) is longer than the DPS it stands in for: its own line under the gun
+     and level, free to wrap by words, so a narrow chip never cuts it off. */
+  .gun-chip-salvaged .gun-chip-power {
+    flex: 0 0 100%;
+    white-space: normal;
+  }
+
+  /* ...and the whole row's width: a third of a 568 px sheet's half is 75 px, under the word "Salvaged". */
+  .tile.gun-chip.gun-chip-salvaged {
+    grid-column: 1 / -1;
+  }
+
+  .gun-chip-salvaged .gun-chip-lv::after {
+    content: none;
+  }
+
+  .gun-chip-tag {
+    flex: 0 0 100%;
+    order: 3;
+  }
+
+  /* The "more below" cue: its fade is solid behind the words, so a cut-off card's name
+     never shows through them. */
+  .hud-debrief .hud-result-scroll[data-more]::after {
+    background: linear-gradient(to bottom, transparent, var(--color-panel-solid) 40%);
+  }
+}

@@ -1,0 +1,72 @@
+/* The key hints on Best gun and the camp buttons. */
+
+/* The Best gun key hint (ID-321), on all three of its buttons. */
+.debrief-best-guns .menu-key,
+.rv-best .menu-key,
+.inv-best .menu-key {
+  margin-left: var(--space-8);
+}
+
+@media (pointer: coarse) {
+  .debrief-best-guns .menu-key,
+  .rv-best .menu-key,
+  .inv-best .menu-key {
+    display: none;
+  }
+}
+
+/* The camp buttons' keys (ID-322). On the top bar a cap sits on the button's bottom-right
+   corner (the top-right one holds the map badge and the research dot), opaque over the
+   border, so no button grows and nothing beside it moves. Start Horde's rides after its
+   label, as Best gun's. The letter is drawn from data-cap, so a button's text stays its
+   name. Hidden on touch screens. */
+.camp-key::before {
+  content: attr(data-cap);
+}
+
+.roster-button .camp-key,
+.inv-button .camp-key,
+.research-button .camp-key,
+.map-button .camp-key {
+  position: absolute;
+  /* Inside its own button, so it never crowds the next one (ID-367). */
+  right: 2px;
+  bottom: -10px;
+  box-sizing: border-box;
+  min-width: 14px;
+  padding: 0 3px;
+  background: var(--color-surface-sunken);
+  line-height: 10px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.hud-start-row .camp-key {
+  margin-left: var(--space-8);
+}
+
+/* On the accent-filled Start button the cap takes the button's own text colour. */
+.hud-start-row .btn-primary .camp-key {
+  border-color: currentcolor;
+  color: inherit;
+}
+
+@media (pointer: coarse) {
+  .camp-key {
+    display: none;
+  }
+}
+
+.hud-offer-empty {
+  margin: var(--space-12) 0 0;
+  color: var(--color-text-subtle);
+}
+
+.hud-cards-banning .hud-card:not(:disabled) {
+  border-color: var(--color-danger);
+}
+
+.hud-cards-banning .hud-card:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

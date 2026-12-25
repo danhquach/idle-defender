@@ -1,0 +1,204 @@
+/* The phone shell's side rails (the phone block starts here). */
+
+/* The phone shell (ID-273): a touch screen 540 px tall or less (a phone on its side). The top
+   bar is gone: a 44 px rail down each side, a 22 px info strip across the top between them
+   and the field below it, so the fight frame fills about 281 of 303 px. The left rail holds the
+   camp's windows (Roster, Weapons, Map, Research) and the Menu; the right one the Scrap chip
+   and the speeds with Pause. The skills stand in an icon-only column against the right rail.
+   Kept in step with SHORT_TOUCH and HUD_SPACE_SHORT in the code (landscape.ts, projection.ts):
+   the camera reserves the same 44 px each side and 22 px above. An iPad is this short only in
+   a Stage Manager window under 540 px, which the shell suits too;
+   a short desktop window (no touch) keeps its top bar as it was. This block is the one place
+   the phone's shell is set: it follows every shared rule above it, so it wins them. */
+.rail-icon,
+.menu-version {
+  display: none;
+}
+
+@media (pointer: coarse) and (max-height: 540px) {
+  /* The frame-rate readout (ID-328): the bottom-left of the field, clear of the left rail
+     (the strip's right end is the held cards'). */
+  .fps-readout {
+    left: 52px;
+    bottom: 4px;
+  }
+
+  .hud {
+    /* The strip's right part: the held cards; the info takes the rest. */
+    --strip-held: clamp(64px, 24vw, 240px);
+    --hud-held-push: 0px;
+  }
+
+  /* --- Left rail: five equal buttons, an icon over a 9 px label. --- */
+  .roster-button,
+  .inv-button,
+  .map-button,
+  .research-button,
+  .menu-button {
+    position: absolute;
+    left: 0;
+    right: auto;
+    z-index: 1;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 44px;
+    height: 20%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--color-bar-bg);
+    box-shadow:
+      inset -1px 0 var(--color-border-strong),
+      inset 0 -1px var(--color-border);
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1;
+  }
+
+  .roster-button {
+    top: 0;
+  }
+
+  .inv-button {
+    top: 20%;
+  }
+
+  .map-button {
+    top: 40%;
+  }
+
+  .research-button {
+    top: 60%;
+  }
+
+  .menu-button {
+    top: 80%;
+  }
+
+  .roster-button:focus-visible,
+  .inv-button:focus-visible,
+  .map-button:focus-visible,
+  .research-button:focus-visible,
+  .menu-button:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .rail-icon,
+  .map-globe,
+  .research-flask {
+    display: block;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.6;
+  }
+
+  .rail-icon {
+    order: -1;
+  }
+
+  .research-label {
+    display: block;
+  }
+
+  /* The globe has no text of its own: its label is drawn, its name stays on the button. */
+  .map-button::after {
+    content: 'Map';
+  }
+
+  .research-dot,
+  .menu-dot {
+    top: 5px;
+    right: 8px;
+  }
+
+  .map-badge {
+    top: 3px;
+    right: 3px;
+  }
+
+  .menu-button .menu-key,
+  .hud-speed .menu-key,
+  .hud-skill-key,
+  .camp-key {
+    display: none;
+  }
+
+  /* --- Right rail: the Scrap count (the amount over any Medicine), then the speeds. --- */
+  .scrap-chip {
+    top: 0;
+    right: 0;
+    z-index: 1;
+    display: block;
+    box-sizing: border-box;
+    width: 44px;
+    height: 28px;
+    padding: 1px 2px 0;
+    overflow: hidden;
+    border-radius: 0;
+    background: var(--color-bar-bg);
+    box-shadow:
+      inset 1px 0 var(--color-border-strong),
+      inset 0 -1px var(--color-border);
+    font-size: 10px;
+    line-height: 12px;
+    text-align: center;
+  }
+
+  .scrap-chip b:not(.medicine-chip-count) {
+    display: block;
+  }
+
+  /* "Scrap" in small type over the amount, so a new player can tell what the number is; with
+     Medicine shown there is room only for the two amounts. */
+  .scrap-chip-label:not(.medicine-chip-label) {
+    display: block;
+    font-size: 8px;
+    line-height: 10px;
+    color: var(--color-text-subtle);
+  }
+
+  body:has(.medicine-chip-count) .scrap-chip-label:not(.medicine-chip-label) {
+    display: none;
+  }
+
+  .medicine-chip-label {
+    font-size: 9px;
+  }
+
+  .hud-speed {
+    top: 28px;
+    right: 0;
+    left: auto;
+    z-index: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    width: 44px;
+  }
+
+  .hud-speed-button {
+    box-sizing: border-box;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .hud-skip-chip {
+    display: none;
+  }
+}

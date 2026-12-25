@@ -1,0 +1,320 @@
+/* Phone shell: windows as sheets, the Menu, card index and Craft. */
+
+@media (pointer: coarse) and (max-height: 540px) {
+  /* --- Sheets (ID-276): every window is one sheet between the rails, from the top edge, as tall
+     as its content, with a 30 px header (2 px top padding, ID-367) and no footer. The rail's buttons are its tabs: the lit
+     one closes it, another switches (app.ts), so the sheet has no x, Esc hint or Done and the
+     tab strip is hidden but for the Weapons and Craft pills. Behind a sheet the page is inert
+     except the rail (shield.ts); a confirmation still covers everything. Every header control
+     is a real 44 px box that reaches 16 px down past the 28 px line; the body starts 24 px
+     under it (16 for the reach and 8 clear), and the status line sits in that band, between the
+     pills and the tools, so nothing overlaps. Rules that come later in the file (Craft,
+     Research) are beaten by the .camp-scrim prefix, not by their order. --- */
+  .menu-scrim,
+  .camp-scrim {
+    inset: 0 44px;
+    padding: 0;
+    place-items: start center;
+  }
+
+  .menu-scrim .menu,
+  .camp-scrim .camp-dialog,
+  .camp-scrim .camp-dialog[data-tab='weapons'],
+  .camp-scrim .camp-dialog[data-tab='craft'],
+  .camp-scrim .camp-dialog[data-tab='upgrades'],
+  .camp-scrim .camp-dialog[data-tab='kit'],
+  .camp-scrim .camp-dialog[data-tab='grades'],
+  .camp-scrim .camp-dialog[data-tab='skills'],
+  .camp-scrim .camp-dialog[data-tab='logistics'] {
+    position: relative;
+    container-type: inline-size;
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+
+  .camp-head,
+  .menu-scrim .menu-tabs {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: var(--space-8);
+    box-sizing: border-box;
+    height: 30px;
+    margin-bottom: 24px;
+    /* 2px under the sheet's top edge, so the pills' borders do not read as cut (ID-367). */
+    padding: 2px var(--space-8) 0;
+    border-bottom: 1px solid var(--color-divider);
+  }
+
+  .camp-tabs {
+    flex: none;
+    gap: var(--space-8);
+    margin: 0;
+  }
+
+  .camp-tabs .camp-tab,
+  .menu-scrim .menu-tabs .menu-tab {
+    box-sizing: border-box;
+    width: 76px;
+    min-width: 76px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 var(--space-4);
+    overflow: hidden;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: none;
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .camp-tabs .camp-tab[aria-selected='true'],
+  .menu-scrim .menu-tabs .menu-tab[aria-selected='true'] {
+    border-color: var(--color-accent);
+    background: var(--color-surface-active);
+    color: var(--color-text);
+  }
+
+  .camp-tools {
+    align-self: flex-start;
+    gap: var(--space-8);
+    margin-left: auto;
+    padding: 0;
+  }
+
+  .camp-tools .hud-button {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 var(--space-8);
+  }
+
+  /* What the sheet hides, by the attribute (so Tab skips it): a display set on these elsewhere
+     must not show them. */
+  .camp-close[hidden],
+  .camp-hint[hidden],
+  .camp-done[hidden],
+  .camp-tab[hidden],
+  .menu-close[hidden],
+  .menu-foot[hidden] {
+    display: none;
+  }
+
+  /* The window's status line (the foot's only content here) moves into the header and takes the
+     room between the pills and the tools: one fixed 16 px line in the 24 px band, so a message
+     appearing shifts nothing. */
+  .camp-head > .camp-foot {
+    flex: 1 1 0;
+    align-self: flex-start;
+    min-width: 0;
+    height: 16px;
+    min-height: 0;
+    margin-top: 30px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    pointer-events: none;
+  }
+
+  .camp-head .camp-status,
+  .camp-head .camp-status > * {
+    margin: 0;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The Menu: its tabs are the header row, the Paused chip at the right (dropped before any
+     tab shrinks: four 76 px pills (Settings, Save, Help, Cards) 8 px apart and 8 px padding each side
+     need 344 px, the chip about 100 more: 444 px); its title is only the dialog's name. */
+  .menu-scrim .menu-head {
+    position: absolute;
+    top: 0;
+    right: var(--space-8);
+    z-index: 2;
+    align-items: center;
+    height: 28px;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .menu-scrim .menu-title {
+    display: none;
+  }
+
+  .menu-scrim .menu-chip {
+    margin: 0;
+  }
+
+  @container (max-width: 443px) {
+    .menu-scrim .menu-chip {
+      display: none;
+    }
+  }
+
+  .menu-scrim .menu-body {
+    padding: 0 var(--space-12) var(--space-12);
+  }
+
+  .menu-scrim .menu-tablist {
+    gap: var(--space-8);
+  }
+
+  /* The card index (ID-346) takes the tab strip's place: Back at the top left, clear of the Paused chip
+     at the right. */
+  .menu-scrim .menu:has(> .card-index:not([hidden])) {
+    width: 100%;
+    height: auto;
+  }
+
+  .menu-scrim .card-index {
+    padding: var(--space-4) var(--space-12) var(--space-12);
+  }
+
+  .menu-scrim .card-index-top {
+    padding-right: 96px;
+  }
+
+  /* ID-348: the list two fifths, so the details get the width and a locked card's Unlock block fits the
+     303 px screen; a 36 px picture and tighter blocks. ID-349: upright tiles, as many a row as fit. */
+  .menu-scrim .card-index-main {
+    grid-template-columns: minmax(150px, 2fr) minmax(0, 3fr);
+    gap: var(--space-8);
+  }
+
+  .menu-scrim .card-index-cards {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  }
+
+  /* Phone tiles: a 32 px icon and the name a size down, 88 px tall. */
+  .menu-scrim .card-index-card {
+    height: 88px;
+    padding: var(--space-8) var(--space-2) var(--space-6);
+    font-size: var(--text-xs);
+  }
+
+  .menu-scrim .card-index-tile-art {
+    width: 32px;
+    height: 32px;
+  }
+
+  .menu-scrim .card-index-detail {
+    gap: var(--space-6);
+    padding: var(--space-8);
+  }
+
+  .menu-scrim .card-index-detail-head {
+    gap: var(--space-8);
+  }
+
+  .menu-scrim .card-index-art {
+    width: 36px;
+    height: 36px;
+  }
+
+  .menu-scrim .card-index-block {
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-8);
+  }
+
+  .menu-scrim .card-index-block-head {
+    margin-bottom: 0;
+  }
+
+  /* After the phone rules above, so it wins over them (ID-349: it sat before them and lost to them). */
+  /* The narrowest phones (568 px): the details take two thirds and the blocks close up, so a locked card's
+     Unlock block fits. */
+  @container (max-width: 570px) {
+    .menu-scrim .card-index-main {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+
+    /* Tighter still, and the details' words a size down, so the Unlock block fits under the wider Linux fonts too. */
+    .menu-scrim .card-index-detail {
+      gap: var(--space-4);
+      padding: var(--space-6) var(--space-8);
+      font-size: var(--text-xs);
+    }
+
+    .menu-scrim .card-index-block {
+      padding: var(--space-4) var(--space-8);
+    }
+
+    /* The name and the kind share a line beside a 24 px picture. */
+    .menu-scrim .card-index-art {
+      width: 24px;
+      height: 24px;
+    }
+
+    /* The third-wide list holds one tile a row, so a tile lies flat there: a 24 px icon beside the name, 44 px tall. */
+    .menu-scrim .card-index-card {
+      flex-direction: row;
+      gap: var(--space-6);
+      height: 44px;
+      padding: 0 var(--space-6);
+      text-align: start;
+    }
+
+    .menu-scrim .card-index-tile-art {
+      width: 24px;
+      height: 24px;
+    }
+
+    .menu-scrim .card-index-card > .card-index-name {
+      flex: 1;
+      align-self: center;
+      margin-top: 0;
+    }
+
+    /* A smaller padlock on the 24 px picture, so most of it shows. */
+    .menu-scrim .card-index-art > .card-index-lock {
+      right: -3px;
+      bottom: -3px;
+      width: 14px;
+      height: 11px;
+      border-width: 1px;
+    }
+
+    .menu-scrim .card-index-art > .card-index-lock::before {
+      top: -6px;
+      height: 6px;
+      border-width: 2px;
+    }
+
+    .menu-scrim .card-index-detail-head .card-index-words {
+      flex-flow: row wrap;
+      align-items: baseline;
+      column-gap: var(--space-8);
+    }
+  }
+
+  /* Craft: the body starts at the 24 px band's foot (28 + 24 = 52 px), the heading is the pill's
+     job, the note goes, and an empty list is one line: the sheet is about 73 px tall. */
+  .camp-scrim .craft-body {
+    gap: var(--space-4);
+    padding: 0 var(--space-8) var(--space-4);
+  }
+
+  .camp-scrim .craft-list > .craft-head,
+  .camp-scrim .craft-note {
+    display: none;
+  }
+
+  .camp-scrim .craft-main:not(:has(.craft-area)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .camp-scrim .craft-list:only-child {
+    height: auto;
+    min-height: 0;
+  }
+}

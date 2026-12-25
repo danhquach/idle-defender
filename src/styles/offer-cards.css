@@ -1,0 +1,405 @@
+/* The level-up offer: its cards, rarities, deal and pick. */
+
+/* ID-103: each card is dealt in, one after another; it lifts on hover or focus. */
+.hud-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 170px;
+  padding: var(--space-12);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out,
+    border-color 120ms ease-out,
+    opacity 150ms ease-out;
+  animation: hud-card-deal 200ms ease-out backwards;
+}
+
+.hud-card-row > .hud-card:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.hud-card-row > .hud-card:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+@keyframes hud-card-deal {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes hud-card-deal-in-place {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.hud-card:focus-visible {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+  transform: translateY(-4px);
+  box-shadow: 0 8px 18px var(--color-shadow);
+}
+
+/* Focus keeps an epic card's inner glow. */
+.hud-card-epic:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--color-epic-glow),
+    0 8px 18px var(--color-shadow);
+}
+
+/* Only where a pointer really hovers: a tap on a touch screen leaves no card lifted. */
+@media (hover: hover) {
+  .hud-card:hover:enabled {
+    border-color: var(--color-accent);
+    background: var(--color-surface-hover);
+    transform: translateY(-4px);
+    box-shadow: 0 8px 18px var(--color-shadow);
+  }
+
+  .hud-card-epic:hover:enabled {
+    box-shadow:
+      inset 0 0 0 1px var(--color-epic-glow),
+      0 8px 18px var(--color-shadow);
+  }
+}
+
+.hud-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The pick (ID-103): the chosen card flashes, the others fade, then the panel closes
+   (PICK_MS in hudbase.ts); the panel takes no input meanwhile. */
+.hud-cards-picking {
+  pointer-events: none;
+}
+
+.hud-cards-picking .hud-card:not(.hud-card-picked) {
+  opacity: 0;
+}
+
+.hud-card-picked {
+  border-color: var(--color-accent-hover);
+  animation: hud-card-pick 240ms ease-out;
+}
+
+@keyframes hud-card-pick {
+  40% {
+    transform: scale(1.06);
+    filter: brightness(1.4);
+  }
+
+  100% {
+    transform: scale(1.02);
+  }
+}
+
+.hud-card-recruit {
+  border-color: var(--color-recruit-card);
+}
+
+/* Card rarity (design §8): common grey, rare blue, epic purple, as the frame and the
+   light on the icon's plate; the kind line names the rarity too, for colour blindness. */
+.hud-card-common {
+  border-color: var(--color-common);
+}
+
+.hud-card-rare {
+  border-color: var(--color-rare);
+}
+
+.hud-card-epic {
+  border-color: var(--color-epic);
+  box-shadow: inset 0 0 0 1px var(--color-epic-glow);
+}
+
+.hud-card-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 76px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.hud-card-rare .hud-card-art {
+  background: radial-gradient(circle, var(--color-rare-glow), transparent 70%)
+    var(--color-surface-sunken);
+}
+
+.hud-card-epic .hud-card-art {
+  background: radial-gradient(circle, var(--color-epic-glow), transparent 72%)
+    var(--color-surface-sunken);
+}
+
+.hud-card-icon {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+/* The Tar Moat's art is a long, near-black band: the icon crops it to a square (its left end,
+   the wavy edge and the gloss) so it fills the tile, brightened with a light rim so it reads as
+   shiny tar and not a black bar (ID-264). The Research Center's node and panel art (ID-298) takes
+   the same look for the tar moat and the tar slick (the slick is near black too), dimmed by the
+   art box around it, locked included. */
+.hud-card-icon[data-card='tar-moat'],
+button[data-card='tar-moat'] .hud-held-icon,
+.research-art[data-art='tar-moat'] .research-art-img,
+.research-art[data-art='tar-slick'] .research-art-img {
+  object-fit: cover;
+  object-position: 12% 50%;
+  filter: brightness(2.4) contrast(1.25) saturate(1.4) drop-shadow(0 0 1px var(--color-text))
+    drop-shadow(0 0 3px var(--color-text));
+}
+
+/* A recruit's avatar is a tall, thin figure: it fills the plate's height instead. */
+.hud-card-recruit .hud-card-icon {
+  width: 100%;
+  height: 100%;
+}
+
+/* An epic card's slow shine: a soft band crosses its frame every few seconds. */
+.hud-card-epic::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    var(--color-epic-shine) 50%,
+    transparent 65%
+  );
+  transform: translateX(-100%);
+  animation: hud-card-shine 3.6s ease-in-out 600ms infinite;
+  pointer-events: none;
+  /* Brightens what it crosses, so the text under it never washes out. */
+  mix-blend-mode: screen;
+}
+
+@keyframes hud-card-shine {
+  30%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* ID-195: every offer card is one size, whatever its words, art, rarity or kind, and its
+   parts sit in the same place: the key, the plate, the name, the rarity line and the
+   effect from the top, a synergy and then a swap's warning at the bottom. One width; the
+   height is the offer's longest card (ID-204): the row stretches the others to it, so no
+   card is a tall box with empty space under a one-line effect. */
+.hud-card.hud-card-has-art {
+  flex: none;
+  width: 212px;
+}
+
+.hud-card-has-art > * {
+  flex: none;
+}
+
+/* The card takes its words' height (ID-204); were a height ever set, the effect would be
+   cut first, never the warning under it. */
+.hud-card-has-art > .hud-card-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Every offer the same size (ID-310): room for the longest words on any card, three lines of
+   effect and the foot (a synergy, or a swap's boxed warning: two lines, its 6 px padding and
+   1 px border each side), whatever this offer holds. Where `lh` is unknown (Safari before
+   16.4) the room is dropped and each offer takes its longest card's height again.
+   The foot sets its lines' size, so its room is exact. */
+.hud-card.hud-card-has-art > .hud-card-body {
+  min-height: 3lh;
+}
+
+.hud-card.hud-card-has-art > .hud-card-foot {
+  min-height: calc(2lh + 2 * var(--space-6) + 2px);
+}
+
+/* The foot's size by default; the short-window and phone rules below set their own. */
+.hud-card-has-art > .hud-card-foot {
+  font-size: var(--text-body-sm);
+}
+
+.hud-card-has-art .hud-card-foot > .hud-card-synergy,
+.hud-card-has-art .hud-card-foot > .hud-card-warning {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* One line kept for the name (every card name fits it; a long one may take a second), so
+   the rarity line and effect start level on every card. */
+.hud-card-has-art .hud-card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.25;
+  min-height: 1.25em;
+}
+
+.hud-card-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-top: auto;
+}
+
+/* The pick's tag ("New", "Lv 1 → 2") as a badge in the card's top corner, level with the key and
+   clear of the icon (ID-195). */
+.hud-card-has-art .hud-card-tag {
+  position: absolute;
+  top: var(--space-12);
+  right: var(--space-12);
+  background: var(--color-surface);
+  white-space: nowrap;
+}
+
+/* The number key (ID-177): large and centred at the card's top, so 1, 2, 3 read at a glance. */
+.hud-card-has-art .hud-card-key {
+  align-self: center;
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-text);
+}
+
+/* On a wide screen the cards grow, so a choice that holds the fight reads easily. */
+@media (min-width: 1200px) {
+  .hud-card {
+    width: 210px;
+  }
+
+  .hud-card.hud-card-has-art {
+    width: 240px;
+  }
+
+  .hud-card-art {
+    height: 92px;
+  }
+
+  .hud-card-icon {
+    width: 80px;
+    height: 80px;
+  }
+}
+
+.hud-card-kind {
+  font-size: var(--text-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-subtle);
+}
+
+.hud-card-rare .hud-card-kind {
+  color: var(--color-rare-text);
+}
+
+.hud-card-epic .hud-card-kind {
+  color: var(--color-epic-text);
+}
+
+.hud-card-synergy {
+  font-size: var(--text-body-sm);
+  color: var(--color-synergy);
+}
+
+.hud-card-key {
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+}
+
+.hud-card-title {
+  font-weight: 600;
+}
+
+/* The card's name and its rarity line, centred under the key (ID-177); the body stays
+   left for reading. */
+.hud-card-has-art .hud-card-title,
+.hud-card-has-art .hud-card-kind {
+  text-align: center;
+}
+
+.hud-card-body {
+  font-size: var(--text-body);
+  color: var(--color-text-muted);
+}
+
+/* What a pick gives (ID-097): its tag ("New", "Lv 1 → 2", "Unique", "×3 → ×4"), the
+   number that changes, and an ammo swap's warning. */
+.hud-card-tag {
+  align-self: flex-start;
+  padding: 0 var(--space-6);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.hud-card-change {
+  font-weight: 700;
+  color: var(--color-accent-hover);
+}
+
+.hud-card-swap {
+  border-style: dashed;
+}
+
+.hud-card-warning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-surface);
+  font-size: var(--text-body-sm);
+  color: var(--color-danger-text);
+}
+
+.hud-button {
+  padding: var(--space-8) var(--space-20);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-hover);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.load-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-16);
+  text-align: center;
+}
+
+.version {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-faint);
+  pointer-events: none;
+}

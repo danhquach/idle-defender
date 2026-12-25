@@ -1,0 +1,259 @@
+/* The horde-only panel's header, numbers, tags and a win's weapons. */
+
+/* --- The horde-only panel (ID-067, ID-196): one layout before a horde and after it. A
+   header (the centred title over its reward pills), a body (a win's weapons, the squad), the
+   offer line while anyone asks to join, and a footer of two rows (the skills; the horde, its
+   readiness and the button). As tall as its content (ID-200), up to the room between the top
+   bar and the XP bar (64 px each side); past that only the body scrolls. --- */
+.hud-result.hud-debrief {
+  display: flex;
+  flex-direction: column;
+  width: min(680px, calc(100vw - 32px));
+  height: auto;
+  max-height: calc(100dvh - 128px);
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+}
+
+.hud-result.hud-debrief[hidden] {
+  display: none;
+}
+
+.hud-debrief .hud-result-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-10) var(--space-16);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.hud-debrief .hud-result-title {
+  margin: 0;
+  font-size: var(--text-title);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.hud-debrief[data-kind='lost'] .hud-result-title {
+  color: var(--color-danger-text);
+}
+
+/* The numbers under the title (ID-200): one line of plain stats in their tone's colour,
+   split by thin rules, a size up from the tags under them. */
+.debrief-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) 0;
+  margin: 0;
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.debrief-stats:empty {
+  display: none;
+}
+
+.debrief-stat {
+  padding: 0 var(--space-10);
+  white-space: nowrap;
+}
+
+.debrief-stat + .debrief-stat {
+  border-left: 1px solid var(--color-divider);
+}
+
+.debrief-stat[data-tone='ok'] {
+  color: var(--color-ok-text);
+}
+
+.debrief-stat[data-tone='warn'] {
+  color: var(--color-warn);
+}
+
+.debrief-stat[data-tone='boss'] {
+  color: var(--color-danger-text);
+}
+
+/* What happened (ID-200): small tags, quieter than the numbers, "Details" last. */
+.debrief-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4) var(--space-6);
+}
+
+.debrief-chips .chip,
+.debrief-chips .debrief-details {
+  padding: 1px 8px;
+  font-size: var(--text-xs);
+}
+
+.debrief-chips:empty {
+  display: none;
+}
+
+.hud-debrief .hud-result-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  /* The gap between its parts, a variable: the "more below" cue pulls itself up by it. */
+  --scroll-gap: var(--space-10);
+  gap: var(--scroll-gap);
+  min-height: 0;
+  padding: var(--space-10) var(--space-16);
+  overflow-y: auto;
+  /* A control focused near an edge scrolls clear of it. */
+  scroll-padding-block: var(--space-8);
+}
+
+.hud-debrief .hud-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  margin: 0;
+}
+
+.hud-debrief .hud-picker:empty {
+  display: none;
+}
+
+/* The boss bars and the fast-forward hint have nothing to say under a result or start panel: on an iPad
+   the panel covered the third bar (ID-339; both paths), and the hint sat on the bars' frame. */
+.hud:has(.hud-debrief:not([hidden])) .hud-boss,
+.hud:has(.hud-boss:not([hidden])) .hud-skip-chip {
+  display: none;
+}
+
+/* The fight corner has nothing to say between hordes, and would show over the panel. */
+.hud:has(.hud-debrief:not([hidden])) .hud-corner {
+  visibility: hidden;
+}
+
+/* A win's weapons (ID-196): one chip per dropped gun, three to a row. Two columns: the
+   icon on its rarity's tint, then the level and gun over its DPS. The chip's left edge
+   takes the rarity's colour too (`.tile[data-rarity]`). */
+.gun-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.tile.gun-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  min-height: 40px;
+  /* Room at the right for the caret, clear of a long name's "…". */
+  padding: var(--space-2) var(--space-20) var(--space-2) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-left-width: 3px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+}
+
+.gun-chip:hover,
+.gun-chip[aria-expanded='true'] {
+  background: var(--color-surface-hover);
+}
+
+.gun-chip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.gun-chip .tile-icon {
+  width: 34px;
+  height: 34px;
+}
+
+.gun-chip-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+/* A caret in the chip's corner says it opens (out of the row, so it takes no room from
+   the gun's name); it turns up while its details show. */
+.gun-chip::after {
+  content: '\25BE';
+  content: '\25BE' / '';
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-6);
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+
+.gun-chip[aria-expanded='true']::after {
+  content: '\25B4';
+  content: '\25B4' / '';
+  color: var(--color-accent);
+}
+
+/* Up to two lines (ID-200): the loot's name is what the player looks for, so a narrow chip
+   wraps it before it cuts it ("…" only past two lines). */
+.gun-chip-name {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.gun-chip-power {
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thrown away (the stash full of better guns): greyed, and it says so where the DPS was. */
+.gun-chip-lost .tile-icon-img {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.gun-chip-lost .gun-chip-name {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.gun-chip-lost .gun-chip-power {
+  color: var(--color-warn);
+}
+
+/* The clicked gun's details, under the row. */
+.gun-details {
+  margin-top: var(--space-6);
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gun-details[hidden] {
+  display: none;
+}
+
+.gun-details p {
+  margin: 0;
+}
+
+.gun-details-name {
+  color: var(--color-text);
+  font-weight: 600;
+}

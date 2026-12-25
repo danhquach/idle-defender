@@ -1,0 +1,279 @@
+/* The Roster's button, window, cards and squad tabs. */
+
+/* The Roster (ID-086, ID-108): its button left of the Weapons one; a compact tab of the camp
+   window (ID-183) that hugs its content. */
+.roster-button {
+  right: 213px;
+}
+
+/* Sized to what it shows: a few rows of stats stay short, the gun picker gets its tiles. */
+.roster-dialog {
+  container-type: inline-size;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--space-10) var(--space-12) var(--space-12);
+  overflow-y: auto;
+  gap: var(--space-6);
+}
+
+.roster-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+/* A Roster card's portrait (ID-180): top left, beside the name, level and profession. A
+   square filling its column (ID-187); the tall figure fits inside it, never stretched. */
+.roster-avatar-xs {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  align-self: start;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+}
+
+.roster-avatar-xs .roster-avatar-img {
+  width: 100%;
+  height: 100%;
+}
+
+.roster-avatar-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.roster-tile-down {
+  color: var(--color-danger-text);
+  font-weight: 600;
+}
+
+.rv-btn {
+  min-height: 40px;
+  padding: 0 var(--space-12);
+  white-space: nowrap;
+}
+
+.rv-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.rv-btn.primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  font-weight: 600;
+}
+
+.rv-btn.primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.roster-dialog button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Squad tabs: rows of four (ID-187), each card at most 100 px and the row left-aligned:
+   eight squad cards (ID-179) take two rows, and each card's two equal columns have the
+   room for a name. */
+.rv-tabs {
+  display: grid;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(4, minmax(0, 100px));
+  justify-content: start;
+  gap: var(--space-4);
+  margin: 0;
+  /* Room on the right for the last tab's badge, which sits 4px past its corner. */
+  padding: var(--space-6) var(--space-6) 0 0;
+  overflow-x: visible;
+  list-style: none;
+  /* A scroller's min height is 0: in a dialog taller than the screen it would squash. */
+  flex-shrink: 0;
+}
+
+/* Even rows (ID-189): five or six cards stay on one row where they fit, not four over
+   two; seven or eight keep rows of four (4+3, 4+4). */
+@container (min-width: 530px) {
+  .rv-tabs[data-count='5'] {
+    grid-template-columns: repeat(5, minmax(0, 100px));
+  }
+}
+
+@container (min-width: 630px) {
+  .rv-tabs[data-count='6'] {
+    grid-template-columns: repeat(6, minmax(0, 100px));
+  }
+}
+
+/* Too narrow for all of them at full size: five or six split 3+2 or 3+3. */
+@container (max-width: 529px) {
+  .rv-tabs:not(.rv-bench)[data-count='5'] {
+    grid-template-columns: repeat(3, minmax(0, 100px));
+  }
+}
+
+@container (max-width: 629px) {
+  .rv-tabs:not(.rv-bench)[data-count='6'] {
+    grid-template-columns: repeat(3, minmax(0, 100px));
+  }
+}
+
+.rv-cell {
+  display: flex;
+  min-width: 0;
+}
+
+.rv-tab {
+  position: relative;
+  flex: 1;
+  /* Two equal columns (ID-180, ID-187): portrait | name, level, profession; gun | DPS. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rv-tab-text,
+.rv-tab-name,
+.rv-tab-job {
+  max-width: 100%;
+}
+
+.rv-tab:hover {
+  background: var(--color-surface-hover);
+}
+
+.rv-tab[aria-current='true'] {
+  border-color: var(--color-accent);
+  /* Every squad card has an accent edge: the selected one is lit gold as well (ID-180). */
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+.rv-tab-down {
+  border-color: var(--color-danger);
+}
+
+/* Out on a World map patrol (ID-219): away, not hurt, so no danger red. */
+.rv-tab-away {
+  border-style: dashed;
+  opacity: 0.7;
+}
+
+/* Injured, resting between hordes (ID-220): a blood-dark card, the profession line says
+   "Injured" in danger text, and the portrait is greyed with a bandage. Readable at a glance
+   in a row of fit gold-edged cards, and not by colour alone. */
+.rv-tab-hurt .rv-tab-job {
+  color: var(--color-danger-text);
+  font-weight: 700;
+}
+
+.rv-tab-hurt .rv-tab-dps {
+  color: var(--color-text-subtle);
+}
+
+.roster-avatar-hurt {
+  position: relative;
+  border-color: var(--color-danger);
+}
+
+.roster-avatar-hurt .roster-avatar-img {
+  filter: grayscale(0.75) brightness(0.7);
+}
+
+/* A strip of gauze across the portrait's top corner, a dried stain on its pad. Drawn, not a
+   cross: a red cross is a protected emblem. Decoration only: the words say "Injured". */
+.roster-bandage {
+  position: absolute;
+  top: 6%;
+  right: -26%;
+  width: 72%;
+  height: 17%;
+  min-height: 6px;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--color-gauze-stain) 0 22%, transparent 26%),
+    repeating-linear-gradient(90deg, var(--color-gauze) 0 3px, var(--color-gauze-weave) 3px 4px);
+  box-shadow: 0 1px 2px var(--color-bandage-shadow);
+  transform: rotate(38deg);
+  pointer-events: none;
+}
+
+.rv-tab-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rv-tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* Cards in rows of four (ID-187): a long name ends in an ellipsis; the selected
+     survivor's full name shows in the row below. */
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.rv-tab-level {
+  color: var(--color-text-subtle);
+  font-size: var(--text-2xs);
+}
+
+/* The profession, its own line under the level (ID-149); on a phone under the name. */
+.rv-tab-job {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-accent);
+  font-size: var(--text-2xs);
+  line-height: 1.2;
+}
+
+/* With a bench (ID-147): a small label over the squad's row and the bench's. */
+.rv-tabs-label,
+.rv-box-title {
+  margin: 0;
+  color: var(--color-accent);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+/* The count after a title ("Bench 2") is plain weight (ID-256). */
+.rv-count {
+  font-weight: 400;
+}
+
+/* The title with no arrow (Squad) sits where the arrowed ones' words do: the fold header's
+   inset, arrow and gap, less the box's padding. */
+.rv-squad-row .rv-tabs-label {
+  padding-left: 20px;
+}
+
+.rv-squad-row [hidden] {
+  display: none;
+}
+
+.rv-tabs[hidden] {
+  display: none;
+}

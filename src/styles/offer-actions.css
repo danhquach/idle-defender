@@ -1,0 +1,36 @@
+/* The offer's Reroll, Skip and Ban row, its key hint and Ban's first step. */
+
+/* ID-210: Reroll, Skip and Ban in one row under the cards. */
+.hud-offer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}
+
+.hud-offer-act {
+  flex: none;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 var(--space-16);
+  white-space: nowrap;
+}
+
+/* Ban's first step: the button stays lit (the heading says what to do), and each card
+   that can be banned takes the danger colour; a survivor's card greys out. */
+.hud-offer-act[aria-pressed='true'] {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+/* A key hint only where there is a keyboard, as the fight's buttons show theirs. */
+.hud-offer-act .menu-key {
+  margin-left: var(--space-8);
+}
+
+@media (pointer: coarse) {
+  .hud-offer-act .menu-key {
+    display: none;
+  }
+}
