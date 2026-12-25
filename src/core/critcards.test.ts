@@ -18,11 +18,13 @@ const CRIT_CARDS = [
   'hollow-point-rounds',
 ] as const satisfies readonly UpgradeId[];
 
+/** Built once and copied: working out a horde's clock thousands of times is slow. */
+const QUIET = noSpawns(newHorde(1, setup()));
+
 /** Horde 1 with nothing left to spawn and defender a about to fire at a tough enemy. */
 function firing(seed: number, rank = 1): HordeState {
-  const s = newHorde(1, setup());
+  const s = structuredClone(QUIET);
   s.defenders[0]!.xp = xpForLevel(rank);
-  noSpawns(s);
   s.rng = { s: seed };
   s.defenders[0]!.nextShotAt = 0;
   enemy(s, { hp: 1e9, maxHp: 1e9, x: 900, y: 360 });
