@@ -13,7 +13,9 @@ import {
   STASH_CAP,
 } from '../core/data.ts';
 import { newGame, type GameState, type RosterDefender } from '../core/game.ts';
+import { campOf, finishSquadHorde, startSquadHorde, toggleSquad } from '../core/hordeonly.ts';
 import { createRng } from '../core/rng.ts';
+import { sendMapPatrol, takeReport, withMap } from '../core/scout.ts';
 import { decodeSave, encodeSave, MAX_SAVE_CHARS, SAVE_VERSION } from './save.ts';
 import { NOW } from './testing.ts';
 
@@ -175,10 +177,14 @@ describe('save: patched up and the 1-horde rest (ID-155, v22)', () => {
       ['null', (x) => (x.reserve[0].startHp = null)],
       ['an object', (x) => (x.reserve[0].startHp = { valueOf: 0.6 })],
       ['an array', (x) => (x.reserve[0].startHp = [0.6])],
-      ['with a rest too', (x) => (x.reserve[0].rest = 1)],
       ['a rest of 2, past today’s most', (x) => (x.reserve[1].rest = 2)],
     ];
     for (const [name, change] of cases) expect(reread(patched(), change), name).toBeNull();
+    // A rest drops the starting HP (ID-377), but a bad one still refuses the save.
+    for (const startHp of [0.9, null, '0.6']) {
+      const both = (x: Loose) => Object.assign(x.reserve[0], { rest: 1, startHp });
+      expect(reread(patched(), both), `${startHp} with a rest`).toBeNull();
+    }
     const nan = encodeSave(patched(), NOW).replace('"startHp":0.5', '"startHp":1e999');
     expect(nan).toContain('1e999');
     expect(decodeSave(nan)).toBeNull();
@@ -189,6 +195,56 @@ describe('save: patched up and the 1-horde rest (ID-155, v22)', () => {
     expect(proto).toContain('__proto__');
     expect(decodeSave(proto)).toBeNull();
     expect(({} as Record<string, unknown>).y).toBeUndefined();
+  });
+
+  // A patrol once brought a patched-up survivor back hurt with both (ID-377): the rest wins.
+  it('loads a survivor saved with both a rest and starting HP as resting, in v22 on', () => {
+    for (const v of [22, 34, SAVE_VERSION]) {
+      const got = reread(patched(), (x) => (x.reserve[0].rest = 1), v)!.game.reserve[0]!;
+      expect([got.rest, got.startHp], `v${v}`).toEqual([1, undefined]);
+    }
+  });
+
+  it('saves and reloads a patched-up survivor whom a patrol brings back hurt', () => {
+    const medics = [7, 8, 9, 10].map((n) => person(n, { job: 'paramedic' }));
+    const g = campGame(
+      Array.from({ length: SQUAD_CAP }, (_, i) => person(i + 1)),
+      medics,
+    );
+    // Recruit-1 is downed in a won horde; the Paramedics patch them up on some seed.
+    const patch = (seed: number): GameState => {
+      const h = startSquadHorde(g, seed, NOW);
+      h.outcome = 'won';
+      const i = h.defenders.findIndex((d) => d.id === 'recruit-1');
+      const [d] = h.defenders.splice(i, 1);
+      h.injured.push({
+        defender: { id: d!.id, name: d!.name, loadout: d!.loadout },
+        postId: d!.postId,
+        at: 0,
+        offered: false,
+        by: null,
+      });
+      return finishSquadHorde(g, h);
+    };
+    const find = (x: GameState) => campOf(x).find((d) => d.id === 'recruit-1')!;
+    let next = g;
+    for (let seed = 0; seed < 50 && find(next).startHp === undefined; seed++) next = patch(seed);
+    expect(find(next).startHp).toBeGreaterThan(0);
+    const benching = toggleSquad(next, 'recruit-1');
+    if (!benching.ok) throw new Error(benching.code);
+    const mapped = withMap(benching.game, 3);
+    const area = mapped.map!.areas[0]!.kind;
+    let back: GameState | null = null;
+    for (let seed = 0; seed < 200 && back === null; seed++) {
+      const sent = sendMapPatrol(mapped, area, ['recruit-1'], seed, NOW);
+      if (!sent.ok) throw new Error(sent.code);
+      const taken = takeReport(sent.game, area, sent.game.map!.patrols[0]!.backAt);
+      if (!taken.ok) throw new Error(taken.code);
+      if (taken.report.members[0]!.injured) back = taken.game;
+    }
+    const hurt = find(back!);
+    expect([hurt.rest, hurt.startHp]).toEqual([INJURY_REST.downed, undefined]);
+    expect(decodeSave(encodeSave(back!, NOW))?.game).toEqual(back);
   });
 
   it('refuses starting HP in a v21 or older save, which had none', () => {

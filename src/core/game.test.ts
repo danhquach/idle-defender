@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newBase } from './base.ts';
-import { START_STOCK, START_TIERS } from './data.ts';
+import { START_STOCK } from './data.ts';
 import { levelGains, newGame, equip, xpGains, type GameState } from './game.ts';
 import { standing } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
@@ -40,9 +39,7 @@ describe('game', () => {
   it('starts at horde 1 on the starting base and stock, everyone fit with no XP', () => {
     const g = newGame();
     expect(g.hordeNumber).toBe(1);
-    expect(g.base).toEqual(newBase());
     expect(g.stock).toEqual(START_STOCK);
-    expect(g.tiers).toEqual(START_TIERS);
     // One per profession, each with a pistol (design §6, §11).
     expect(g.roster.map((d) => [d.name, d.loadout])).toEqual([
       ['Bob', { primary: 'pistol', secondary: null, item: null }],
@@ -114,31 +111,6 @@ describe('game', () => {
     // Back to a Gunner: the shield has to go with the knife.
     const back = equip(r.game, 'bob', { primary: 'pistol', secondary: null, item: null });
     expect(back.ok && back.game.roster[0]!.loadout).toEqual(loadoutFrom('pistol'));
-  });
-
-  it('equip refuses a defender out on a patrol, and names them', () => {
-    const g = newGame();
-    g.patrols = [
-      {
-        no: 1,
-        location: 'gas-station',
-        buildings: ['gas-station'],
-        focus: 'anything',
-        order: 'balanced',
-        members: ['bob'],
-        sentAt: NOW,
-        sentHorde: 3,
-        strength: 1.8,
-        seed: 0,
-        car: null,
-      },
-    ];
-    expect(equip(g, 'bob', loadoutFrom('knife'))).toEqual({
-      ok: false,
-      code: 'on-patrol',
-      who: 'Bob',
-    });
-    expect(equip(g, 'jack', g.roster[1]!.loadout).ok).toBe(true); // at home
   });
 
   it('equip refuses what the game does not allow; unknown ids throw', () => {

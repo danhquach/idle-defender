@@ -21,8 +21,6 @@ import { isShortTouch, watchShortTouch } from './landscape.ts';
 import { holdField, releaseField } from './shield.ts';
 import { CLASS_LINES, TRAIT_NOTE, TRAIT_ROWS } from './statlines.ts';
 
-/** Shown when a save from before the taller field (ID-047) is loaded. */
-export const FIELD_GREW = 'The field grew: your walls now hold the middle rows.';
 /** Shown once when an old save's stat points were dropped (ID-146) for the level bonus. */
 export const LEVELS_REWORKED =
   'Survivor stats were reworked: stat points are gone, and each level now makes a survivor a little better at everything.';
@@ -215,10 +213,7 @@ export const DAMAGE_NUMBERS: readonly {
 export function readCode(pasted: string): { game: GameState | null; message: string } {
   const result = importCode(pasted);
   if (!result.ok) return { game: null, message: IMPORT_REFUSAL[result.why] };
-  const notes = [
-    ...(result.save.grew ? [FIELD_GREW] : []),
-    ...(result.save.reworked ? [LEVELS_REWORKED] : []),
-  ];
+  const notes = [...(result.save.reworked ? [LEVELS_REWORKED] : [])];
   const message = [IMPORT_DONE, ...notes].join(' ');
   return { game: result.save.game, message };
 }

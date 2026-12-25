@@ -9,10 +9,10 @@ import {
   SHOP,
   SKILLS,
   type SkillId,
+  PERK_LEVEL,
 } from './data.ts';
 import { TECH_FX, type TechId } from './techdata.ts';
 import { gunOf, isGun } from './loadout.ts';
-import { levelScale } from './perks.ts';
 import { critChance, magazineBonus, reloadTime } from './stats.ts';
 import { timedHp, timedScale } from './timedhorde.ts';
 import { enemyHp } from './waves.ts';
@@ -142,6 +142,9 @@ export const perkOn = (state: Pick<HordeState, 'perks'>, id: PerkId): boolean =>
   state.perks.includes(id);
 
 export type PerkView = Pick<HordeState, 'perks' | 'perkLevels'>;
+
+/** How much of its level-1 bonus a perk at `level` gives: 1, 1.5, 2 (design §5, ID-035). */
+export const levelScale = (level: number): number => 1 + PERK_LEVEL.step * (level - 1);
 
 /** How much of its level-1 bonus perk `id` gives in this fight: 0 unequipped, else 1, 1.5, 2 by level. */
 export const perkScale = (state: PerkView, id: PerkId): number =>

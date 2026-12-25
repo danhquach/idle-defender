@@ -27,8 +27,8 @@ function reread(game: GameState, change: (g: Loose) => void = () => {}, v: numbe
 }
 
 describe('save v34: Gunship Run and the Skills nodes (ID-291)', () => {
-  it('is version 34, and a pick with the unlock round-trips', () => {
-    expect(SAVE_VERSION).toBe(34);
+  it('is version 35, and a pick with the unlock round-trips', () => {
+    expect(SAVE_VERSION).toBe(35);
     expect(SKILL_NODES[0]).toBe('gunship');
     // The nine come after every id an older save can hold (appended only), each a known id.
     const first = TECH_IDS.indexOf('gunship');

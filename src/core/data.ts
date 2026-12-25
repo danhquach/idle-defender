@@ -17,13 +17,6 @@ export const SEGMENT_HEIGHT = FIELD.height / SEGMENTS;
 /** The starting layer's gate row and tower rows (design §11): the gate near the middle. */
 export const START_BASE = { gate: 5, towers: [4, 6] } as const;
 
-// --- Horde-only build (ID-066): one loop, fight a horde → result → next horde. ---
-/**
- * The one switch for the horde-only build: the world map, patrols, the build panel,
- * research, the workbench, the camp level and the perk screen can't be reached, and a
- * new game is the horde-only preset. Their code and state stay, to come back later.
- */
-export const HORDE_ONLY = true;
 /**
  * The most survivors in the squad, one per slot on the firing line; one more joins after
  * each first clear until the camp has this many (ID-147: the rest wait on the bench).
@@ -939,8 +932,6 @@ export const TRAIT = {
 export const WEAPON_DROP = {
   rarity: { rusty: 30, common: 45, military: 20, prototype: 5, relic: 0 },
 } as const satisfies { rarity: Record<BaseRarity, number> };
-/** Owned weapons the camp keeps, in the armoury and in hands together. */
-export const ARMOURY_CAP = 30;
 /** A piercing bullet goes through an enemy and hits the next one it crosses within `reach` px. */
 export const PIERCE = { reach: 200 } as const;
 
@@ -1379,31 +1370,6 @@ export const ARC_CAP = 40;
  */
 export const DAMAGE_POP = { merge: 0.25, keep: 4.5, cap: 40 } as const;
 
-// --- The base (M2). Grid, tiers and costs; design §3 and §11. ---
-
-/** Every resource the camp stores (design §11, ID-025); Gas and batteries live in `Power`. */
-export const MATERIALS = [
-  'scrap',
-  'wood',
-  'metal',
-  'concrete',
-  'parts',
-  'food',
-  'medicine',
-  'chemicals',
-  'genes',
-] as const;
-export type Material = (typeof MATERIALS)[number];
-export type Stock = Record<Material, number>;
-/**
- * The building materials: always on the stock bar, and all a save from before ID-025
- * (v3 and older) holds.
- */
-export const BUILDING_MATERIALS: readonly Material[] = ['scrap', 'wood', 'metal', 'concrete'];
-/** A full stock: `partial`'s counts, 0 for the rest. */
-export const stockOf = (partial: Partial<Stock> = {}): Stock =>
-  Object.fromEntries(MATERIALS.map((m) => [m, partial[m] ?? 0])) as Stock;
-
 /** Wall `x` of each buildable layer, inner (left) to outer (right). */
 export const COLUMNS: readonly number[] = [500, 760, 1020];
 
@@ -1441,9 +1407,8 @@ export const POST_RANGE: Readonly<Record<PostKind, number>> = {
 /** How fast a defender walks between posts, in px/s. */
 export const WALK_SPEED = 80;
 
-/** Design §11 Start: 3 Food so a first loss doesn't leave the injured with none. */
-export const START_STOCK: Readonly<Stock> = stockOf({ scrap: 60, wood: 60, food: 3 });
-export const START_TIERS: readonly Tier[] = ['wood'];
+/** The Scrap a new game starts with (design §11). */
+export const START_STOCK: Readonly<{ scrap: number }> = { scrap: 60 };
 
 // --- Horde rules (M3). Design §2, §4 and §11. ---
 
@@ -1463,34 +1428,8 @@ export const DEFENDER_XP = { base: 10, perHorde: 5 } as const;
 export const RECOVERY_MS = 2 * 60 * 60 * 1000;
 // --- The camp (M8). Design §11, as built ID-033 (starting points). ---
 
-/**
- * Camp capacity and camp levels: `slots` people to start, `perUpgrade` more per material
- * camp upgrade; `recruitMs` caps a saved recruit timer; camp XP from level L to L + 1 is
- * `levelXp × L`.
- */
-export const CAMP_SIZE = {
-  slots: 5,
-  perUpgrade: 2,
-  recruitMs: 60 * 60 * 1000,
-  levelXp: 30,
-} as const;
-/** What each material camp upgrade costs, the first one first. */
-export const CAMP_UPGRADES: readonly Partial<Stock>[] = [
-  { wood: 60, scrap: 40 },
-  { wood: 80, metal: 40, scrap: 60 },
-  { metal: 80, concrete: 40, scrap: 80 },
-];
-
-export type CampPickId = 'scavenging' | 'stockpile' | 'salvage' | 'medic' | 'foraging';
-export const CAMP_PICK_IDS: readonly CampPickId[] = [
-  'scavenging',
-  'stockpile',
-  'salvage',
-  'medic',
-  'foraging',
-];
-/** Ranks each camp-level pick stacks to. */
-export const CAMP_PICK_RANKS = 5;
+/** Camp XP from level L to L + 1 is `levelXp × L` (ID-033). */
+export const CAMP_SIZE = { levelXp: 30 } as const;
 /** Names new recruits are given. */
 export const RECRUIT_NAMES: readonly string[] = [
   'Ava',
@@ -1510,13 +1449,8 @@ export const RECRUIT_NAMES: readonly string[] = [
   'Owen',
   'Rosa',
 ];
-/**
- * Survivors (design §10, §11, as built ID-032, starting points): a patrol back from a
- * tier-T location has `tries` chances of `perTier × T` each to find one; a camp level-up
- * offer has a `camp` chance that one of its slots is a survivor, of level 1 to the camp
- * level, at most `campLevel`.
- */
-export const SURVIVOR = { perTier: 0.05, tries: 2, camp: 0.1, campLevel: 5 } as const;
+/** Survivor ids older saves hold end in a try number below `tries` (ID-032). */
+export const SURVIVOR = { tries: 2 } as const;
 
 /** Chance per card slot of a recruit; a squad of `largeFrom` or more uses `large`. */
 export const RECRUIT_CHANCE = { small: 0.3, large: 0.15, largeFrom: 3 } as const;
@@ -2022,14 +1956,6 @@ export const FIELD_EFFECTS: readonly JobEffect[] = [
 ];
 export const JOB_IDS = Object.keys(JOBS) as JobId[];
 
-// --- Research Lab, turrets and energy (M5). Design §7 and §11. ---
-
-/** What each Research Lab level costs, level 1 first (design §11, as built ID-014). */
-export const LAB_LEVELS: readonly Partial<Stock>[] = [
-  { wood: 30, scrap: 20 },
-  { wood: 80, scrap: 60 },
-];
-
 /**
  * Active skills, commander perks and research cards are researched under their own ids
  * (ID-019, ID-020, ID-035).
@@ -2047,59 +1973,6 @@ export type ResearchId =
   | ChemicalTrap
   | ResearchCard
   | 'more-cars';
-/** A research node's branch, for grouping on the research screen (ID-036). */
-export type Branch = 'barriers' | 'skills' | 'perks' | 'power' | 'traps' | 'cards' | 'camp';
-/**
- * A research node (design §11, as built ID-035): its branch, the Lab level and earlier
- * node it needs, its price in Mutated Genes, the minutes it takes in the queue, and the
- * barrier tier it unlocks, if any.
- */
-export interface ResearchNode {
-  readonly branch: Branch;
-  readonly lab: number;
-  readonly needs: ResearchId | null;
-  readonly genes: number;
-  readonly minutes: number;
-  readonly tier: Tier | null;
-}
-const node = (
-  branch: Branch,
-  lab: number,
-  needs: ResearchId | null,
-  genes: number,
-  minutes: number,
-  tier: Tier | null = null,
-): ResearchNode => ({ branch, lab, needs, genes, minutes, tier });
-/** The research tree (design §11, ID-035 starting points). */
-export const RESEARCH: Readonly<Record<ResearchId, ResearchNode>> = {
-  'metal-walls': node('barriers', 1, null, 10, 15, 'metal'),
-  'auto-turret': node('power', 2, 'metal-walls', 40, 60),
-  // Flashbang (10) and Molotov (20, after Flashbang) led here until ID-139 made them cards.
-  airstrike: node('skills', 2, null, 60, 60),
-  'scavengers-eye': node('perks', 1, null, 15, 30),
-  fortify: node('perks', 1, null, 20, 30),
-  'butchers-hunger': node('perks', 1, null, 15, 30),
-  'rally-call': node('perks', 1, null, 15, 30),
-  'second-look': node('perks', 2, null, 60, 60),
-  overclock: node('perks', 2, 'auto-turret', 80, 90),
-  'power-saver': node('perks', 2, 'auto-turret', 80, 90),
-  'perk-slot-2': node('perks', 1, null, 15, 45),
-  'perk-slot-3': node('perks', 2, 'perk-slot-2', 120, 90),
-  'perk-slot-4': node('perks', 2, 'perk-slot-3', 300, 120),
-  'high-capacity-batteries': node('power', 2, 'auto-turret', 60, 60),
-  'military-batteries': node('power', 2, 'high-capacity-batteries', 200, 120),
-  'sharpened-spikes': node('traps', 1, null, 10, 15),
-  'razor-wire': node('traps', 1, null, 10, 15),
-  'glue-traps': node('traps', 1, null, 20, 30),
-  'incendiary-traps': node('traps', 2, 'glue-traps', 60, 60),
-  'corrosive-traps': node('traps', 2, 'glue-traps', 100, 90),
-  'paralyzing-traps': node('traps', 2, 'glue-traps', 150, 120),
-  'hollow-points': node('cards', 1, null, 25, 45),
-  'field-repairs': node('cards', 2, null, 80, 90),
-  'more-cars': node('camp', 2, null, 150, 120),
-};
-export const RESEARCH_IDS = Object.keys(RESEARCH) as ResearchId[];
-
 /** Chemical trap kits, each unlocked by its own node and crafted at the workbench (ID-034). */
 export type ChemicalTrap =
   'glue-traps' | 'incendiary-traps' | 'corrosive-traps' | 'paralyzing-traps';
@@ -2110,28 +1983,14 @@ export type ChemicalTrap =
  */
 export type ResearchCard = 'hollow-points' | 'field-repairs';
 export const RESEARCH_CARDS: readonly ResearchCard[] = ['hollow-points', 'field-repairs'];
-/** Battery nodes: the battery each lets the workbench craft (ID-034), and the bank cap each adds. */
-export const BATTERY_RESEARCH: Readonly<
-  Record<'high-capacity-batteries' | 'military-batteries', { battery: Battery; bankCap: number }>
-> = {
-  'high-capacity-batteries': { battery: 'high-capacity', bankCap: 500 },
-  'military-batteries': { battery: 'military', bankCap: 500 },
-};
 /** Basic trap upgrades: Sharpened spikes multiply spike damage; Razor wire holds tighter. */
 export const TRAP_RESEARCH = {
   'sharpened-spikes': { kind: 'spikes', damage: 1.5 },
   'razor-wire': { kind: 'wire', slow: 0.35 },
 } as const;
-/**
- * The research queue (ID-035): one node runs at a time, with up to `size − 1` waiting.
- * Perk levels share it: owned perks go up to `top`, each level adding `step` of the perk's
- * level-1 bonus; level L + 1 costs `genes[L − 1]` and takes `minutes[L − 1]`.
- */
-export const RESEARCH_QUEUE = { size: 4 } as const;
 export const PERK_LEVEL = { top: 3, step: 0.5, genes: [75, 250], minutes: [60, 120] } as const;
 /** A turret sits on a tower or a wall-walk spot of the grid (design §7). */
 export type TurretMount = Extract<PostKind, 'tower' | 'wall-walk'>;
-export const TURRET_MOUNTS: readonly TurretMount[] = ['tower', 'wall-walk'];
 /** Condition runs 0 (jammed) … `MAX_CONDITION`. */
 export const MAX_CONDITION = 100;
 /**
@@ -2160,24 +2019,8 @@ export const TURRET_RANGE: Readonly<Record<TurretMount, number>> = {
   'wall-walk': 1,
 };
 
-// --- Battery bank and generator (ID-015). Design §7. ---
-
-export type Battery = 'makeshift' | 'standard' | 'high-capacity' | 'military';
-/** Charge each battery quality holds, smallest first (design §7, as built ID-015). */
-export const BATTERIES: Readonly<Record<Battery, { readonly charge: number }>> = {
-  makeshift: { charge: 60 },
-  standard: { charge: 100 },
-  'high-capacity': { charge: 160 },
-  military: { charge: 250 },
-};
-export const BATTERY_IDS = Object.keys(BATTERIES) as Battery[];
 /** The bank holds at most this much charge: 10 Standard batteries' worth, more with research (ID-035). */
-export const BANK_CAP = 10 * BATTERIES.standard.charge;
-/** A new game's batteries and Gas (design §11 start, PM decision D1 for ID-015). */
-export const START_POWER: {
-  readonly gas: number;
-  readonly batteries: Partial<Record<Battery, number>>;
-} = { gas: 4, batteries: { makeshift: 2 } };
+export const BANK_CAP = 1000;
 /** Far past anything a game reaches; keeps every count a safe integer, and a save refuses more. */
 export const MAX_COUNT = 1e12;
 // --- Basic traps (ID-017). Design §7. ---
@@ -2194,7 +2037,6 @@ export const TRAPS: Readonly<Record<TrapKind, { readonly damage: number; readonl
     spikes: { damage: 8, slow: 1 },
     wire: { damage: 0, slow: 0.5 },
   };
-export const TRAP_KINDS = Object.keys(TRAPS) as TrapKind[];
 /** Durability a trap is built with; each trigger costs 1, and at 0 it is broken (PM decision D2). */
 export const TRAP_DURABILITY = 30;
 // --- Horde cash shop (ID-018). Design §4. ---
@@ -2301,12 +2143,9 @@ export const PERKS: Readonly<Record<PerkId, true>> = {
   overclock: true,
   'power-saver': true,
 };
-export const PERK_IDS = Object.keys(PERKS) as PerkId[];
 /** The perk a new game has unlocked and equipped; every other one is researched. */
 export const START_PERK = 'steady-fire';
 export type PerkSlotId = 'perk-slot-2' | 'perk-slot-3' | 'perk-slot-4';
-/** Research nodes that each add a perk slot to the 1 a new game has. */
-export const PERK_SLOT_IDS: readonly PerkSlotId[] = ['perk-slot-2', 'perk-slot-3', 'perk-slot-4'];
 /** Perk effect sizes (design §5, starting points; as built ID-020). */
 export const PERK = {
   /** Steady Fire: gun fire-rate factor (×1.15 before ID-125's true-rate shots; see `GUNNER`). */
@@ -2323,245 +2162,4 @@ export const PERK = {
   overclock: { damage: 1.2, draw: 1.1 },
   /** Power Saver: turret charge-draw factor. */
   powerSaver: 0.75,
-} as const;
-
-// --- World map and patrols (M7). Design §10, as built ID-026 (starting points). ---
-
-export type LocationId =
-  | 'gas-station'
-  | 'supermarket'
-  | 'electronics'
-  | 'hardware'
-  | 'pharmacy'
-  | 'construction'
-  | 'police'
-  | 'hospital'
-  | 'military'
-  | 'crater';
-
-/**
- * One loot-table line, picked by `weight`: some of a material, some Gas, one battery,
- * a weapon of one of `bases`, or (the crater) a roll on another location's table.
- */
-export type LootEntry =
-  | { kind: 'material'; id: Material; min: number; max: number; weight: number }
-  | { kind: 'gas'; min: number; max: number; weight: number }
-  | { kind: 'battery'; id: Battery; weight: number }
-  | { kind: 'weapon'; bases: readonly WeaponId[]; weight: number }
-  | { kind: 'anything'; weight: number };
-
-export interface Location {
-  /** Danger tier, 1 (Safe) … 5. */
-  readonly tier: number;
-  /** Minutes each way, and minutes searching. */
-  readonly travel: number;
-  readonly search: number;
-  /** The horde number from which it shows on the map; null until research reveals it (ID-035). */
-  readonly reveal: number | null;
-  readonly loot: readonly LootEntry[];
-}
-
-const mat = (id: Material, min: number, max: number, weight: number): LootEntry => ({
-  kind: 'material',
-  id,
-  min,
-  max,
-  weight,
-});
-
-/**
- * The single-building locations (design §10). "Mostly" lines weigh about 3× the
- * "sometimes" ones. Stand-ins until the items exist: the toolkit for Tools, the knife
- * for a machete or chainsaw; ammo-type affixes are left out.
- */
-export const LOCATIONS: Readonly<Record<LocationId, Location>> = {
-  'gas-station': {
-    tier: 1,
-    travel: 5,
-    search: 5,
-    reveal: 1,
-    loot: [
-      { kind: 'gas', min: 1, max: 2, weight: 30 },
-      { kind: 'battery', id: 'makeshift', weight: 20 },
-      mat('food', 1, 2, 30),
-      mat('scrap', 3, 6, 10),
-    ],
-  },
-  supermarket: {
-    tier: 1,
-    travel: 7,
-    search: 6,
-    reveal: 1,
-    loot: [mat('food', 2, 3, 60), { kind: 'battery', id: 'makeshift', weight: 15 }],
-  },
-  electronics: {
-    tier: 2,
-    travel: 15,
-    search: 15,
-    reveal: 1,
-    loot: [
-      mat('parts', 2, 4, 40),
-      { kind: 'battery', id: 'standard', weight: 20 },
-      mat('scrap', 4, 8, 15),
-    ],
-  },
-  hardware: {
-    tier: 2,
-    travel: 20,
-    search: 20,
-    reveal: 4,
-    loot: [
-      mat('wood', 8, 15, 25),
-      mat('metal', 3, 6, 20),
-      mat('scrap', 5, 10, 15),
-      { kind: 'weapon', bases: ['toolkit'], weight: 5 },
-    ],
-  },
-  pharmacy: {
-    tier: 2,
-    travel: 20,
-    search: 20,
-    reveal: 6,
-    loot: [mat('medicine', 1, 3, 60), mat('chemicals', 1, 2, 20)],
-  },
-  construction: {
-    tier: 3,
-    travel: 40,
-    search: 40,
-    reveal: null,
-    loot: [
-      mat('concrete', 5, 10, 30),
-      mat('metal', 4, 8, 30),
-      { kind: 'weapon', bases: ['knife'], weight: 10 },
-    ],
-  },
-  police: {
-    tier: 3,
-    travel: 40,
-    search: 40,
-    reveal: null,
-    loot: [{ kind: 'weapon', bases: ['pistol', 'shotgun', 'smg'], weight: 60 }],
-  },
-  hospital: {
-    tier: 4,
-    travel: 60,
-    search: 60,
-    reveal: null,
-    loot: [mat('medicine', 3, 6, 60), mat('chemicals', 2, 4, 15), mat('genes', 1, 3, 5)],
-  },
-  military: {
-    tier: 4,
-    travel: 80,
-    search: 80,
-    reveal: null,
-    loot: [
-      { kind: 'weapon', bases: ['rifle', 'lmg', 'sniper'], weight: 30 },
-      { kind: 'battery', id: 'high-capacity', weight: 30 },
-      mat('parts', 3, 6, 20),
-    ],
-  },
-  crater: {
-    tier: 5,
-    travel: 160,
-    search: 160,
-    reveal: null,
-    loot: [
-      mat('genes', 3, 6, 30),
-      { kind: 'weapon', bases: ['pistol', 'smg', 'rifle', 'shotgun', 'lmg', 'sniper'], weight: 30 },
-      { kind: 'anything', weight: 20 },
-    ],
-  },
-};
-export const LOCATION_IDS = Object.keys(LOCATIONS) as LocationId[];
-
-export type PlazaId = 'riverside' | 'strip-mall';
-/** A place a patrol can go: a single building or a plaza (design §10 Plazas, ID-029). */
-export type PlaceId = LocationId | PlazaId;
-
-export interface Plaza {
-  /** The buildings it holds, in the order they are searched. */
-  readonly buildings: readonly LocationId[];
-  /** The horde number from which it shows on the map. */
-  readonly reveal: number;
-}
-
-/** Several buildings in one trip, with a big-horde risk a single building never has (ID-029). */
-export const PLAZAS: Readonly<Record<PlazaId, Plaza>> = {
-  riverside: {
-    buildings: ['gas-station', 'pharmacy', 'hardware'],
-    reveal: 6,
-  },
-  'strip-mall': { buildings: ['supermarket', 'electronics'], reveal: 3 },
-};
-export const PLAZA_IDS = Object.keys(PLAZAS) as PlazaId[];
-export const PLACE_IDS: readonly PlaceId[] = [...LOCATION_IDS, ...PLAZA_IDS];
-
-export const isPlaza = (id: PlaceId): id is PlazaId => Object.hasOwn(PLAZAS, id);
-/** The buildings a trip to `id` can search: a plaza's, or the location itself. */
-export const buildingsOf = (id: PlaceId): readonly LocationId[] =>
-  isPlaza(id) ? PLAZAS[id].buildings : [id];
-/** The horde number from which `id` shows on the map; null until research reveals it. */
-export const revealOf = (id: PlaceId): number | null =>
-  isPlaza(id) ? PLAZAS[id].reveal : LOCATIONS[id].reveal;
-
-/** Loot focus (ID-029): one loot type to favour, or "anything". */
-export type Focus = 'anything' | Material | 'gas' | 'batteries' | 'weapons';
-export const FOCUS_IDS: readonly Focus[] = [
-  'anything',
-  ...MATERIALS,
-  'gas',
-  'batteries',
-  'weapons',
-];
-/** The focus a loot line answers to; the crater's "anything" is never focusable. */
-export function focusOf(e: LootEntry): Focus | null {
-  switch (e.kind) {
-    case 'material':
-      return e.id;
-    case 'gas':
-      return 'gas';
-    case 'battery':
-      return 'batteries';
-    case 'weapon':
-      return 'weapons';
-    case 'anything':
-      return null;
-  }
-}
-
-/**
- * What the party protects when things go wrong (ID-029): the share of the loot kept, and
- * the factor on the death and wipe odds.
- */
-export const ORDERS = {
-  loot: { keep: 0.8, risk: 1.25 },
-  balanced: { keep: 0.4, risk: 1 },
-  people: { keep: 0, risk: 0.5 },
-} as const;
-export type Order = keyof typeof ORDERS;
-export const ORDER_IDS = Object.keys(ORDERS) as Order[];
-
-/**
- * Patrol limits (design §10, ID-026 starting points), still read by the save:
- * - `unlock`: the horde number from which patrols can be sent (after Horde 2).
- * - `rolls`: loot rolls per search; `bonusRolls` more at most.
- * - `reports`: patrol reports kept, newest last.
- * - `max`: patrols a game can send, so every patrol number fits in a weapon uid.
- * - `left`: weapons the dead may leave across the map, so a save stays small.
- */
-export const PATROL = {
-  unlock: 3,
-  rolls: 3,
-  bonusRolls: 2,
-  reports: 20,
-  max: 999_999,
-  left: 40,
-} as const;
-/**
- * The camp's car (design §10 Vehicle, ID-030, starting points): at most `limit`, and
- * `more` more once More cars is researched (ID-035).
- */
-export const CAR = {
-  limit: 1,
-  more: 1,
 } as const;

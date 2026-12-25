@@ -19,7 +19,6 @@ import {
   STEP,
   WALL,
   WEAPONS,
-  HORDE_ONLY,
   SQUAD_CAP,
   type GunBase,
   SQUAD_HP_GROWTH,
@@ -91,11 +90,7 @@ const ended = (game: GameState, outcome: 'won' | 'lost') => ({
   outcome,
 });
 
-describe('the horde-only flag and new game (ID-066)', () => {
-  it('the build is horde-only', () => {
-    expect(HORDE_ONLY).toBe(true);
-  });
-
+describe('a new game (ID-066)', () => {
   it('starts at Horde 1 with one survivor carrying a pistol, no named starters', () => {
     const g = newGame('horde');
     expect(g.hordeNumber).toBe(1);
@@ -140,9 +135,8 @@ describe('the squad in a horde (ID-066)', () => {
     expect(s.tookPart).toEqual(g.roster.map((d) => d.id));
   });
 
-  it('fights on a full wall whatever the saved base holds', () => {
+  it('fights on a full wall', () => {
     const g = squadGame(2);
-    for (const seg of g.base.layers[0]!.slots) if (seg) seg.hp = 1;
     const s = startSquadHorde(g, 7, NOW);
     for (const seg of s.layers[0]!.segments) expect(seg.hp).toBe(seg.maxHp);
   });
@@ -336,7 +330,6 @@ describe('after a horde (ID-066)', () => {
     expect(next.roster.map((d) => d.id)).toEqual(['recruit-1', 'recruit-2', 'recruit-3']);
     expect(next.joining).toBeUndefined();
     expect(next.camp.recruits).toBe(3);
-    expect(next.camp.offers).toEqual([]);
     expect(startSquadHorde(next, 1, NOW).defenders.map((d) => d.id)).toContain('recruit-3');
     expect(squadResult(g, ended(g, 'won')).joined).toEqual([recruit(3, 1)]);
   });
@@ -495,10 +488,6 @@ describe('the firing line (ID-068)', () => {
       expect(s.traps).toEqual([]);
       expect(s.posts.every((p) => p.kind === 'line')).toBe(true);
     }
-    // A full game base with towers in the save doesn't leak into the fight.
-    const g = squadGame(2);
-    expect(g.base.posts.some((p) => p.kind === 'tower')).toBe(true);
-    expect(startSquadHorde(g, 7, NOW).posts.some((p) => p.kind !== 'line')).toBe(false);
   });
 
   it('a slot shoots at a tower’s range: the starting pistol reaches the whole wall from the first slot', () => {

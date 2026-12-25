@@ -475,7 +475,7 @@ describe('debug balance tools (ID-372)', () => {
       expect(s.press('File', 'Save snapshot')).toBe('Snapshot saved');
       expect(saved).toHaveLength(3);
       const docs = await Promise.all(saved.map((x) => x.blob.text().then(JSON.parse)));
-      expect(docs.map((d) => d.schemaVersion)).toEqual([1, 1, 1]);
+      expect(docs.map((d) => d.schemaVersion)).toEqual([2, 2, 2]);
       expect(docs.map((d) => 'fight' in d)).toEqual([false, true, true]);
       expect(docs[1].fight.outcome).toBe('fighting');
       expect(docs[2].fight.outcome).toBe('won');

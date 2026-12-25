@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { gunSalvage, upgradeSpent, type OwnedWeapon } from './armoury.ts';
 import { recruit } from './camp.ts';
-import { ARMOURY_CAP, GUN_UPGRADE, RARITIES, RARITY_ORDER, UPGRADE_REFUND } from './data.ts';
+import { GUN_UPGRADE, RARITIES, RARITY_ORDER, STASH_CAP, UPGRADE_REFUND } from './data.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
 import {
   combineGuns,
@@ -232,8 +232,8 @@ describe('Combine inputs pay no refund', () => {
 
 describe('the stash cap', () => {
   it('is not what salvage depends on: it works with a full stash', () => {
-    const full = Array.from({ length: ARMOURY_CAP }, (_, i) => gun(`s${i}`));
+    const full = Array.from({ length: STASH_CAP }, (_, i) => gun(`s${i}`));
     const r = salvageGun(camp(full, 0), 's3');
-    expect(r.ok && r.game.armoury).toHaveLength(ARMOURY_CAP - 1);
+    expect(r.ok && r.game.armoury).toHaveLength(STASH_CAP - 1);
   });
 });

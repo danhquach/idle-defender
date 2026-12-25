@@ -27,7 +27,6 @@ import {
   readCode,
   SAVE_STATUS,
   type MenuOptions,
-  FIELD_GREW,
   LEVELS_REWORKED,
 } from './menu.ts';
 
@@ -124,22 +123,17 @@ describe('readCode', () => {
     });
   });
 
-  it('a good code gives its camp; an old one says the field grew', () => {
+  it('a good code gives its camp, an old one too', () => {
     const g = { ...newGame(), hordeNumber: 5 };
     expect(readCode(exportCode(encodeSave(g, NOW)))).toEqual({ game: g, message: IMPORT_DONE });
-    // A code from before the taller field (a v1 save, 5 rows) says the field grew.
+    // A v1 code loads with nothing more to say.
     const old = JSON.parse(encodeSave(g, NOW));
     old.v = 1;
     old.game = prePatrol(g);
     old.game.stock = oldStock(g);
-    old.game.base.layers[0].slots = old.game.base.layers[0].slots.slice(3, 8);
-    old.game.base.posts = old.game.base.posts.map((p: { row: number }) => ({
-      ...p,
-      row: p.row - 3,
-    }));
     const loaded = readCode(exportCode(JSON.stringify(old)));
-    expect(loaded.message).toBe(`${IMPORT_DONE} ${FIELD_GREW}`);
-    expect(loaded.game?.base.posts).toEqual(g.base.posts);
+    expect(loaded.message).toBe(IMPORT_DONE);
+    expect(loaded.game?.hordeNumber).toBe(5);
   });
 
   it('a code from before the level bonus says stat points are gone (ID-146)', () => {

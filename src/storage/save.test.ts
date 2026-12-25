@@ -1,28 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { OwnedWeapon } from '../core/armoury.ts';
-import { spotOf } from '../core/base.ts';
-import { newCamp, NO_PICKS, recruit } from '../core/camp.ts';
-import {
-  ARMOURY_CAP,
-  BANK_CAP,
-  CAMP_PICK_RANKS,
-  CAMP_SIZE,
-  CAMP_UPGRADES,
-  MAX_COUNT,
-  PATROL,
-  RECOVERY_MS,
-  SEGMENTS,
-  SQUAD_JOIN,
-  STEP,
-  stockOf,
-} from '../core/data.ts';
+import { newCamp, recruit } from '../core/camp.ts';
+import { MAX_COUNT, RECOVERY_MS, SQUAD_JOIN } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
-import { fieldHorde, linedWall, withTurret } from '../core/testing.ts';
-import { tick } from '../core/horde.ts';
-import { xpForLevel } from '../core/stats.ts';
 import { type Loadout } from '../core/loadout.ts';
 import {
   decodeSave,
+  MAX_OWNED,
   encodeSave,
   loadSave,
   MAX_SAVE_CHARS,
@@ -32,31 +16,10 @@ import {
   writeSave,
   type SaveStorage,
 } from './save.ts';
-import {
-  NOW,
-  oldStock,
-  played,
-  preCamp,
-  prePatrol,
-  prePlazas,
-  preRisk,
-  preCars,
-  preStats,
-  preSurvivors,
-  preJobs,
-  rolled,
-} from './testing.ts';
-import {
-  driving,
-  fenced,
-  gasBack,
-  joinedSurvivors,
-  losing,
-  patrolling,
-  patrolOut,
-  plazaOut,
-  SURVIVORS,
-} from './testing-patrols.ts';
+import { joinedSurvivors, NOW, oldStock, played, preCamp, prePatrol, rolled } from './testing.ts';
+
+/** The most guns a camp of the v1 armoury kept: the size the edge cases below fill. */
+const OLD_ARMOURY = 30;
 
 /** A parsed save, poked at freely to build hostile ones. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -86,7 +49,6 @@ describe('save', () => {
     }
     const g = played();
     expect(g.roster[0]!.injuredUntil).not.toBeNull();
-    expect(g.base.layers[0]!.slots[0]!.hp).toBe(124); // a horde leaves whole HP
   });
 
   it('keeps the end of an injury across a reload', () => {
@@ -181,48 +143,8 @@ describe('save', () => {
     });
 
     it('a stock with a missing or unknown material', () => {
-      expect(hostile((s) => delete s.game.stock.concrete)).toBeNull();
+      expect(hostile((s) => delete s.game.stock.scrap)).toBeNull();
       expect(hostile((s) => (s.game.stock.gold = 1))).toBeNull();
-    });
-
-    it('tiers that are unknown, look-alike, padded or repeated', () => {
-      expect(hostile((s) => (s.game.tiers = ['wood', 'gold']))).toBeNull();
-      expect(hostile((s) => (s.game.tiers = ['wооd']))).toBeNull(); // Cyrillic o
-      expect(hostile((s) => (s.game.tiers = ['wood ']))).toBeNull();
-      expect(hostile((s) => (s.game.tiers = ['wood', 'metal', 'metal']))).toBeNull();
-      expect(hostile((s) => (s.game.tiers = []))).toBeNull();
-    });
-
-    it('segments the build rules never make', () => {
-      const seg = (s: Loose, column: number, row: number) => s.game.base.layers[column].slots[row];
-      expect(hostile((s) => (seg(s, 0, 0).hp = -1))).toBeNull();
-      expect(hostile((s) => (seg(s, 0, 0).hp = 10.5))).toBeNull();
-      expect(hostile((s) => (seg(s, 0, 0).hp = 1e13))).toBeNull();
-      expect(hostile((s) => (seg(s, 0, 0).kind = 'tower'))).toBeNull();
-      // A second gate, with a gate's HP so only the gate rule can refuse it.
-      expect(
-        hostile((s) => Object.assign(seg(s, 0, 1), { kind: 'gate', hp: 150, maxHp: 150 })),
-      ).toBeNull();
-      expect(hostile((s) => (s.game.tiers = ['wood']))).toBeNull(); // metal wall, metal locked
-      expect(hostile((s) => s.game.base.layers[0].slots.push(null))).toBeNull();
-      expect(hostile((s) => (s.game.base.layers[0].slots = Array(SEGMENTS).fill(null)))).toBeNull();
-    });
-
-    it('layers out of order, repeated, off the grid or missing', () => {
-      expect(hostile((s) => s.game.base.layers.reverse())).toBeNull();
-      expect(hostile((s) => (s.game.base.layers[1].column = 0))).toBeNull();
-      expect(hostile((s) => (s.game.base.layers[1].column = 3))).toBeNull();
-      expect(hostile((s) => (s.game.base.layers = []))).toBeNull();
-    });
-
-    it('posts unknown, repeated, out of order, off the grid or with no wall', () => {
-      const posts = (s: Loose) => s.game.base.posts;
-      expect(hostile((s) => (posts(s)[0].kind = 'turret'))).toBeNull();
-      expect(hostile((s) => posts(s).push({ ...posts(s)[0] }))).toBeNull();
-      expect(hostile((s) => posts(s).reverse())).toBeNull();
-      expect(hostile((s) => (posts(s)[0].row = SEGMENTS))).toBeNull();
-      expect(hostile((s) => posts(s).push({ kind: 'tower', column: 2, row: 0 }))).toBeNull();
-      expect(hostile((s) => posts(s).push({ kind: 'wall-walk', column: 1, row: 1 }))).toBeNull();
     });
 
     it('roster entries that are hostile text, repeated, unknown or resting too long', () => {
@@ -327,20 +249,6 @@ describe('save', () => {
     expect(hostile((s) => (s.game.roster[0].injuredUntil = 1e14))).toBeNull();
   });
 
-  it("takes max HP from today's numbers and cuts HP to it, so a retune keeps old saves", () => {
-    const save = hostile((s) => {
-      s.game.base.layers[0].slots[1] = { kind: 'wall', tier: 'wood', hp: 900, maxHp: 1000 };
-    }) as Loose;
-    expect(save.game.base.layers[0].slots[1]).toEqual({
-      kind: 'wall',
-      tier: 'wood',
-      hp: 200,
-      maxHp: 200,
-    });
-    expect(hostile((s) => (s.game.base.layers[0].slots[1].maxHp = 0))).toBeNull();
-    expect(hostile((s) => (s.game.base.layers[0].slots[1].maxHp = 'x'))).toBeNull();
-  });
-
   it('round-trips every loadout the game allows', () => {
     const loadouts: Loadout[] = [
       { primary: 'pistol', secondary: null, item: null },
@@ -440,8 +348,6 @@ describe('save', () => {
   it('accepts the edges the rules allow', () => {
     expect(hostile((s) => (s.game.roster[0].injuredUntil = NOW + RECOVERY_MS))).not.toBeNull();
     expect(hostile((s) => (s.game.roster[0].name = "Mary-Jo O'Neil"))).not.toBeNull();
-    expect(hostile((s) => (s.game.base.layers[0].slots[0].hp = 0))).not.toBeNull();
-    expect(hostile((s) => (s.game.base.posts = []))).not.toBeNull();
   });
 });
 
@@ -545,13 +451,16 @@ describe('save: the armoury (design §6 Gear)', () => {
       ['armoury entry not an object', (s) => (s.game.armoury = ['h7'])],
       [
         'more than the cap',
-        (s) =>
-          (s.game.armoury = Array.from({ length: ARMOURY_CAP }, (_, i) => ({
-            uid: `h${i + 1}`,
+        (s) => {
+          // One over the most a save holds, each uid its own and each no newer than the horde.
+          s.game.hordeNumber = MAX_OWNED + 10;
+          s.game.armoury = Array.from({ length: MAX_OWNED + 1 }, (_, i) => ({
+            uid: `h${i + 10}`,
             base: 'knife',
             rarity: 'rusty',
             affixes: [],
-          }))),
+          }));
+        },
       ],
     ];
     for (const [why, change] of cases) expect(tweaked(change), why).toBeNull();
@@ -571,7 +480,7 @@ describe('save: the armoury (design §6 Gear)', () => {
   it('accepts the edges: a full armoury, a Relic, the last horde won', () => {
     expect(
       tweaked((s) => {
-        s.game.armoury = Array.from({ length: ARMOURY_CAP - 1 }, (_, i) => ({
+        s.game.armoury = Array.from({ length: OLD_ARMOURY - 1 }, (_, i) => ({
           uid: `h${i + 10}`,
           base: 'knife',
           rarity: 'relic',
@@ -586,7 +495,7 @@ describe('save: the armoury (design §6 Gear)', () => {
     expect(tweaked((s) => (s.game.armoury[0].uid = 'h9'))).not.toBeNull();
     // A full armoury of Relic toolkits (three affixes each) stays far under the size cap.
     const full = armed();
-    full.armoury = Array.from({ length: ARMOURY_CAP - 1 }, (_, i) => ({
+    full.armoury = Array.from({ length: OLD_ARMOURY - 1 }, (_, i) => ({
       uid: `h${i + 1000}`,
       base: 'toolkit' as const,
       rarity: 'relic' as const,
@@ -599,358 +508,6 @@ describe('save: the armoury (design §6 Gear)', () => {
     full.hordeNumber = 2000;
     expect(decodeSave(encodeSave(full, NOW))).not.toBeNull();
     expect(encodeSave(full, NOW).length).toBeLessThan(MAX_SAVE_CHARS / 5);
-  });
-});
-
-describe('save: Research Lab, research and turrets (ID-014)', () => {
-  const turrets = (s: Loose) => s.game.base.turrets;
-
-  it('round-trips the Lab, research and a worn turret', () => {
-    const game = played();
-    expect(game.lab).toBe(2);
-    expect(game.research).toEqual(['metal-walls', 'auto-turret']);
-    expect(game.base.turrets).toEqual([{ mount: 'tower', column: 0, row: 2, condition: 61.2 }]);
-    expect(decodeSave(encodeSave(game, NOW))).toEqual({ game, savedAt: NOW });
-  });
-
-  it('loads a save from before the Lab and turrets: none built, nothing researched, tiers kept', () => {
-    const save = JSON.parse(encodeSave(newGame(), NOW));
-    delete save.game.lab;
-    delete save.game.research;
-    delete save.game.base.turrets;
-    delete save.game.base.traps;
-    expect(decodeSave(JSON.stringify(save))).toEqual({ game: newGame(), savedAt: NOW });
-  });
-
-  it('refuses a Lab level or research the game could not reach', () => {
-    expect(hostile((s) => delete s.game.lab)).toBeNull(); // research without its Lab
-    expect(hostile((s) => (s.game.lab = 3))).toBeNull();
-    expect(hostile((s) => (s.game.lab = -1))).toBeNull();
-    expect(hostile((s) => (s.game.lab = 1.5))).toBeNull();
-    expect(hostile((s) => (s.game.lab = '2'))).toBeNull();
-    expect(hostile((s) => (s.game.lab = 1))).toBeNull(); // Auto-turret needs Lab 2
-    expect(hostile((s) => s.game.research.reverse())).toBeNull(); // out of order
-    expect(hostile((s) => s.game.research.push('auto-turret'))).toBeNull();
-    expect(hostile((s) => (s.game.research = ['metal-walls', 'death-ray']))).toBeNull();
-    expect(hostile((s) => (s.game.research = ['metal-walls', 'auto-turret ']))).toBeNull();
-    expect(hostile((s) => (s.game.research = ['metal-walls', 'autо-turret']))).toBeNull(); // Cyrillic o
-    expect(hostile((s) => (s.game.research = ['metal-walls', 'auto\u200b-turret']))).toBeNull();
-    expect(hostile((s) => (s.game.research = ['metal-walls', '__proto__']))).toBeNull();
-    expect(hostile((s) => (s.game.research = 'metal-walls'))).toBeNull();
-    expect(hostile((s) => (s.game.research = { 0: 'metal-walls' }))).toBeNull();
-  });
-
-  it('round-trips skill research (ID-019) and refuses it above the Lab (ID-139: no earlier node)', () => {
-    const g = newGame();
-    const raw = (game: Loose) =>
-      decodeSave(JSON.stringify({ v: SAVE_VERSION, savedAt: NOW, game }));
-    const all = { ...g, lab: 2, research: ['airstrike'] };
-    expect(raw(all)?.game.research).toEqual(['airstrike']);
-    expect(raw({ ...all, lab: 1 })).toBeNull(); // Airstrike needs Lab 2
-    expect(raw({ ...g, lab: 2, research: ['airstrike', 'airstrike'] })).toBeNull();
-    expect(raw({ ...g, research: ['airstrike'] })).toBeNull(); // no Lab
-    // The retired skills load, dropped (ID-139), whatever the Lab.
-    expect(
-      raw({ ...g, lab: 2, research: ['flashbang', 'molotov', 'airstrike'] })?.game.research,
-    ).toEqual(['airstrike']);
-    expect(raw({ ...g, research: ['flashbang'] })?.game.research).toEqual([]);
-    expect(raw({ ...g, lab: 1, research: ['flashb\u0430ng'] })).toBeNull(); // Cyrillic a
-    expect(raw({ ...g, lab: 1, research: ['constructor'] })).toBeNull();
-    expect(raw({ ...g, lab: 1, research: ['__proto__'] })).toBeNull();
-  });
-
-  it('refuses research whose tier is not unlocked', () => {
-    const g = newGame();
-    const raw = (game: Loose) =>
-      decodeSave(JSON.stringify({ v: SAVE_VERSION, savedAt: NOW, game }));
-    expect(raw({ ...g, lab: 1, research: ['metal-walls'] })).toBeNull(); // Metal not unlocked
-    expect(
-      raw({ ...g, lab: 1, research: ['metal-walls'], tiers: ['wood', 'metal'] }),
-    ).not.toBeNull();
-  });
-
-  it('a save from before the Lab keeps its tiers, and still loads after it is saved again', () => {
-    const save = JSON.parse(encodeSave(played(), NOW));
-    delete save.game.lab;
-    delete save.game.research;
-    delete save.game.base.turrets;
-    delete save.game.base.traps;
-    const first = decodeSave(JSON.stringify(save));
-    expect(first?.game).toMatchObject({ tiers: ['wood', 'metal'], lab: 0, research: [] });
-    const again = decodeSave(encodeSave(first!.game, NOW));
-    expect(again).toEqual(first);
-  });
-
-  it('refuses turrets the build rules never make', () => {
-    expect(hostile((s) => (turrets(s)[0].condition = 101))).toBeNull();
-    expect(hostile((s) => (turrets(s)[0].condition = -1))).toBeNull();
-    expect(hostile((s) => (turrets(s)[0].condition = '50'))).toBeNull();
-    expect(hostile((s) => (turrets(s)[0].mount = 'ground'))).toBeNull();
-    expect(hostile((s) => (turrets(s)[0].mount = 'tower '))).toBeNull();
-    expect(hostile((s) => (turrets(s)[0].row = SEGMENTS))).toBeNull();
-    expect(hostile((s) => (turrets(s)[0].column = 3))).toBeNull();
-    expect(hostile((s) => (turrets(s)[0].extra = 1))).toBeNull();
-    expect(hostile((s) => delete turrets(s)[0].condition)).toBeNull();
-    expect(hostile((s) => turrets(s).push({ ...turrets(s)[0] }))).toBeNull(); // repeated
-    expect(
-      hostile((s) => turrets(s).unshift({ mount: 'tower', column: 1, row: 0, condition: 9 })),
-    ).toBeNull(); // out of order
-    expect(
-      hostile((s) => turrets(s).push({ mount: 'tower', column: 2, row: 0, condition: 9 })),
-    ).toBeNull(); // no wall
-    expect(
-      hostile((s) => turrets(s).push({ mount: 'wall-walk', column: 1, row: 1, condition: 9 })),
-    ).toBeNull(); // wall mount over an empty slot
-    expect(
-      hostile((s) => turrets(s).push({ mount: 'wall-walk', column: 1, row: 0, condition: 9 })),
-    ).toBeNull(); // the spot holds a wall-walk post
-    expect(
-      hostile((s) => turrets(s).push({ mount: 'tower', column: 0, row: 4, condition: 9 })),
-    ).toBeNull(); // the spot holds a tower post
-    expect(hostile((s) => (s.game.research = ['metal-walls']))).toBeNull(); // not researched
-    expect(hostile((s) => (s.game.base.turrets = null))).toBeNull();
-  });
-
-  it('reads a raw turret condition as a finite number in range, fractions included', () => {
-    const raw = encodeSave(played(), NOW);
-    const at = (text: string) => decodeSave(raw.replace('"condition":61.2', `"condition":${text}`));
-    expect(raw).toContain('"condition":61.2');
-    expect(at('1e999')).toBeNull(); // Infinity
-    expect(at('-1e-320')).toBeNull();
-    expect(at('100.0001')).toBeNull();
-    expect(at('1e-320')?.game.base.turrets[0]!.condition).toBe(1e-320);
-    expect(at('-0')?.game.base.turrets[0]!.condition).toBe(0);
-  });
-
-  it('refuses more turrets than the grid holds, quickly', () => {
-    const many = Array.from({ length: 31 }, () => ({
-      mount: 'tower',
-      column: 0,
-      row: 0,
-      condition: 0,
-    }));
-    const t0 = performance.now();
-    expect(hostile((s) => (s.game.base.turrets = many))).toBeNull();
-    expect(performance.now() - t0).toBeLessThan(200);
-  });
-
-  it('refuses a polluted turret or research entry and leaves Object.prototype alone', () => {
-    const raw = encodeSave(played(), NOW);
-    const raws = [
-      raw.replace('"mount"', '"__proto__":{"polluted":1},"mount"'),
-      raw.replace('"research":[', '"research":[{"__proto__":{"polluted":1}},'),
-    ];
-    for (const r of raws) expect(decodeSave(r)).toBeNull();
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-  });
-});
-
-describe('save: traps (ID-017)', () => {
-  const traps = (s: Loose) => s.game.base.traps;
-
-  it('round-trips the traps and their wear', () => {
-    const game = played();
-    expect(game.base.traps).toEqual([
-      { kind: 'wire', row: 1, durability: 30 },
-      { kind: 'spikes', row: 3, durability: 17 },
-    ]);
-    expect(decodeSave(encodeSave(game, NOW))).toEqual({ game, savedAt: NOW });
-  });
-
-  it('loads a save from before traps with none, and saves it again with them', () => {
-    const save = JSON.parse(encodeSave(played(), NOW));
-    delete save.game.base.traps;
-    const first = decodeSave(JSON.stringify(save));
-    expect(first?.game.base.traps).toEqual([]);
-    expect(first?.game.base.turrets).toHaveLength(1);
-    expect(decodeSave(encodeSave(first!.game, NOW))).toEqual(first);
-  });
-
-  it('refuses traps the build rules never make', () => {
-    expect(hostile((s) => (traps(s)[0].durability = 31))).toBeNull();
-    expect(hostile((s) => (traps(s)[0].durability = -1))).toBeNull();
-    expect(hostile((s) => (traps(s)[0].durability = 12.5))).toBeNull();
-    expect(hostile((s) => (traps(s)[0].durability = '30'))).toBeNull();
-    expect(hostile((s) => (traps(s)[0].durability = null))).toBeNull();
-    expect(hostile((s) => (traps(s)[0].kind = 'mines'))).toBeNull();
-    expect(hostile((s) => (traps(s)[0].kind = 'wire '))).toBeNull();
-    expect(hostile((s) => (traps(s)[0].kind = 'Wire'))).toBeNull();
-    expect(hostile((s) => (traps(s)[0].kind = 'wіre'))).toBeNull(); // Cyrillic i
-    expect(hostile((s) => (traps(s)[0].kind = 'wi\u200bre'))).toBeNull(); // zero-width space
-    expect(hostile((s) => (traps(s)[0].kind = '\u202ewire'))).toBeNull(); // bidi override
-    expect(hostile((s) => (traps(s)[0].kind = ['wire']))).toBeNull();
-    expect(hostile((s) => (traps(s)[0].row = SEGMENTS))).toBeNull();
-    expect(hostile((s) => (traps(s)[0].row = -1))).toBeNull();
-    expect(hostile((s) => (traps(s)[0].row = 0.5))).toBeNull();
-    expect(hostile((s) => (traps(s)[0].extra = 1))).toBeNull();
-    expect(hostile((s) => delete traps(s)[0].durability)).toBeNull();
-    expect(hostile((s) => traps(s).push({ ...traps(s)[1] }))).toBeNull(); // same cell twice
-    expect(hostile((s) => traps(s).reverse())).toBeNull(); // out of order
-    expect(hostile((s) => (s.game.base.traps = null))).toBeNull();
-    expect(hostile((s) => (s.game.base.traps = { 0: traps(s)[0] }))).toBeNull();
-    expect(hostile((s) => (traps(s)[0] = null))).toBeNull();
-    expect(hostile((s) => (traps(s)[0] = 'wire'))).toBeNull();
-  });
-
-  it('refuses traps without turrets: no save ever had them', () => {
-    expect(hostile((s) => delete s.game.base.turrets)).toBeNull();
-  });
-
-  it('refuses more traps than the strip holds, and an oversized list quickly', () => {
-    const row = (n: number) => ({ kind: 'wire', row: n % 5, durability: 0 });
-    expect(
-      hostile((s) => (s.game.base.traps = Array.from({ length: 6 }, (_, n) => row(n)))),
-    ).toBeNull();
-    const many = Array.from({ length: 100_000 }, (_, n) => row(n));
-    const t0 = performance.now();
-    expect(hostile((s) => (s.game.base.traps = many))).toBeNull();
-    expect(performance.now() - t0).toBeLessThan(500);
-  });
-
-  it('refuses a polluted trap and leaves Object.prototype alone', () => {
-    const raw = encodeSave(played(), NOW);
-    expect(raw).toContain('"kind":"wire"');
-    const bad = raw.replace('{"kind":"wire"', '{"__proto__":{"polluted":1},"kind":"wire"');
-    expect(decodeSave(bad)).toBeNull();
-    const ctor = raw.replace(
-      '{"kind":"wire"',
-      '{"constructor":{"prototype":{"polluted":1}},"kind":"wire"',
-    );
-    expect(decodeSave(ctor)).toBeNull();
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-  });
-});
-
-describe('save: battery bank and generator (ID-015)', () => {
-  const power = (s: Loose) => s.game.power;
-  /** played() with a generator running since `at`, some Gas, a part-drawn bank and batteries left over. */
-  function powered(at = NOW - 1000): GameState {
-    const g = played();
-    return {
-      ...g,
-      power: {
-        bank: 990.25, // no battery fits, so loading leaves it as it is
-        gas: 7,
-        batteries: { makeshift: 1, standard: 0, 'high-capacity': 2, military: 3 },
-        generator: { at },
-      },
-    };
-  }
-  const encoded = (game: GameState): Loose => JSON.parse(encodeSave(game, NOW));
-  const decode = (save: Loose) => decodeSave(JSON.stringify(save));
-
-  it('round-trips the bank, Gas, batteries and a running or idle generator', () => {
-    for (const game of [
-      powered(),
-      { ...powered(), power: { ...powered().power, generator: { at: null } } },
-    ]) {
-      expect(decodeSave(encodeSave(game, NOW))).toEqual({ game, savedAt: NOW });
-    }
-    const none = { ...powered(), power: { ...powered().power, generator: null } };
-    expect(decodeSave(encodeSave(none, NOW))).toEqual({ game: none, savedAt: NOW });
-  });
-
-  it('loads batteries waiting in storage into the bank on load', () => {
-    const s = encoded(powered());
-    power(s).bank = 0;
-    expect(decode(s)!.game.power).toMatchObject({
-      bank: 3 * 250 + 160 + 60,
-      batteries: { makeshift: 0, standard: 0, 'high-capacity': 1, military: 0 },
-    });
-  });
-
-  it('loads a save from before the bank with a new game power, its batteries loaded', () => {
-    const s = encoded(newGame());
-    delete s.game.power;
-    expect(decode(s)).toEqual({ game: newGame(), savedAt: NOW });
-    const played0 = encoded(played());
-    delete played0.game.power;
-    expect(decode(played0)!.game.power).toEqual(newGame().power);
-  });
-
-  it('cuts a generator clock later than the save to the save', () => {
-    const s = encoded(powered(NOW + 5 * 60 * 60 * 1000));
-    expect(decode(s)!.game.power.generator).toEqual({ at: NOW });
-  });
-
-  it('refuses hostile bank, Gas, battery and generator shapes', () => {
-    const bad: ((p: Loose) => void)[] = [
-      (p) => (p.bank = -0.01),
-      (p) => (p.bank = 1000.01),
-      (p) => (p.bank = '500'),
-      (p) => (p.bank = null),
-      (p) => (p.bank = Number.NaN), // JSON turns it into null
-      (p) => (p.gas = 1.5),
-      (p) => (p.gas = -1),
-      (p) => (p.gas = 1e13),
-      (p) => (p.gas = '7'),
-      (p) => (p.batteries.military = 0.5),
-      (p) => (p.batteries.military = -1),
-      (p) => (p.batteries.military = 1e13),
-      (p) => (p.batteries.military = '3'),
-      (p) => (p.batteries.nuclear = 1),
-      (p) => (p.batteries['military '] = 1),
-      (p) => (p.batteries['mіlitary'] = 1), // Cyrillic i
-      (p) => delete p.batteries.standard,
-      (p) => (p.batteries = [1, 2, 3, 4]),
-      (p) => (p.batteries = null),
-      (p) => (p.generator = {}),
-      (p) => (p.generator = { at: 1.5 }),
-      (p) => (p.generator = { at: -1 }),
-      (p) => (p.generator = { at: '1' }),
-      (p) => (p.generator = { at: 1e14 }),
-      (p) => (p.generator = { at: 1, extra: 1 }),
-      (p) => (p.generator = true),
-      (p) => (p.generator = [1]),
-      (p) => delete p.generator,
-      (p) => delete p.gas,
-      (p) => (p.extra = 1),
-    ];
-    for (const change of bad) expect(hostile((s) => change(power(s)))).toBeNull();
-    expect(hostile((s) => (s.game.power = null))).toBeNull();
-    expect(hostile((s) => (s.game.power = 'full'))).toBeNull();
-    expect(hostile((s) => (s.game.power = []))).toBeNull();
-  });
-
-  it('accepts the edge values and refuses Infinity written into the raw save', () => {
-    const edge = (change: (p: Loose) => void) => {
-      const s = encoded(powered());
-      change(power(s));
-      return decode(s);
-    };
-    const empty = edge((p) => {
-      p.bank = 0;
-      for (const k of Object.keys(p.batteries)) p.batteries[k] = 0;
-    });
-    expect(empty?.game.power.bank).toBe(0);
-    expect(edge((p) => (p.bank = BANK_CAP))?.game.power.bank).toBe(BANK_CAP);
-    expect(edge((p) => (p.gas = 1e12))?.game.power.gas).toBe(1e12);
-    expect(edge((p) => (p.gas = 1e12 + 1))).toBeNull();
-    expect(edge((p) => (p.batteries.makeshift = 1e12))).not.toBeNull();
-    expect(edge((p) => (p.generator = { at: 0 }))?.game.power.generator).toEqual({ at: 0 });
-    const raw = encodeSave(powered(), NOW);
-    for (const r of [
-      raw.replace('"bank":990.25', '"bank":1e999'),
-      raw.replace('"gas":7', '"gas":1e999'),
-      raw.replace(`"at":${NOW - 1000}`, '"at":1e999'),
-    ]) {
-      expect(r).not.toBe(raw);
-      expect(decodeSave(r)).toBeNull();
-    }
-  });
-
-  it('refuses a polluted power entry and leaves Object.prototype alone', () => {
-    const raw = encodeSave(powered(), NOW);
-    const raws = [
-      raw.replace('"power":{', '"power":{"__proto__":{"polluted":1},'),
-      raw.replace('"batteries":{', '"batteries":{"__proto__":{"polluted":1},'),
-      raw.replace('"generator":{', '"generator":{"constructor":{"prototype":{"polluted":1}},'),
-    ];
-    for (const r of raws) {
-      expect(r).not.toBe(raw);
-      expect(decodeSave(r)).toBeNull();
-    }
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 });
 
@@ -981,302 +538,23 @@ describe('save: the taller field (ID-047)', () => {
       game: { ...prePatrol(game), base, stock: oldStock(game) },
     });
 
-  it('moves an old base onto rows 3–7; the new rows are empty ground', () => {
-    const base = {
-      layers: [
-        {
-          column: 0,
-          slots: [wood('wall', 123), wood('wall'), wood('gate'), wood('wall'), wood('wall')],
-        },
-        { column: 1, slots: [null, null, null, null, wood('wall')] },
-      ],
-      posts: [
-        { kind: 'tower', column: 0, row: 1 },
-        { kind: 'tower', column: 0, row: 3 },
-        { kind: 'wall-walk', column: 1, row: 4 },
-      ],
-      turrets: [{ mount: 'tower', column: 0, row: 2, condition: 61.2 }],
-      traps: [{ kind: 'wire', row: 0, durability: 17 }],
-    };
-    const game = played();
-    const save = decodeSave(v1(game, base))!;
-    expect(save.grew).toBe(true);
-    const b = save.game.base;
-    expect(b.layers[0]!.slots.map((s) => s?.kind ?? null)).toEqual([
-      ...[null, null, null],
-      ...['wall', 'wall', 'gate', 'wall', 'wall'],
-      ...[null, null],
-    ]);
-    expect(b.layers[0]!.slots[3]!.hp).toBe(123);
-    expect(b.layers[1]!.slots.map((s) => s?.kind ?? null)).toEqual([
-      ...Array(7).fill(null),
-      'wall',
-      null,
-      null,
-    ]);
-    expect(b.posts).toEqual([
-      { kind: 'tower', column: 0, row: 4 },
-      { kind: 'tower', column: 0, row: 6 },
-      { kind: 'wall-walk', column: 1, row: 7 },
-    ]);
-    expect(b.turrets).toEqual([{ mount: 'tower', column: 0, row: 5, condition: 61.2 }]);
-    expect(b.traps).toEqual([{ kind: 'wire', row: 3, durability: 17 }]);
-    // No lost resources: everything but the base is as saved.
-    expect({ ...save.game, base: null }).toEqual({ ...rolled(game), base: null });
-  });
-
-  it('the old starting base lands where the new one stands, less the new rows', () => {
-    const b = decodeSave(v1(newGame(), oldStart()))!.game.base;
-    const start = newGame().base;
-    expect(b.posts).toEqual(start.posts);
-    b.layers[0]!.slots.forEach((s, row) =>
-      expect(s).toEqual(row >= 3 && row <= 7 ? start.layers[0]!.slots[row] : null),
-    );
-  });
-
-  it('saves again as the current version and reloads the same, without the notice', () => {
+  it('saves again as the current version and reloads the same', () => {
     const first = decodeSave(v1(newGame(), oldStart()))!;
     const raw = encodeSave(first.game, NOW);
     expect(JSON.parse(raw).v).toBe(SAVE_VERSION);
     expect(decodeSave(raw)).toEqual({ game: first.game, savedAt: NOW });
   });
 
-  it('loads through storage with the notice flag', () => {
+  it('loads through storage', () => {
     const s = memory();
     s.setItem(SAVE_KEY, v1(newGame(), oldStart()));
     const loaded = loadSave(s);
     expect(loaded.rejected).toBe(false);
-    expect(loaded.save?.grew).toBe(true);
-  });
-
-  it('plays a horde on a moved base without crashing', () => {
-    const game = decodeSave(v1(newGame(), oldStart()))!.game;
-    let h = fieldHorde(game, 1);
-    // The empty new rows are open gaps until built, so the fight may end early; it must not throw.
-    for (let i = 0; i < 60 / STEP && h.outcome === 'fighting'; i++) h = tick(h, STEP);
-    expect(h.time).toBeGreaterThan(0);
-  });
-
-  it('refuses a v1 save that is not 5 rows, an old row off its grid, or an unknown version', () => {
-    const start = oldStart();
-    const ten = { ...start, layers: [{ column: 0, slots: newGame().base.layers[0]!.slots }] };
-    expect(decodeSave(v1(newGame(), ten))).toBeNull();
-    const offGrid = { ...start, posts: [...start.posts, { kind: 'tower', column: 0, row: 5 }] };
-    expect(decodeSave(v1(newGame(), offGrid))).toBeNull();
-    const trap = { ...start, traps: [{ kind: 'wire', row: 5, durability: 1 }] };
-    expect(decodeSave(v1(newGame(), trap))).toBeNull();
-    // Rows are checked on the old grid before the shift: -1 never becomes row 2.
-    for (const row of [-1, 5]) {
-      const posts = [{ kind: 'tower', column: 0, row }, ...start.posts];
-      expect(decodeSave(v1(newGame(), { ...start, posts })), `post ${row}`).toBeNull();
-      const traps = [{ kind: 'wire', row, durability: 1 }];
-      expect(decodeSave(v1(newGame(), { ...start, traps })), `trap ${row}`).toBeNull();
-      const turrets = [{ mount: 'tower', column: 0, row, condition: 50 }];
-      expect(decodeSave(v1(played(), { ...start, turrets })), `turret ${row}`).toBeNull();
-    }
-    // The same turret on a good old row loads, so only the row refuses above.
-    const turrets = [{ mount: 'tower', column: 0, row: 2, condition: 50 }];
-    expect(decodeSave(v1(played(), { ...start, turrets }))).not.toBeNull();
-    // Layers of the wrong length, empty, or with two gates.
-    const layer = (slots: unknown[]) => ({ ...start, layers: [{ column: 0, slots }] });
-    expect(decodeSave(v1(newGame(), layer(start.layers[0]!.slots.slice(0, 4))))).toBeNull();
-    expect(decodeSave(v1(newGame(), layer([...start.layers[0]!.slots, null])))).toBeNull();
-    expect(decodeSave(v1(newGame(), layer(Array(5).fill(null))))).toBeNull();
-    const twoGates = [wood('gate'), wood('wall'), wood('gate'), wood('wall'), wood('wall')];
-    expect(decodeSave(v1(newGame(), layer(twoGates)))).toBeNull();
-    // Unknown keys on the v1 path, prototype names included.
-    expect(decodeSave(v1(newGame(), { ...start, extra: 1 }))).toBeNull();
-    const proto = v1(newGame(), start).replace('"layers":', '"__proto__":{"x":1},"layers":');
-    expect(decodeSave(proto)).toBeNull();
-    expect(({} as Record<string, unknown>).x).toBeUndefined();
-    for (const v of [0, 35, '1', '22', 1.5, null]) {
-      expect(decodeSave(JSON.stringify({ v, savedAt: NOW, game: newGame() }))).toBeNull();
-    }
-    // A current save never takes the v1 path: 5 slots are refused.
-    expect(
-      decodeSave(
-        JSON.stringify({ v: SAVE_VERSION, savedAt: NOW, game: { ...newGame(), base: start } }),
-      ),
-    ).toBeNull();
+    expect(loaded.save?.game).toEqual(decodeSave(v1(newGame(), oldStart()))!.game);
   });
 });
 
-describe('save: wall-walk spots (ID-048)', () => {
-  /** `played()` with a wall mount on row 9's spot 2, then the rest of layer 1 lined with posts. */
-  function lined(): GameState {
-    const game = played();
-    return { ...game, base: linedWall(withTurret(game.base, 'wall-walk', 0, 9, 1), 0) };
-  }
-  const tweaked = (change: (base: Loose) => void): unknown => {
-    const save = JSON.parse(encodeSave(lined(), NOW));
-    change(save.game.base);
-    return decodeSave(JSON.stringify(save));
-  };
-  const walk = (base: Loose, row: number, spot?: number): number =>
-    base.posts.findIndex(
-      (p: Loose) => p.kind === 'wall-walk' && p.row === row && (p.spot ?? 0) === (spot ?? 0),
-    );
-
-  it('round-trips both spots, writing a spot only past the first', () => {
-    const game = lined();
-    // Layer 1: 20 spots, one taken by the turret; layer 2 keeps its one post.
-    expect(game.base.posts.filter((p) => p.kind === 'wall-walk' && p.column === 0)).toHaveLength(
-      19,
-    );
-    const json = JSON.parse(encodeSave(game, NOW));
-    expect(json.game.base.posts[walk(json.game.base, 2)]).toEqual({
-      kind: 'wall-walk',
-      column: 0,
-      row: 2,
-    });
-    expect(json.game.base.turrets).toContainEqual({
-      mount: 'wall-walk',
-      column: 0,
-      row: 9,
-      spot: 1,
-      condition: 100,
-    });
-    expect(decodeSave(encodeSave(game, NOW))).toEqual({ game, savedAt: NOW });
-  });
-
-  it('loads an older wall-walk post (no spot) on the first spot of its segment', () => {
-    const save = JSON.parse(encodeSave(newGame(), NOW));
-    save.game.base.posts.push({ kind: 'wall-walk', column: 0, row: 3 });
-    const loaded = decodeSave(JSON.stringify(save));
-    const post = loaded!.game.base.posts.find((p) => p.kind === 'wall-walk')!;
-    expect(post).toEqual({ kind: 'wall-walk', column: 0, row: 3 });
-    expect(spotOf(post)).toBe(0);
-  });
-
-  it('refuses a spot the game never writes', () => {
-    for (const spot of [0, 2, -1, 1.5, '1', null, true, 1e300]) {
-      expect(
-        tweaked((b) => (b.posts[walk(b, 2, 1)].spot = spot)),
-        String(spot),
-      ).toBeNull();
-    }
-    // Only a wall-walk or wall mount has a second spot.
-    expect(tweaked((b) => (b.posts[0].spot = 1))).toBeNull();
-    expect(
-      tweaked((b) => {
-        expect(b.turrets[0].mount).toBe('tower');
-        b.turrets[0].spot = 1;
-      }),
-    ).toBeNull();
-    // A look-alike key, or a prototype name, is an unknown key.
-    expect(
-      tweaked((b) => (b.posts[walk(b, 2, 1)] = { ...b.posts[walk(b, 2, 1)], spоt: 1 })),
-    ).toBeNull();
-    const proto = encodeSave(lined(), NOW).replace(
-      '"row":2,"spot":1',
-      '"row":2,"__proto__":{"x":1},"spot":1',
-    );
-    expect(proto).not.toBe(encodeSave(lined(), NOW));
-    expect(decodeSave(proto)).toBeNull();
-    expect(({} as Record<string, unknown>).x).toBeUndefined();
-  });
-
-  it('refuses spots out of order, a spot twice, or a post and a turret on one spot', () => {
-    expect(
-      tweaked((b) => {
-        const [first, second] = [walk(b, 2), walk(b, 2, 1)];
-        [b.posts[first], b.posts[second]] = [b.posts[second], b.posts[first]];
-      }),
-    ).toBeNull();
-    expect(tweaked((b) => b.posts.splice(walk(b, 2, 1), 0, b.posts[walk(b, 2, 1)]))).toBeNull();
-    // Row 9's spot 2 holds the turret: a post there too is refused, on spot 1 it is fine.
-    expect(
-      tweaked((b) =>
-        b.posts.splice(walk(b, 9) + 1, 0, { kind: 'wall-walk', column: 0, row: 9, spot: 1 }),
-      ),
-    ).toBeNull();
-    expect(tweaked(() => {})).not.toBeNull();
-  });
-
-  const cmp = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
-  /** Every layer a full wood wall, so every slot can hold every post or turret. */
-  const fullWalls = (b: Loose): void => {
-    const wall = { kind: 'wall', tier: 'wood', hp: 200, maxHp: 200 };
-    b.layers = [0, 1, 2].map((column) => ({
-      column,
-      slots: Array.from({ length: SEGMENTS }, () => ({ ...wall })),
-    }));
-  };
-  const everySlot = <T>(make: (column: number, row: number) => T[]): T[] =>
-    [0, 1, 2]
-      .flatMap((column) => Array.from({ length: SEGMENTS }, (_, row) => make(column, row)))
-      .flat();
-
-  it('loads a grid full of posts or of turrets, and refuses one more of either', () => {
-    // Per slot: a ground post, a tower and both wall-walk spots (in buildPost's order).
-    const posts = everySlot((column, row) => [
-      { kind: 'ground', column, row },
-      { kind: 'tower', column, row },
-      { kind: 'wall-walk', column, row },
-      { kind: 'wall-walk', column, row, spot: 1 },
-    ]).sort(
-      (a, b) =>
-        a.column - b.column ||
-        cmp(a.kind, b.kind) ||
-        a.row - b.row ||
-        (a.spot ?? 0) - (b.spot ?? 0),
-    );
-    const full = (b: Loose) => {
-      fullWalls(b);
-      b.posts = posts;
-      b.turrets = [];
-    };
-    expect(posts).toHaveLength(3 * SEGMENTS * 4);
-    expect(tweaked(full)).not.toBeNull();
-    expect(tweaked((b) => (full(b), b.posts.push({ ...posts.at(-1) })))).toBeNull();
-
-    // Per slot: a tower mount and both wall mounts; ground posts only, so no spot clashes.
-    const turrets = everySlot((column, row) => [
-      { mount: 'tower', column, row, condition: 100 },
-      { mount: 'wall-walk', column, row, condition: 100 },
-      { mount: 'wall-walk', column, row, spot: 1, condition: 100 },
-    ]).sort(
-      (a, b) =>
-        a.column - b.column ||
-        cmp(a.mount, b.mount) ||
-        a.row - b.row ||
-        (a.spot ?? 0) - (b.spot ?? 0),
-    );
-    const armed = (b: Loose) => {
-      fullWalls(b);
-      b.posts = [{ kind: 'ground', column: 0, row: 0 }];
-      b.turrets = turrets;
-    };
-    expect(turrets).toHaveLength(3 * SEGMENTS * 3);
-    expect(tweaked(armed)).not.toBeNull();
-    expect(tweaked((b) => (armed(b), b.turrets.push({ ...turrets.at(-1) })))).toBeNull();
-  });
-});
-
-describe('save: commander perks (ID-020)', () => {
-  const raw = (game: Loose) => decodeSave(JSON.stringify({ v: SAVE_VERSION, savedAt: NOW, game }));
-  /** A new game with the Lab at 2 and `research` done. */
-  const lab2 = (research: string[], perks: string[]) => ({ ...newGame(), lab: 2, research, perks });
-
-  it('round-trips equipped perks and slots researched', () => {
-    const game = {
-      ...lab2(
-        ['metal-walls', 'auto-turret', 'overclock', 'perk-slot-2'],
-        ['overclock', 'steady-fire'],
-      ),
-      tiers: ['wood', 'metal'],
-      perkLevels: { ...newGame().perkLevels, overclock: 1 },
-    };
-    expect(raw(game)?.game).toEqual(game);
-    expect(raw(lab2([], []))?.game.perks).toEqual([]); // an empty slot is fine
-  });
-
-  it('loads a save from before perks with 1 slot and Steady Fire equipped', () => {
-    const save = JSON.parse(encodeSave(played(), NOW));
-    delete save.game.perks;
-    expect(decodeSave(JSON.stringify(save))?.game.perks).toEqual(['steady-fire']);
-  });
-
+describe('save: version 2', () => {
   it('still loads a version 2 save, which saves again as the current version', () => {
     const save = JSON.parse(encodeSave(played(), NOW));
     save.v = 2;
@@ -1287,405 +565,41 @@ describe('save: commander perks (ID-020)', () => {
     expect(loaded?.game).toEqual(rolled(played())); // its new resources are all 0, as a v2 save loads them
     expect(JSON.parse(encodeSave(loaded!.game, NOW)).v).toBe(SAVE_VERSION);
   });
-
-  it('refuses perks the game could not have equipped', () => {
-    expect(raw(lab2([], ['fortify']))).toBeNull(); // not researched
-    expect(raw(lab2(['fortify'], ['fortify', 'steady-fire']))).toBeNull(); // one slot only
-    expect(raw(lab2(['perk-slot-2'], ['steady-fire', 'steady-fire']))).toBeNull();
-    expect(raw(lab2([], ['death-ray']))).toBeNull();
-    expect(raw(lab2([], ['steady-fire ']))).toBeNull();
-    expect(raw(lab2([], ['steady‐fire']))).toBeNull(); // a Unicode hyphen
-    expect(raw(lab2([], ['steady-fire\u200b']))).toBeNull(); // zero-width space
-    expect(raw(lab2([], ['\u202esteady-fire']))).toBeNull(); // bidi override
-    expect(raw(lab2([], ['__proto__']))).toBeNull();
-    expect(raw(lab2([], ['constructor']))).toBeNull();
-    expect(raw({ ...newGame(), perks: 'steady-fire' })).toBeNull();
-    expect(raw({ ...newGame(), perks: { 0: 'steady-fire' } })).toBeNull();
-    expect(raw({ ...newGame(), perks: [1] })).toBeNull();
-    expect(raw({ ...newGame(), perks: null })).toBeNull();
-    expect(raw(lab2(['perk-slot-3'], []))).toBeNull(); // a slot out of order
-  });
-
-  it('refuses an oversized perk list without reading it', () => {
-    expect(
-      raw(
-        lab2(
-          [],
-          Array.from({ length: 10_000 }, () => 'steady-fire'),
-        ),
-      ),
-    ).toBeNull();
-  });
-
-  it('refuses a polluted perk entry and leaves Object.prototype alone', () => {
-    const r = encodeSave(newGame(), NOW).replace(
-      '"perks":[',
-      '"perks":[{"__proto__":{"polluted":1}},',
-    );
-    expect(decodeSave(r)).toBeNull();
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-  });
 });
 
 describe('save: resource inventory (ID-025)', () => {
   const raw = (v: number, game: Loose) => decodeSave(JSON.stringify({ v, savedAt: NOW, game }));
   const withStock = (stock: Loose) => ({ ...newGame(), stock });
-  const oldWithStock = (stock: Loose) => ({ ...prePatrol(newGame()), stock });
-  const full = stockOf({ scrap: 5, parts: 1, food: 2, medicine: 3, chemicals: 4, genes: 99 });
-
-  it('round-trips every resource', () => {
-    expect(SAVE_VERSION).toBe(34);
-    const game = withStock(full);
-    expect(decodeSave(encodeSave(game, NOW))?.game.stock).toEqual(full);
-  });
-
-  it('loads a v3 save with only the building materials; the rest start at 0', () => {
-    const old = { scrap: 7, wood: 8, metal: 9, concrete: 1 };
-    expect(raw(3, oldWithStock(old))?.game.stock).toEqual(stockOf(old));
-    // A v3 save never held the new keys, so one that does is not ours.
-    expect(raw(3, oldWithStock({ ...old, genes: 5 }))).toBeNull();
-    // And a current save must hold them all.
-    expect(raw(SAVE_VERSION, withStock(old))).toBeNull();
-  });
+  const full = { scrap: 99 };
 
   it('refuses hostile counts and keys', () => {
-    for (const genes of [-1, 1.5, MAX_COUNT + 1, '5', null, NaN, Infinity, [5], { n: 5 }, true]) {
-      expect(raw(SAVE_VERSION, withStock({ ...full, genes })), String(genes)).toBeNull();
+    for (const scrap of [-1, 1.5, MAX_COUNT + 1, '5', null, NaN, Infinity, [5], { n: 5 }, true]) {
+      expect(raw(SAVE_VERSION, withStock({ scrap })), String(scrap)).toBeNull();
     }
     expect(raw(SAVE_VERSION, withStock({ ...full, gold: 1 }))).toBeNull();
-    expect(raw(SAVE_VERSION, withStock({ ...full, 'genes\u200b': 1 }))).toBeNull();
-    expect(raw(SAVE_VERSION, withStock({ ...full, '\u202egenes': 1 }))).toBeNull(); // bidi override
-    expect(raw(SAVE_VERSION, withStock({ ...full, Genes: 1 }))).toBeNull();
+    expect(raw(SAVE_VERSION, withStock({ ...full, 'scrap\u200b': 1 }))).toBeNull();
+    expect(raw(SAVE_VERSION, withStock({ ...full, '\u202escrap': 1 }))).toBeNull(); // bidi override
+    expect(raw(SAVE_VERSION, withStock({ ...full, Scrap: 1 }))).toBeNull();
     expect(raw(SAVE_VERSION, withStock({ ...full, constructor: 1 }))).toBeNull();
     expect(raw(SAVE_VERSION, withStock(Object.entries(full)))).toBeNull();
     const proto = JSON.stringify({ v: SAVE_VERSION, savedAt: NOW, game: withStock(full) }).replace(
-      '"genes":99',
-      '"genes":99,"__proto__":{"polluted":1}',
+      '"scrap":99',
+      '"scrap":99,"__proto__":{"polluted":1}',
     );
     expect(decodeSave(proto)).toBeNull();
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-    expect(raw(SAVE_VERSION, withStock({ ...full, genes: MAX_COUNT }))?.game.stock.genes).toBe(
-      MAX_COUNT,
-    );
-  });
-});
-
-describe('save: patrols (ID-026)', () => {
-  const H = 60 * 60 * 1000;
-  const raw = (game: Loose, v: unknown = SAVE_VERSION) =>
-    decodeSave(JSON.stringify({ v, savedAt: NOW, game }));
-  const poke = (change: (g: Loose) => void) => {
-    const g = JSON.parse(JSON.stringify(patrolling()));
-    change(g);
-    return raw(g);
-  };
-
-  it('a grade above Relic in a patrol report needs a v29 save (ID-304): v28 refuses it, v29 reads it back', () => {
-    const game = (rarity: string) => {
-      const g = JSON.parse(JSON.stringify(patrolling()));
-      g.reports[1].weapons[0].rarity = rarity;
-      return g;
-    };
-    const at = (v: number, g: Loose) => decodeSave(JSON.stringify({ v, savedAt: NOW, game: g }));
-    for (const rarity of ['legendary', 'mythic']) {
-      expect(at(28, game(rarity)), `v28 ${rarity}`).toBeNull();
-      expect(at(SAVE_VERSION, game(rarity))?.game.reports[1]!.weapons[0]!.rarity).toBe(rarity);
-    }
-    // The control: a v28 report with a Relic in it loads.
-    expect(at(28, game('relic'))).not.toBeNull();
-  });
-
-  it('a patrol report weapon refuses every other rarity string, look-alikes and hostile values included (ID-304)', () => {
-    const bad: unknown[] = [
-      'epic',
-      'Legendary',
-      ' legendary',
-      'legendary\u{200b}',
-      'l\u{435}gendary',
-      '\u{202e}mythic',
-      'mythic\u{0}',
-      '__proto__',
-      'constructor',
-      'toString',
-      '',
-      'x'.repeat(10_000),
-      7,
-      null,
-      true,
-      ['legendary'],
-      { toString: 'legendary' },
-    ];
-    for (const rarity of bad) {
-      const g = JSON.parse(JSON.stringify(patrolling()));
-      g.reports[1].weapons[0].rarity = rarity;
-      g.reports[1].recovered = [{ base: 'smg', rarity, kept: false }];
-      const text = JSON.stringify({ v: SAVE_VERSION, savedAt: NOW, game: g });
-      expect(decodeSave(text), JSON.stringify(rarity).slice(0, 30)).toBeNull();
-    }
-  });
-
-  it('round-trips patrols out, the count, reports and weapons found', () => {
-    const g = patrolling();
-    expect(g.armoury.some((w) => w.uid.startsWith('p2-'))).toBe(true);
-    expect(g.reports.map((r) => r.no)).toEqual([1, 2]);
-    expect(decodeSave(encodeSave(g, NOW))?.game).toEqual(g);
-  });
-
-  it('loads a v4 save with no patrols, and refuses a v5 save without them', () => {
-    const old = raw(prePatrol(newGame()), 4);
-    expect(old?.game.patrols).toEqual([]);
-    expect(old?.game.patrolsSent).toBe(0);
-    expect(old?.game.reports).toEqual([]);
-    expect(raw(prePatrol(newGame()))).toBeNull();
-    expect(raw(newGame(), 4)).toBeNull();
-  });
-
-  it('cuts a send time after the save to the save', () => {
-    const loaded = poke((g) => (g.patrols[0].sentAt = NOW + 9 * H));
-    expect(loaded?.game.patrols[0]!.sentAt).toBe(NOW);
-  });
-
-  it('refuses patrols the game could not have sent', () => {
-    const cases: [string, (g: Loose) => void][] = [
-      ['unknown location', (g) => (g.patrols[0].location = 'mall')],
-      ['hidden location', (g) => (g.patrols[0].location = 'crater')],
-      ['not yet revealed when sent', (g) => (g.patrols[0].location = 'hardware')],
-      ['look-alike location', (g) => (g.patrols[0].location = 'electronics\u200b')],
-      ['bidi location', (g) => (g.patrols[0].location = '\u202eelectronics')],
-      ['unknown member', (g) => (g.patrols[0].members = ['zed'])],
-      ['member twice', (g) => (g.patrols[0].members = ['jack', 'jack'])],
-      ['no members', (g) => (g.patrols[0].members = [])],
-      [
-        'member on two patrols',
-        (g) => {
-          g.patrolsSent = 4;
-          g.patrols.push({ ...g.patrols[0], no: 4, members: ['john'], strength: 0 });
-        },
-      ],
-      [
-        'patrols out of order',
-        (g) => {
-          g.patrolsSent = 4;
-          g.patrols.unshift({ ...g.patrols[0], no: 4, members: ['bob'], strength: 0 });
-        },
-      ],
-      [
-        'number twice',
-        (g) => {
-          g.patrolsSent = 4;
-          g.patrols.push({ ...g.patrols[0], members: ['bob'], strength: 0 });
-        },
-      ],
-      ['bidi member id', (g) => (g.patrols[0].members = ['\u202ejack'])],
-      ['zero-width member id', (g) => (g.patrols[0].members = ['ja\u200bck'])],
-      ['number past the count', (g) => (g.patrols[0].no = 4)],
-      ['number 0', (g) => (g.patrols[0].no = 0)],
-      ['sent before patrols opened', (g) => (g.patrols[0].sentHorde = 2)],
-      ['sent from a future horde', (g) => (g.patrols[0].sentHorde = 4)],
-      ['stronger than its party', (g) => (g.patrols[0].strength = 99)],
-      ['sent injured', (g) => (g.roster[1].injuredUntil = NOW)],
-      ['negative seed', (g) => (g.patrols[0].seed = -1)],
-      ['fractional seed', (g) => (g.patrols[0].seed = 1.5)],
-      ['huge seed', (g) => (g.patrols[0].seed = 2 ** 32)],
-      ['string time', (g) => (g.patrols[0].sentAt = String(NOW))],
-      ['NaN strength', (g) => (g.patrols[0].strength = 'NaN')],
-      ['extra key', (g) => (g.patrols[0].extra = 1)],
-      ['missing key', (g) => delete g.patrols[0].seed],
-      ['patrols not an array', (g) => (g.patrols = {})],
-      ['more patrols than defenders', (g) => (g.patrols = Array(4).fill(g.patrols[0]))],
-      ['count negative', (g) => (g.patrolsSent = -1)],
-      ['count fractional', (g) => (g.patrolsSent = 3.5)],
-      ['count too high', (g) => (g.patrolsSent = MAX_COUNT + 1)],
-      ['weapon from a patrol still out', (g) => (g.armoury[0].uid = 'p3-0')],
-      ['weapon from a patrol never sent', (g) => (g.armoury[0].uid = 'p4-0')],
-      ['weapon uid malformed', (g) => (g.armoury[0].uid = 'p2-')],
-      ['weapon uid oversized', (g) => (g.armoury[0].uid = 'p2-0000')],
-      ['weapon uid padded', (g) => (g.armoury[0].uid = 'p2-00')],
-      ['count past what a uid holds', (g) => (g.patrolsSent = 1_000_000)],
-    ];
-    for (const [name, change] of cases) expect(poke(change), name).toBeNull();
-  });
-
-  it('refuses reports the game could not have written', () => {
-    const cases: [string, (g: Loose) => void][] = [
-      ['from a patrol still out', (g) => (g.reports[0].no = 3)],
-      ['from a patrol never sent', (g) => (g.reports[0].no = 4)],
-      ['twice', (g) => (g.reports[1].no = 1)],
-      ['unknown location', (g) => (g.reports[0].location = 'mall')],
-      ['bidi name', (g) => (g.reports[0].names = ['\u202eBob'])],
-      ['zero-width name', (g) => (g.reports[0].names = ['Bo\u200bb'])],
-      ['markup name', (g) => (g.reports[0].names = ['<img src=x>'])],
-      ['oversized name', (g) => (g.reports[0].names = ['B'.repeat(25)])],
-      ['kept not a boolean', (g) => (g.reports[1].weapons[0].kept = 'yes')],
-      ['unknown weapon', (g) => (g.reports[1].weapons[0].base = 'bazooka')],
-      ['too many weapons', (g) => (g.reports[1].weapons = Array(6).fill(g.reports[1].weapons[0]))],
-      ['negative gas', (g) => (g.reports[0].gas = -1)],
-      ['unknown material', (g) => (g.reports[0].stock.gold = 1)],
-      ['missing battery', (g) => delete g.reports[0].batteries.makeshift],
-      ['fractional xp', (g) => (g.reports[0].xp = 1.5)],
-      ['too many reports', (g) => (g.reports = Array(21).fill(g.reports[0]))],
-      ['too many names', (g) => (g.reports[0].names = Array(101).fill('Bob'))],
-      ['unknown rarity', (g) => (g.reports[1].weapons[0].rarity = 'epic')],
-      ['string return time', (g) => (g.reports[0].returnedAt = String(NOW))],
-    ];
-    for (const [name, change] of cases) expect(poke(change), name).toBeNull();
-  });
-
-  it('refuses polluted patrols and reports and leaves Object.prototype alone', () => {
-    const json = encodeSave(patrolling(), NOW);
-    for (const [from, to] of [
-      ['"location":"electronics"', '"location":"electronics","__proto__":{"polluted":1}'],
-      ['"returnedAt":', '"__proto__":{"polluted":1},"returnedAt":'],
-      ['"patrolsSent":', '"constructor":{"polluted":1},"patrolsSent":'],
-    ] as const) {
-      expect(json.includes(from), from).toBe(true);
-      expect(decodeSave(json.replace(from, to)), to).toBeNull();
-    }
-    // Inside a report's stock: `power` has no `returnedAt`, so this lands in a report.
-    const inStock = json.replace(/("returnedAt":\d+,"stock":\{)/, '$1"__proto__":{"polluted":1},');
-    expect(inStock).not.toBe(json);
-    expect(decodeSave(inStock)).toBeNull();
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-  });
-
-  it('loads a second patrol in order, so the cases above fail only on their fault', () => {
-    const g = JSON.parse(JSON.stringify(patrolling()));
-    g.patrolsSent = 4;
-    g.patrols.push({ ...g.patrols[0], no: 4, members: ['bob'], strength: 0 });
-    expect(raw(g)?.game.patrols.map((p) => p.no)).toEqual([3, 4]);
-  });
-  const lost = (change: (g: Loose) => void, v: unknown = SAVE_VERSION) => {
-    const g = JSON.parse(JSON.stringify(losing()));
-    change(g);
-    return decodeSave(JSON.stringify({ v, savedAt: NOW + H, game: g }));
-  };
-
-  it('round-trips casualties and the weapons the dead left (ID-027)', () => {
-    const g = losing();
-    expect(g.reports.at(-1)).toMatchObject({ injured: ['Jack'], dead: ['John'], wiped: false });
-    expect(g.leftBehind.map((l) => l.location)).toEqual(['electronics']);
-    expect(decodeSave(encodeSave(g, NOW + H))?.game).toEqual(g);
-  });
-
-  it('loads a v5 save with no weapons left and no casualties, and refuses a v6 save without them', () => {
-    const v5 = preRisk(patrolling());
-    const old = raw(v5, 5)?.game;
-    expect(old?.leftBehind).toEqual([]);
-    expect(old?.reports.map((r) => [r.injured, r.dead, r.wiped, r.recovered])).toEqual([
-      [[], [], false, []],
-      [[], [], false, []],
-    ]);
-    expect(raw(v5)).toBeNull();
-    expect(raw(patrolling(), 5)).toBeNull();
-  });
-
-  it('a weapon left on the map has no upgrade step: only the camp’s guns do (ID-208)', () => {
-    expect(lost(() => {})).not.toBeNull();
-    for (const step of [0, 1, 5, -1, '2', null]) {
-      expect(
-        lost((g) => (g.leftBehind[0].weapon.step = step)),
-        `step ${String(step)}`,
-      ).toBeNull();
-    }
-  });
-
-  it('refuses weapons left behind and casualties the game could not have written', () => {
-    const cases: [string, (g: Loose) => void][] = [
-      ['left not an array', (g) => (g.leftBehind = {})],
-      ['too many left', (g) => (g.leftBehind = Array(PATROL.left + 1).fill(g.leftBehind[0]))],
-      ['left at an unknown location', (g) => (g.leftBehind[0].location = 'mall')],
-      ['left at a hidden location', (g) => (g.leftBehind[0].location = 'crater')],
-      ['left at a bidi location', (g) => (g.leftBehind[0].location = '\u202eelectronics')],
-      ['left weapon malformed', (g) => (g.leftBehind[0].weapon.uid = 'x1')],
-      ['left weapon also in the armoury', (g) => g.armoury.push(g.leftBehind[0].weapon)],
-      ['left weapon twice', (g) => g.leftBehind.push(g.leftBehind[0])],
-      ['left weapon from the future', (g) => (g.leftBehind[0].weapon.uid = 'p9-0')],
-      ['left extra key', (g) => (g.leftBehind[0].extra = 1)],
-      ['left missing weapon', (g) => delete g.leftBehind[0].weapon],
-      ['dead not in the party', (g) => (g.reports.at(-1).dead = ['Bob'])],
-      ['injured not in the party', (g) => (g.reports.at(-1).injured = ['Bob'])],
-      ['injured and dead', (g) => (g.reports.at(-1).injured = ['John'])],
-      ['dead twice', (g) => (g.reports.at(-1).dead = ['John', 'John'])],
-      ['injured twice', (g) => (g.reports.at(-1).injured = ['Jack', 'Jack'])],
-      [
-        'wiped by one name twice',
-        (g) =>
-          Object.assign(g.reports.at(-1), { dead: ['John', 'John'], injured: [], wiped: true }),
-      ],
-      ['oversized casualty', (g) => (g.reports.at(-1).dead = ['J'.repeat(25)])],
-      ['bidi casualty', (g) => (g.reports.at(-1).dead = ['\u202eJohn'])],
-      ['zero-width casualty', (g) => (g.reports.at(-1).dead = ['Jo\u200bhn'])],
-      ['markup casualty', (g) => (g.reports.at(-1).dead = ['<b>John</b>'])],
-      ['casualties not an array', (g) => (g.reports.at(-1).dead = 'John')],
-      ['wiped not a boolean', (g) => (g.reports.at(-1).wiped = 'no')],
-      ['wiped with a survivor', (g) => (g.reports.at(-1).wiped = true)],
-      ['all dead but not wiped', (g) => (g.reports.at(-1).dead = ['Jack', 'John'])],
-      [
-        'wiped but brought loot back',
-        (g) => {
-          const r = g.reports.at(-1);
-          Object.assign(r, { dead: ['Jack', 'John'], injured: [], wiped: true, xp: 0, gas: 1 });
-        },
-      ],
-      [
-        'too many recovered',
-        (g) =>
-          (g.reports.at(-1).recovered = Array(PATROL.left + 1).fill({
-            base: 'pistol',
-            rarity: 'rusty',
-            kept: true,
-          })),
-      ],
-      [
-        'recovered kept not a boolean',
-        (g) => (g.reports.at(-1).recovered = [{ base: 'pistol', rarity: 'rusty', kept: 1 }]),
-      ],
-      ['missing casualties key', (g) => delete g.reports.at(-1).dead],
-      ['missing left key', (g) => delete g.leftBehind],
-    ];
-    for (const [name, change] of cases) expect(lost(change), name).toBeNull();
-    // A wiped-out party that brought nothing back loads, so the case above fails on its loot.
-    const wiped = lost((g) => {
-      const r = g.reports.at(-1);
-      Object.assign(r, {
-        dead: ['Jack', 'John'],
-        injured: [],
-        wiped: true,
-        xp: 0,
-        gas: 0,
-        weapons: [],
-      });
-      for (const k of Object.keys(r.stock)) r.stock[k] = 0;
-      for (const k of Object.keys(r.batteries)) r.batteries[k] = 0;
-    });
-    expect(wiped?.game.reports.at(-1)!.wiped).toBe(true);
-  });
-
-  it('refuses polluted weapons left behind and leaves Object.prototype alone', () => {
-    const json = encodeSave(losing(), NOW + H);
-    const from = '"leftBehind":[{';
-    expect(json.includes(from)).toBe(true);
-    expect(decodeSave(json.replace(from, `${from}"__proto__":{"polluted":1},`))).toBeNull();
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(raw(SAVE_VERSION, withStock({ scrap: MAX_COUNT }))?.game.stock.scrap).toBe(MAX_COUNT);
   });
 });
 
 describe('save: the camp (ID-033)', () => {
-  /** A camp at level 3 (90 XP) with one pick taken and one offer waiting, a clock running, 4 people. */
+  /** A camp at level 3 (90 XP), 4 people. */
   function camped(): GameState {
     const g = played();
     return {
       ...g,
       roster: [...g.roster, { ...g.roster[0]!, id: 'recruit-1', name: 'Ava', injuredUntil: null }],
-      camp: {
-        upgrades: 1,
-        xp: 90,
-        picks: { ...NO_PICKS, medic: 1 },
-        offers: [{ picks: ['salvage', 'foraging', 'medic'], survivor: null }],
-        recruitAt: NOW + 30 * 60 * 1000,
-        recruits: 1,
-        cars: 0,
-      },
+      camp: { xp: 90, recruits: 1 },
     };
   }
   const withCamp = (change: (camp: Loose, game: Loose) => void): unknown => {
@@ -1698,24 +612,6 @@ describe('save: the camp (ID-033)', () => {
     expect(decodeSave(encodeSave(camped(), NOW))?.game).toEqual(camped());
   });
 
-  it('round-trips a game straight after a win that levelled the camp twice', () => {
-    const g = { ...played(), hordeNumber: 23, camp: { ...newCamp(), xp: 29 } };
-    const after: GameState = {
-      ...g,
-      hordeNumber: 24,
-      camp: {
-        ...g.camp,
-        xp: 91,
-        offers: [
-          { picks: ['scavenging', 'medic', 'stockpile'], survivor: null },
-          { picks: ['stockpile', 'salvage', 'scavenging'], survivor: null },
-        ],
-      },
-    };
-    expect(after.camp.offers).toHaveLength(2);
-    expect(decodeSave(encodeSave(after, NOW))?.game).toEqual(after);
-  });
-
   it('loads a v6 save with a new camp, and refuses a v7 save without one', () => {
     const v6 = JSON.stringify({ v: 6, savedAt: NOW, game: preCamp(played()) });
     expect(decodeSave(v6)?.game.camp).toEqual(newCamp());
@@ -1723,44 +619,20 @@ describe('save: the camp (ID-033)', () => {
     expect(decodeSave(JSON.stringify({ v: 6, savedAt: NOW, game: played() }))).toBeNull();
   });
 
-  it('round-trips a stopped clock, and a far-past one stops at the floor once loaded', () => {
-    const stopped = withCamp((c) => (c.recruitAt = null)) as { game: GameState };
-    expect(stopped.game.camp.recruitAt).toBeNull();
-    const past = withCamp((c, g) => {
-      c.recruitAt = 0;
-      g.roster = g.roster.slice(0, 1);
-      g.patrols = [];
-    }) as { game: GameState };
-    expect(decodeSave(encodeSave(past.game, NOW))?.game).toEqual(past.game);
-    // A camp that filled from there, the clock stopped.
-    const caught: GameState = {
-      ...past.game,
-      roster: [...past.game.roster, recruit(2), recruit(3)],
-      camp: { ...past.game.camp, recruitAt: null, recruits: 3 },
-    };
-    expect(decodeSave(encodeSave(caught, NOW))?.game).toEqual(caught);
-  });
-
   it('a recruit count at or near its cap stops there and still reloads', () => {
     for (const recruits of [MAX_COUNT - 1, MAX_COUNT]) {
       const near = withCamp((c, g) => {
-        Object.assign(c, { recruits, recruitAt: 0 });
+        Object.assign(c, { recruits });
         g.roster = g.roster.slice(0, 1);
-        g.patrols = [];
       }) as { game: GameState };
       const after: GameState = {
         ...near.game,
         roster: [...near.game.roster, recruit(MAX_COUNT)],
-        camp: { ...near.game.camp, recruits: MAX_COUNT, recruitAt: null },
+        camp: { ...near.game.camp, recruits: MAX_COUNT },
       };
       expect(decodeSave(encodeSave(near.game, NOW))?.game.camp.recruits).toBe(recruits);
       expect(decodeSave(encodeSave(after, NOW))?.game).toEqual(after);
     }
-  });
-
-  it('cuts a recruit clock past an hour from the save to that', () => {
-    const later = withCamp((c) => (c.recruitAt = NOW + 50 * 60 * 60 * 1000)) as { game: GameState };
-    expect(later.game.camp.recruitAt).toBe(NOW + CAMP_SIZE.recruitMs);
   });
 
   it('refuses a camp the game could not have reached', () => {
@@ -1768,49 +640,18 @@ describe('save: the camp (ID-033)', () => {
       ['not an object', (c, g) => (g.camp = [c])],
       ['extra key', (c) => (c.extra = 1)],
       ['missing key', (c) => delete c.recruits],
-      ['upgrades negative', (c) => (c.upgrades = -1)],
-      ['upgrades past the last', (c) => (c.upgrades = CAMP_UPGRADES.length + 1)],
-      ['upgrades fractional', (c) => (c.upgrades = 0.5)],
-      ['upgrades as text', (c) => (c.upgrades = '1')],
       ['xp negative', (c) => (c.xp = -1)],
       ['xp too big', (c) => (c.xp = MAX_COUNT + 1)],
       ['xp NaN-ish', (c) => (c.xp = null)],
-      ['pick over its ranks', (c) => (c.picks.medic = CAMP_PICK_RANKS + 1)],
-      ['unknown pick', (c) => (c.picks.cheat = 1)],
-      ['missing pick', (c) => delete c.picks.medic],
-      ['picks not earned', (c) => (c.picks.salvage = 2)],
-      ['offers not earned', (c) => c.offers.push(['salvage'])],
-      ['offer empty', (c) => (c.offers = [[]])],
-      ['offer of four', (c) => (c.offers = [['salvage', 'foraging', 'medic', 'stockpile']])],
-      ['pick twice in an offer', (c) => (c.offers = [['salvage', 'salvage']])],
-      ['unknown offered pick', (c) => (c.offers = [['cheat']])],
-      ['bidi offered pick', (c) => (c.offers = [['\u202emedic']])],
-      ['zero-width offered pick', (c) => (c.offers = [['med\u200bic']])],
-      ['padded offered pick', (c) => (c.offers = [[' medic']])],
-      ['offers not an array', (c) => (c.offers = 'salvage')],
-      ['too many offers', (c) => (c.offers = Array(26).fill(['salvage']))],
-      [
-        'offer at the top rank',
-        (c) => {
-          c.xp = MAX_COUNT;
-          c.picks.medic = CAMP_PICK_RANKS;
-          c.offers = [['medic']];
-        },
-      ],
-      ['recruitAt negative', (c) => (c.recruitAt = -1)],
-      ['recruitAt as text', (c) => (c.recruitAt = '1')],
       ['recruits negative', (c) => (c.recruits = -1)],
       ['recruits fractional', (c) => (c.recruits = 1.5)],
       ['recruits as text', (c) => (c.recruits = '1')],
       ['recruits past the cap', (c) => (c.recruits = MAX_COUNT + 1)],
       ['recruit not counted', (c) => (c.recruits = 0)],
-      ['recruitAt past the latest time', (c) => (c.recruitAt = 1e14)],
       [
         'more people than slots',
-        (c, g) => {
-          c.upgrades = 0;
-          // Past the horde-only camp's bound too (ID-066, ID-147), which the camp's slots
-          // never shrink.
+        (_, g) => {
+          // Past the camp's bound (ID-066, ID-147).
           while (g.roster.length <= SQUAD_JOIN.max) {
             g.roster.push({
               ...g.roster[0],
@@ -1825,63 +666,22 @@ describe('save: the camp (ID-033)', () => {
 
   it('refuses a polluted camp and leaves Object.prototype alone', () => {
     const json = encodeSave(camped(), NOW);
-    for (const from of ['"camp":{', '"picks":{']) {
-      expect(json.includes(from)).toBe(true);
-      expect(decodeSave(json.replace(from, `${from}"__proto__":{"polluted":1},`))).toBeNull();
-    }
-    const offer = '"offers":[{';
-    expect(json.includes(offer)).toBe(true);
-    expect(decodeSave(json.replace(offer, `${offer}"__proto__":{"polluted":1},`))).toBeNull();
+    const from = '"camp":{';
+    expect(json.includes(from)).toBe(true);
+    expect(decodeSave(json.replace(from, `${from}"__proto__":{"polluted":1},`))).toBeNull();
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 });
 
 describe('save: survivors (ID-032)', () => {
-  /**
-   * Patrol 7 back with two survivors waiting, camp level 3 with a survivor in its offer,
-   * and two who already joined: one from patrol 5, one from camp level 2.
-   */
+  /** Camp level 3, and two survivors who joined: one from a patrol, one from camp level 2. */
   function joined(): GameState {
     const g = played();
     return {
       ...g,
-      hordeNumber: PATROL.unlock,
-      patrolsSent: 7,
+      hordeNumber: 3,
       roster: [...g.roster, ...joinedSurvivors()],
-      reports: [
-        {
-          no: 7,
-          location: 'gas-station',
-          buildings: ['gas-station'],
-          searched: 1,
-          bigHorde: null,
-          order: 'balanced',
-          focus: 'anything',
-          lost: {
-            stock: stockOf(),
-            gas: 0,
-            batteries: { makeshift: 0, standard: 0, 'high-capacity': 0, military: 0 },
-            weapons: 0,
-          },
-          names: ['Bob'],
-          injured: [],
-          dead: [],
-          wiped: false,
-          returnedAt: NOW,
-          stock: stockOf(),
-          gas: 0,
-          batteries: { makeshift: 0, standard: 0, 'high-capacity': 0, military: 0 },
-          weapons: [],
-          recovered: [],
-          xp: 10,
-          survivors: [SURVIVORS['s7-0'], SURVIVORS['s7-1']],
-        },
-      ],
-      camp: {
-        ...newCamp(),
-        xp: 90,
-        offers: [{ picks: ['salvage', 'foraging'], survivor: SURVIVORS.c3 }],
-      },
+      camp: { xp: 90, recruits: 0 },
     };
   }
   const changed = (change: (game: Loose) => void): unknown => {
@@ -1890,204 +690,21 @@ describe('save: survivors (ID-032)', () => {
     return decodeSave(JSON.stringify(save));
   };
 
-  it('a survivor waiting holds a gun level no higher than the highest horde beaten (ID-098)', () => {
-    const top = joined().hordeNumber - 1;
-    const offerGun = (x: Loose) => x.camp.offers[0].survivor.weapon;
-    const reportGun = (x: Loose) => x.reports[0].survivors[0].weapon;
-    for (const gun of [offerGun, reportGun]) {
-      expect(changed((x) => (gun(x).level = top))).not.toBeNull();
-      for (const bad of [top + 1, 99_999, 0, 1.5, '2']) {
-        expect(
-          changed((x) => (gun(x).level = bad)),
-          String(bad),
-        ).toBeNull();
-      }
-    }
-  });
-
-  it('a survivor waiting holds a gun with no upgrade step (ID-208)', () => {
-    const offerGun = (x: Loose) => x.camp.offers[0].survivor.weapon;
-    const reportGun = (x: Loose) => x.reports[0].survivors[0].weapon;
-    for (const gun of [offerGun, reportGun]) {
-      for (const step of [0, 1, 5, -1, '2', null]) {
-        expect(
-          changed((x) => (gun(x).step = step)),
-          `step ${String(step)}`,
-        ).toBeNull();
-      }
-    }
-  });
-
-  it('a survivor waiting holds no stats or banked points in a current save (ID-146)', () => {
-    const offer = (x: Loose) => x.camp.offers[0].survivor;
-    expect(changed((x) => (offer(x).banked = 4))).toBeNull();
-    expect(
-      changed((x) => (offer(x).stats = { instinct: 0, agility: 0, mind: 0, tinker: 0 })),
-    ).toBeNull();
-    expect(changed((x) => (x.reports[0].survivors[0].banked = 1))).toBeNull();
-    // A v13 save's survivor may hold them, and they are dropped.
-    const v13 = JSON.parse(encodeSave(joined(), NOW));
-    v13.v = 13;
-    v13.game = preJobs(joined());
-    delete v13.game.farm;
-    delete v13.game.skillPick;
-    offer(v13.game).banked = 4;
-    offer(v13.game).stats = { instinct: 2, agility: 0, mind: 0, tinker: 0 };
-    const loaded = decodeSave(JSON.stringify(v13))!;
-    expect(loaded.game.camp.offers[0]!.survivor).toEqual(joined().camp.offers[0]!.survivor);
-    // Hostile values there are never read either, on a camp offer or a report survivor.
-    for (const bad of [null, -1, 1e300, 'x'.repeat(1000), [1], { __proto__: 1, mind: 1e9 }]) {
-      offer(v13.game).stats = bad;
-      offer(v13.game).banked = bad;
-      v13.game.reports[0].survivors[0].stats = bad;
-      const back = decodeSave(JSON.stringify(v13))!;
-      expect(back.game.camp.offers[0]!.survivor, JSON.stringify(bad)).toEqual(
-        joined().camp.offers[0]!.survivor,
-      );
-      expect(back.game.reports[0]!.survivors).toEqual(joined().reports[0]!.survivors);
-    }
-  });
-
-  it('round-trips survivors waiting and those who joined', () => {
+  it('round-trips survivors who joined', () => {
     expect(decodeSave(encodeSave(joined(), NOW))?.game).toEqual(joined());
-    // A survivor offer with no picks left still holds the survivor.
-    expect(changed((g) => (g.camp.offers[0].picks = []))).not.toBeNull();
-  });
-
-  it('a v12 save drops survivors’ old stats too, whatever they hold (ID-146)', () => {
-    const g = joined();
-    const v12 = (change: (game: Loose) => void = () => {}) => {
-      const game = preStats(g) as Loose;
-      change(game);
-      return decodeSave(JSON.stringify({ v: 12, savedAt: NOW, game }));
-    };
-    expect(v12()).toEqual({ game: rolled(g), savedAt: NOW, reworked: true });
-    expect(v12((x) => (x.camp.offers[0].survivor.stats.aim = 99))?.game).toEqual(rolled(g));
-    expect(v12((x) => (x.reports[0].survivors[0].stats = 'x'))?.game).toEqual(rolled(g));
-  });
-
-  it('loads a v8 save with no survivors and its offers as bare picks, and refuses mixed shapes', () => {
-    const g = { ...joined(), reports: [{ ...joined().reports[0]!, survivors: [] }] };
-    const plain = {
-      ...g,
-      camp: { ...g.camp, offers: [{ picks: g.camp.offers[0]!.picks, survivor: null }] },
-    };
-    const v8 = preSurvivors(plain);
-    const old = decodeSave(JSON.stringify({ v: 8, savedAt: NOW, game: v8 }))?.game;
-    expect(old).toEqual(rolled(plain));
-    // A v8 save never held survivors; a v9 one must.
-    expect(
-      decodeSave(JSON.stringify({ v: 8, savedAt: NOW, game: JSON.parse(encodeSave(g, NOW)).game })),
-    ).toBeNull();
-    expect(decodeSave(JSON.stringify({ v: SAVE_VERSION, savedAt: NOW, game: v8 }))).toBeNull();
   });
 
   it('refuses survivors the game could not have written', () => {
-    const report = (g: Loose) => g.reports[0].survivors[0];
-    const offer = (g: Loose) => g.camp.offers[0];
     const cases: [string, (g: Loose) => void][] = [
       [
-        'from another patrol',
-        (g) =>
-          Object.assign(
-            report(g),
-            { id: 's6-0' },
-            { weapon: { ...report(g).weapon, uid: 's6-0' } },
-          ),
-      ],
-      [
-        'a camp id in a report',
-        (g) => Object.assign(report(g), { id: 'c1', weapon: { ...report(g).weapon, uid: 'c1' } }),
-      ],
-      [
-        'a patrol id in an offer',
-        (g) =>
-          Object.assign(offer(g).survivor, {
-            id: 's7-9',
-            weapon: { ...offer(g).survivor.weapon, uid: 's7-9' },
-          }),
-      ],
-      ['weapon uid not theirs', (g) => (report(g).weapon.uid = 's7-1')],
-      ['XP between levels', (g) => (report(g).xp += 1)],
-      ['level above any tier', (g) => (report(g).xp = xpForLevel(6))],
-      // Patrol 7 went to the gas station (tier 1).
-      [
-        'level above the tier',
-        (g) =>
-          Object.assign(report(g), {
-            xp: xpForLevel(2),
-            stats: { aim: 0, might: 0, tech: 0, grit: 0 },
-          }),
-      ],
-      ['bidi name', (g) => (report(g).name = '\u202eAva')],
-      ['zero-width name', (g) => (report(g).name = 'Ava\u200b')],
-      ['look-alike name', (g) => (report(g).name = '\u0410va')],
-      ['oversized name', (g) => (report(g).name = 'A'.repeat(25))],
-      ['extra key', (g) => (report(g).extra = 1)],
-      ['missing key', (g) => delete report(g).xp],
-      [
-        'three in a report',
-        (g) =>
-          g.reports[0].survivors.push({
-            ...report(g),
-            id: 's7-2',
-            weapon: { ...report(g).weapon, uid: 's7-2' },
-          }),
-      ],
-      ['twice in a report', (g) => (g.reports[0].survivors[1] = report(g))],
-      [
-        'an offer survivor already on the roster',
-        (g) => {
-          // Their weapon goes, so only the person is twice, not the weapon.
-          g.roster[4].loadout = { primary: 'pistol', secondary: null, item: null };
-          Object.assign(offer(g).survivor, {
-            id: 'c2',
-            weapon: { ...offer(g).survivor.weapon, uid: 'c2' },
-          });
-        },
-      ],
-      [
         'a try past the last',
-        (g) =>
-          Object.assign(report(g), { id: 's7-2', weapon: { ...report(g).weapon, uid: 's7-2' } }),
-      ],
-      [
-        'an offer survivor beyond the camp level',
-        (g) =>
-          Object.assign(offer(g).survivor, {
-            id: 'c4',
-            weapon: { ...offer(g).survivor.weapon, uid: 'c4' },
-          }),
-      ],
-      ['a survivor offer with 3 picks', (g) => offer(g).picks.push('medic')],
-      [
-        'a camp survivor above the level they came with',
-        (g) => {
-          g.camp.xp = 400; // camp level 5
-          Object.assign(offer(g).survivor, {
-            id: 'c1',
-            weapon: { ...offer(g).survivor.weapon, uid: 'c1' },
-          });
-        },
-      ],
-      [
-        'an offer with neither',
-        (g) => {
-          offer(g).survivor = null;
-          offer(g).picks = [];
-        },
-      ],
-      [
-        'a joined survivor from a patrol not sent',
         (g) => {
           const { loadout } = g.roster[3];
-          g.roster[3].id = 's9-0';
-          (loadout.primary.uid === 's5-0' ? loadout.primary : loadout.secondary).uid = 's9-0';
+          g.roster[3].id = 's5-2';
+          loadout.primary.uid = 's5-2';
         },
       ],
       ['a joined survivor from a camp level not reached', (g) => (g.roster[4].id = 'c7')],
-      ['an offer as a bare list', (g) => (g.camp.offers[0] = ['salvage'])],
-      ['a survivor as text', (g) => (g.reports[0].survivors[0] = 's7-0')],
     ];
     for (const [why, change] of cases) expect(changed(change), why).toBeNull();
   });
@@ -2105,40 +722,19 @@ describe('save: survivors (ID-032)', () => {
     const gone = { ...g, roster: g.roster.slice(0, -2), armoury: [...g.armoury, s5!, c2!] };
     expect(decodeSave(encodeSave(gone, NOW))?.game).toEqual(gone);
   });
-
-  it('refuses a polluted survivor and leaves Object.prototype alone', () => {
-    const json = encodeSave(joined(), NOW);
-    const at = '"survivors":[{';
-    expect(json.includes(at)).toBe(true);
-    expect(decodeSave(json.replace(at, `${at}"__proto__":{"polluted":1},`))).toBeNull();
-    const offer = '"survivor":{';
-    expect(json.includes(offer)).toBe(true);
-    expect(decodeSave(json.replace(offer, `${offer}"constructor":{"polluted":1},`))).toBeNull();
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-  });
 });
 
-describe('save: plazas and orders (ID-029)', () => {
-  const ticked = ['gas-station', 'hardware'] as const;
-
+describe('save: full-game patrol weapons (ID-029)', () => {
   const raw = (game: Loose, v: unknown = SAVE_VERSION) =>
     decodeSave(JSON.stringify({ v, savedAt: NOW, game }));
-  const poke = (make: () => GameState, change: (g: Loose) => void) => {
-    const g = JSON.parse(JSON.stringify(make()));
-    change(g);
-    return raw(g);
-  };
-
   const gun = (uid: string) => ({ uid, base: 'pistol', rarity: 'rusty', affixes: [] });
   const withUid = (uid: string) => ({
     ...newGame(),
     hordeNumber: 6,
-    patrolsSent: 1,
     armoury: [gun(uid)],
   });
 
   it('reads a patrol weapon uid up to the most three buildings can find, and no other', () => {
-    expect(PATROL.rolls + PATROL.bonusRolls).toBe(5);
     expect(raw(withUid('p1-0'))).not.toBeNull();
     expect(raw(withUid('p1-9'))).not.toBeNull();
     expect(raw(withUid('p1-14'))).not.toBeNull();
@@ -2160,7 +756,6 @@ describe('save: plazas and orders (ID-029)', () => {
     const g: GameState = {
       ...newGame(),
       hordeNumber: 6,
-      patrolsSent: 1,
       armoury: Array.from({ length: 13 }, (_, k) => gun(`p1-${k}`)) as GameState['armoury'],
     };
     const back = decodeSave(encodeSave(g, NOW))?.game;
@@ -2168,272 +763,7 @@ describe('save: plazas and orders (ID-029)', () => {
     expect(back!.armoury.map((w) => w.uid)).toContain('p1-12');
   });
 
-  it('is version 26 (survivors, the car, the research queue, the reserve, the stats, 1 point a level, farming, the skill pick, then no stat points, then professions, then the bench, then asking to join, then Auto best squad, then patched up, then bought slots, then difficulty modes came after plazas)', () => {
-    expect(SAVE_VERSION).toBe(34);
-  });
-
-  it('round-trips a plaza patrol out, with its buildings, focus and order', () => {
-    const g = plazaOut();
-    expect(g.patrols[0]).toMatchObject({
-      location: 'riverside',
-      buildings: ticked,
-      focus: 'gas',
-      order: 'loot',
-    });
-    expect(decodeSave(encodeSave(g, NOW))?.game).toEqual(g);
-  });
-
-  it('round-trips a report of a retreat, with what it lost', () => {
-    const g = fenced();
-    const r = g.reports.at(-1)!;
-    expect(r).toMatchObject({ location: 'riverside', bigHorde: 'fence', order: 'loot' });
-    expect(r.searched).toBeLessThan(2);
-    expect(decodeSave(encodeSave(g, NOW))?.game).toEqual(g);
-  });
-
-  it('loads a v7 save with single-building patrols, Anything and Balanced, and reports with defaults', () => {
-    const g = patrolOut(gasBack(), 'electronics', ['jack']);
-    const old = raw(prePlazas(g), 7)?.game;
-    expect(old?.patrols[0]).toMatchObject({
-      location: 'electronics',
-      buildings: ['electronics'],
-      focus: 'anything',
-      order: 'balanced',
-    });
-    expect(old?.reports[0]).toMatchObject({
-      location: 'gas-station',
-      buildings: ['gas-station'],
-      searched: 1,
-      bigHorde: null,
-      order: 'balanced',
-      focus: 'anything',
-    });
-    expect(old?.reports[0]!.lost.weapons).toBe(0);
-    expect(JSON.parse(encodeSave(old!, NOW)).v).toBe(SAVE_VERSION);
-    // A v8 save must carry the new fields; a v7 one cannot name a plaza.
-    expect(raw(prePlazas(g))).toBeNull();
-    expect(raw(g, 7)).toBeNull();
-    expect(raw(prePlazas(plazaOut()), 7)).toBeNull();
-  });
-
-  it('refuses patrols the game could not have sent', () => {
-    const cases: [string, (g: Loose) => void][] = [
-      ['unknown place', (g) => (g.patrols[0].location = 'mall')],
-      ['look-alike place', (g) => (g.patrols[0].location = 'riverside\u200b')],
-      ['bidi place', (g) => (g.patrols[0].location = '\u202eriverside')],
-      ['place __proto__', (g) => (g.patrols[0].location = '__proto__')],
-      ['place not a string', (g) => (g.patrols[0].location = 7)],
-      ['plaza not yet revealed when sent', (g) => (g.patrols[0].sentHorde = 5)],
-      ['no buildings', (g) => (g.patrols[0].buildings = [])],
-      ['buildings not an array', (g) => (g.patrols[0].buildings = 'hardware')],
-      ['buildings an object', (g) => (g.patrols[0].buildings = { 0: 'hardware' })],
-      ['building from another place', (g) => (g.patrols[0].buildings = ['supermarket'])],
-      ['building twice', (g) => (g.patrols[0].buildings = ['hardware', 'hardware'])],
-      ['buildings out of order', (g) => (g.patrols[0].buildings = ['hardware', 'gas-station'])],
-      ['unknown building', (g) => (g.patrols[0].buildings = ['bank'])],
-      ['look-alike building', (g) => (g.patrols[0].buildings = ['hardware\u200b'])],
-      ['bidi building', (g) => (g.patrols[0].buildings = ['\u202ehardware'])],
-      ['building __proto__', (g) => (g.patrols[0].buildings = ['__proto__'])],
-      ['building not a string', (g) => (g.patrols[0].buildings = [1])],
-      ['building an object', (g) => (g.patrols[0].buildings = [{ id: 'hardware' }])],
-      ['one building too many', (g) => (g.patrols[0].buildings = [...ALL_THREE, 'hardware'])],
-      ['oversized buildings', (g) => (g.patrols[0].buildings = Array(10_000).fill('hardware'))],
-      ['buildings missing', (g) => delete g.patrols[0].buildings],
-      ['unknown focus', (g) => (g.patrols[0].focus = 'gold')],
-      ['focus in capitals', (g) => (g.patrols[0].focus = 'GAS')],
-      ['focus not a string', (g) => (g.patrols[0].focus = ['gas'])],
-      ['focus __proto__', (g) => (g.patrols[0].focus = '__proto__')],
-      ['focus nothing ticked can drop', (g) => (g.patrols[0].focus = 'medicine')],
-      ['focus missing', (g) => delete g.patrols[0].focus],
-      ['unknown order', (g) => (g.patrols[0].order = 'run')],
-      ['order empty', (g) => (g.patrols[0].order = '')],
-      ['order null', (g) => (g.patrols[0].order = null)],
-      ['order __proto__', (g) => (g.patrols[0].order = '__proto__')],
-      ['order missing', (g) => delete g.patrols[0].order],
-      ['extra key', (g) => (g.patrols[0].extra = 1)],
-    ];
-    for (const [name, change] of cases) expect(poke(plazaOut, change), name).toBeNull();
-    // The patrol itself loads, so each case above fails on its own fault.
-    expect(poke(plazaOut, () => {})?.game.patrols).toHaveLength(1);
-    expect(poke(plazaOut, (g) => (g.patrols[0].buildings = ['gas-station']))).not.toBeNull();
-    expect(poke(plazaOut, (g) => (g.patrols[0].focus = 'weapons'))).not.toBeNull();
-  });
-
-  it('refuses a single-building patrol that names buildings it does not hold', () => {
-    const single = (): GameState =>
-      patrolOut({ ...newGame(), hordeNumber: 3 }, 'electronics', ['jack'], { seed: 1 });
-    expect(poke(single, () => {})).not.toBeNull();
-    expect(poke(single, (g) => (g.patrols[0].buildings = ['supermarket']))).toBeNull();
-    expect(
-      poke(single, (g) => (g.patrols[0].buildings = ['electronics', 'supermarket'])),
-    ).toBeNull();
-    expect(poke(single, (g) => (g.patrols[0].focus = 'gas'))).toBeNull();
-  });
-
-  it('refuses reports the game could not have written', () => {
-    const last = (g: Loose) => g.reports.at(-1);
-    const cases: [string, (g: Loose) => void][] = [
-      ['unknown place', (g) => (last(g).location = 'mall')],
-      ['bidi place', (g) => (last(g).location = '\u202eriverside')],
-      ['building from another place', (g) => (last(g).buildings = ['supermarket'])],
-      ['buildings out of order', (g) => (last(g).buildings = ['hardware', 'gas-station'])],
-      ['building twice', (g) => (last(g).buildings = ['hardware', 'hardware'])],
-      ['no buildings', (g) => (last(g).buildings = [])],
-      ['oversized buildings', (g) => (last(g).buildings = Array(10_000).fill('hardware'))],
-      ['searched past the buildings', (g) => (last(g).searched = 3)],
-      ['searched negative', (g) => (last(g).searched = -1)],
-      ['searched a fraction', (g) => (last(g).searched = 0.5)],
-      ['searched not a number', (g) => (last(g).searched = '1')],
-      ['unknown big horde', (g) => (last(g).bigHorde = 'win')],
-      ['big horde not a string', (g) => (last(g).bigHorde = 1)],
-      ['big horde __proto__', (g) => (last(g).bigHorde = '__proto__')],
-      [
-        'searched less without a retreat',
-        (g) => {
-          last(g).bigHorde = null;
-          last(g).searched = 0;
-        },
-      ],
-      [
-        'searched less after a beaten horde',
-        (g) => {
-          last(g).bigHorde = 'defeat';
-          last(g).searched = 0;
-        },
-      ],
-      ['unknown order', (g) => (last(g).order = 'run')],
-      ['unknown focus', (g) => (last(g).focus = 'gold')],
-      ['focus nothing searched can drop', (g) => (last(g).focus = 'medicine')],
-      ['lost missing', (g) => delete last(g).lost],
-      ['lost not an object', (g) => (last(g).lost = 5)],
-      ['lost extra key', (g) => (last(g).lost.extra = 1)],
-      ['lost gas negative', (g) => (last(g).lost.gas = -1)],
-      ['lost gas a string', (g) => (last(g).lost.gas = '1')],
-      ['lost weapons over the haul', (g) => (last(g).lost.weapons = 11)],
-      ['lost stock unknown material', (g) => (last(g).lost.stock.gold = 1)],
-      ['lost batteries missing', (g) => delete last(g).lost.batteries.standard],
-      ['lost an array', (g) => (last(g).lost = [])],
-      ['missing key', (g) => delete last(g).bigHorde],
-    ];
-    for (const [name, change] of cases) expect(poke(fenced, change), name).toBeNull();
-    expect(poke(fenced, () => {})).not.toBeNull();
-    // A single building never meets a big horde.
-    const single = gasBack;
-    expect(poke(single, () => {})).not.toBeNull();
-    expect(poke(single, (g) => (last(g).bigHorde = 'fence'))).toBeNull();
-  });
-
-  it('refuses polluted patrols and reports and leaves Object.prototype alone', () => {
-    const pollute = (json: string, from: string, to: string) => {
-      expect(json.includes(from), from).toBe(true);
-      expect(decodeSave(json.replace(from, to)), to).toBeNull();
-    };
-    const out = encodeSave(plazaOut(), NOW);
-    pollute(out, '"buildings":[', '"__proto__":{"polluted":1},"buildings":[');
-    pollute(out, '"focus":"gas"', '"focus":"gas","constructor":{"polluted":1}');
-    const back = encodeSave(fenced(), NOW);
-    pollute(back, '"searched":', '"__proto__":{"polluted":1},"searched":');
-    pollute(back, '"lost":{', '"lost":{"__proto__":{"polluted":1},');
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-  });
-
-  it('keeps weapons the dead left at a plaza, and refuses one from a plaza not yet on the map', () => {
-    const gun = { uid: 'h1', base: 'pistol', rarity: 'rusty', affixes: [] };
-    const left = (g: Loose) => (g.leftBehind = [{ location: 'riverside', weapon: gun }]);
-    const game = (): GameState => ({ ...newGame(), hordeNumber: 6 });
-    expect(poke(game, left)?.game.leftBehind[0]!.location).toBe('riverside');
-    expect(
-      poke(game, (g) => {
-        left(g);
-        g.hordeNumber = 5;
-      }),
-    ).toBeNull();
-    const g = JSON.parse(JSON.stringify(game()));
-    left(g);
-    expect(raw(g, 7)).toBeNull();
-  });
-
-  it('refuses pollution aimed at a left-behind entry and the lost batteries of a report', () => {
-    const gun1 = { uid: 'h1', base: 'pistol', rarity: 'rusty', affixes: [] };
-    const base = { ...fenced(), leftBehind: [{ location: 'riverside' as const, weapon: gun1 }] };
-    const json = encodeSave(base as GameState, NOW);
-    expect(decodeSave(json)).not.toBeNull();
-    const lostBatteries = /("lost":\{"stock":\{[^}]*\},"gas":\d+,"batteries":\{)/;
-    expect(lostBatteries.test(json)).toBe(true);
-    for (const key of ['__proto__', 'constructor']) {
-      const evil = `"${key}":{"polluted":1},`;
-      expect(decodeSave(json.replace('"leftBehind":[{', `"leftBehind":[{${evil}`)), key).toBeNull();
-      expect(decodeSave(json.replace('"weapon":{', `"weapon":{${evil}`)), key).toBeNull();
-      expect(decodeSave(json.replace(lostBatteries, `$1${evil}`)), key).toBeNull();
-    }
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-  });
-});
-
-const ALL_THREE = ['gas-station', 'pharmacy', 'hardware'];
-
-describe('save: the car (ID-030)', () => {
-  const raw = (game: Loose, v: unknown = SAVE_VERSION) =>
-    decodeSave(JSON.stringify({ v, savedAt: NOW, game }));
-  const poke = (change: (g: Loose) => void) => {
-    const g = JSON.parse(JSON.stringify(driving()));
-    change(g);
-    return raw(g);
-  };
-
-  it('round-trips the car count and which patrol has the car', () => {
-    const g = driving();
-    expect(g.camp.cars).toBe(1);
-    expect(g.patrols.map((p) => p.car)).toEqual([0, null]);
-    expect(raw(JSON.parse(JSON.stringify(g)))?.game).toEqual(g);
-  });
-
-  it('loads a v9 save with no car and every patrol on foot, and never mixes the shapes', () => {
-    const foot = { ...driving(), patrols: driving().patrols.map((p) => ({ ...p, car: null })) };
-    const plain = { ...foot, camp: { ...foot.camp, cars: 0 } };
-    expect(raw(preCars(plain), 9)?.game).toEqual(rolled(plain));
-    // A v9 save never named a car; a v10 one always does.
-    expect(raw(JSON.parse(JSON.stringify(driving())), 9)).toBeNull();
-    expect(raw(preCars(plain))).toBeNull();
-    expect(poke((g) => delete g.camp.cars)).toBeNull();
-    expect(poke((g) => delete g.patrols[0].car)).toBeNull();
-  });
-
-  it('refuses hostile car values', () => {
-    const cases: [string, (g: Loose) => void][] = [
-      ['more cars than the limit', (g) => (g.camp.cars = 2)],
-      ['a negative count', (g) => (g.camp.cars = -1)],
-      ['a fractional count', (g) => (g.camp.cars = 0.5)],
-      ['a count as text', (g) => (g.camp.cars = '1')],
-      ['a huge count', (g) => (g.camp.cars = 1e308)],
-      ['a count as an object', (g) => (g.camp.cars = { valueOf: 1 })],
-      ['a car out the camp never built', (g) => (g.camp.cars = 0)],
-      ['a car past the limit', (g) => (g.patrols[0].car = 1)],
-      ['a negative car', (g) => (g.patrols[0].car = -1)],
-      ['a car as text', (g) => (g.patrols[0].car = '0')],
-      ['a car as true', (g) => (g.patrols[0].car = true)],
-      ['a car as a list', (g) => (g.patrols[0].car = [0])],
-      ['one car on two patrols', (g) => (g.patrols[1].car = 0)],
-      ['an unknown key beside it', (g) => (g.patrols[0].truck = 0)],
-    ];
-    for (const [name, change] of cases) expect(poke(change), name).toBeNull();
-    // The edges it allows: no car out, and a car built but at home.
-    expect(poke((g) => (g.patrols[0].car = null))).not.toBeNull();
-    expect(
-      poke((g) => {
-        g.patrols = [];
-      }),
-    ).not.toBeNull();
-  });
-
-  it('refuses prototype keys on the camp and on a patrol', () => {
-    for (const json of [
-      encodeSave(driving(), NOW).replace('"cars":1', '"__proto__":{"polluted":1},"cars":1'),
-      encodeSave(driving(), NOW).replace('"car":0', '"constructor":{"polluted":1},"car":0'),
-    ]) {
-      expect(json).toContain('polluted');
-      expect(decodeSave(json)).toBeNull();
-    }
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  it('is version 35 (ID-377)', () => {
+    expect(SAVE_VERSION).toBe(35);
   });
 });

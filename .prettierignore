@@ -3,5 +3,7 @@ coverage/
 node_modules/
 package-lock.json
 docs/
+# Frozen save fixtures (ID-377), kept as they were written.
+src/storage/testing-versions.json
 # Machine-local, git-ignored, and rewritten by the Claude Code harness.
 .claude/settings.local.json

@@ -12,14 +12,11 @@ import {
   STEP,
   THROW_FALL,
   type SkillId,
-  stockOf,
   WALL,
 } from './data.ts';
-import { newGame } from './game.ts';
 import { bombDamage } from './hordethrow.ts';
 import { newHorde, tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
-import { queueLock } from './research.ts';
 import { skillLeft, skillLock, throwArea, useSkill, wallFront } from './skills.ts';
 import { enemy, setup } from './testing.ts';
 
@@ -330,17 +327,5 @@ describe('refusals', () => {
       expect(() => useSkill(s, gone as never, 900, 200)).toThrow(RangeError);
       expect(() => skillLock(s, gone as never)).toThrow(RangeError);
     }
-  });
-});
-
-describe('research (PM decision D1, ID-139)', () => {
-  it('Airstrike needs Lab level 2 and nothing else', () => {
-    const g = newGame();
-    g.stock = stockOf({ scrap: 999, wood: 999, metal: 0, concrete: 0 });
-    expect(queueLock(g, 'airstrike')).toEqual({ ok: false, code: 'needs-lab-level', level: 2 });
-    g.lab = 1;
-    expect(queueLock(g, 'airstrike')).toEqual({ ok: false, code: 'needs-lab-level', level: 2 });
-    g.lab = 2;
-    expect(queueLock(g, 'airstrike')).toBeNull();
   });
 });

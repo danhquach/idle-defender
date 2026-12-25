@@ -1,19 +1,16 @@
 // Design §12, ID-146: save version 17. Stat points are gone; an old save's points (spent,
 // unspent or banked) are dropped as it loads, and each survivor's bonus comes from their
-// level alone, with a one-time note. ID-084: a v12 patrol's strength no longer counts Grit.
+// level alone, with a one-time note.
 import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import { newGame, type GameState } from '../core/game.ts';
-import { partyStrength } from '../core/patrol.ts';
 import { maxHpOf, xpForLevel } from '../core/stats.ts';
 import { decodeSave, encodeSave, SAVE_VERSION } from './save.ts';
 import { NOW, preBank, prePick, prePoints, preStats, rolled } from './testing.ts';
-import { patrolOut } from './testing-patrols.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
 
-const H = 3_600_000;
 const read = (v: number, game: unknown) => decodeSave(JSON.stringify({ v, savedAt: NOW, game }));
 
 /** A new game where Bob is level 3 and John level 6 (Jack stays level 1). */
@@ -25,8 +22,8 @@ function levelled(): GameState {
 }
 
 describe('save: levels give an all-round bonus, no stat points (ID-146)', () => {
-  it('is version 26 (17 was ID-146’s)', () => {
-    expect(SAVE_VERSION).toBe(34);
+  it('is version 35 (17 was ID-146’s)', () => {
+    expect(SAVE_VERSION).toBe(35);
   });
 
   it('a v16 save with spent and unspent points loads with them dropped, and says so once', () => {
@@ -75,7 +72,7 @@ describe('save: levels give an all-round bonus, no stat points (ID-146)', () => 
     expect(read(12, preStats(newGame()))!.reworked).toBeUndefined();
   });
 
-  it('a reserve defender, a survivor waiting in the camp and one in a report lose theirs too', () => {
+  it('a reserve defender loses theirs too', () => {
     const g = levelled();
     const reserved: GameState = { ...g, roster: g.roster.slice(1), reserve: [g.roster[0]!] };
     const json = prePoints(reserved) as Loose;
@@ -126,20 +123,5 @@ describe('save: levels give an all-round bonus, no stat points (ID-146)', () => 
       expect(decodeSave(JSON.stringify(json)), key).toBeNull();
     }
     expect(decodeSave(encodeSave(levelled(), NOW))!.game).toEqual(levelled());
-  });
-
-  it("a v12 patrol out keeps a strength no higher than its party's today (Grit no longer adds)", () => {
-    const g: GameState = { ...levelled(), hordeNumber: 3 };
-    const out = patrolOut(g, 'gas-station', ['bob'], { sentAt: NOW - H });
-    const today = partyStrength([out.roster[0]!]);
-    const v12 = preStats(out) as Loose;
-    // The old strength counted Bob's Grit.
-    v12.patrols[0].strength = today + 2;
-    const loaded = read(12, v12)!;
-    expect(loaded.game.patrols[0]!.strength).toBe(today);
-    // A current save is never clamped: a stronger patrol than its party is refused.
-    const json = JSON.parse(encodeSave(out, NOW));
-    json.game.patrols[0].strength = today + 2;
-    expect(decodeSave(JSON.stringify(json))).toBeNull();
   });
 });

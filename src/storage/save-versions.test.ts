@@ -8,18 +8,18 @@ import { oldStock, prePatrol } from './testing.ts';
 /** What each version added. */
 const ADDED: Readonly<Record<number, readonly (keyof SaveFeatures)[]>> = {
   1: [],
-  2: ['grid'],
+  2: [],
   3: [],
   4: ['allMaterials'],
   5: ['patrols'],
   6: ['risk'],
   7: ['camp'],
-  8: ['plazas'],
-  9: ['survivors'],
+  8: [],
+  9: [],
   10: ['cars'],
   11: ['queue'],
   12: ['reserve'],
-  13: ['noGrit'],
+  13: [],
   14: [],
   15: ['farm'],
   16: ['skillPick'],
@@ -41,6 +41,7 @@ const ADDED: Readonly<Record<number, readonly (keyof SaveFeatures)[]>> = {
   32: ['cardBlock'],
   33: ['cardTiers'],
   34: ['skills'],
+  35: ['noFullGame'],
 };
 
 describe('save versions (ID-378)', () => {

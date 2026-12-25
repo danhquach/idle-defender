@@ -1,34 +1,24 @@
 // The game between hordes (design §2): its state, a new game, XP and what a defender
 // carries. Pure: every function returns new state. The horde-only loop is `hordeonly.ts`.
 import { isOwned, type Held, type OwnedWeapon } from './armoury.ts';
-import { newBase, type Base, type Tier } from './base.ts';
 import type { Craft } from './craft.ts';
 import { newCamp, recruit, type Camp } from './camp.ts';
 import {
   DEFENDER_XP,
-  START_PERK,
   START_SKILLS,
   START_STOCK,
-  START_TIERS,
   ITEMS,
   FREE_WEAPONS,
   type AutoSalvage,
   type HigherMode,
   type JobId,
-  type PerkId,
-  type ResearchId,
   type SkillId,
-  type Stock,
   type ThemeId,
 } from './data.ts';
 import { type TechId } from './techdata.ts';
 import type { DefenderSpec, HordeState, UpgradeId } from './hordetypes.ts';
 import { loadoutError, type Loadout } from './loadout.ts';
-import type { LeftWeapon, Patrol, PatrolReport } from './patrol.ts';
 import type { WorldMap } from './scout.ts';
-import { newPerkLevels, type PerkLevels } from './perks.ts';
-import { loadBatteries, newPower, type Power } from './power.ts';
-import { newQueue, type ResearchQueue } from './research.ts';
 import type { Refusal } from './refusal.ts';
 import { jobFor } from './jobs.ts';
 import { levelOf } from './stats.ts';
@@ -40,7 +30,7 @@ import { levelOf } from './stats.ts';
 export interface RosterDefender extends DefenderSpec {
   xp: number;
   job: JobId;
-  /** Injured until this time (ms); null when fit. */
+  /** Injured until this time (ms); null when fit. Only an old save sets it; the Roster shows it. */
   injuredUntil: number | null;
   /**
    * Horde-only (ID-147): hordes left to rest after an injury, 1 to `INJURY_REST.max`; absent
@@ -76,37 +66,16 @@ export interface GameState {
    * the themes `cleared` so far, in `THEME_IDS` order. Written only once there is one.
    */
   themes?: { seed?: number; cleared?: ThemeId[] };
-  base: Base;
-  stock: Stock;
-  tiers: Tier[];
+  /** The Scrap held. */
+  stock: { scrap: number };
   roster: RosterDefender[];
   /** Owned weapons no defender carries (design §6 Gear). */
   armoury: OwnedWeapon[];
-  /** Research Lab level; 0 = not built (design §11). */
-  lab: number;
-  /** Research nodes done, in the order researched. */
-  research: ResearchId[];
-  /** Research and perk levels queued, paid for, the first one running (design §11). */
-  queue: ResearchQueue;
-  /** The battery bank, batteries, Gas and generator (design §7). */
-  power: Power;
-  /** Commander perks equipped, one per perk slot (design §5). */
-  perks: PerkId[];
-  /** Each perk's level; 0 = not owned (design §5). */
-  perkLevels: PerkLevels;
-  /** Parties out on patrol (design §10), in the order sent. */
-  patrols: Patrol[];
-  /** Patrols sent so far; the next one is number `patrolsSent + 1`. */
-  patrolsSent: number;
-  /** The latest patrol reports, oldest first. */
-  reports: PatrolReport[];
-  /** Weapons the dead left on the map, oldest first, for the next patrol there (design §10). */
-  leftBehind: LeftWeapon[];
-  /** Capacity, camp XP and level picks, and the roster floor (design §11). */
+  /** Free recruits so far and the camp's XP (`camp.ts`). */
   camp: Camp;
   /**
    * The horde-only bench (ID-147): survivors outside the squad (`roster`), resting or not
-   * picked, in join order. The full game takes them back onto the roster.
+   * picked, in join order.
    */
   reserve: RosterDefender[];
   /**
@@ -197,24 +166,21 @@ const STARTER_ROSTER: readonly DefenderSpec[] = [
 ];
 
 /**
- * A new game: the full game's (`'full'`), or the horde-only build's (`'horde'`, ID-066):
- * Horde 1 with one survivor carrying a pistol, free recruit 1. The rest is the full
- * game's, kept as it is (each horde-only fight is on a fresh `squadBase`).
+ * A new game: the horde-only one (`'horde'`, ID-066): Horde 1 with one survivor carrying a
+ * pistol, free recruit 1; or `'full'`, the three starting survivors, which only tests use.
  */
 export function newGame(preset: 'full' | 'horde' = 'full', seed = 0): GameState {
   // A seed other than 0 also seeds the themed hordes (ID-238); 0 shares the older saves' sequence.
   const themes = seed === 0 ? {} : { themes: { seed: seed >>> 0 } };
-  const game = { ...fullGame(), ...themes };
+  const game = { ...starterGame(), ...themes };
   if (preset === 'full') return game;
   return { ...game, roster: [recruit(1, seed)], camp: { ...game.camp, recruits: 1 } };
 }
 
-function fullGame(): GameState {
-  return loadBatteries({
+function starterGame(): GameState {
+  return {
     hordeNumber: 1,
-    base: newBase(),
     stock: { ...START_STOCK },
-    tiers: [...START_TIERS],
     roster: STARTER_ROSTER.map((d) => ({
       ...d,
       loadout: { ...d.loadout },
@@ -223,26 +189,12 @@ function fullGame(): GameState {
       injuredUntil: null,
     })),
     armoury: [],
-    lab: 0,
-    research: [],
-    queue: newQueue(),
-    power: newPower(),
-    perks: [START_PERK],
-    perkLevels: newPerkLevels(),
-    patrols: [],
-    patrolsSent: 0,
-    reports: [],
-    leftBehind: [],
     camp: newCamp(),
     reserve: [],
     farm: newFarm(),
     skillPick: [...START_SKILLS],
-  });
+  };
 }
-
-/** Whether defender `id` is out on a patrol. */
-const onPatrol = (game: Pick<GameState, 'patrols'>, id: string): boolean =>
-  game.patrols.some((p) => p.members.includes(id));
 
 /** Defender XP each defender who took part gets for winning horde `hordeNumber`. */
 export function hordeXp(hordeNumber: number): number {
@@ -333,8 +285,6 @@ export function equip(
   const i = game.roster.findIndex((d) => d.id === defenderId);
   if (i < 0) throw new RangeError(`equip: no defender ${String(defenderId)}`);
   const me = game.roster[i]!;
-  // A patrol takes its weapons with it (design §10).
-  if (onPatrol(game, me.id)) return { ok: false, code: 'on-patrol', who: me.name };
   const known = (id: string | null, table: object): boolean =>
     id === null || Object.hasOwn(table, id);
   const owned = [...game.armoury, ...carried(me)];
