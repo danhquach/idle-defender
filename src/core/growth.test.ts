@@ -45,7 +45,7 @@ const BC: TechId[] = ['bargain-crafting-1', 'bargain-crafting-2'];
 const upTo = (row: TechId[], n: number): TechId[] => row.slice(0, n);
 
 function camp(tech?: TechId[], best = 9, scrap = 5000, size = 2): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: best + 1,
@@ -117,7 +117,7 @@ describe('the nodes (ID-315)', () => {
 
   it('need their lower tier to be researched', () => {
     expect(
-      cleanTech(['field-training-3', 'swift-patrols-2', 'bargain-crafting-2'], newGame('horde')),
+      cleanTech(['field-training-3', 'swift-patrols-2', 'bargain-crafting-2'], newGame()),
     ).toEqual([]);
   });
 });
@@ -165,7 +165,7 @@ describe('Field Training: survivor XP from a horde', () => {
     const HALF = xpForLevel(21);
     const cap = (job: JobId, effect: string): number =>
       (JOBS[job] as Job).bonus[effect as keyof Job['bonus']] ?? 0;
-    const base = newGame('horde');
+    const base = newGame();
     const people = [
       { ...recruit(1), job: 'teacher' as const, xp: HALF },
       { ...recruit(2), job: 'student' as const, xp: HALF },
@@ -197,7 +197,7 @@ describe('Field Training: survivor XP from a horde', () => {
     const lost: HordeState = {
       ...started,
       outcome: 'lost' as const,
-      time: (3 * started.timed!.seconds) / started.waveCount,
+      time: (3 * started.timed.seconds) / started.waveCount,
       tech: FT,
     };
     const cleared = stagesHeld(lost);

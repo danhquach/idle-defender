@@ -6,13 +6,12 @@ import { AUTO_AIM, FIELD, SKILL_IDS, SKILLS } from './data.ts';
 import { newHorde } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
 import { autoLookDue, autoStrike, skillLock, strikeAim, useSkill, wallFront } from './skills.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 
-/** A horde with the Airstrike researched, no spawns left and `cash` in hand. */
-function fight(cash = 100): HordeState {
+/** A horde with the Airstrike researched and no spawns left. */
+function fight(): HordeState {
   const s = newHorde(1, { ...setup(), skills: [...SKILL_IDS] });
-  s.toSpawn = 0;
-  s.cash = cash;
+  noSpawns(s);
   return s;
 }
 
@@ -148,7 +147,6 @@ describe('autoStrike (ID-140)', () => {
     if (!manual.ok) throw new Error(manual.code);
     const auto = autoStrike(s);
     expect(auto).toEqual(manual.state);
-    expect(auto.cash).toBe(s.cash - SKILLS.airstrike.cost);
     expect(auto.cooldowns.airstrike).toBe(s.time + SKILLS.airstrike.cooldown);
     expect(auto.incoming).toHaveLength(SKILLS.airstrike.count);
   });
@@ -159,7 +157,7 @@ describe('autoStrike (ID-140)', () => {
     expect(autoStrike(s)).toBe(s);
   });
 
-  it('holds while cooling down, during a pick, without the cash, or once the horde is over', () => {
+  it('holds while cooling down, during a pick, or once the horde is over', () => {
     const ready = fight();
     group(ready, 6, 1000, 300);
     const cooling = autoStrike(ready);
@@ -169,10 +167,6 @@ describe('autoStrike (ID-140)', () => {
     const picking = structuredClone(ready);
     picking.offer = [];
     expect(autoStrike(picking)).toBe(picking);
-
-    const poor = structuredClone(ready);
-    poor.cash = SKILLS.airstrike.cost - 1;
-    expect(autoStrike(poor)).toBe(poor);
 
     const over = structuredClone(ready);
     over.outcome = 'won';
@@ -187,13 +181,11 @@ describe('autoStrike (ID-140)', () => {
     expect(autoStrike(r.state)).toBe(r.state);
   });
 
-  it('fires for free in the horde-only build', () => {
-    const s = newHorde(1, { ...setup(), skills: [...SKILL_IDS], freeSkills: { power: 1 } });
-    s.toSpawn = 0;
-    s.cash = 0;
+  it('fires at once in a fight with the skill', () => {
+    const s = newHorde(1, { ...setup(), skills: [...SKILL_IDS], skillPower: 1 });
+    noSpawns(s);
     group(s, 6, 1000, 300);
     const auto = autoStrike(s);
-    expect(auto.cash).toBe(0);
     expect(auto.incoming).toHaveLength(SKILLS.airstrike.count);
   });
 });

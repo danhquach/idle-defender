@@ -1,6 +1,7 @@
 // Design §12, as built ID-066: the save at v12 holds the reserve. A v11 save loads with its
 // horde number, each survivor's level and weapon, and every hidden field as it was;
 // survivors past the squad's cap go to the reserve. Hostile values are refused.
+import { crewGame } from '../core/testing.ts';
 import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import { SQUAD_CAP, SQUAD_JOIN } from '../core/data.ts';
@@ -28,7 +29,7 @@ const person = (id: string, name: string, xp: number): RosterDefender => ({
  * XP, and one carrying a rifle the horde dropped.
  */
 function crowded(): GameState {
-  const g = newGame();
+  const g = crewGame();
   const extra = [
     person('ann', 'Ann', 300),
     person('cal', 'Cal', 250),
@@ -61,14 +62,14 @@ describe('save: the horde-only build (ID-066)', () => {
   });
 
   it('round-trips a horde-only game, after a win adds a survivor', () => {
-    const g = newGame('horde');
+    const g = newGame();
     const won = acceptJoins(finishSquadHorde(g, { ...startSquadHorde(g, 1, NOW), outcome: 'won' }));
     expect(won.roster).toHaveLength(2);
     expect(reread(won)?.game).toEqual(won);
   });
 
   it('loads a full squad of 6 though a new camp has 5 slots', () => {
-    const g = newGame('horde');
+    const g = newGame();
     const six = {
       ...g,
       roster: Array.from({ length: SQUAD_CAP }, (_, i) => recruit(i + 1)),
@@ -100,7 +101,7 @@ describe('save: the horde-only build (ID-066)', () => {
   });
 
   it('a v11 save within the cap loads as it was, with an empty reserve', () => {
-    const g = { ...newGame(), hordeNumber: 4 };
+    const g = { ...crewGame(), hordeNumber: 4 };
     expect(decodeSave(asSave(11, preReserve(g)))?.game).toEqual(rolled(g));
   });
 

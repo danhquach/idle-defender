@@ -25,7 +25,7 @@ const gun = (uid: string, level?: number): OwnedWeapon => ({
 
 /** A camp past Horde 50 on Normal (Nightmare open), with `extra` on top. */
 function camp(extra: Partial<GameState> = {}): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 51,

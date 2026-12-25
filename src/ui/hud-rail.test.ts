@@ -2,9 +2,9 @@
 // ID-275: the phone's fight rail. The Airstrike's cooldown sweep is a pure number the HUD writes
 // to the button's wrapper (--cool, 0-100, only when it changes); the right rail's skill buttons
 // fit under the speeds at 303 px tall; the version label is shown in Menu → Help.
+import { crewGame } from '../core/testing.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { SKILLS, SKILL_IDS } from '../core/data.ts';
-import { newGame } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { coolFrac, skillButtons } from './hudstatus.ts';
 import { createHud } from './hud.ts';
@@ -16,7 +16,7 @@ const css = readPageCss();
 
 /** A picked Airstrike with `left` seconds of cooldown to run. */
 const cooling = (left: number) => {
-  const s = startSquadHorde({ ...newGame(), skillPick: ['airstrike'] }, 1, NOW);
+  const s = startSquadHorde({ ...crewGame(), skillPick: ['airstrike'] }, 1, NOW);
   return { ...s, cooldowns: { ...s.cooldowns, airstrike: s.time + left } };
 };
 
@@ -40,7 +40,7 @@ describe('the Airstrike cooldown sweep (ID-275)', () => {
   it('writes --cool as a plain number on the wrapper, only when the rounded value changes', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    const hud = createHud(root, noop, noop, noop, noop, noop);
     const wrap = root.querySelector<HTMLElement>('.hud-strike')!;
     const set = vi.spyOn(wrap.style, 'setProperty');
     const cooldown = SKILLS.airstrike.cooldown;
@@ -63,7 +63,7 @@ describe('the right rail budget at 303 px tall (ID-275)', () => {
   it('the Scrap chip, the speeds with Pause, and every skill button with its gaps fit', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    createHud(root, noop, noop, noop, noop, noop);
     const speeds = root.querySelectorAll('.hud-speed-button').length;
     const scrap = Number(
       /\.scrap-chip \{[^}]*?height: (\d+)px;/.exec(
@@ -76,12 +76,12 @@ describe('the right rail budget at 303 px tall (ID-275)', () => {
     const skills = SKILL_IDS.length;
     expect(skills).toBe(2);
     expect(css).toMatch(
-      /\.hud-shop:has\(> \.hud-strike:not\(\[hidden\]\) ~ \.hud-strike:not\(\[hidden\]\)\)\s*> \.hud-repairs\.hud-shop-item:not\(\[hidden\]\) \{\s*position: absolute;\s*right: calc\(100% \+ var\(--space-8\)\);/,
+      /\.hud-skills:has\(> \.hud-strike:not\(\[hidden\]\) ~ \.hud-strike:not\(\[hidden\]\)\)\s*> \.hud-repairs\.hud-skills-item:not\(\[hidden\]\) \{\s*position: absolute;\s*right: calc\(100% \+ var\(--space-8\)\);/,
     );
     const gap = Number(/--space-4: (\d+)px/.exec(css)![1]);
     // The column stands clear of the bottom edge by its own inset.
     const shell = css.slice(css.indexOf('@media (pointer: coarse) and (max-height: 540px)'));
-    const inset = Number(/\.hud-shop \{[^}]*?bottom: (\d+)px;/.exec(shell)![1]);
+    const inset = Number(/\.hud-skills \{[^}]*?bottom: (\d+)px;/.exec(shell)![1]);
     const total = scrap + speeds * 44 + skills * 44 + (skills - 1) * gap + inset;
     expect(speeds).toBeGreaterThanOrEqual(4);
     expect(total).toBeLessThanOrEqual(303);

@@ -359,7 +359,7 @@ export function eligible(state: HordeState, id: UpgradeId): boolean {
   // once the slot has its add-on nothing of it is offered. It works whenever the held card does,
   // so the crowd gate below does not apply.
   if (replaces(state, id)) return addOnFor(state, id) !== null;
-  // A mode card (ID-222) comes only through a fight's card pool (never the full game's),
+  // A mode card (ID-222) comes only through a fight's card pool,
   // and only when the fight has what it answers.
   if (isModeCard(id) && (!state.cardPool || !modeCardRelevant(state, id))) return false;
   // A Tier 4 card (ID-264) comes only through a fight's card pool, which holds it once researched.
@@ -600,11 +600,11 @@ export function rollOffer(rng: Rng, state: HordeState): Card[] {
   return cards;
 }
 
-/** Opens an offer when enough XP is banked and no offer or replacement is open. Mutates `s`. */
+/** Opens an offer when enough XP is banked and no offer is open. Mutates `s`. */
 export function levelUp(s: HordeState, rng: Rng): void {
-  if (s.offer !== null || s.replace !== null || s.xp < xpToNext(s.level)) return;
+  if (s.offer !== null || s.xp < xpToNext(s.level)) return;
   // A timed horde offers at most `timed.picks` picks in all (ID-336); the XP stays banked.
-  if (s.timed && s.level - 1 >= s.timed.picks) return;
+  if (s.level - 1 >= s.timed.picks) return;
   s.xp -= xpToNext(s.level);
   s.level += 1;
   s.offer = rollOffer(rng, s);
@@ -717,7 +717,7 @@ export function chooseCard(state: HordeState, index: number): HordeState {
     if (card.addOn) takeAddOn(s, card.id);
     else applyUpgrade(s, card.id);
     // A timed horde's wire follows the crowd at a pick too, wear kept (ID-336); Barbed Wire rebuilds.
-    if (s.timed && card.id !== 'barbed-wire') resizeWire(s);
+    if (card.id !== 'barbed-wire') resizeWire(s);
   }
   s.offer = null;
   levelUp(s, rngFrom(s.rng));

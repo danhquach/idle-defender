@@ -91,14 +91,15 @@ loot, and the further you push into danger, the more you can win — or lose.
   and capped at a quarter of a win's payout at that horde number, so the
   base can always be repaired even before patrols unlock, but losing on
   purpose never beats winning *(designer's call)*.
-  *(ID-335, horde-only build: a loss's XP share goes by the stages of the clock held, not waves; the full game keeps this rule; see §11 Timed hordes.)*
+  *(ID-335, horde-only build: a loss's XP share goes by the stages of the clock held, not waves; see §11 Timed hordes.)*
 
 - **As built (ID-066): the horde-only build.** The game is cut to one loop
   (then behind one flag in `data.ts`, gone since ID-377): fight a horde → result screen → next
   horde. There is no build panel, so the world map, patrols, building,
   research, the workbench, the camp level and the perk screen can't be
-  reached. The full game is removed (screens in ID-375, rules in ID-376); the sections
-  that describe it record the original design.
+  reached. The full game is removed (screens in ID-375, rules in ID-376, and the fight
+  engine's wave path, horde cash and shop in ID-382); the sections that describe it record the
+  original design.
   - Each horde-only fight is on its own fresh base: the one layer (Concrete,
     gate at row 6) at full HP and a tower for each squad slot. No repair
     step, and no damage carries over.
@@ -194,8 +195,8 @@ Defenders stand on **posts** the player builds and chooses between.
   post's layer, within one row of the post. Broken segments wait for build
   mode.
 - **Recruits** *(designer's call)*: a recruit card offers a defender with
-  any free post; everyone carries a gun, so every post works. The start,
-  moves and replacements may use any post too.
+  any free post; everyone carries a gun, so every post works. The start
+  and moves may use any post too.
 - Defenders can be moved between posts during a horde *(guess: with a short
   walk time, so a fallen outer layer means pulling back)*.
 - **Broken wall under a defender** *(designer's call)*: when a segment
@@ -211,7 +212,7 @@ Defenders stand on **posts** the player builds and chooses between.
   wall": a wall-walk post on every free spot of that layer's built segments,
   top to bottom, showing the total cost and asking first (and how many the
   stock covers when it can't cover them all); it stops when the stock runs
-  out. The start pick, moves and replacements name each spot ("spot 1",
+  out. The start pick and moves name each spot ("spot 1",
   "spot 2"); a defender on the wall draws on its top, the back spot first.
   A save from before spots keeps each wall-walk post and wall mount on spot
   1, and only spot 2 is written to a save. Balance: firepower is capped by
@@ -252,7 +253,7 @@ Defenders stand on **posts** the player builds and chooses between.
   middle of its sixth of the wall: y ≈ 67, 200, 333, 467, 600, 733). A slot
   exists only in the fight (a `line` post), never in the base or a save.
   Enemies spawn at x 1,540 instead of the field's 1,600, so they walk about
-  1,020 units to the wall instead of 1,080; the full game keeps its field.
+  1,020 units to the wall instead of 1,080.
   As built (ID-179): a squad of 7 or 8 (bought slots, §6 Stash) stands on a
   line of that many slots instead, spaced evenly in the same way (a seventh or
   eighth of the wall each), filled from the middle out (`SQUAD_LINE_WIDE`: 7
@@ -273,8 +274,8 @@ Defenders stand on **posts** the player builds and chooses between.
 - **Real time.** Defenders and turrets aim and fire **automatically** at
   enemies in range. The player doesn't steer units; they act through card
   picks (the game pauses for these), moving defenders between posts,
-  picking focus targets and spending horde cash (buffs, repairs, active
-  skills).
+  picking focus targets and using active
+  skills. *(Horde cash, and the buffs and repairs it bought, went with ID-382.)*
 - **Targeting:** each defender and turret shoots the enemy **closest to
   itself** within range. **Click an enemy to focus it** *(designer's
   call)*: every defender and turret with it in range switches to it until
@@ -324,7 +325,7 @@ Defenders stand on **posts** the player builds and chooses between.
     needed. A crowd no real horde reaches (500+ enemies behind a wall that
     cannot fall) would pass the frame budget; the 0.1 s cap then slows the
     fight rather than skipping steps.
-  - Picks and replacements stop the frame's remaining steps whatever the
+  - Picks stop the frame's remaining steps whatever the
     speed, and stack with a Space pause: resuming never skips an offer.
     Animations and effects run on fight time, so they speed up and freeze
     with it, except where they would strobe or be cut short: damage numbers,
@@ -351,13 +352,14 @@ Defenders stand on **posts** the player builds and chooses between.
   crossed every layer, it walks straight to the nearest defender (walls
   don't stop it from the camp side) and hits them; with no defender left,
   it waits at the camp line while the camp falls (§2).
-- **Replacing the injured** *(designer's call)*: when a wave is cleared,
+- **Replacing the injured** *(removed, ID-382: no offer opens and the code is gone;
+  the squad's mid-fight swaps cover it)* *(designer's call)*: when a wave is cleared,
   the fight pauses to offer a replacement for each injured defender, one
   offer each in injury order. An available defender from the bench takes
   the injured one's post, or a free post the player picks if that one is
   taken or unusable. The player can skip. With nobody available or no free
   post, no offer shows; after the last wave the horde is won.
-  *(ID-335, horde-only build: no wave ends in a timed horde; the full game keeps this rule and the squad keeps its automatic swaps; see §11 Timed hordes.)*
+  *(ID-335: no wave ends in a timed horde; see §11 Timed hordes.)*
 - **Fight levels:** kills give fight XP. Each fight level pauses for a pick
   of 1 of 3 offers:
   - an **upgrade card** (§8), or
@@ -374,7 +376,8 @@ Defenders stand on **posts** the player builds and chooses between.
   call; as built ID-023, Horde 1 is Shamblers only)*; a boss horde ends in
   a Mutated Horror.
   *(ID-335, horde-only build: waves are replaced by a 150 s clock (a boss horde 210 s) with enemies coming all the time, faster towards the end; see §11 Timed hordes.)*
-- **Horde cash:** kills drop cash, spent during the fight only, on:
+- **Horde cash** *(removed, ID-382: no cash or shop; skills run on cooldown only)*:
+  kills drop cash, spent during the fight only, on:
   - **temporary buffs** (e.g. +damage or +fire rate for 30 s),
   - **repairs** (patch a wall segment or a turret's condition),
   - **active skills**: click-to-target abilities that cost cash and have a
@@ -419,7 +422,7 @@ Defenders stand on **posts** the player builds and chooses between.
   click on the field throws it at the area round that spot, a circle of
   radius 260 for the Flashbang and 180 for the Molotov (`SKILLS.*.area`,
   well over twice a burst's radius). Esc or a second press puts it away.
-  **(ID-159)** A card or replacement offer holds the fight and the skills
+  **(ID-159)** A card offer holds the fight and the skills
   but leaves an armed skill armed: a click on the field or the skill's key
   only says "Pick first", Esc still puts it away, and after the pick the
   next click throws it. Meanwhile the aim caption reads "Pick a card, then
@@ -438,9 +441,8 @@ Defenders stand on **posts** the player builds and chooses between.
   at the enemy nearest the wall, as before.
 - **As built (ID-114): Molotov fires keep up with the hordes.** A fire no
   longer burns a flat 5 damage/s: each second it burns 40% of this wave's
-  Shambler HP (`SKILLS.molotov.burn`, `fireDps`), on whichever HP curve the
-  fight uses (the full game's or the horde-only build's), so it grows with
-  the horde and the wave instead of falling behind. A Shambler crosses a
+  Shambler HP (`SKILLS.molotov.burn`, `fireDps`), on the fight's HP curve,
+  so it grows with the horde and the wave instead of falling behind. A Shambler crosses a
   fire's width in about 3.3 s, so one that walks right through dies; one
   held in a fire (at a wall, or stunned) dies in 2.5 s. Tougher kinds
   take the same damage, so they last longer. Picked alone it still burns
@@ -464,8 +466,7 @@ Defenders stand on **posts** the player builds and chooses between.
   Flashbang's area was), still one every 0.1 s, each falling 0.5 s; an
   armed Airstrike shows that circle, fire orange, and one bomb's reach.
   Each bomb hits for **4×** this wave's Shambler HP (`SKILLS.airstrike.share`,
-  `bombDamage`; a flat 40 before), on a **60 s** cooldown (40 s before); cost
-  40 cash. The ticket's starting point was a flat 80 a bomb and the carpet's
+  `bombDamage`; a flat 40 before), on a **60 s** cooldown (40 s before). The ticket's starting point was a flat 80 a bomb and the carpet's
   9 bombs. The balance pass took the bombs to 12 (a carpet ran 9 to 12, 12
   with no wall built) and made the hit a share of Shambler HP, as Molotov's
   fires (ID-114) and Frag Grenades (ID-124) are: with Flashbang and Molotov
@@ -484,11 +485,9 @@ Defenders stand on **posts** the player builds and chooses between.
   Airstrike picked. A save whose pick, research or research queue holds
   `flashbang` or `molotov` loads with them dropped; a pick left empty falls
   back to Airstrike if it is researched, or to none.
-- **As built (ID-140): Airstrike auto-aim.** An **Auto** toggle (key **E**,
-  in both builds) is a small **pill on the Airstrike button's top-right
+- **As built (ID-140): Airstrike auto-aim.** An **Auto** toggle (key **E**) is a small **pill on the Airstrike button's top-right
   corner** (ID-232; it was a button of its own before): a plain "Auto
-  [Hold Q]" while off ("Auto [Hold]" in the full game, which has no skill
-  keys; "Auto [Press & Hold]" on touch), filled with the accent colour and a
+  [Hold Q]" while off ("Auto [Press & Hold]" on touch), filled with the accent colour and a
   tick while on, with an accent ring on the Airstrike button too, ready or cooling. Its
   tap area is 44 × 44 px on touch screens. **Holding** the Airstrike button
   (or Q) for **0.5 s** turns Auto on or off as well: a ring fills round the
@@ -502,16 +501,13 @@ Defenders stand on **posts** the player builds and chooses between.
   switched any time in a fight, during
   picks too, and is kept in this browser (`idle-defender.airstrike-auto`,
   only `'1'` reads as on, anything else as off; default **off**). While on,
-  the Airstrike fires by itself the moment it is ready (cooled down, and
-  with its cash in the full game), aimed by `strikeAim`: on the live enemy
+  the Airstrike fires by itself the moment it is ready (cooled down), aimed by `strikeAim`: on the live enemy
   past the outer wall and on the field whose circle (radius 260) covers the
   most such enemies, ties to the one nearest the wall, then the lowest id.
   It holds while no circle covers at least **4** (`AUTO_AIM.min`) and looks
   again every 0.25 fight s (`AUTO_AIM.look`). It fires through the same
   `useSkill` as a tap, so a manual strike, which still works, starts the
-  cooldown auto-aim waits on. In the full game it pays the Airstrike's 40
-  cash the moment it fires, so a player saving cash for the shop turns it
-  off. The scripted player in the balance tests keeps its old aim (the enemy
+  cooldown auto-aim waits on. The scripted player in the balance tests keeps its old aim (the enemy
   nearest the wall once 6 stand on the field), not auto-aim *(PM, ID-140)*:
   aimed by `strikeAim` it won Horde 20 at Recommended Power in every fight
   (target 20–80%) and spread the stats' win rates to 0.27 (target 0.20), so
@@ -522,8 +518,7 @@ Defenders stand on **posts** the player builds and chooses between.
   - **Use.** No aiming: a tap (or its key, on release) calls it at once, as Field Repairs is used.
     A helicopter flies in over the top of the field for **0.8 s** (`arrive`, no fire yet), hovers
     and fires for **6 s** (`stay`), then flies off the top (0.8 s, drawn only). **60 s** cooldown,
-    counted from the call; cost 40 cash in the full game (which has no way to unlock it: the
-    horde-only build is its only home). A second call while one is out is not possible (stay <
+    counted from the call. A second call while one is out is not possible (stay <
     cooldown at every tier).
   - **Target**, picked at arrival, again every **0.5 s** (`look`) and in the same step its target
     dies. Only live enemies past the outer wall and on the field count (`strikeAim`'s own filter).
@@ -584,7 +579,7 @@ Defenders stand on **posts** the player builds and chooses between.
   - The whole squad starts on the wall, each on a tower in join order from
     the middle out (rows 5, 7, 3, 9, 1, 10), a row apart so each one stands
     clear of the tower behind (ten rows hold only five such towers, so the
-    sixth is next to the fifth's). No recruit cards or replacement offers
+    sixth is next to the fifth's). No recruit cards
     come; the bench comes in only by mid-fight swaps (ID-148, §11 below).
   - Horde cash and the shop row are hidden: kills pay no cash and no skill
     is researched.
@@ -659,11 +654,13 @@ which apply to the whole battlefield.
 | Steady Fire | Ranged weapons +12.5% fire rate (15% before ID-125, §6 Stats) |
 | Butcher's Hunger | Melee kills heal the nearest wall a little |
 | Overclock | Turrets +20% damage, +10% energy use |
-| Scavenger's Eye | +25% horde cash |
 | Second Look | Extra card rerolls: one a wave (they add to the card pick's 3, §8) |
 | Rally Call | Recruit cards appear twice as often |
 | Fortify | All barrier layers +30% max HP |
 | Power Saver | Turrets use 25% less energy |
+
+*(ID-382: Scavenger's Eye, a perk that raised horde cash, is removed with the cash; the
+notes below still name it as built.)*
 
 - **As built (ID-020, starting points):** a new game has 1 perk slot with
   Steady Fire unlocked and equipped. Every other perk and slots 2–4 are
@@ -2465,7 +2462,7 @@ spacing real hordes have (see the ID-077 note below).
   5 + (w − 1)% (max 15), taken in proportion (from wave 8 they sum to 99);
   none of that rarity left → the next rarity down, then up (four repeatable
   commons are always eligible, so a slot never comes up empty). An upgrade
-  or a replacement is offered at its card's rarity, with no extra weight; a
+  is offered at its card's rarity, with no extra weight; a
   maxed card never is. Synergies
   (the Master Gunner burn spread is parked with titles, ID-084):
   Ricochet + Piercing Rounds bounces keep the pierce the
@@ -2763,9 +2760,8 @@ Renamed in ID-053: the Spewer and the Swollen had names other games already use;
   with no ability. A lone pistol Gunner never wins. Horde 10 played in full is
   ID-052; rewards for a boss win come with the Mutated Genes tickets.
 - **As built (ID-099, tuned in ID-102): harder hordes, horde-only.**
-  From the farming and harder hordes design (2026-11-06), Part 2. The full game
-  keeps the ID-024 rules above; `HordeSetup.harder` turns these on for the
-  horde-only build. Everything is fixed by the horde number (a replay meets the
+  From the farming and harder hordes design (2026-11-06), Part 2. They apply
+  to every fight (ID-382 removed the `HordeSetup.harder` switch). Everything is fixed by the horde number (a replay meets the
   same waves and bosses) and rolled from the fight's seed.
   - **Late growth:** enemy HP grows ×1.06 a horde past the squad cap
     (×1.03 before), one knob (`SQUAD_HP_GROWTH.late`), so Recommended Power
@@ -4417,8 +4413,7 @@ Shamblers take the rest of each wave. Elites and bosses of the horde are as ever
   seed, so no drop or joiner moves; at most 4 guns per save. It goes in the stash with the win's
   drop and bonus guns (`winStash` is the one place that says which guns go in and what a full
   stash throws away; a capped replay with a theme due still gives it as a drop of its own). The
-  full game pays `THEME.genes` (10) Genes once per theme instead, since Genes are not spendable in
-  the horde-only build.
+  full game paid Genes instead; that went with it (ID-382).
 - **Warnings.** The horde picker's option reads "Horde 15 (new) · Stampede" and has a chip; a
   banner under the select (every mode) shows the theme kind's sprite, its name and its tip. A win
   says "Horde 15 next: Stampede — a themed horde" on the result screen, read off the game's
@@ -5523,10 +5518,9 @@ out and the field is clear. Late hordes also get faster enemies, scaled armour a
 at the squad. Every number is a **starting value for the balance pass**; each is derived from a
 number in the code today, named beside it.
 
-- **Scope.** The shipping build (`HordeSetup.harder`), every mode. The full game's
-  wave path (`harder` off, unreachable today) keeps its waves, as it kept the ID-024 rules when
-  ID-099 came; its wave-only rules are marked "full game" in the table below. **Decided by the PM:**
-  it stays unconverted; the path is unreachable, and converting it only grows T1 and T7.
+- **Scope.** Every fight, every mode. *(ID-382: the full game's wave path and
+  `HordeSetup.harder` are removed; wave-only rules marked "full game" in the table below
+  are history.)*
 - **Why it answers the ticket.** Today a Horde 30 sends 644 enemies over 281 s of spawning
   (`hordeSeconds`), 2.3 a second on average, in 10 waves with a 3 s break each; a strong squad
   clears each wave as it arrives. A clock has no "cleared" state to rest in: the rate only rises.
@@ -7074,7 +7068,7 @@ original outline.
   as sent) rather than the angled sprite style, since they lie on the
   ground; the flashbang's soft glow kept pink from the magenta it was keyed
   out of, so the build drains all its colour (manifest `white`). The four
-  horde cash shop items and three skills each show an icon (an adrenaline
+  horde cash shop items (removed, ID-382) and three skills each show an icon (an adrenaline
   syringe, a lightning-bolt bullet, a hammer over a plank, crossed wrenches
   on a gear, a stun grenade, a burning bottle, a falling bomb) 20 px beside
   their button's label; the icon has empty alt text, so a screen reader
@@ -7487,7 +7481,7 @@ original outline.
   pool still holds, runs at ×2/×5/×10 or pauses, downs a survivor, and wins or
   loses now. Every move is one the game could make (`src/core/debug.ts`): a
   gun takes a beaten horde's drop uid, a win comes from the fight's own rule
-  with the field cleared (no kill XP or cash), and each camp edit must pass
+  with the field cleared (no kill XP), and each camp edit must pass
   the save's own validation or is refused. Typed values are digits only, in
   range, refused (never clamped) otherwise. No simulation number changes.
   *(ID-372)* A Balance section works any time: a **Spawns** pick (0.25×, 0.5×, 1×,

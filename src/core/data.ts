@@ -145,7 +145,7 @@ export const SQUAD_EARLY_HP: readonly number[] = [
   0.8, 0.9, 1, 1.2, 1, 1, 1, 0.85, 0.75, 0.75, 1.15,
 ];
 /**
- * Survivor XP for a horde-only win, as a multiple of the full game's (`DEFENDER_XP`). ID-366: 2 x 1.6,
+ * Survivor XP for a horde-only win, as a multiple of `DEFENDER_XP`. ID-366: 2 x 1.6,
  * a fight on the longer clock costs 1.58 times the seconds and the pay per played minute holds.
  */
 export const SQUAD_XP_RATE = 3.2;
@@ -427,7 +427,7 @@ export const UPGRADE_REFUND = 0.5;
  * horde's is × `rec.timed.boss` (ID-102): its bosses' skills ask for more than their HP says.
  * Past the early table it is × `rec.timed.late` (ID-136): Heavy Rounds, unlocked by Horde 10's
  * boss, became an epic trade-off, so the card build there is weaker. Amber is within `close`
- * below it. ID-342: the wave path's own fit (`rec.k`, `early`, `late`, `swarm`, `boss`) went with it.
+ * below it.
  */
 export const POWER = {
   aim: 0.5,
@@ -448,7 +448,7 @@ export const POWER = {
         1, 0.72, 0.99, 1.2, 0.82, 1.3, 1.25, 1.35, 1.36, 1.39, 1.25, 1.25, 1.25, 1.25, 1.22,
       ] as number[],
       late: 1.12,
-      /** `late` compounds by this a horde past the last `early` horde (1 = flat, as the wave path's): the clock's difficulty rises faster than its HP does. */
+      /** `late` compounds by this a horde past the last `early` horde (1 = flat): the clock's difficulty rises faster than its HP does. */
       rise: 1,
       swarm: 2,
       boss: 0.82,
@@ -967,21 +967,19 @@ export const ENEMIES: Readonly<
       readonly attackInterval: number;
       readonly radius: number;
       readonly xp: number;
-      /** Horde cash its kill pays (design §4). */
-      readonly cash: number;
     }
   >
 > = {
-  shambler: { hp: 20, speed: 30, damage: 5, attackInterval: 1, radius: 12, xp: 1, cash: 2 },
-  runner: { hp: 15, speed: 75, damage: 3, attackInterval: 0.8, radius: 10, xp: 1, cash: 2 },
-  crawler: { hp: 40, speed: 40, damage: 20, attackInterval: 1, radius: 9, xp: 2, cash: 3 },
+  shambler: { hp: 20, speed: 30, damage: 5, attackInterval: 1, radius: 12, xp: 1 },
+  runner: { hp: 15, speed: 75, damage: 3, attackInterval: 0.8, radius: 10, xp: 1 },
+  crawler: { hp: 40, speed: 40, damage: 20, attackInterval: 1, radius: 9, xp: 2 },
   // Its hit is its blast (SWOLLEN); `damage` is what it does to a defender in the camp.
-  swollen: { hp: 60, speed: 18, damage: 50, attackInterval: 1, radius: 18, xp: 3, cash: 4 },
-  spewer: { hp: 25, speed: 28, damage: 8, attackInterval: 2, radius: 12, xp: 2, cash: 3 },
-  brute: { hp: 150, speed: 20, damage: 25, attackInterval: 1.5, radius: 20, xp: 5, cash: 6 },
-  screamer: { hp: 30, speed: 30, damage: 2, attackInterval: 1, radius: 12, xp: 3, cash: 4 },
+  swollen: { hp: 60, speed: 18, damage: 50, attackInterval: 1, radius: 18, xp: 3 },
+  spewer: { hp: 25, speed: 28, damage: 8, attackInterval: 2, radius: 12, xp: 2 },
+  brute: { hp: 150, speed: 20, damage: 25, attackInterval: 1.5, radius: 20, xp: 5 },
+  screamer: { hp: 30, speed: 30, damage: 2, attackInterval: 1, radius: 12, xp: 3 },
   // The boss (ID-024): never rolled, one per boss horde (HORROR).
-  horror: { hp: 150, speed: 15, damage: 60, attackInterval: 2, radius: 32, xp: 50, cash: 40 },
+  horror: { hp: 150, speed: 15, damage: 60, attackInterval: 2, radius: 32, xp: 50 },
 };
 /**
  * The share of a wave each kind takes from the horde it joins (design §9); Shamblers
@@ -1034,7 +1032,7 @@ export const HORROR = {
 
 /**
  * A boss's skill (ID-099): one of the Mutated Horror's old abilities (Brood, Charge, Regen)
- * or a new one. A full-game Horror has one (`HORROR_ABILITIES`); a horde-only boss two, and
+ * or a new one. The old three are `HORROR_ABILITIES`; a boss carries two, and
  * a mini-boss one.
  */
 export type BossSkill = HorrorAbility | 'roar' | 'slab' | 'plates' | HellSkill | SquadSkill;
@@ -1187,7 +1185,7 @@ export const SWARM = { from: 5, share: 0.25, growth: 0.01, cap: 0.5, size: 2, ru
 /**
  * A timed horde's numbers (design "Timed hordes" parts 1-2, starting values for the balance
  * pass): the clock's `seconds` (a boss horde's longer); `rate`, enemies a second from Horde
- * `from` (the wave path's average, enemies over its spawn time); `hpMid`, the count-weighted mean of
+ * `from` (a plain horde's average, enemies over their spawn time, when the clock was set); `hpMid`, the count-weighted mean of
  * today's wave HP factor from Horde `from`; `ramp`, the spawn curve's first and last
  * second (`lo`, `hi`, reached at `peakAt` of the clock); `surge`, the `seconds`-long burst at
  * `rate` times the curve that replaces swarm waves (`counts`: how many from Horde `from`, a
@@ -1249,9 +1247,8 @@ export const TIMED = {
   bossClock: { step: 0.05, floor: 0.6 },
   squadSkill: { from: 2, all: 4 },
   /**
-   * The balance pass's timed-only levers (ID-341), each on the clock
-   * path only, because the constant it adjusts also feeds the wave path (a change there would move
-   * every wave digest): `earlyHp`, a factor on enemy HP by horde (the last holds), in place of
+   * The balance pass's levers on the clock (ID-341), each beside the constant it adjusts:
+   * `earlyHp`, a factor on enemy HP by horde (the last holds), in place of
    * `SQUAD_EARLY_HP`'s; `modeHp`, a factor on a mode's `hpScale`; `recBoss`, on its `recBoss`; `recPlain`, a factor on a non-boss horde's Recommended Power in a mode (ID-360: Nightmare's and Hell's plain hordes asked less than the squad needs, 1 to 6 of 20 won at Recommended on the first ten);
    * `bigHp`, the exponent on the bigger squad's HP factor (`SQUAD_BIG_HP`; 2 on the clock);
    * `researchHp`, the same on the research ramp (`SQUAD_RESEARCH_HP`); `bossHp`, a factor on a
@@ -1337,10 +1334,10 @@ export const THEMES: Readonly<
 /**
  * Themed hordes' numbers: from local Horde `from`; a theme's wave has at most `maxCount`
  * times the plain wave's enemies (the rest of the HP goes into each enemy, so the total stays
- * equal); a Genes reward `genes` for the first clear of each theme in the full game; the
+ * equal); the
  * horde-only first-clear gun's rarity is at least `rarityFloor`.
  */
-export const THEME = { from: 15, maxCount: 1.6, genes: 10, rarityFloor: 'military' } as const;
+export const THEME = { from: 15, maxCount: 1.6, rarityFloor: 'military' } as const;
 
 /**
  * Enemies in a wave grow ×`rate` a horde up to Horde `until`, then hold in the horde-only
@@ -1348,7 +1345,6 @@ export const THEME = { from: 15, maxCount: 1.6, genes: 10, rarityFloor: 'militar
  * harder, so a fight's length stops growing.
  */
 export const WAVE_GROWTH = { rate: 1.1, until: 6 } as const;
-// How fast enemies come (spawn gap, break, overlap) lives in pacing.ts (ID-171).
 /** How long a blade or tool strike stays on screen, in seconds. */
 export const STRIKE_FLASH = 0.15;
 /**
@@ -1420,7 +1416,7 @@ export const MELEE_REACH = 2 * ENEMY_RADIUS;
 export const meleeReach = (kind: EnemyKind): number => ENEMIES[kind].radius + ENEMY_RADIUS;
 /** Seconds the camp holds with an enemy inside and no defender left, before the horde is lost. */
 export const FALL_WARNING = 10;
-/** The enemy kinds that count as mutants for Genes (design §9). */
+/** The enemy kinds that count as mutants (design §9). */
 export const MUTANTS: readonly EnemyKind[] = ['crawler', 'spewer', 'swollen', 'brute', 'screamer'];
 /** Defender XP for a win: `base + perHorde × n`, in full to everyone who took part. */
 export const DEFENDER_XP = { base: 10, perHorde: 5 } as const;
@@ -1752,7 +1748,7 @@ export const CARD = {
    * Barbed Wire: the band `from`–`to` px in front of the outermost layer, and how much it
    * slows per level. Each row of it (one per segment) has HP (`durability`) per level (ID-104),
    * × the wave's enemies over `perWave` when that's more (ID-123; 30 since ID-133, which
-   * keeps wear across wave breaks, was 60); an enemy entering a working row takes its kind's
+   * keeps wear across stage changes, was 60); an enemy entering a working row takes its kind's
    * `wear` off it (ID-090, ID-104). ID-236: every row heals `heal` of its max HP a second
    * by level, broken or not; a broken row (0 HP) works again at `back` of its max; an enemy
    * in a working row bleeds `bleed` of this wave's Shambler HP a second by level (the ticket's
@@ -1988,7 +1984,7 @@ export const TRAP_RESEARCH = {
   'sharpened-spikes': { kind: 'spikes', damage: 1.5 },
   'razor-wire': { kind: 'wire', slow: 0.35 },
 } as const;
-export const PERK_LEVEL = { top: 3, step: 0.5, genes: [75, 250], minutes: [60, 120] } as const;
+export const PERK_LEVEL = { top: 3, step: 0.5 } as const;
 /** A turret sits on a tower or a wall-walk spot of the grid (design §7). */
 export type TurretMount = Extract<PostKind, 'tower' | 'wall-walk'>;
 /** Condition runs 0 (jammed) … `MAX_CONDITION`. */
@@ -2039,31 +2035,13 @@ export const TRAPS: Readonly<Record<TrapKind, { readonly damage: number; readonl
   };
 /** Durability a trap is built with; each trigger costs 1, and at 0 it is broken (PM decision D2). */
 export const TRAP_DURABILITY = 30;
-// --- Horde cash shop (ID-018). Design §4. ---
-
-export type BuffId = 'adrenaline' | 'overdrive';
-export type ShopItem = BuffId | 'patch' | 'fix';
-/**
- * What horde cash buys mid-fight: two timed buffs for defenders and turrets
- * (`damage` / `fireRate` factors, `seconds` of fight time), a wall patch (`hp` to the
- * most damaged standing segment) and a turret fix (`condition` to the most worn turret).
- */
-export const SHOP = {
-  adrenaline: { cost: 30, damage: 1.25, fireRate: 1, seconds: 30 },
-  overdrive: { cost: 30, damage: 1, fireRate: 1.25, seconds: 30 },
-  patch: { cost: 20, hp: 100 },
-  fix: { cost: 20, condition: 30 },
-} as const;
-export const SHOP_ITEMS = Object.keys(SHOP) as ShopItem[];
-export const BUFF_IDS: readonly BuffId[] = ['adrenaline', 'overdrive'];
-
 // --- Active skills (ID-019). Design §4. ---
 
 // Flashbang and Molotov were skills here until ID-139 made them throwable cards (`CARD`).
 // Gunship Run (ID-291) is appended: the order is the bar's order and the save's.
 export type SkillId = 'airstrike' | 'gunship';
 /**
- * Skills bought with horde cash, each researched at the Lab first and hitting enemies
+ * Skills, each researched at the Lab first and hitting enemies
  * only, within `radius` of where each lands. `aim` is what the player picks: an area
  * (ID-107, ID-139). An airstrike's `count` bombs drop from the sky at seeded random spots
  * spread evenly over the circle of `area` round the aim (kept past the outer wall, inside
@@ -2077,7 +2055,6 @@ export const SKILLS = {
     aim: 'area',
     area: 260,
     count: 12,
-    cost: 40,
     cooldown: 60,
     radius: 60,
     share: 4,
@@ -2092,7 +2069,6 @@ export const SKILLS = {
    */
   gunship: {
     aim: 'none',
-    cost: 40,
     cooldown: 60,
     arrive: 0.8,
     stay: 6,
@@ -2125,7 +2101,6 @@ export const IGNITE_CAP = 12;
 
 export type PerkId =
   | 'steady-fire'
-  | 'scavengers-eye'
   | 'fortify'
   | 'butchers-hunger'
   | 'rally-call'
@@ -2135,7 +2110,6 @@ export type PerkId =
 /** Battlefield-wide effects the commander equips between hordes, one per perk slot. */
 export const PERKS: Readonly<Record<PerkId, true>> = {
   'steady-fire': true,
-  'scavengers-eye': true,
   fortify: true,
   'butchers-hunger': true,
   'rally-call': true,
@@ -2150,8 +2124,6 @@ export type PerkSlotId = 'perk-slot-2' | 'perk-slot-3' | 'perk-slot-4';
 export const PERK = {
   /** Steady Fire: gun fire-rate factor (×1.15 before ID-125's true-rate shots; see `GUNNER`). */
   steadyFire: 1.125,
-  /** Scavenger's Eye: kill-cash factor. */
-  cash: 1.25,
   /** Fortify: segment max-HP factor for the fight. */
   fortify: 1.3,
   /** Butcher's Hunger: HP a blade or tool kill heals. */

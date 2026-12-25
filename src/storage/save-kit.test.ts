@@ -15,7 +15,7 @@ type Loose = any;
 
 // Both higher modes are open (ID-304), so a grade node is not dropped for its mode in these tests.
 const camp = (extra: Partial<GameState> = {}): GameState => {
-  const g = newGame('horde');
+  const g = newGame();
   // Keys in the order a save reads them back, so a re-encode is byte-stable.
   return {
     ...Object.assign({ hordeNumber: 51, modes: { nightmare: 51, hell: 1 } }, g, {

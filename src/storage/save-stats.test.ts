@@ -1,9 +1,10 @@
 // Design §12, ID-146: save version 17. Stat points are gone; an old save's points (spent,
 // unspent or banked) are dropped as it loads, and each survivor's bonus comes from their
 // level alone, with a one-time note.
+import { crewGame } from '../core/testing.ts';
 import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
-import { newGame, type GameState } from '../core/game.ts';
+import type { GameState } from '../core/game.ts';
 import { maxHpOf, xpForLevel } from '../core/stats.ts';
 import { decodeSave, encodeSave, SAVE_VERSION } from './save.ts';
 import { NOW, preBank, prePick, prePoints, preStats, rolled } from './testing.ts';
@@ -15,7 +16,7 @@ const read = (v: number, game: unknown) => decodeSave(JSON.stringify({ v, savedA
 
 /** A new game where Bob is level 3 and John level 6 (Jack stays level 1). */
 function levelled(): GameState {
-  const g = newGame();
+  const g = crewGame();
   g.roster[0]!.xp = xpForLevel(3);
   g.roster[2]!.xp = xpForLevel(6) + 10;
   return g;
@@ -68,8 +69,8 @@ describe('save: levels give an all-round bonus, no stat points (ID-146)', () => 
   });
 
   it('a save with everyone at level 1 loads with no note', () => {
-    expect(read(16, prePoints(newGame()))!.reworked).toBeUndefined();
-    expect(read(12, preStats(newGame()))!.reworked).toBeUndefined();
+    expect(read(16, prePoints(crewGame()))!.reworked).toBeUndefined();
+    expect(read(12, preStats(crewGame()))!.reworked).toBeUndefined();
   });
 
   it('a reserve defender loses theirs too', () => {

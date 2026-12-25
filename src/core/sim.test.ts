@@ -2,15 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './game.ts';
 import type { HordeState } from './hordetypes.ts';
 import { answerOffer, gearUp, nearestEnemy, playSquadHorde, summarise } from './sim.ts';
-import { loadoutFrom } from './loadout.ts';
 import { gunPower, rollWeapon } from './armoury.ts';
 import { recruit } from './camp.ts';
 import { createRng } from './rng.ts';
 import { newHorde } from './horde.ts';
-import { enemy, fieldHorde, setup } from './testing.ts';
+import { crewGame, enemy, fieldHorde, setup } from './testing.ts';
 
 /** Horde 1 on the starting base: bob on post 0, jack and john on the bench. */
-const fresh = (): HordeState => fieldHorde(newGame(), 1);
+const fresh = (): HordeState => fieldHorde(crewGame(), 1);
 
 describe('answerOffer', () => {
   it('takes the recruit card when one is offered', () => {
@@ -34,23 +33,6 @@ describe('answerOffer', () => {
       { kind: 'upgrade', id: 'bulwark' },
     ];
     expect(answerOffer(s).mods.damage).toBeCloseTo(1.1);
-  });
-
-  it('sends the first bench defender in for an injured one', () => {
-    const s = fresh();
-    const [bob] = s.defenders.splice(0, 1);
-    s.posts[0]!.defenderId = null;
-    s.injured.push({
-      defender: { id: 'bob', name: 'Bob', loadout: loadoutFrom('pistol') },
-      postId: bob!.postId,
-      at: 0,
-      offered: false,
-      by: null,
-    });
-    s.replace = { injuredId: 'bob', postId: 0 };
-    const after = answerOffer(s);
-    expect(after.replace).toBeNull();
-    expect(after.defenders.map((d) => [d.id, d.postId])).toEqual([['jack', 0]]);
   });
 
   it('throws with nothing open', () => {
@@ -77,6 +59,9 @@ describe('summarise', () => {
       tookPart: 1,
       injured: 0,
       wallLeft: (max - lost) / max,
+      clock: h.timed.seconds,
+      held: 100,
+      overtime: 0,
     });
   });
 
@@ -94,7 +79,7 @@ describe('gearUp (ID-096)', () => {
     const relic = rollWeapon(createRng(1), 'h1', 'rifle', 'relic');
     const rusty = rollWeapon(createRng(2), 'h2', 'smg', 'rusty');
     const g: GameState = {
-      ...newGame('horde'),
+      ...newGame(),
       roster: [recruit(1), recruit(2)],
       armoury: [rusty, relic],
     };
@@ -116,7 +101,7 @@ describe('gearUp (ID-096)', () => {
 describe('playSquadHorde (ID-105)', () => {
   // The starting game picks two skills, so the scripted player looks every second to use them.
   it('watching only looks: the fight is the same as one not watched', () => {
-    const game = newGame('horde');
+    const game = newGame();
     expect(game.skillPick.length).toBeGreaterThan(0);
     const seen = { nearest: Infinity };
     const watched = playSquadHorde(game, 1000, undefined, seen);

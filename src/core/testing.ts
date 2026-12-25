@@ -20,9 +20,80 @@ import {
 } from './data.ts';
 import { newHorde, tick } from './horde.ts';
 import { themeOf } from './themes.ts';
+import { jobFor } from './jobs.ts';
 import type { Enemy, HordeSetup, HordeState, HorrorClock } from './hordetypes.ts';
-import { newGame, type GameState } from './game.ts';
+import { newGame, type GameState, type RosterDefender } from './game.ts';
 import type { Loadout } from './loadout.ts';
+
+// The three starting survivors the core tests play with: one per profession, each with a pistol.
+const CREW: readonly Pick<RosterDefender, 'id' | 'name' | 'loadout'>[] = [
+  { id: 'bob', name: 'Bob', loadout: { primary: 'pistol', secondary: null, item: null } },
+  { id: 'jack', name: 'Jack', loadout: { primary: 'pistol', secondary: 'knife', item: null } },
+  { id: 'john', name: 'John', loadout: { primary: 'pistol', secondary: 'toolkit', item: null } },
+];
+
+/** A new game with Bob, Jack and John in place of the one recruit. */
+export function crewGame(seed = 0): GameState {
+  const game = newGame(seed);
+  return {
+    ...game,
+    roster: CREW.map((d) => ({
+      ...d,
+      loadout: { ...d.loadout },
+      xp: 0,
+      job: jobFor(d.id),
+      injuredUntil: null,
+    })),
+    camp: { ...game.camp, recruits: 0 },
+  };
+}
+
+/**
+ * `s` with nothing of its own left to come: all its enemies counted as sent and no boss, so a
+ * test places every enemy by hand. It is won only once the clock is out. Changes `s`.
+ */
+export function noSpawns(s: HordeState): HordeState {
+  s.timed.sent = s.timed.total;
+  s.toSpawn = 0;
+  s.bosses = [];
+  return s;
+}
+
+/** Moves `s`'s clock to `t` s (its end by default), its fight time left alone. Changes `s`. */
+export function atClock(s: HordeState, t = s.timed.seconds): HordeState {
+  s.timed.skip = t - s.time;
+  return s;
+}
+
+/** Moves `s`'s clock so the next step takes it into its next stage. Changes `s`. */
+export const toNextStage = (s: HordeState): HordeState =>
+  atClock(s, (s.wave * s.timed.seconds) / s.waveCount - STEP / 2);
+
+/**
+ * `s` as the golden digests were recorded: the fields ID-382 removed, at the values every
+ * shipped fight had them and where they stood, so the recorded digests still hold.
+ */
+export function asRecorded(s: HordeState): object {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(s)) {
+    if (key === 'timed') out.harder = true;
+    if (key === 'skillPower') out.freeSkills = { power: value };
+    else if (key === 'injured')
+      out.injured = s.injured.map(({ defender, postId, at, ...rest }) => ({
+        defender,
+        postId,
+        at,
+        offered: false,
+        ...rest,
+      }));
+    else out[key] = value;
+    if (key === 'fallingFor') out.replace = null;
+    if (key === 'toSpawn') Object.assign(out, { nextSpawnAt: 0, breakUntil: 0 });
+    if (key === 'freeWave') Object.assign(out, { cash: 0, cashRate: 0 });
+    if (key === 'mutantKills') out.buffs = { adrenaline: 0, overdrive: 0 };
+  }
+  return out;
+}
 
 /** A pistol and nothing else: a Gunner. */
 export const pistol = (): Loadout => ({ primary: 'pistol', secondary: null, item: null });
@@ -75,10 +146,7 @@ export function enemy(s: HordeState, e: Partial<Enemy>): Enemy {
   return made;
 }
 
-/**
- * What the wave fight runs on besides the game: the full game kept these on `GameState`; a test
- * that wants its own sets them.
- */
+/** What a test's fight runs on besides the game; a test that wants its own sets them. */
 export interface FieldExtras {
   base: Base;
   research: ResearchId[];
@@ -90,7 +158,7 @@ export interface FieldExtras {
 export type FieldGame = GameState & FieldExtras;
 
 /** `game` on the starting base with the starting perk and the two starting batteries' charge. */
-export function fieldGame(game: GameState & Partial<FieldExtras> = newGame()): FieldGame {
+export function fieldGame(game: GameState & Partial<FieldExtras> = crewGame()): FieldGame {
   return {
     base: newBase(),
     research: [],
@@ -202,7 +270,7 @@ export function linedWall(base: Base, column = 0): Base {
 
 /**
  * The next horde on `game`'s own base and posts, everyone on the roster standing by:
- * the wave fight the engine tests run on. `skills` are the ones it brings.
+ * the fight the engine tests run on. `skills` are the ones it brings.
  */
 export function fieldHorde(
   from: GameState & Partial<FieldExtras>,
@@ -235,7 +303,7 @@ export function fieldHorde(
   });
 }
 
-/** A full-game boss horde's one Broodmother (ID-024), as `HordeState.bosses` holds it once it came. */
+/** One Broodmother (ID-024), as `HordeState.bosses` holds it once it came. */
 export const BROOD_BOSS: HordeState['bosses'] = [
   { kind: 'horror', skills: ['brood'], stage: 10, hp: 1, elite: false, id: 0 },
 ];

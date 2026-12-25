@@ -30,7 +30,7 @@ const person = (no: number, extra: Partial<RosterDefender> = {}): RosterDefender
 
 /** A horde-only camp at Horde 12: `squad` in the squad, `bench` on the bench. */
 function campGame(squad: RosterDefender[], bench: RosterDefender[]): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 12,
@@ -221,7 +221,6 @@ describe('save: patched up and the 1-horde rest (ID-155, v22)', () => {
         defender: { id: d!.id, name: d!.name, loadout: d!.loadout },
         postId: d!.postId,
         at: 0,
-        offered: false,
         by: null,
       });
       return finishSquadHorde(g, h);

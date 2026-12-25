@@ -35,7 +35,7 @@ const T0 = Date.UTC(2026, 11, 4, 12, 0, 0);
 const HORDE = 30;
 
 function camp(): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const sv = [1, 2, 3, 4, 5, 6, 7].map((n) => recruit(n));
   const stash = [
     ['h1', 'rifle', 'relic', 7],

@@ -15,7 +15,7 @@ import { createRoster, type RosterOptions } from './squadroster.ts';
 import { flush } from './testing.ts';
 
 function camp(squad: number, bench: number, scrap: number): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const all = Array.from({ length: squad + bench }, (_, i) => recruit(i + 1));
   return {
     ...g,

@@ -33,7 +33,7 @@ function crowded(stash: OwnedWeapon[], held: OwnedWeapon): GameState {
 }
 
 function camp(stash: OwnedWeapon[], scrap = 100, held: OwnedWeapon | null = null): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const who: RosterDefender[] = [recruit(1), recruit(2)];
   if (held) who[0] = { ...who[0]!, loadout: { ...who[0]!.loadout, primary: held } };
   return {
@@ -189,7 +189,7 @@ describe('automatic salvage pays the refund too', () => {
   });
 
   it('a survivor’s upgraded gun returning to a full stash: the weakest thrown away pays its refund', () => {
-    const cap = stashCap(newGame('horde'));
+    const cap = stashCap(newGame());
     // A stash full of Rusty guns, then a survivor with a Rusty +5 Lv 10 (weakest by power) lets go.
     const held = gun('h', { rarity: 'rusty', level: 1, step: 5, base: 'smg' });
     const fill = Array.from({ length: cap }, (_, i) =>

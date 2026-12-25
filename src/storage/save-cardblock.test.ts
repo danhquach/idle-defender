@@ -23,7 +23,7 @@ type Loose = any;
 const ALL: NonNullable<GameState['tech']> = ['card-block', 'card-block-1', 'card-block-2'];
 /** A camp that owns all three Card Block tiers (the cap is 6), in table order as a save writes it. */
 function camp(tech: GameState['tech'] = ALL): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const all = Array.from({ length: SQUAD_CAP }, (_, i) => recruit(i + 1));
   return {
     ...g,

@@ -14,7 +14,8 @@ import {
   UPGRADES,
 } from './cards.ts';
 import { CARD, CARD_MAX_LEVEL, ENEMIES, SEGMENT_HEIGHT, STEP, SWARM, WEAPONS } from './data.ts';
-import { enemyHp, waveCount, waveSize } from './waves.ts';
+import { baseScale, waveCount, waveSize } from './waves.ts';
+import { timedHp, wireCrowd } from './timedhorde.ts';
 import { cardLevel, magazineOf, reloadIn, shamblerHp } from './hordelookup.ts';
 import { carried, fragDamage } from './hordethrow.ts';
 import { extraPierce, gunRange } from './hordeshots.ts';
@@ -23,7 +24,7 @@ import { newHorde, rebuildWire, tick, wireMax } from './horde.ts';
 import type { Bullet, Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { SQUAD_CARDS } from './hordeonly.ts';
 import { createRng } from './rng.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns, atClock, toNextStage } from './testing.ts';
 
 const tough = { hp: 1000, maxHp: 1000 };
 const ROW4 = 4.5 * SEGMENT_HEIGHT;
@@ -33,7 +34,7 @@ const LEVELLED = UPGRADE_IDS.filter((id) => UPGRADES[id].levels === CARD_MAX_LEV
 /** Horde 1 with nothing left to spawn; defender a never fires. */
 function quiet(): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders[0]!.nextShotAt = 1e9;
   return s;
 }
@@ -195,14 +196,13 @@ describe('levels (ID-097)', () => {
     }
   });
 
-  it('Barbed Wire: a wave break keeps every row’s wear, broken rows broken; only a level-up rebuilds (ID-133)', () => {
+  it('Barbed Wire: a stage change keeps every row’s wear, broken rows broken; only a level-up rebuilds (ID-133)', () => {
     let s = at('barbed-wire', 2);
     Object.assign(s.wire[1]!, { durability: 0, broken: true });
     s.wire[5]!.durability = 3;
     s.wire[5]!.hit = [1, 2];
     expect(s.wave).toBe(1);
-    // Nothing left to spawn and no enemy standing: the next step starts the break.
-    s = tick(s, STEP);
+    s = tick(toNextStage(s), STEP);
     expect(s.wave).toBe(2);
     // One step's heal on top (ID-236): level 2's share of 20 a second.
     const healed = CARD.wire.heal[1]! * 20 * STEP;
@@ -215,17 +215,17 @@ describe('levels (ID-097)', () => {
     expect(s.wire.every((r) => r.durability === 30 && r.max === 30 && !r.broken)).toBe(true);
   });
 
-  it('Barbed Wire: at a wave break a row’s full follows the wave’s size, its HP share kept (ID-133, ID-236)', () => {
+  it('Barbed Wire: at a stage change a row’s full follows the crowd, its HP share kept (ID-133, ID-236)', () => {
     let s = at('barbed-wire', 2);
-    // As if the last wave had been half the size: rows sized at 10, healing paused.
+    // As if the last crowd had been smaller: rows sized at 10, healing paused.
     for (const row of s.wire) [row.durability, row.max] = [10, 10];
     Object.assign(s.wire[0]!, { durability: 0, broken: true });
     s.wire[1]!.durability = 5;
     s.wire[2]!.durability = 1;
     s.wire[3]!.durability = 0.2;
-    // The step heals first (at the old full), then the break resizes: share kept, no rounding.
+    // The step heals first (at the old full), then the change resizes: share kept, no rounding.
     const heal = CARD.wire.heal[1]! * 10 * STEP;
-    s = tick(s, STEP);
+    s = tick(toNextStage(s), STEP);
     expect(s.wave).toBe(2);
     expect(s.wire.every((r) => r.max === 20)).toBe(true);
     [0, 5, 1, 0.2, 10].forEach((was, i) =>
@@ -233,12 +233,11 @@ describe('levels (ID-097)', () => {
     );
     // Broken stays broken; a worn row is not broken.
     expect(s.wire.slice(0, 5).map((r) => r.broken)).toEqual([true, false, false, false, false]);
-    // And a shrinking wave shrinks the full the same way.
+    // And a shrinking crowd shrinks the full the same way.
     for (const row of s.wire) [row.durability, row.max] = [Math.min(40, row.durability * 2), 40];
     const before = s.wire.map((r) => r.durability);
-    s.toSpawn = 0;
-    s.enemies = [];
-    s = tick(s, STEP);
+    s = tick(toNextStage(s), STEP);
+    expect(s.wave).toBe(3);
     const heal2 = CARD.wire.heal[1]! * 40 * STEP;
     s.wire.forEach((r, i) => {
       expect(r.max).toBe(20);
@@ -246,7 +245,7 @@ describe('levels (ID-097)', () => {
     });
   });
 
-  it('Barbed Wire: a row’s full durability grows with the wave’s size, never below its level’s (ID-123)', () => {
+  it('Barbed Wire: a row’s full durability grows with the crowd, never below its level’s (ID-123)', () => {
     // 30 since ID-133 (was 60).
     expect(CARD.wire.perWave).toBe(30);
     expect(wireMax(1, 8)).toBe(10);
@@ -263,7 +262,7 @@ describe('levels (ID-097)', () => {
     expect(waveSize(5, waveCount(5))).toBeGreaterThan(CARD.wire.perWave);
     for (const lv of [1, 2, 3]) {
       const h10 = waveSize(10, waveCount(10));
-      const h15 = waveSize(15, waveCount(15), true) * SWARM.size;
+      const h15 = waveSize(15, waveCount(15)) * SWARM.size;
       expect(h15).toBeGreaterThan(1.4 * h10);
       expect(wireMax(lv, h15) / h15).toBeCloseTo(wireMax(lv, h10) / h10, 2);
     }
@@ -271,25 +270,17 @@ describe('levels (ID-097)', () => {
     // rebuilt, at its size.
     const big = newHorde(1, { ...setup(), hordeNumber: 15 });
     expect(big.wire.every((r) => r.durability === 10 && r.max === 10)).toBe(true);
-    big.wave = waveCount(15);
+    atClock(big, big.timed.seconds / 2);
+    for (let i = 0; i < 80; i++) enemy(big, { x: 1200 });
     big.taken = ['barbed-wire'];
     big.cardLevels = { 'barbed-wire': 1 };
     rebuildWire(big);
-    const last = waveSize(15, waveCount(15));
-    expect(last).toBeGreaterThan(CARD.wire.perWave);
-    expect(big.wire.every((r) => r.durability === wireMax(1, last) && r.max === r.durability)).toBe(
-      true,
-    );
-    expect(wireMax(1, last)).toBeGreaterThan(CARD.wire.durability[0]);
-    // The full game's rows (a pick mid-wave) stay sized for the wave, however many stand.
-    const full = newHorde(1, { ...setup(), hordeNumber: 15 });
-    full.wave = waveCount(15);
-    full.taken = ['barbed-wire'];
-    full.cardLevels = { 'barbed-wire': 1 };
-    full.toSpawn = 10;
-    for (let i = 0; i < 80; i++) enemy(full, { x: 1200 });
-    rebuildWire(full);
-    expect(full.wire.every((r) => r.max === wireMax(1, last))).toBe(true);
+    const crowd = wireCrowd(big, CARD.wire.window);
+    expect(crowd).toBeGreaterThan(80);
+    expect(
+      big.wire.every((r) => r.durability === wireMax(1, crowd) && r.max === r.durability),
+    ).toBe(true);
+    expect(wireMax(1, crowd)).toBeGreaterThan(CARD.wire.durability[0]);
   });
 
   it('Extended Mags: an upgrade applies from each gun’s next reload', () => {
@@ -314,7 +305,7 @@ describe('levels (ID-097)', () => {
     /** The pierce of every bounce seen while defender a fires for `n` steps, both cards at `lv`. */
     const bounces = (lv: number, n = 300): number[] => {
       let s = newHorde(1, setup());
-      s.toSpawn = 0;
+      noSpawns(s);
       s = picked(at('ricochet', lv, s), 'piercing-rounds', lv);
       s.defenders[0]!.ammo.primary = 1e6;
       for (const dy of [0, 60, 90]) {
@@ -380,7 +371,7 @@ describe('Piercing Rounds levels (ID-097)', () => {
 
   it('squad bullets fired at max carry +1 pierce on some shots, not all (ID-124)', () => {
     let s = newHorde(1, setup());
-    s.toSpawn = 0;
+    noSpawns(s);
     s = at('piercing-rounds', 3, s);
     enemy(s, { ...tough, stunnedUntil: 1e9, x: 700, y: 360 });
     const seen = new Set<number>();
@@ -630,7 +621,7 @@ describe('Concussion Rounds with an LMG (ID-097)', () => {
         },
       ],
     });
-    s.toSpawn = 0;
+    noSpawns(s);
     s = at('concussion-rounds', 1, s);
     s.defenders[0]!.ammo.primary = 1e6;
     const e = enemy(s, { hp: 1e7, maxHp: 1e7, stunnedUntil: 1e9, x: 700, y: 360 });
@@ -800,18 +791,20 @@ describe('one ammo slot: Incendiary or Shock Rounds (ID-097)', () => {
     /** Horde `n`'s quiet fight, an enemy lit by a max Incendiary hit: its burn and that wave's Shambler HP. */
     const lit = (n: number) => {
       const q = newHorde(1, { ...setup(), hordeNumber: n });
-      q.toSpawn = 0;
+      noSpawns(q);
       q.defenders[0]!.nextShotAt = 1e9;
       let s = at('incendiary-rounds', 3, q);
       const e = enemy(s, { ...tough, stunnedUntil: 1e9, x: 600, y: ROW4 });
       shoot(s, { x: 590, y: ROW4, damage: 10 });
       s = tick(s, STEP);
       expect(s.hordeNumber).toBe(n);
-      const hp = enemyHp('shambler', n, s.wave, s.hpScale);
+      const hp = shamblerHp(s);
       return { burn: find(s, e.id).burnDps!, frag: fragDamage(s), hp };
     };
     const early = lit(1);
     const late = lit(15);
+    // By hand: a Horde 1 Shambler is 20 HP x 1.28 = 25.6, rounded to 26; Lv 3 burns 9% of it.
+    expect(early.burn).toBeCloseTo(2.34, 9);
     for (const h of [early, late]) {
       expect(h.burn).toBeCloseTo(CARD.burn.share[2]! * h.hp, 9);
       expect(h.frag).toBeCloseTo(CARD.frag.share * h.hp, 9);
@@ -1319,10 +1312,10 @@ describe('one throwable slot: Frag Grenades, Flashbang or Molotov (ID-139)', () 
     });
 
     it('burns every enemy inside for a share of the wave’s Shambler HP a second, at no skill power, then goes out', () => {
-      for (const power of [undefined, 2]) {
+      for (const power of [1, 2]) {
         const s = quiet();
         s.nextThrowAt = 1e9;
-        if (power) s.freeSkills = { power };
+        s.skillPower = power;
         const inside = enemy(s, { ...tough, stunnedUntil: 1e9, ...SPOT });
         const edge = enemy(s, {
           ...tough,
@@ -1339,7 +1332,9 @@ describe('one throwable slot: Frag Grenades, Flashbang or Molotov (ID-139)', () 
         s.fires.push({ ...SPOT, at: s.time, until: s.time + 4 });
         const dps = CARD.molotov.burn * shamblerHp(s);
         expect(fireDps(s)).toBeCloseTo(dps, 9);
-        expect(dps).toBeCloseTo(0.1 * ENEMIES.shambler.hp, 9); // Horde 1, wave 1: base HP
+        expect(dps).toBeCloseTo(0.1 * timedHp('shambler', 1, baseScale(1)), 9);
+        // By hand: a Horde 1 Shambler is 20 HP x 1.28 = 25.6, rounded to 26; a tenth of it.
+        expect(dps).toBeCloseTo(2.6, 9);
         let t = steps(s, Math.round(1 / STEP));
         expect(find(t, inside.id).hp).toBeCloseTo(1000 - dps, 6);
         expect(find(t, edge.id).hp).toBeCloseTo(1000 - dps, 6);
@@ -1356,13 +1351,10 @@ describe('one throwable slot: Frag Grenades, Flashbang or Molotov (ID-139)', () 
     it('keeps up with the hordes: its fire’s damage follows the wave’s Shambler HP', () => {
       for (const n of [1, 4, 12]) {
         const s = newHorde(1, { ...setup(), hordeNumber: n });
-        expect(fireDps(s)).toBeCloseTo(CARD.molotov.burn * enemyHp('shambler', n, s.wave), 9);
+        expect(fireDps(s)).toBeCloseTo(CARD.molotov.burn * timedHp('shambler', n, baseScale(n)), 9);
       }
       const squad = { ...newHorde(1, { ...setup(), hordeNumber: 7 }), hpScale: 3 };
-      expect(fireDps(squad)).toBeCloseTo(
-        CARD.molotov.burn * enemyHp('shambler', 7, squad.wave, 3),
-        9,
-      );
+      expect(fireDps(squad)).toBeCloseTo(CARD.molotov.burn * timedHp('shambler', 7, 3), 9);
     });
 
     it('its cost: enemies inside a fire move × (1 + panic) faster, those outside as ever', () => {

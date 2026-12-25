@@ -16,7 +16,7 @@ const all: TechId[] = [
 ];
 
 const load = (tech: unknown): readonly unknown[] | undefined => {
-  const g = { ...newGame('horde'), tech } as unknown as GameState;
+  const g = { ...newGame(), tech } as unknown as GameState;
   return decodeSave(encodeSave(g, NOW))?.game.tech;
 };
 

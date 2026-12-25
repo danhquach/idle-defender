@@ -111,7 +111,7 @@ describe('Combine all through the app (ID-316)', () => {
 
   /** Normal 20 (a stash uid h<n> names a horde already won), one survivor holding Lv 3 `h1`, `stash` in the stash, 500 Scrap; Auto Combine researched unless `tech` says. */
   function comboCamp(stash: OwnedWeapon[], tech: GameState['tech'] = ['auto-combine']) {
-    const g = newGame('horde');
+    const g = newGame();
     const who = recruit(1);
     const camp: GameState = {
       ...g,

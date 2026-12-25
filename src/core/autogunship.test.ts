@@ -7,12 +7,11 @@ import { newHorde } from './horde.ts';
 import { autoGunship, gunshipDue } from './hordegunship.ts';
 import type { HordeState } from './hordetypes.ts';
 import { autoStrike, skillLock } from './skills.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 
 function fight(skills: HordeState['skills'] = [...SKILL_IDS]): HordeState {
   const s = newHorde(1, { ...setup(), skills: [...skills] });
-  s.toSpawn = 0;
-  s.cash = 100;
+  noSpawns(s);
   return s;
 }
 

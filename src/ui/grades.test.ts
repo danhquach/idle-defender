@@ -59,7 +59,7 @@ const camp = (
   tech: TechId[] = [],
   modes?: GameState['modes'],
 ): GameState => {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber,
@@ -162,7 +162,7 @@ describe('the detail’s Needs line (ID-305)', () => {
 
 /** A game with a roster of one, the stash `stash`, and the grades researched in `tech`. */
 const withStash = (stash: OwnedWeapon[], tech: TechId[] = []): GameState => {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     roster: [recruit(1)],

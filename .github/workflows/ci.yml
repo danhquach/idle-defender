@@ -123,7 +123,7 @@ jobs:
             name: Unit (campaign pace)
             tests: src/core/balance/pace.test.ts
             timeout: 25
-          # ID-153: the guns file plays the wave path; heavy rounds, horror and lead run in the last job.
+          # ID-153: the guns file has its own job; heavy rounds, horror and lead run in the last job.
           - id: guns
             name: Unit (guns)
             tests: src/core/balance/guns.test.ts

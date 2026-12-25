@@ -34,7 +34,7 @@ function reread(game: GameState, change: (g: Loose) => void = () => {}) {
 
 /** Horde-only after `wins` wins from Horde 1, with recruit-1 holding the first drop. */
 function armed(wins: number): GameState {
-  let g = newGame('horde');
+  let g = newGame();
   for (let i = 0; i < wins; i++) {
     g = acceptJoins(finishSquadHorde(g, { ...startSquadHorde(g, 100 + i, NOW), outcome: 'won' }));
     // In hand at once, so a full stash never throws it away.
@@ -252,7 +252,7 @@ describe('save: the stash and equipped guns (ID-067)', () => {
         rarity: 'common',
         affixes: [],
       }));
-    const g = { ...newGame('horde'), hordeNumber: MAX_OWNED + 2, slots: { squad: 0, stash: 4 } };
+    const g = { ...newGame(), hordeNumber: MAX_OWNED + 2, slots: { squad: 0, stash: 4 } };
     expect(MAX_OWNED).toBe(STASH_CAP_MAX + 2 * SQUAD_JOIN.max);
     const at = { ...g, armoury: many(MAX_OWNED) };
     // Within the bound, a stash past the slots' cap is kept as it is (ID-179).

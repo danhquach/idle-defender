@@ -2,8 +2,8 @@
 // ID-039 through the real wiring (app.ts): Esc opens the menu, the open menu holds the
 // fight, and a camp from the menu (a code, a new camp) is saved, with a refused write
 // marking the Menu button. ID-062: Space pauses a fight and A S D set its speed. The canvas and art are stand-ins: nothing here is drawn.
+import { crewGame } from '../core/testing.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newGame } from '../core/game.ts';
 import { rollOffer } from '../core/cards.ts';
 import { tick } from '../core/horde.ts';
 import { createRng } from '../core/rng.ts';
@@ -155,7 +155,7 @@ describe('the Menu in the game (app.ts)', () => {
 
   it('a loaded code and a new camp become the game and are saved', () => {
     const { menuButton, scrim, dialogButton, startButton } = boot();
-    const g = { ...newGame(), hordeNumber: 9 };
+    const g = { ...crewGame(), hordeNumber: 9 };
     menuButton.click();
     scrim().querySelector<HTMLButtonElement>('#menu-tab-save')!.click();
     scrim().querySelector<HTMLTextAreaElement>('[aria-label="Backup code to load"]')!.value =

@@ -33,7 +33,7 @@ const chef: RosterDefender = {
 };
 const twin: RosterDefender = { ...recruit(2), job: 'chef', xp: xpForLevel(9) };
 const game: GameState = (() => {
-  const g = newGame('horde');
+  const g = newGame();
   return { ...g, hordeNumber: 3, roster: [chef, twin], camp: { ...g.camp, recruits: 2 } };
 })();
 const SAVE = encodeSave(game, 1_800_000_000_000);

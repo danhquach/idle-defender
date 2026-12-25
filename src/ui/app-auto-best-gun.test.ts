@@ -113,7 +113,7 @@ describe('Auto Best Gun through the app (ID-319)', () => {
 
   /** Normal 5, four survivors on the free pistol, a stash of better guns; the node researched unless `tech` says. */
   function abCamp(tech: GameState['tech'] = ['auto-best-gun'], on = false, seed = 1) {
-    const g = newGame('horde');
+    const g = newGame();
     const roster = [1, 2, 3, 4].map((no) => recruit(no));
     const camp: GameState = {
       ...g,

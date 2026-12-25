@@ -19,7 +19,7 @@ const STEP = SQUAD_BIG_HP.growth / SQUAD_HP_GROWTH.late;
 
 /** A horde-only game at Horde `horde` with `n` on the roster and `bought` squad slots. */
 function game(n: number, bought: number, horde: number, mode: Mode = 'normal'): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: horde,

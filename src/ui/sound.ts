@@ -177,7 +177,7 @@ export function cuesBetween(prev: HordeState | null, next: HordeState): Cue[] {
     cues.add(next.rush.heavy ? 'adrenaline-heavy' : 'adrenaline');
   }
   // A surge starting on a timed horde's clock (ID-339).
-  if (next.timed && next.swarm && !prev.swarm) cues.add('swarm');
+  if (next.swarm && !prev.swarm) cues.add('swarm');
 
   if (prev.outcome === 'fighting' && next.outcome !== 'fighting') {
     cues.add(next.outcome === 'won' ? 'won' : 'lost');

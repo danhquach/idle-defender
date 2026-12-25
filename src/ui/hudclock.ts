@@ -1,6 +1,5 @@
 // A timed horde's player texts (ID-339, design "Timed hordes" parts 1 and 6): the clock line and
-// its bar, the squad screen's rule, the result and defeat words. Every function reads a fight that
-// has `timed`; the wave path's texts stay where they were (hud.ts, hudbase.ts, hudsquad.ts).
+// its bar, the squad screen's rule, the result and defeat words.
 import type { Breach, HordeState } from '../core/hordetypes.ts';
 import { clockOf, clockOut, overtimeOf, timedSeconds } from '../core/timedhorde.ts';
 import { THEME_NAME } from './text/index.ts';
@@ -13,7 +12,7 @@ export const mmss = (seconds: number): string => {
 
 /** Whole seconds left on the clock (rounded up, so 0:00 shows only once the clock is out); 0 in overtime. */
 export const clockLeft = (s: Pick<HordeState, 'time' | 'timed'>): number =>
-  Math.max(0, Math.ceil(s.timed!.seconds - clockOf(s) - 1e-9));
+  Math.max(0, Math.ceil(s.timed.seconds - clockOf(s) - 1e-9));
 
 /** Enemies standing, and any in the air from a Fling, as the clock line counts them. */
 export const fieldCount = (s: Pick<HordeState, 'enemies' | 'flung'>): number =>
@@ -37,7 +36,7 @@ export function clockLine(s: HordeState, swarm: boolean, compact = false): strin
 
 /** The thin bar under the line: the clock's share used, full in overtime. */
 export function clockFill(s: Pick<HordeState, 'time' | 'timed'>): { value: number; max: number } {
-  const max = s.timed!.seconds;
+  const max = s.timed.seconds;
   return { value: Math.min(max, Math.max(0, clockOf(s))), max };
 }
 
@@ -54,14 +53,12 @@ export const clockChip = (boss: boolean): string => `${mmss(timedSeconds(boss))}
 
 /** Seconds of the clock a fight held: all of it once in overtime or won. */
 export const heldSeconds = (s: Pick<HordeState, 'time' | 'timed' | 'outcome'>): number =>
-  s.outcome === 'won'
-    ? s.timed!.seconds
-    : Math.min(s.timed!.seconds, Math.floor(clockOf(s) + 1e-9));
+  s.outcome === 'won' ? s.timed.seconds : Math.min(s.timed.seconds, Math.floor(clockOf(s) + 1e-9));
 
 /** A win's first words: "Held 1:00", and "Held 1:00 · cleared in 0:14 more" when overtime ran. */
 export function heldLine(s: Pick<HordeState, 'time' | 'timed'>): string {
   const over = Math.round(overtimeOf(s));
-  const held = `Held ${mmss(s.timed!.seconds)}`;
+  const held = `Held ${mmss(s.timed.seconds)}`;
   return over > 0 ? `${held} · cleared in ${mmss(over)} more` : held;
 }
 
@@ -71,20 +68,20 @@ export function heldLine(s: Pick<HordeState, 'time' | 'timed'>): string {
  */
 export const heldChip = (s: Pick<HordeState, 'time' | 'timed' | 'outcome'>): string =>
   s.outcome === 'won'
-    ? `Held ${mmss(s.timed!.seconds)}`
+    ? `Held ${mmss(s.timed.seconds)}`
     : clockOut(s)
-      ? `Held ${mmss(s.timed!.seconds)} · fell in overtime`
-      : `Held ${mmss(heldSeconds(s))} of ${mmss(s.timed!.seconds)}`;
+      ? `Held ${mmss(s.timed.seconds)} · fell in overtime`
+      : `Held ${mmss(heldSeconds(s))} of ${mmss(s.timed.seconds)}`;
 
 /** Where the defeat screen says they got in: "at 0:42", or "during overtime" once the clock was out. */
 export function gotInAt(
   s: Pick<HordeState, 'time' | 'timed'>,
   breach: Pick<Breach, 'time'>,
 ): string {
-  const at = breach.time ?? clockOf(s);
-  return at >= s.timed!.seconds - 1e-9 ? 'during overtime' : `at ${mmss(Math.floor(at + 1e-9))}`;
+  const at = breach.time;
+  return at >= s.timed.seconds - 1e-9 ? 'during overtime' : `at ${mmss(Math.floor(at + 1e-9))}`;
 }
 
 /** The XP bar's end: a fight that has had all its picks (`TIMED.picks`) shows no bar that can never open one. */
 export const picksDone = (s: Pick<HordeState, 'level' | 'timed'>): boolean =>
-  s.timed !== undefined && s.level - 1 >= s.timed.picks;
+  s.level - 1 >= s.timed.picks;

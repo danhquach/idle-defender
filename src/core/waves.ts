@@ -27,13 +27,13 @@ export function waveCount(hordeNumber: number): number {
 }
 
 /**
- * Enemies in a wave: +4 per wave, ×`WAVE_GROWTH.rate` per horde; under the horde-only
- * build's `harder` rules only up to Horde `WAVE_GROWTH.until` (ID-102).
+ * Enemies in a wave of the XP the clock's pick target is read from: +4 per wave,
+ * ×`WAVE_GROWTH.rate` per horde up to Horde `WAVE_GROWTH.until` (ID-102).
  */
-export function waveSize(hordeNumber: number, wave: number, harder = false): number {
+export function waveSize(hordeNumber: number, wave: number): number {
   whole('waveSize', hordeNumber);
   whole('waveSize', wave);
-  const grown = (harder ? Math.min(hordeNumber, WAVE_GROWTH.until) : hordeNumber) - 1;
+  const grown = Math.min(hordeNumber, WAVE_GROWTH.until) - 1;
   return Math.round((8 + 4 * (wave - 1)) * WAVE_GROWTH.rate ** grown);
 }
 
@@ -41,12 +41,12 @@ export function waveSize(hordeNumber: number, wave: number, harder = false): num
 export const HP_GROWTH = 1.17;
 
 /**
- * Enemy HP's factor in the full game's Hordes 1, 2 and 3 on top of the growth (ID-097), so
+ * Enemy HP's factor in Hordes 1, 2 and 3 on top of the growth (ID-097), so
  * the first hordes are sure wins; 1 from Horde 4 on.
  */
 const EARLY_HP: readonly number[] = [1, 0.9, 0.85];
 
-/** The full game's HP factor for a horde: `HP_GROWTH` per horde, eased by `EARLY_HP` in Hordes 1–3. */
+/** The base HP factor for a horde: `HP_GROWTH` per horde, eased by `EARLY_HP` in Hordes 1–3. */
 export const baseScale = (hordeNumber: number): number =>
   (EARLY_HP[hordeNumber - 1] ?? 1) * HP_GROWTH ** (hordeNumber - 1);
 
@@ -164,8 +164,8 @@ export function horrorAbility(hordeNumber: number): HorrorAbility | null {
 }
 
 /**
- * A boss or mini-boss a horde brings (ID-099): its kind, skills, the stage it comes with (the
- * wave of the full game, the clock's stage on the clock: its HP is that stage's), its HP as a
+ * A boss or mini-boss a horde brings (ID-099): its kind, skills, the clock's stage it comes with
+ * (its HP is that stage's), its HP as a
  * multiple of its kind's, and whether it is an elite (a mini-boss) rather than a Mutated Horror.
  * `at` is the seconds into a timed horde's clock it comes at (ID-336), set when the horde starts.
  */
@@ -180,18 +180,14 @@ export interface BossSpec {
 
 /**
  * The bosses and mini-boss Horde `hordeNumber` brings, fixed by its number so a replay
- * meets the same ones. The full game: a boss horde's one Horror with its one ability
- * (ID-024). `harder` (the horde-only build, ID-099): `BOSSES` Horrors with two skills each,
- * or on an odd horde from `ELITE.from` one elite in the middle wave, and from `ELITE.more`
- * one more in the last wave (ID-128).
+ * meets the same ones (ID-099): `BOSSES` Horrors with two skills each, or on an odd horde
+ * from `ELITE.from` one elite in the middle wave, and from `ELITE.more` one more in the
+ * last wave (ID-128).
  */
-export function hordeBosses(hordeNumber: number, harder: boolean): BossSpec[] {
+export function hordeBosses(hordeNumber: number): BossSpec[] {
   whole('hordeBosses', hordeNumber);
   const last = waveCount(hordeNumber);
   const ability = horrorAbility(hordeNumber);
-  if (!harder) {
-    return ability ? [{ kind: 'horror', skills: [ability], stage: last, hp: 1, elite: false }] : [];
-  }
   if (ability) {
     const k = hordeNumber / HORROR.every;
     const set = BOSSES.sets[(k - 1) % BOSSES.sets.length]!;

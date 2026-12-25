@@ -18,7 +18,7 @@
 
 .hud[hidden],
 .hud-bar[hidden],
-.hud-shop[hidden] {
+.hud-skills[hidden] {
   display: none;
 }
 
@@ -59,14 +59,6 @@
   flex-basis: 100%;
   font-size: var(--text-body-sm);
   color: var(--color-reason);
-}
-
-.build-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  font-size: var(--text-body);
-  color: var(--color-text-muted);
 }
 
 .build-select,
@@ -118,14 +110,6 @@
 
 .hud-warning[hidden] {
   display: none;
-}
-
-.hud-replace .build-field {
-  margin-bottom: var(--space-12);
-}
-
-.hud-skip {
-  margin-top: var(--space-16);
 }
 
 .hud-picker {

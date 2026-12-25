@@ -51,7 +51,7 @@ function twins(): GameState {
     xp: 6900,
     loadout: { primary: gun, secondary: null, item: null },
   });
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 222,

@@ -36,7 +36,7 @@ const H3: TechId = 'scrap-haul-3';
 const NOW = 1_700_000_000_000;
 
 function camp(tech?: TechId[], next = 1, scrap = 0): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: next,
@@ -101,8 +101,8 @@ describe('the nodes', () => {
     });
     const bought = researchTech(camp(undefined, 1, 1000), H1);
     expect(bought.ok && bought.game.stock.scrap).toBe(400);
-    expect(cleanTech([H3, F3], newGame('horde'))).toEqual([]);
-    expect(cleanTech([H3, 'x', F2, H2, F1, H1], newGame('horde'))).toEqual([F1, F2, H1, H2, H3]);
+    expect(cleanTech([H3, F3], newGame())).toEqual([]);
+    expect(cleanTech([H3, 'x', F2, H2, F1, H1], newGame())).toEqual([F1, F2, H1, H2, H3]);
   });
 });
 

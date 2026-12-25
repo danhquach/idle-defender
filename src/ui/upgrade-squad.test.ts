@@ -25,7 +25,7 @@ function camp(
   scrap: number,
   tech: GameState['tech'] = ['bulk-upgrade'],
 ): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const roster = guns.map((w, i) => {
     const who = recruit(i + 1);
     return { ...who, loadout: { ...who.loadout, primary: w } };

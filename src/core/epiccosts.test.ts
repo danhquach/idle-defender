@@ -10,7 +10,7 @@ import { cardFireRate, repairsLeft } from './hordelookup.ts';
 import { newHorde, tick } from './horde.ts';
 import type { Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { useRepairs } from './skills.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 
 const ROW4 = 4.5 * SEGMENT_HEIGHT;
 /** Unkillable and held still, out in the field in front of defender a. */
@@ -19,7 +19,7 @@ const target = { hp: 1e6, maxHp: 1e6, stunnedUntil: 1e9, x: 700, y: ROW4 };
 /** Horde 1 with nothing left to spawn and one held enemy in reach of defender a. */
 function field(): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   s.research = ['hollow-points', 'field-repairs'];
   enemy(s, target);
   return s;
@@ -128,7 +128,7 @@ describe('Concussion Rounds: a hit dazes, +30% squad damage for 1 s (ID-137)', (
   /** Horde 1, the squad holding `taken`, defender a never firing, one held enemy at 600. */
   function range(...taken: UpgradeId[]) {
     const s = newHorde(1, setup());
-    s.toSpawn = 0;
+    noSpawns(s);
     s.defenders[0]!.nextShotAt = 1e9;
     s.taken = taken;
     const e = enemy(s, { ...target, x: 600 });

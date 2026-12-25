@@ -4,12 +4,21 @@ import { describe, expect, it } from 'vitest';
 import { xpForLevel } from './stats.ts';
 import { newBase, type Base } from './base.ts';
 import { chooseCard, rerollLock, rerollOffer, rerollsLeft, rollOffer } from './cards.ts';
-import { ENEMIES, PERK, STEP, TURRET, type PerkId } from './data.ts';
-import { newHorde, removeDead, tick } from './horde.ts';
+import { PERK, STEP, TURRET, type PerkId } from './data.ts';
+import { newHorde, tick } from './horde.ts';
 import { drawFactor } from './hordeshots.ts';
 import type { HordeState } from './hordetypes.ts';
 import { createRng } from './rng.ts';
-import { enemy, fieldGame, fieldHorde, landed, setup, withPost, withTurret } from './testing.ts';
+import {
+  enemy,
+  fieldGame,
+  fieldHorde,
+  landed,
+  setup,
+  withPost,
+  withTurret,
+  noSpawns,
+} from './testing.ts';
 
 const tough = { hp: 1000, maxHp: 1000 };
 const still = { stunnedUntil: 1e9 };
@@ -17,7 +26,7 @@ const still = { stunnedUntil: 1e9 };
 /** Horde 1 with nothing left to spawn and the perks `perks`. */
 function fight(perks: PerkId[], base: Base = newBase()): HordeState {
   const s = newHorde(1, { ...setup(), base, perks });
-  s.toSpawn = 0;
+  noSpawns(s);
   return s;
 }
 
@@ -56,25 +65,12 @@ describe('perks in the horde', () => {
         startPostId: r.posts.findIndex((p) => p.kind === 'ground'),
         perks,
       });
-      s.toSpawn = 0;
+      noSpawns(s);
       const post = s.posts[s.defenders[0]!.postId]!;
       enemy(s, { ...tough, ...still, x: post.x + 20, y: post.y });
       return tick(s, STEP).defenders[0]!.nextShotAt;
     };
     expect(swing(['steady-fire'])).toBe(swing([]));
-  });
-
-  it("Scavenger's Eye: kills pay 25% more cash", () => {
-    const paid = (perks: PerkId[]): number => {
-      const s = fight(perks);
-      enemy(s, { hp: 0 });
-      enemy(s, { kind: 'brute', hp: 0 });
-      removeDead(s);
-      return s.cash;
-    };
-    const plain = ENEMIES.shambler.cash + ENEMIES.brute.cash;
-    expect(paid([])).toBe(plain);
-    expect(paid(['scavengers-eye'])).toBeCloseTo(plain * PERK.cash, 9);
   });
 
   it('Fortify: every built segment has 30% more HP for the fight', () => {
@@ -108,7 +104,7 @@ describe('perks in the horde', () => {
         startPostId: r.posts.findIndex((p) => p.kind === 'ground'),
         perks,
       });
-      s.toSpawn = 0;
+      noSpawns(s);
       const post = s.posts[s.defenders[0]!.postId]!;
       const near = s.layers[0]!.segments[post.row]!;
       const far = s.layers[0]!.segments[0]!;
@@ -144,7 +140,7 @@ describe('perks in the horde', () => {
       startPostId: r.posts.findIndex((p) => p.kind === 'ground'),
       perks: ['butchers-hunger'],
     });
-    s.toSpawn = 0;
+    noSpawns(s);
     const post = s.posts[s.defenders[0]!.postId]!;
     const seg = s.layers[0]!.segments[post.row]!;
     seg.hp = seg.maxHp - 20;

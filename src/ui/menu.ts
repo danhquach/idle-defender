@@ -640,7 +640,7 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
   });
   const fresh = confirmed('New camp', NEW_CAMP_CONFIRM, 'Start new camp', () => ({
     run: () => {
-      opts.onNewCamp(newGame('horde', Date.now()));
+      opts.onNewCamp(newGame(Date.now()));
       return NEW_CAMP_DONE;
     },
   }));

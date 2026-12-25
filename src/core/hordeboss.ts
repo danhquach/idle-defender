@@ -50,7 +50,7 @@ const everyOf = (
   s: Pick<HordeState, 'timed' | 'hordeNumber'>,
   e: Pick<Enemy, 'elite'>,
   k: BossSkill,
-): number => (s.timed && !e.elite ? SKILL_EVERY[k]! * clockScale(s.hordeNumber) : SKILL_EVERY[k]!);
+): number => (e.elite ? SKILL_EVERY[k]! : SKILL_EVERY[k]! * clockScale(s.hordeNumber));
 
 /**
  * The squad skills a timed horde's bosses carry (ID-338, design part 5): none on the first boss
@@ -313,20 +313,20 @@ function throwSlab(s: HordeState, e: Enemy): void {
 
 /**
  * Brood: `HORROR.brood.count` Shamblers in a column through the boss, spread by the RNG;
- * in the harder hordes `BOSS_SKILL.broodGrow` more for each brood before (ID-099).
+ * `BOSS_SKILL.broodGrow` more for each brood before (ID-099).
  */
 function brood(s: HordeState, e: Enemy, rng: Rng): void {
   const r = ENEMIES.shambler.radius;
   const reach = radiusOf(e) + r;
-  const count = HORROR.brood.count + (s.harder ? BOSS_SKILL.broodGrow * e.horror!.broods : 0);
+  const count = HORROR.brood.count + BOSS_SKILL.broodGrow * e.horror!.broods;
   e.horror!.broods += 1;
   for (let i = 0; i < count; i++) {
     const side = i % 2 === 0 ? -1 : 1;
     const y = e.y + side * (reach + Math.floor(i / 2) * 2 * r) + int(rng, -4, 4);
     const child = place(s, 'shambler', e.x, Math.min(FIELD.height - r, Math.max(r, y)));
     child.inCamp = e.inCamp;
-    // A timed horde's brood pays its kind's XP ("broods pay as ever", ID-336).
-    if (s.timed) delete child.wave;
+    // A brood pays its kind's XP ("broods pay as ever", ID-336).
+    delete child.wave;
   }
 }
 

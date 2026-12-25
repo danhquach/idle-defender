@@ -2,6 +2,7 @@
 // ID-254: the gun class badge. One look (CLASS_SHAPE polygons, the class's colour, the plate) on
 // every surface that shows a class; the Roster card's tile carries one badge of the held gun's
 // class, and its label says the class in words. Text reaches the page only through textContent.
+import { crewGame } from '../core/testing.ts';
 import { describe, expect, it } from 'vitest';
 import { rollWeapon, type OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
@@ -35,7 +36,7 @@ function camp(
   armoury: OwnedWeapon[] = [],
   bench: RosterDefender[] = [],
 ): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 4,
@@ -97,7 +98,7 @@ const classOfBadge = (b: Element): GunClass => {
 };
 
 const sniperItem = () =>
-  inventoryView({ ...newGame('horde'), armoury: [gun('a', 'sniper')] } as GameState).stash[0]!;
+  inventoryView({ ...newGame(), armoury: [gun('a', 'sniper')] } as GameState).stash[0]!;
 
 /** Every surface that shows a class: the badges it renders and the classes it should show. */
 const SURFACES: [string, () => { badges: Element[]; expected: GunClass[] }][] = [
@@ -164,7 +165,7 @@ const SURFACES: [string, () => { badges: Element[]; expected: GunClass[] }][] = 
       const root = document.createElement('div');
       document.body.replaceChildren(root);
       createMenu(root, {
-        state: () => ({ game: newGame(), fighting: false, held: false }),
+        state: () => ({ game: crewGame(), fighting: false, held: false }),
         onLoad: noop,
         onNewCamp: noop,
         reduceMotion: false,
@@ -191,7 +192,7 @@ const SURFACES: [string, () => { badges: Element[]; expected: GunClass[] }][] = 
   [
     'horde picker trait chip',
     () => {
-      const g = newGame('horde');
+      const g = newGame();
       const hell = {
         ...g,
         mode: 'hell',
@@ -202,7 +203,7 @@ const SURFACES: [string, () => { badges: Element[]; expected: GunClass[] }][] = 
       } as GameState;
       const root = document.createElement('div');
       document.body.replaceChildren(root);
-      const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+      const h = createHud(root, noop, noop, noop, noop, noop);
       h.showResult(squadStart(hell));
       return {
         badges: [...root.querySelectorAll('.hud-trait .class-badge')],

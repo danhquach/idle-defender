@@ -148,11 +148,6 @@ export const HP_BAR = { w: 24, h: 4, gap: 6 } as const;
  * than an enemy's, at least `min` px on screen, with a dark edge, so each reads at a glance.
  */
 export const SURVIVOR_BAR = { w: 30, h: 5, min: { w: 30, h: 5 }, edge: 1 } as const;
-/**
- * The name tag spot over the HP bar of a defender that is not `plain`: `z` px higher, lifted half a
- * `h`-px plate (where the title badge sat before titles were parked, ID-084).
- */
-const TAG_SPOT = { h: 8, z: 14 } as const;
 /** A name plate's height in screen px (its font is `MARK.plate`). */
 export const PLATE_H = 14;
 /** The screen px between a defender's name tag (ID-074) and the bar or badge under it. */
@@ -495,23 +490,16 @@ export function drawHpBar(
 
 /** Where a defender's name plate sits: its anchor and how far its bottom is lifted over it. */
 export function tagSpot(
-  d: Pick<Defender, 'x' | 'y' | 'plain'>,
+  d: Pick<Defender, 'x' | 'y'>,
   z0: number,
   cam: Camera,
 ): { at: { x: number; y: number; z: number }; lift: number } {
   const at = { x: d.x, y: d.y, z: z0 + DEFENDER_TOP + HP_BAR.gap / 2 };
   // The ammo bar (ID-143) sits under the HP bar, so the plate clears both, gun or not.
   const ammo = ammoStack(cam);
-  if (d.plain) {
-    // The bar sits on `at` with its dark edge round it, above and below.
-    const bar = Math.max(SURVIVOR_BAR.min.h, SURVIVOR_BAR.h * cam.zoom) + 2 * SURVIVOR_BAR.edge;
-    return { at, lift: ammo + bar + NAME_TAG_GAP };
-  }
-  const half = (TAG_SPOT.h * cam.zoom) / 2;
-  return {
-    at: { ...at, z: z0 + DEFENDER_TOP + HP_BAR.gap + TAG_SPOT.z },
-    lift: ammo + half + NAME_TAG_GAP,
-  };
+  // The bar sits on `at` with its dark edge round it, above and below.
+  const bar = Math.max(SURVIVOR_BAR.min.h, SURVIVOR_BAR.h * cam.zoom) + 2 * SURVIVOR_BAR.edge;
+  return { at, lift: ammo + bar + NAME_TAG_GAP };
 }
 
 /** A footprint `half` wide and deep around `(x, y)`. */

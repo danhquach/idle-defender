@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // ID-343: the clock ships on, so a horde-only player never reads the word "wave" (design "Timed hordes"
 // part 6). Rendered: the HUD, the squad screens and the picker on timed fights of every kind and mode. Tables:
-// every player-text table that holds the word is listed, and each is shown unreachable in horde-only. And the wave-path helpers that
+// every player-text table that holds the word is listed, and each is shown unreachable in horde-only. And the helpers that
 // read an enemy's `wave` (the stage on a clock) stay dark on a timed Horde 11+.
 import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
@@ -34,7 +34,7 @@ const noop = (): void => {};
 const WAVE = /\bwaves?\b/i;
 
 function squadGame(horde: number, mode: 'normal' | 'nightmare'): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const base: GameState = {
     ...g,
     hordeNumber: mode === 'normal' ? horde : 51,
@@ -56,7 +56,7 @@ function dump(root: HTMLElement): string {
 const mount = () => {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+  const h = createHud(root, noop, noop, noop, noop, noop);
   return { root, h };
 };
 
@@ -158,17 +158,17 @@ describe('no "wave" in a horde-only player’s text (ID-343)', () => {
     }
   });
 
-  it('the chatter line of a cleared wave is the only one, and a timed fight never says it', () => {
+  it('no chatter line says it', () => {
     const lines = Object.values(CHAT_LINES).flatMap((byEvent) =>
       Object.entries(byEvent).flatMap(([event, said]) =>
         said.filter((l) => WAVE.test(l)).map(() => event),
       ),
     );
-    expect(new Set(lines)).toEqual(new Set(['cleared']));
+    expect(lines).toEqual([]);
   });
 });
 
-describe('the wave-path helpers on a timed Horde 11+ (ID-343)', () => {
+describe('the stage-reading helpers on a timed Horde 11+ (ID-343)', () => {
   it.each([11, 12, 20])(
     'Horde %i: the swarm marker follows the surge, never an enemy’s stage',
     (n) => {

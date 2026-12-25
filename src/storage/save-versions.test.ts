@@ -1,7 +1,7 @@
 // ID-378: what a save of each version has, by name. Written out here on its own, so a wrong
 // number in `save.ts` fails a test instead of misreading a player's save.
+import { crewGame } from '../core/testing.ts';
 import { describe, expect, it } from 'vitest';
-import { newGame } from '../core/game.ts';
 import { decodeSave, featuresOf, SAVE_VERSION, type SaveFeatures } from './save.ts';
 import { oldStock, prePatrol } from './testing.ts';
 
@@ -63,7 +63,7 @@ describe('save versions (ID-378)', () => {
   });
 
   it('refuses a version that is not a whole number from 1 to today’s', () => {
-    const start = newGame();
+    const start = crewGame();
     // The 5-row starting base a version 1 save held.
     const wall = { kind: 'wall', tier: 'wood', hp: 200, maxHp: 200 };
     const gate = { kind: 'gate', tier: 'wood', hp: 150, maxHp: 150 };

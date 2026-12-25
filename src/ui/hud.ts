@@ -1,5 +1,5 @@
 // HUD over the canvas: status bar, the "camp is falling" warning, the 1-of-3 card
-// panel, the replacement panel, the result panel, the row of
+// panel, the result panel, the row of
 // active skills, the commander's perks and Second Look's
 // reroll, and a short toast (refused moves).
 // Text reaches the page only through textContent. The panels' content builders live in the
@@ -18,7 +18,6 @@ import { repairsLeft } from '../core/hordelookup.ts';
 import type { Card, HordeState, UpgradeId } from '../core/hordetypes.ts';
 import { type KitSlot } from '../core/hordeonly.ts';
 import { localOf, MODES, modeOf, type Mode } from '../core/modes.ts';
-import { replacePosts } from '../core/replace.ts';
 import { hordeName, ACTIVE_SKILL_NAME, MODE_NAME, KIT_NONE } from './text/index.ts';
 import { type InjuryBand, type PowerBand } from '../core/squadpower.ts';
 import { SPEEDS, type Speed } from '../storage/settings.ts';
@@ -61,8 +60,6 @@ import {
   fightKeyName,
   OFFER_KEYS,
   OFFER_KEY_GUARD_MS,
-  postName,
-  defenderLabel,
   type Chip,
   type KitSlotPick,
   type ModeChoice,
@@ -80,7 +77,6 @@ import { POWER_METER_END, phoneLabel, FIT_TONE, traitItem } from './hudpickers.t
 import {
   SWAPS_TIP,
   type HudButton,
-  LOCKED_NOTE,
   REPAIRS_KEY,
   squadStatus,
   swapsLeftCount,
@@ -185,8 +181,6 @@ export function createHud(
   root: HTMLElement,
   onChoose: (index: number) => void,
   onDone: () => void,
-  onReplace: (defenderId: string, postId: number) => void,
-  onSkip: () => void,
   onArm: (skill: SkillId) => void,
   onOffer: (act: OfferAct) => void,
   onSpeed: (speed: Speed) => void,
@@ -321,7 +315,6 @@ export function createHud(
   clockBar.setAttribute('aria-valuemin', '0');
   const clockFillEl = el('div', 'hud-corner-clock-fill');
   clockBar.append(clockFillEl);
-  clockBar.hidden = true;
   waveRow.append(waveLine, swapsChip, clockBar);
   // "X takes over from Y" after a mid-fight swap (ID-148), on fight time.
   const swapNoteEl = el('div', 'hud-toast hud-swap-note');
@@ -451,8 +444,6 @@ export function createHud(
   warning.setAttribute('role', 'alert');
   warning.hidden = true;
   const cards = el('div', 'hud-panel hud-cards');
-  const replace = el('div', 'hud-panel hud-replace');
-  replace.hidden = true;
   const result = el('div', 'hud-panel hud-result');
   const resultTitle = el('h2', 'hud-result-title');
   // The panel's header (ID-196, ID-200): the title, the numbers on one line
@@ -609,12 +600,12 @@ export function createHud(
   toast.setAttribute('role', 'status');
   toast.hidden = true;
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
-  const shop = el('div', 'hud-shop');
+  const skillBar = el('div', 'hud-skills');
   // The armed skill's caption (ID-100, ID-107), on its own line above the buttons.
   const aimCaption = el('p', 'hud-aim-caption', '');
   aimCaption.setAttribute('role', 'status');
   aimCaption.hidden = true;
-  shop.append(aimCaption);
+  skillBar.append(aimCaption);
   // Each button: its icon (decoration only, so a screen reader reads the label) and its label.
   const iconButton = (className: string, icon: ArtId, onClick: (e: MouseEvent) => void) => {
     const button = el('button', className);
@@ -623,30 +614,23 @@ export function createHud(
     const img = el('img', 'hud-icon');
     img.src = ART_URLS[icon] ?? '';
     img.alt = '';
-    const label = el('span', 'hud-shop-label');
-    // Cash is the only cost here, so it is the short one whenever the button is unaffordable;
-    // the class reds it only under `.btn-unaffordable`.
-    const cost = el('span', 'btn-cost btn-cost-short');
-    button.append(img, label, cost);
-    shop.append(button);
-    return { button, label, cost };
+    const label = el('span', 'hud-skills-label');
+    button.append(img, label);
+    skillBar.append(button);
+    return { button, label };
   };
-  /** Shows `b` on its button: the label, the cost after a dot, and the kit look (ID-056). */
+  /** Shows `b` on its button: the label, disabled or not, and the reason as its tooltip. */
   const showButton = (
-    item: { button: HTMLButtonElement; label: HTMLElement; cost: HTMLElement },
+    item: { button: HTMLButtonElement; label: HTMLElement },
     b: HudButton,
   ): void => {
-    const label = b.cost ? `${b.label} · ` : b.label;
-    if (item.label.textContent !== label) item.label.textContent = label;
-    if (item.cost.textContent !== b.cost) item.cost.textContent = b.cost;
-    // Want of cash shows as the red cost, a missing research as a short note.
-    setVariant(item.button, b.variant, b.variant === 'locked' ? LOCKED_NOTE : '');
+    if (item.label.textContent !== b.label) item.label.textContent = b.label;
     item.button.disabled = b.disabled;
     item.button.title = b.reason;
   };
   const autoPills: Partial<Record<SkillId, AutoPill>> = {};
   const skillItems = SKILL_IDS.map((skill) => {
-    const item = iconButton('hud-button hud-shop-item hud-skill', SKILL_ICON[skill], (e) => {
+    const item = iconButton('hud-button hud-skills-item hud-skill', SKILL_ICON[skill], (e) => {
       // The click after an Airstrike hold that fired, or was cancelled, is not a tap (ID-232).
       // Pointer clicks only (`detail` 0 is the keyboard or a script): Enter and Space always
       // aim. It asks the hold, which forgets at the next press, so no flag goes stale.
@@ -656,13 +640,14 @@ export function createHud(
       }
       onArm(skill);
     });
-    // Its key (ID-100); hidden on a fight that has none for it.
+    // Its key (ID-100); hidden until the skill holds a slot.
     const key = el('kbd', 'menu-key hud-skill-key');
     key.hidden = true;
     item.button.append(key);
     item.button.addEventListener('animationend', () =>
       item.button.classList.remove('hud-skill-ready'),
     );
+    setVariant(item.button, 'secondary');
     return { ...item, key, cooling: false };
   });
   // Each skill with an Auto (ID-140, ID-232, ID-291) wears an Auto pill on its button's corner and a hold ring
@@ -692,13 +677,13 @@ export function createHud(
   const autoNoteEl = el('p', 'hud-auto-note');
   autoNoteEl.setAttribute('role', 'status');
   autoNoteEl.hidden = true;
-  shop.append(autoNoteEl);
+  skillBar.append(autoNoteEl);
   let autoNoteTimer: ReturnType<typeof setTimeout> | undefined;
   // How many skills show on the bar (set by `update`): with two, an Auto note names its skill (ID-291).
   let skillsOnBar = 0;
   // Field Repairs (ID-231): its own button after the Airstrike group, usable any time in a
   // fight, during picks too; it never arms or aims. Shown once a Repair Crew pick leaves a charge.
-  const repairsItem = iconButton('hud-button hud-shop-item hud-repairs', REPAIRS_ICON, () =>
+  const repairsItem = iconButton('hud-button hud-skills-item hud-repairs', REPAIRS_ICON, () =>
     repairsHandler?.(),
   );
   let repairsHandler: (() => void) | null = null;
@@ -709,7 +694,7 @@ export function createHud(
   repairsItem.button.append(repairsKey);
   // Its tallest look, so the bar's measured height (`bottomSpace`) covers it.
   repairsItem.label.textContent = 'Field Repairs · used';
-  setVariant(repairsItem.button, 'secondary', '');
+  setVariant(repairsItem.button, 'secondary');
   // Each skill button starts in its tallest look (name and key, ID-100), so the bar's
   // measured height (`bottomSpace`) covers any fight's before the first update, which
   // redraws every button. The HUD stays hidden until then.
@@ -717,7 +702,7 @@ export function createHud(
     item.label.textContent = ACTIVE_SKILL_NAME[SKILL_IDS[i]!];
     item.key.textContent = SKILL_KEYS[0]!;
     item.key.hidden = false;
-    setVariant(item.button, 'secondary', '');
+    setVariant(item.button, 'secondary');
   });
   // The upgrade cards held this horde (ID-113), under the corner: one chip each, its
   // level on it; hovering, focusing or tapping one shows its name and effect below.
@@ -853,10 +838,9 @@ export function createHud(
     warning,
     toast,
     swapNoteEl,
-    shop,
+    skillBar,
     held,
     cards,
-    replace,
     result,
   );
   root.append(hud);
@@ -967,48 +951,6 @@ export function createHud(
     if (performance.now() - offerOpenedAt < OFFER_KEY_GUARD_MS) return;
     offerAct(act);
   });
-
-  // Like the cards: hide at once so a second click can't answer the same offer twice.
-  let shownReplace = '';
-  function answer(act: () => void): void {
-    if (replace.hidden) return;
-    replace.hidden = true;
-    shownReplace = '';
-    act();
-  }
-  function showReplace(state: HordeState): void {
-    const offer = state.replace!;
-    const name = state.injured.find((i) => i.defender.id === offer.injuredId)?.defender.name ?? '';
-    const posts = replacePosts(state);
-    const heading = el('h2', 'hud-cards-title', `${name} is injured: send someone in?`);
-    const parts: HTMLElement[] = [heading];
-    const pick = el('select', 'build-select');
-    // One post pick for every bench button.
-    for (const p of posts) {
-      const o = el('option', '', postName(p));
-      o.value = String(p.id);
-      pick.append(o);
-    }
-    if (offer.postId === null) {
-      const label = el('label', 'build-field', 'Post');
-      label.append(pick);
-      parts.push(label);
-    } else {
-      parts.push(el('p', 'hud-result-body', `Takes ${postName(posts[0]!)}`));
-    }
-    const row = el('div', 'hud-card-row');
-    for (const d of state.bench) {
-      const button = el('button', 'hud-card hud-card-recruit');
-      button.type = 'button';
-      button.append(el('span', 'hud-card-title', `Send in ${defenderLabel(d)}`));
-      button.addEventListener('click', () => answer(() => onReplace(d.id, Number(pick.value))));
-      row.append(button);
-    }
-    const skip = el('button', 'hud-button hud-skip', 'Skip');
-    skip.type = 'button';
-    skip.addEventListener('click', () => answer(onSkip));
-    replace.replaceChildren(...parts, row, skip);
-  }
 
   /**
    * Opens or closes a win's details (ID-186): its sentences, the drop's role and affixes,
@@ -1795,7 +1737,7 @@ export function createHud(
       if (!visible) toast.hidden = true;
     },
     /**
-     * Screen px from the shop bar's top to the page's bottom, laid out even while the
+     * Screen px from the skill bar's top to the page's bottom, laid out even while the
      * HUD is hidden (no paint happens in between), or 0 where nothing is laid out.
      */
     bottomSpace() {
@@ -1804,7 +1746,7 @@ export function createHud(
       // Measured with the most skills a pick holds showing, so the
       // fight frame is the same whatever is picked and whether or not a screen is up. The
       // aim caption shows only while a skill is armed; everything is put back as it was.
-      const shopWas = shop.hidden;
+      const barWas = skillBar.hidden;
       const skillsWere = skillItems.map((s) => s.button.hidden);
       // The Airstrike's wrapper (ID-232) shows with its button; the Auto pill sits on the
       // button's corner and takes no room of its own.
@@ -1813,12 +1755,12 @@ export function createHud(
       // So does Field Repairs (ID-231), which shows once a Repair Crew pick leaves a charge.
       const repairsWas = repairsItem.button.hidden;
       repairsItem.button.hidden = false;
-      shop.hidden = false;
+      skillBar.hidden = false;
       skillItems.forEach((s, i) => (s.button.hidden = i >= SQUAD_SKILLS.max));
       strikeWrap.hidden = SKILL_IDS.indexOf('airstrike') >= SQUAD_SKILLS.max;
       gunshipWrap.hidden = SKILL_IDS.indexOf('gunship') >= SQUAD_SKILLS.max;
-      const box = shop.getBoundingClientRect();
-      shop.hidden = shopWas;
+      const box = skillBar.getBoundingClientRect();
+      skillBar.hidden = barWas;
       skillItems.forEach((s, i) => (s.button.hidden = skillsWere[i]!));
       strikeWrap.hidden = strikeWas;
       gunshipWrap.hidden = gunshipWas;
@@ -1898,26 +1840,22 @@ export function createHud(
       );
       // A swarm wave reads "Swarm" in red, in words too so it's never colour alone (ID-121).
       const swarmOn = swarmMarker(state);
-      // The clock (ID-339): the corner is only ever the squad's fight.
-      const clock = state.timed !== undefined;
+      // The clock (ID-339).
       const wave = clockLine(state, swarmOn, isShortTouch(window));
       if (waveLine.textContent !== wave) waveLine.textContent = wave;
-      const overtime = clock && clockOut(state);
+      const overtime = clockOut(state);
       waveLine.classList.toggle('hud-corner-wave-swarm', swarmOn && !overtime);
       waveLine.classList.toggle('hud-corner-wave-overtime', overtime);
-      clockBar.hidden = !clock;
-      if (clock) {
-        const f = clockFill(state);
-        const width = `${((100 * f.value) / f.max).toFixed(1)}%`;
-        if (clockFillEl.style.width !== width) clockFillEl.style.width = width;
-        clockBar.classList.toggle('hud-corner-clock-out', overtime);
-        const set = (name: string, value: string): void => {
-          if (clockBar.getAttribute(name) !== value) clockBar.setAttribute(name, value);
-        };
-        set('aria-valuemax', String(f.max));
-        set('aria-valuenow', String(Math.floor(f.value)));
-        set('aria-label', clockLabel(state));
-      }
+      const f = clockFill(state);
+      const width = `${((100 * f.value) / f.max).toFixed(1)}%`;
+      if (clockFillEl.style.width !== width) clockFillEl.style.width = width;
+      clockBar.classList.toggle('hud-corner-clock-out', overtime);
+      const set = (name: string, value: string): void => {
+        if (clockBar.getAttribute(name) !== value) clockBar.setAttribute(name, value);
+      };
+      set('aria-valuemax', String(f.max));
+      set('aria-valuenow', String(Math.floor(f.value)));
+      set('aria-label', clockLabel(state));
       const swaps = swapsLeftCount(state);
       swapsChip.hidden = swaps === null;
       if (swaps !== null) {
@@ -2018,8 +1956,8 @@ export function createHud(
         const pill = autoPills[skill];
         if (!pill) continue;
         pill.pill.hidden = !b || b.hidden || !state.skills.includes(skill);
-        // Its hint names the skill's own key, whichever slot it holds; none: "Hold".
-        const holdText = b?.key ? `Hold ${b.key}` : 'Hold';
+        // Its hint names the skill's own key, whichever slot it holds.
+        const holdText = b?.key ? `Hold ${b.key}` : '';
         if (pill.hint.textContent !== holdText) pill.hint.textContent = holdText;
       }
       const repairs = repairsButton(state);
@@ -2033,7 +1971,7 @@ export function createHud(
       if (aimCaption.textContent !== prompt) aimCaption.textContent = prompt;
       aimCaption.hidden = !aiming;
       // The skill row waits under the start or result screen (ID-100).
-      shop.hidden = !result.hidden;
+      skillBar.hidden = !result.hidden;
       // The cards held (ID-113): redrawn the moment a pick or an ammo swap changes them.
       // A running Field Repairs cost (ID-137) redraws it each second of its countdown.
       const heldKey = JSON.stringify([
@@ -2078,19 +2016,6 @@ export function createHud(
       if (heldRedraw || heldSpaceFor !== heldHidden) {
         heldSpaceFor = heldHidden;
         heldSpace();
-      }
-
-      // Redraw only when the offer, bench or free posts change (the sim clones each tick).
-      const replaceKey = state.replace
-        ? JSON.stringify([state.replace, state.bench, replacePosts(state).map((p) => p.id)])
-        : '';
-      if (replaceKey !== shownReplace) {
-        shownReplace = replaceKey;
-        replace.hidden = replaceKey === '';
-        if (state.replace) {
-          showReplace(state);
-          replace.querySelector('button')?.focus();
-        } else replace.replaceChildren();
       }
 
       // A level-up on the horde's last kill opens an offer in a fight that is already over
@@ -2160,7 +2085,7 @@ export function createHud(
       drawSkills(screen.skills);
       drawKit(screen.kit);
       result.hidden = false;
-      shop.hidden = true;
+      skillBar.hidden = true;
       // The next fight starts with every skill ready: no pulse carried over from this one.
       for (const item of skillItems) item.cooling = false;
       // A new screen starts at its top, not where the last one was scrolled to.

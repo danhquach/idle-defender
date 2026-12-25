@@ -25,7 +25,7 @@ const person = (no: number, extra: Partial<RosterDefender> = {}): RosterDefender
 });
 
 function campGame(squad: RosterDefender[], bench: RosterDefender[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 4,
@@ -161,7 +161,7 @@ describe('Auto best squad (ID-154)', () => {
     const g = {
       ...campGame(strong.slice(0, 5), [strong[5]!]),
       joining: [person(7)],
-      camp: { ...newGame('horde').camp, recruits: 7 },
+      camp: { ...newGame().camp, recruits: 7 },
       autoSquad: true as const,
     };
     // Accept puts them in the open slot, then Auto prefers the benched veteran.
@@ -179,7 +179,7 @@ describe('Auto best squad (ID-154)', () => {
     const g = {
       ...campGame(weak, [person(8)]),
       joining: [strong],
-      camp: { ...newGame('horde').camp, recruits: 8 },
+      camp: { ...newGame().camp, recruits: 8 },
       autoSquad: true as const,
     };
     const r = answerJoin(g, 'recruit-7', true);

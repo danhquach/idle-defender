@@ -12,7 +12,7 @@ import { newHorde, tick } from '../horde.ts';
 import { reloadIn } from '../hordelookup.ts';
 import type { HordeState, UpgradeId } from '../hordetypes.ts';
 import { createRng } from '../rng.ts';
-import { enemy, setup } from '../testing.ts';
+import { enemy, setup, noSpawns } from '../testing.ts';
 import { cacheFor } from './cache.ts';
 
 const keep = cacheFor(import.meta.url);
@@ -49,7 +49,7 @@ function scene(g: Gun, hand: Hand, seed: number): HordeState {
     ...setup(),
     roster: [{ id: 'a', name: 'A', loadout: { primary: held(g), secondary: null, item: null } }],
   });
-  s.toSpawn = 0;
+  noSpawns(s);
   s.research = ['hollow-points'];
   for (const [id, times] of HANDS[hand]) s = picked(s, id, times);
   const rng = createRng(seed * 7919);

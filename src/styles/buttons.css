@@ -1,8 +1,6 @@
-/* Button variants and the padlock. */
+/* Button variants. */
 
-/* Button variants (ID-056). Primary and secondary are whole buttons (`.btn`); the two
-   refused states also go on any button (a build option, a shop item): unaffordable shows
-   its cost in red, locked a lock badge and its reason as visible text. */
+/* Button variants (ID-056): primary and secondary are whole buttons (`.btn`). */
 .btn {
   padding: var(--space-8) var(--space-16);
   border: 1px solid var(--color-border-strong);
@@ -35,53 +33,4 @@
 .btn:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
-}
-
-.btn-unaffordable,
-.btn-locked {
-  border-color: var(--color-border-disabled);
-  background: var(--color-surface);
-  color: var(--color-text-disabled);
-  cursor: not-allowed;
-}
-
-.btn-unaffordable .btn-cost-short {
-  color: var(--color-cost-short);
-}
-
-.btn-locked {
-  border-style: dashed;
-}
-
-.btn-reason {
-  display: block;
-  flex-basis: 100%;
-  font-size: var(--text-body-sm);
-  color: var(--color-reason);
-}
-
-/* A padlock drawn in CSS: a body with a shackle over it. */
-.btn-lock {
-  position: relative;
-  display: inline-block;
-  flex: none;
-  width: 10px;
-  height: 8px;
-  margin: 5px var(--space-6) 0 0;
-  border-radius: 2px;
-  background: var(--color-text-muted);
-  vertical-align: middle;
-}
-
-.btn-lock::before {
-  content: '';
-  position: absolute;
-  bottom: 100%;
-  left: 2px;
-  width: 6px;
-  height: 5px;
-  border: 2px solid var(--color-text-muted);
-  border-bottom: 0;
-  border-radius: 3px 3px 0 0;
-  box-sizing: border-box;
 }

@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newBase } from '../core/base.ts';
 import { recruit } from '../core/camp.ts';
-import { newGame } from '../core/game.ts';
 import { layoutOf, tick } from '../core/horde.ts';
 import { WALL_GUN } from '../core/hordeshots.ts';
 import {
@@ -33,7 +32,7 @@ import { type Scene } from './renderbase.ts';
 import { drawScene } from './render.ts';
 import { GUNNER_ART, THROW_LOOKS, lookOf, type GunId } from './sprites.ts';
 import { recorder, VIEW, stubCanvas, geometry, PUFF } from './rendertesting.ts';
-import { fieldHorde, withTurret } from '../core/testing.ts';
+import { crewGame, fieldHorde, withTurret, noSpawns } from '../core/testing.ts';
 
 describe('bullet visuals (ID-045)', () => {
   beforeEach(stubCanvas);
@@ -41,7 +40,7 @@ describe('bullet visuals (ID-045)', () => {
 
   /** A fight with defender 0 on their post, one enemy out in the field, nothing else moving. */
   function fight() {
-    const game = newGame();
+    const game = crewGame();
     const h = fieldHorde(game, 1);
     const d = h.defenders[0]!;
     const post = h.posts[d.postId]!;
@@ -278,11 +277,11 @@ describe('bullet visuals (ID-045)', () => {
   it('shows a real shot at full flash on the first frame after the step that fired it', () => {
     const cam = { x: 0, y: 0, zoom: 1 };
     const { scene } = fight();
-    const game = newGame();
+    const game = crewGame();
     const h = fieldHorde(game, 1);
     const d = h.defenders[0]!;
     const post = h.posts[d.postId]!;
-    h.toSpawn = 0;
+    noSpawns(h);
     h.enemies = [{ ...scene.enemies[0]!, x: post.x + 300 }];
     d.nextShotAt = 0;
     const fired = tick(h, STEP);
@@ -487,11 +486,11 @@ describe('bullet visuals (ID-045)', () => {
       (pace) => {
         const cam = { x: 0, y: 0, zoom: 1 };
         const { scene } = fight();
-        const game = newGame();
+        const game = crewGame();
         const h = fieldHorde(game, 1);
         const d = h.defenders[0]!;
         const post = h.posts[d.postId]!;
-        h.toSpawn = 0;
+        noSpawns(h);
         // Straight across the field and far: every frame below is mid-flight.
         h.enemies = [{ ...scene.enemies[0]!, x: post.x + 700, y: post.y }];
         d.nextShotAt = 0;

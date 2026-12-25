@@ -28,7 +28,7 @@ const shown = (who: ReturnType<typeof squadSpec>, h: OwnedWeapon | 'pistol'): nu
   Math.floor(powerOf(who, h));
 
 function camp(stash: OwnedWeapon[], holds?: string): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const game = {
     ...g,
     hordeNumber: 3,

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { START_STOCK } from './data.ts';
-import { levelGains, newGame, equip, xpGains, type GameState } from './game.ts';
+import { levelGains, equip, xpGains, type GameState } from './game.ts';
 import { standing } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
-import { fieldHorde } from './testing.ts';
+import { crewGame, fieldHorde } from './testing.ts';
 import { maxHpOf, xpForLevel } from './stats.ts';
 import { loadoutFrom, type Loadout } from './loadout.ts';
 
@@ -24,7 +24,6 @@ function withInjuryAndRecruit(h: HordeState, recruit: string): HordeState {
     defender: { id: d!.id, name: d!.name, loadout: { ...d!.loadout } },
     postId: d!.postId,
     at: h.time,
-    offered: true,
     by: null,
   });
   const spec = h.bench.find((b) => b.id === recruit)!;
@@ -37,7 +36,7 @@ function withInjuryAndRecruit(h: HordeState, recruit: string): HordeState {
 
 describe('game', () => {
   it('starts at horde 1 on the starting base and stock, everyone fit with no XP', () => {
-    const g = newGame();
+    const g = crewGame();
     expect(g.hordeNumber).toBe(1);
     expect(g.stock).toEqual(START_STOCK);
     // One per profession, each with a pistol (design §6, §11).
@@ -50,7 +49,7 @@ describe('game', () => {
   });
 
   it('XP goes in full to everyone who took part, injured or not; bench-only gets none', () => {
-    const g = newGame();
+    const g = crewGame();
     const h = withInjuryAndRecruit(fought(g, 'won'), 'john');
     expect(xpGains(h)).toEqual([
       { id: 'bob', name: 'Bob', xp: 15, injured: true },
@@ -60,7 +59,7 @@ describe('game', () => {
   });
 
   it('levelGains: the level after a win, XP into it, and the levels it brought', () => {
-    const g = newGame();
+    const g = crewGame();
     g.roster[0]!.xp = 20; // Bob: 5 short of level 2
     g.roster[2]!.xp = 70; // John: level 2, 5 short of 3
     const h = withInjuryAndRecruit(fought(g, 'won'), 'john');
@@ -97,7 +96,7 @@ describe('game', () => {
   });
 
   it('equip swaps a loadout, injured or not, and leaves the game untouched', () => {
-    const g = newGame();
+    const g = crewGame();
     g.roster[0]!.injuredUntil = NOW + 1000;
     const r = equip(g, 'bob', { primary: 'pistol', secondary: 'knife', item: 'shield' });
     if (!r.ok) throw new Error(r.code);
@@ -114,7 +113,7 @@ describe('game', () => {
   });
 
   it('equip refuses what the game does not allow; unknown ids throw', () => {
-    const g = newGame();
+    const g = crewGame();
     expect(equip(g, 'jack', { primary: 'pistol', secondary: null, item: 'shield' })).toEqual({
       ok: false,
       code: 'shield-blade',
@@ -147,7 +146,7 @@ describe('game', () => {
   });
 
   it('a horde fights with the roster level (ID-146)', () => {
-    const g = newGame();
+    const g = crewGame();
     g.roster[0]!.xp = xpForLevel(10);
     const h = fieldHorde(g, 7, 'bob');
     const hp = maxHpOf(g.roster[0]!);

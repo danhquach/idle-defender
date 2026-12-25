@@ -45,7 +45,7 @@ function camp(
   stash = 0,
   made = 0,
 ): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 13,
@@ -452,7 +452,7 @@ describe('the result panel shows a dropped blueprint with the loot (ID-209)', ()
   it('is on the page under the weapon row, as text', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    const h = createHud(root, noop, noop, noop, noop, noop);
     h.showResult(squadScreen(g0(), won(withBp)));
     const p = root.querySelector('.debrief-guns .gun-blueprint')!;
     expect(p.textContent).toBe(blueprintLine(rollBlueprint(withBp)!));
@@ -465,7 +465,7 @@ describe('the result panel shows a dropped blueprint with the loot (ID-209)', ()
     expect(screen.debrief!.drop!.blueprint).toBeUndefined();
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    const h = createHud(root, noop, noop, noop, noop, noop);
     h.showResult(screen);
     expect(root.querySelector('.gun-blueprint')).toBeNull();
   });
@@ -496,7 +496,7 @@ describe('the result screen’s stash count after a craft (ID-209)', () => {
   it('the shown tile, open or opened later, reads the new count', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    const hud = createHud(root, noop, noop, noop, noop, noop);
     hud.showResult(squadScreen(g, h));
     root.querySelector<HTMLButtonElement>('.gun-chip')!.click();
     expect(root.querySelector('.tile-stash')!.textContent).toMatch(/^Stash \d+\/40$/);

@@ -1,25 +1,24 @@
 // ID-100 (farming design, Part 3): skills in the horde-only build. Up to 2 picked before
-// each horde; 1 picked alone works twice as hard with the same cooldown; no cash, so they
+// each horde; 1 picked alone works twice as hard with the same cooldown; they
 // run on cooldown only; fight time, so their clocks stop during picks.
 import { describe, expect, it } from 'vitest';
 import { FIELD, SKILLS, SQUAD_SKILLS, START_SKILLS, STEP, type SkillId } from './data.ts';
-import { newGame, type GameState } from './game.ts';
+import type { GameState } from './game.ts';
 import { bombDamage } from './hordethrow.ts';
-import { skillPower } from './hordelookup.ts';
 import { tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
 import { skillPickPower, startSquadHorde, toggleSkill } from './hordeonly.ts';
 import { skillLeft, skillLock, useSkill } from './skills.ts';
-import { enemy } from './testing.ts';
+import { crewGame, enemy, noSpawns } from './testing.ts';
 
 const NOW = 1_700_000_000_000;
 
-const picked = (...pick: SkillId[]): GameState => ({ ...newGame(), skillPick: pick });
+const picked = (...pick: SkillId[]): GameState => ({ ...crewGame(), skillPick: pick });
 
 /** A horde-only fight with `pick`, nothing left to spawn. */
 function fight(...pick: SkillId[]): HordeState {
   const s = startSquadHorde(picked(...pick), 1, NOW);
-  s.toSpawn = 0;
+  noSpawns(s);
   s.enemies = [];
   return s;
 }
@@ -43,9 +42,9 @@ const hold = { hp: 10_000, maxHp: 10_000, stunnedUntil: 1e9 };
 describe('the skill pick (ID-100, ID-139)', () => {
   it('a new game starts with the Airstrike picked', () => {
     expect(START_SKILLS).toEqual(['airstrike']);
-    expect(newGame().skillPick).toEqual(['airstrike']);
+    expect(crewGame().skillPick).toEqual(['airstrike']);
     // Its own copy: a game never shares the constant.
-    expect(newGame().skillPick).not.toBe(START_SKILLS);
+    expect(crewGame().skillPick).not.toBe(START_SKILLS);
   });
 
   it('toggles the Airstrike in and out', () => {
@@ -89,14 +88,13 @@ describe('the skill pick (ID-100, ID-139)', () => {
 });
 
 describe('skills in a horde-only fight (ID-100, ID-139)', () => {
-  it('only the picked skills come in, free, at the pick’s power', () => {
+  it('only the picked skills come in, at the pick’s power', () => {
     const one = fight('airstrike');
     expect(one.skills).toEqual(['airstrike']);
-    expect(one.freeSkills).toEqual({ power: 2 });
-    expect(skillPower(one)).toBe(2);
+    expect(one.skillPower).toBe(2);
     const none = fight();
     expect(none.skills).toEqual([]);
-    expect(none.freeSkills).toEqual({ power: 1 });
+    expect(none.skillPower).toBe(1);
     expect(skillLock(none, 'airstrike')).toEqual({
       ok: false,
       code: 'research-skill',
@@ -111,21 +109,12 @@ describe('skills in a horde-only fight (ID-100, ID-139)', () => {
     expect(s.skills).toEqual([]);
   });
 
-  it('costs no cash: usable with none, and the cash stays put', () => {
+  it('is usable at once, then cooling down', () => {
     const s = fight('airstrike');
-    expect(s.cash).toBe(0);
     expect(skillLock(s, 'airstrike')).toBeNull();
     const after = used(s, 'airstrike');
-    expect(after.cash).toBe(0);
     expect(skillLeft(after, 'airstrike')).toBe(SKILLS.airstrike.cooldown);
     expect(skillLock(after, 'airstrike')).toEqual({ ok: false, code: 'not-ready' });
-  });
-
-  it('keeps the full game’s cost and 1× power when the fight is not horde-only', () => {
-    const s = fight('airstrike');
-    delete s.freeSkills;
-    expect(skillPower(s)).toBe(1);
-    expect(skillLock(s, 'airstrike')).toEqual({ ok: false, code: 'no-cash' });
   });
 
   it('the cooldown is the same at ×2', () => {
@@ -154,10 +143,10 @@ describe('skills in a horde-only fight (ID-100, ID-139)', () => {
       const after = landed(bombs);
       return 10_000 - after.enemies.find((x) => x.id === e.id)!.hp;
     };
-    const one = bombDamage({ ...fight('airstrike'), freeSkills: { power: 1 } });
+    const one = bombDamage({ ...fight('airstrike'), skillPower: 1 });
     expect(hit(fight('airstrike'))).toBeCloseTo(2 * one, 9);
     const plain = fight('airstrike');
-    plain.freeSkills = { power: 1 }; // as with two picked
+    plain.skillPower = 1; // as with two picked
     expect(hit(plain)).toBeCloseTo(one, 9);
   });
 

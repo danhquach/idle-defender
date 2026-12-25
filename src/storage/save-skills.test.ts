@@ -14,7 +14,7 @@ import { NOW, prePick } from './testing.ts';
 type Loose = any;
 
 const picked = (...pick: GameState['skillPick']): GameState => ({
-  ...newGame('horde'),
+  ...newGame(),
   skillPick: pick,
 });
 
@@ -42,7 +42,7 @@ describe('save: the skill pick (ID-100)', () => {
     const back = decodeSave(encodeSave(picked('airstrike'), NOW))!.game;
     const s = startSquadHorde(back, 1, NOW);
     expect(s.skills).toEqual(['airstrike']);
-    expect(s.freeSkills).toEqual({ power: 2 });
+    expect(s.skillPower).toBe(2);
   });
 
   it('a v15 save loads with a new game’s pick, and saves again as the current version', () => {

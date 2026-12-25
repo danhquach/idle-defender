@@ -5,7 +5,7 @@ import { layoutOf, newHorde, standing } from '../core/horde.ts';
 import { radiusOf } from '../core/hordefield.ts';
 import { newGame } from '../core/game.ts';
 import { SQUAD_SLOTS, startSquadHorde } from '../core/hordeonly.ts';
-import { enemy, setup, withPost, withTurret } from '../core/testing.ts';
+import { enemy, setup, withPost, withTurret, noSpawns } from '../core/testing.ts';
 import {
   depthSort,
   ENEMY_BODY,
@@ -175,7 +175,7 @@ describe('projection', () => {
     );
 
     it('a click on an empty firing-line slot lands on bare ground: the slot is fixed and undrawn', () => {
-      const s = startSquadHorde({ ...newGame('horde') }, 7, 0);
+      const s = startSquadHorde({ ...newGame() }, 7, 0);
       const free = s.posts.find((p) => p.defenderId === null)!;
       expect(fightHitAt(free.x, free.y, s)).toBeNull();
       // The survivor in a slot is still clicked.
@@ -418,7 +418,7 @@ describe('enemyHitAt: a click on a zombie as drawn (ID-160)', () => {
   const up = (x: number, y: number, z: number) => ({ x, y: y - (z * HEIGHT_SCALE) / TILT });
   const quiet = () => {
     const s = newHorde(1, setup());
-    s.toSpawn = 0;
+    noSpawns(s);
     return s;
   };
 

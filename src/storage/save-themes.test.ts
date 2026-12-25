@@ -1,6 +1,7 @@
 // ID-238: save version 26. Themed hordes: `themes` ({ seed, cleared }, written only when set) and a
 // first-clear gun's uid `t<k>`. Everything in it is untrusted: an allow-listed shape, a 32-bit
 // seed, known theme ids once each, and no more cleared than themed hordes beaten; a theme gun needs its theme cleared, an answering base and Military or better.
+import { crewGame } from '../core/testing.ts';
 import { describe, expect, it } from 'vitest';
 import { rollWeapon, type OwnedWeapon } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
@@ -29,7 +30,7 @@ function seedFor(id: ThemeId): number {
 
 /** A horde-only camp on Normal Horde next under theme seed, with extra on top. */
 function camp(next: number, seed: number, extra: Partial<GameState> = {}): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: next,
@@ -60,7 +61,7 @@ function reread(game: GameState, change: (g: Loose) => void = () => {}, v = SAVE
 describe('save: themed hordes (ID-238)', () => {
   it('is version 26, and a game with no theme seed writes no key', () => {
     expect(SAVE_VERSION).toBe(35);
-    const g = newGame('horde');
+    const g = newGame();
     expect('themes' in JSON.parse(encodeSave(g, NOW)).game).toBe(false);
     expect(reread(g)!.game).toEqual(g);
   });
@@ -84,7 +85,7 @@ describe('save: themed hordes (ID-238)', () => {
   it('a campaign save (the full game, no mode) with a cleared theme round-trips too', () => {
     const seed = seedFor('bloat');
     const g: GameState = {
-      ...newGame('full', seed),
+      ...crewGame(seed),
       hordeNumber: 16,
       themes: { seed, cleared: ['bloat'] },
     };
@@ -122,7 +123,7 @@ describe('save: themed hordes (ID-238)', () => {
   it('a campaign save (no mode) is bounded by its own horde number too', () => {
     const seed = 4;
     const full = (next: number, cleared: ThemeId[]): GameState => ({
-      ...newGame('full', seed),
+      ...crewGame(seed),
       hordeNumber: next,
       themes: { seed, cleared },
     });

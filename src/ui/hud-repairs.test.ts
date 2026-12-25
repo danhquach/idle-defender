@@ -3,12 +3,11 @@
 // counting its cost, used, or refused on a full wall; its key is F; it sits after Airstrike.
 import { describe, expect, it } from 'vitest';
 import { SKILL_IDS } from '../core/data.ts';
-import { newGame } from '../core/game.ts';
 import { newHorde } from '../core/horde.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { useRepairs } from '../core/skills.ts';
-import { setup } from '../core/testing.ts';
+import { crewGame, setup, noSpawns } from '../core/testing.ts';
 import { AUTO_KEY, fightKeyName, GUNSHIP_AUTO_KEY, SKILL_KEYS, SPEED_KEYS } from './hudbase.ts';
 import { createHud } from './hud.ts';
 import { REPAIRS_KEY, repairsButton } from './hudstatus.ts';
@@ -19,7 +18,7 @@ const noop = (): void => {};
 function mount() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+  const hud = createHud(root, noop, noop, noop, noop, noop);
   const button = root.querySelector<HTMLButtonElement>('.hud-repairs')!;
   const strike = root.querySelectorAll<HTMLButtonElement>('.hud-skill')[0]!;
   return { root, hud, button, strike };
@@ -27,8 +26,8 @@ function mount() {
 
 /** A fight with a Field Repairs charge (a Repair Crew pick, ID-352) and the wall hurt. */
 function hurt(): HordeState {
-  const s = newHorde(1, { ...setup(), harder: true, skills: [...SKILL_IDS] });
-  s.toSpawn = 0;
+  const s = newHorde(1, { ...setup(), skills: [...SKILL_IDS] });
+  noSpawns(s);
   s.repairsReady = true;
   const seg = s.layers[0]!.segments.find((g) => g.kind !== null)!;
   seg.hp = seg.maxHp / 2;
@@ -45,7 +44,7 @@ const spoken = (b: HTMLElement): string =>
 
 describe('the Field Repairs button (ID-231)', () => {
   it('view model: hidden, ready, counting, used and full-wall states', () => {
-    const none = newHorde(1, { ...setup(), harder: true });
+    const none = newHorde(1, setup());
     expect(repairsButton(none).hidden).toBe(true);
     const ready = repairsButton(hurt());
     expect(ready).toMatchObject({ hidden: false, label: 'Field Repairs', disabled: false });
@@ -99,11 +98,9 @@ describe('the Field Repairs button (ID-231)', () => {
     for (const squad of [false, true]) {
       const { hud, button } = mount();
       expect(button.hidden).toBe(true);
-      hud.update(
-        squad ? startSquadHorde(newGame(), 1, NOW) : newHorde(1, { ...setup(), harder: true }),
-      );
+      hud.update(squad ? startSquadHorde(crewGame(), 1, NOW) : newHorde(1, setup()));
       expect(button.hidden).toBe(true);
-      const s = squad ? { ...startSquadHorde(newGame(), 1, NOW), repairsReady: true } : hurt();
+      const s = squad ? { ...startSquadHorde(crewGame(), 1, NOW), repairsReady: true } : hurt();
       if (squad) {
         const seg = s.layers.flatMap((l) => l.segments).find((g) => g.kind !== null)!;
         seg.hp = seg.maxHp / 2;
@@ -143,7 +140,7 @@ describe('the Field Repairs button (ID-231)', () => {
     expect(button.classList.contains('hud-repairs-cost')).toBe(false);
     // Ready (card held, wall hurt): shown, plain. Absent (card not held): no button at all.
     expect(repairsButton(hurt())).toMatchObject({ hidden: false, spent: false, running: false });
-    expect(repairsButton(newHorde(1, { ...setup(), harder: true }))).toMatchObject({
+    expect(repairsButton(newHorde(1, setup()))).toMatchObject({
       hidden: true,
     });
   });

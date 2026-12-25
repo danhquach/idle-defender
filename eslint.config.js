@@ -65,8 +65,8 @@ const pureCore = {
 const maxFunction = (max) => ['error', { max, skipBlankLines: true, skipComments: true }];
 /** Files with a function over the cap, each capped at its longest one today. */
 const LONG_FUNCTIONS = {
-  'src/ui/app.ts': 1346, // start
-  'src/ui/hud.ts': 1704, // createHud
+  'src/ui/app.ts': 1337, // start
+  'src/ui/hud.ts': 1641, // createHud
   'src/ui/inventory.ts': 1144, // createInventory
   'src/ui/mapview.ts': 470, // createMapView
   'src/ui/menu.ts': 591, // createMenu

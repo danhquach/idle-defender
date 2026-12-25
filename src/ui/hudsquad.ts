@@ -636,7 +636,7 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
           ...(beaten
             ? [
                 {
-                  text: themeBeatenText(beaten.id, 'gun'),
+                  text: themeBeatenText(beaten.id),
                   tone: 'ok' as const,
                   event: true as const,
                   icon: THEMES[beaten.id].kind,

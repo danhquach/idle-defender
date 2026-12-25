@@ -129,7 +129,7 @@
   min-width: 0;
 }
 
-/* A swarm wave's banner (ID-099, ID-121), in the field's upper middle: through the break
+/* A swarm wave's banner (ID-099, ID-121), in the field's upper middle: in the seconds
    before it, "Swarm incoming" and a countdown, held still; when it hits, "Swarm!" bigger,
    solid red and pulsing, for its first seconds. */
 .hud-swarm {

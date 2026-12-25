@@ -151,14 +151,14 @@ describe('guns at equal Squad Power (ID-247)', () => {
     const w = capped.map((k) => c.wins[k]);
     // ID-343 MISSED: the title says every one-gun squad wins at least 6; the LMG won 5 of 20 at Nightmare 9
     // (Nightmare 1.38 / 1.4 / 1.42: 4 / 5 / 7, the mix 4 / 12 / 5) and at Hell 1 (5, whatever the Nightmare
-    // number) on the clock after the card rework. POWER.gun.lmg is shared with the wave path, so it stays.
+    // number) on the clock after the card rework. POWER.gun.lmg also feeds Recommended Power's inputs, so it stays.
     for (const k of ONE)
       expect(c.wins[k], JSON.stringify(c)).toBeGreaterThanOrEqual(k === 'lmg' ? 5 : 6);
     for (const k of capped) expect(c.wins[k], JSON.stringify(c)).toBeLessThanOrEqual(cap);
     // ID-365 (#735), restated in design §11: the spread is 11 at Nightmare 9 (11 / 8 / 18 Carbine / LMG / Shotgun on the 150 s clock; measured 10, so 1 win of margin; the
     // cap 18 leaves the Carbine and LMG 7 and 10 wins and the Shotgun none: the 18 was pinned by #736) and 13 at Hell 1 (12 / 8 / 19 with `TIMED.modeHp.hell` 0.97; measured 11, 2 wins of
-    // margin). The Shotgun may win all 20 at Hell 1 (it won 19), so its cap there is 20, no cap at all: the spread is what guards parity. The Shotgun squad leads in both because
-    // `POWER.gun.shotgun` 0.47 is shared with the wave path.
+    // margin). The Shotgun may win all 20 at Hell 1 (it won 19), so its cap there is 20, no cap at all: the spread is what guards parity. The Shotgun squad leads in both because `POWER.gun.shotgun`
+    // is 0.47.
     expect(Math.max(...w) - Math.min(...w), JSON.stringify(c)).toBeLessThanOrEqual(spread);
     console.log(`gun-parity ${name}: the Sniper squad won ${c.wins.sniper} of ${SEEDS}`);
   };

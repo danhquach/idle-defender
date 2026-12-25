@@ -194,7 +194,7 @@ export function setSkill(game: GameState, id: SkillId | null): DebugGame {
 /** Why the fight can't take a debug move now, or null when it can. */
 export function fightLock(s: HordeState): string | null {
   if (s.outcome !== 'fighting') return 'The fight is over';
-  if (s.offer !== null || s.replace !== null) return 'Pick first';
+  if (s.offer !== null) return 'Pick first';
   return null;
 }
 
@@ -253,8 +253,8 @@ export function downSurvivor(s: HordeState, id: string): DebugFight {
 }
 
 /**
- * Every enemy gone and none left to come, on the last wave: the fight's next step wins it by
- * its own rule. Gone, not killed, so the win pays no kill XP or cash the fight didn't earn.
+ * Every enemy gone and none left to come, the clock out: the fight's next step wins it by
+ * its own rule. Gone, not killed, so the win pays no kill XP the fight didn't earn.
  */
 export function winNow(s: HordeState): DebugFight {
   const lock = fightLock(s);
@@ -263,46 +263,40 @@ export function winNow(s: HordeState): DebugFight {
   next.enemies = [];
   next.focusId = null;
   next.toSpawn = 0;
-  if (next.timed) {
-    // A timed fight (ID-336): all sent, the clock at its end; `advanceClock` wins it by its rule.
-    next.timed.sent = next.timed.total;
-    next.timed.owed = 0;
-    next.timed.skip = Math.max(next.timed.skip ?? 0, next.timed.seconds - next.time);
-  } else {
-    next.wave = next.waveCount;
-  }
+  // All sent, the clock at its end; `advanceClock` wins it by its rule (ID-336).
+  next.timed.sent = next.timed.total;
+  next.timed.owed = 0;
+  next.timed.skip = Math.max(next.timed.skip ?? 0, next.timed.seconds - next.time);
   for (const b of next.bosses) if (b.id === null) b.id = next.nextEnemyId++;
   tickInPlace(next, STEP);
   return { ok: true, state: next };
 }
 
 /**
- * Jumps a timed fight's clock to 0:00 (ID-336): overtime starts at the next step, which spawns
+ * Jumps the fight's clock to 0:00 (ID-336): overtime starts at the next step, which spawns
  * nothing more (what is unsent is dropped) and brings any boss not yet come. The field is left
  * as it is. The clock moves by `timed.skip`, not `s.time`, so cooldowns and skill clocks don't.
  */
 export function jumpToZero(s: HordeState): DebugFight {
   const lock = fightLock(s);
   if (lock) return refuse(lock);
-  if (!s.timed) return refuse('Timed fights only');
   const next = structuredClone(s);
-  next.timed!.skip = Math.max(next.timed!.skip ?? 0, next.timed!.seconds - next.time);
+  next.timed.skip = Math.max(next.timed.skip ?? 0, next.timed.seconds - next.time);
   return { ok: true, state: next };
 }
 
 /**
- * Jumps a timed fight's clock forward to `t` seconds, clamped to 0..the clock's length (ID-366): the
+ * Jumps the fight's clock forward to `t` seconds, clamped to 0..the clock's length (ID-366): the
  * plain enemies the curve owed up to there come due at once (live cap permitting), and a boss
  * whose time has passed comes with the next step. A `t` at or before the clock is no move. Like
- * `jumpToZero` it moves `timed.skip`, not `s.time`. Refused outside a live timed fight.
+ * `jumpToZero` it moves `timed.skip`, not `s.time`. Refused outside a live fight.
  */
 export function jumpToClock(s: HordeState, t: number): DebugFight {
   const lock = fightLock(s);
   if (lock) return refuse(lock);
-  if (!s.timed) return refuse('Timed fights only');
   if (Number.isNaN(t)) return refuse('Not a clock time');
   const next = structuredClone(s);
-  const c = next.timed!;
+  const c = next.timed;
   const from = clockOf(next);
   const to = Math.min(c.seconds, Math.max(0, t));
   if (to <= from) return { ok: true, state: next };
@@ -318,7 +312,7 @@ export const SPAWN_SCALES = [0.25, 0.5, 1, 1.5, 2, 3, 4] as const;
 export type SpawnScale = (typeof SPAWN_SCALES)[number];
 
 /**
- * A timed fight's plain-enemy count set to `x` times `base` (the clock's unscaled total, noted when
+ * The fight's plain-enemy count set to `x` times `base` (the clock's unscaled total, noted when
  * the fight started), from the next spawn on. The curve's rate is rebuilt on `base × x` (`rate`), and
  * what is left to send is that count's share of the curve still to run, so the change never bunches
  * enemies at the clock's last step; what is sent stays sent (the total never falls below it) and
@@ -328,11 +322,10 @@ export type SpawnScale = (typeof SPAWN_SCALES)[number];
  */
 export function scaleSpawns(s: HordeState, base: number, x: number): DebugFight {
   if (!(SPAWN_SCALES as readonly number[]).includes(x)) return refuse('No such spawn amount');
-  if (!s.timed) return refuse('Timed fights only');
   if (s.outcome !== 'fighting') return refuse('The fight is over');
   if (clockOut(s)) return refuse('The clock is out');
   const next = structuredClone(s);
-  const c = next.timed!;
+  const c = next.timed;
   const t = clockOf(next);
   // The share of the curve already run: its weight over the steps before `t`.
   let done = 0;

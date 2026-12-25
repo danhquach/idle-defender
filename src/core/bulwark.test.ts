@@ -7,11 +7,11 @@ import { CARD, CARD_MAX_LEVEL } from './data.ts';
 import { coverOf, newHorde, tick } from './horde.ts';
 import type { HordeState, UpgradeId } from './hordetypes.ts';
 import { SQUAD_CARDS } from './hordeonly.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 
 function quiet(): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   for (const d of s.defenders) d.nextShotAt = 1e9;
   return s;
 }

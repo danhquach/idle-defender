@@ -6,12 +6,12 @@ import { newHorde, tick } from './horde.ts';
 import { shamblerHp } from './hordelookup.ts';
 import type { Bullet, HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns, atClock } from './testing.ts';
 
 /** Horde 1 with nothing to spawn, and a holding its fire: only hand-placed bullets fly. */
 function holding(): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders[0]!.nextShotAt = 1e9;
   return s;
 }
@@ -108,7 +108,7 @@ describe('damage numbers on enemies (ID-082)', () => {
         ...setup(),
         roster: [{ id: 'a', name: 'A', loadout: loadoutFrom('pistol'), xp: xpForLevel(100) }],
       });
-      s.toSpawn = 0;
+      noSpawns(s);
       enemy(s, { ...tough, x: 650 });
       const fired = tick(s, STEP);
       const b = fired.bullets[0]!;
@@ -123,7 +123,7 @@ describe('damage numbers on enemies (ID-082)', () => {
 
   it('a blade strike leaves one too', () => {
     const s = newHorde(1, setup());
-    s.toSpawn = 0;
+    noSpawns(s);
     s.defenders[0]!.loadout = loadoutFrom('knife');
     const e = enemy(s, { ...tough, x: 440 });
     const t = steps(s, 3);
@@ -175,7 +175,7 @@ describe('damage numbers on enemies (ID-082)', () => {
     t = steps(t, Math.ceil(DAMAGE_POP.keep / STEP) + 1);
     expect(t.pops).toEqual([]);
     const ended = holding();
-    ended.wave = ended.waveCount;
+    atClock(noSpawns(ended));
     ended.pops.push({ x: 1, y: 1, amount: 1, crit: false, on: 'wall', key: 'w0:0', at: 0 });
     const after = tick(ended, STEP);
     expect(after.outcome).toBe('won');
@@ -187,7 +187,7 @@ describe('damage numbers on the wall (ID-082)', () => {
   it('a blow on a segment leaves one over it, keyed by layer and row', () => {
     const s = newHorde(1, setup());
     s.defenders = [];
-    s.toSpawn = 0;
+    noSpawns(s);
     const row = START_BASE.gate;
     enemy(s, { x: 530, y: (row + 0.5) * SEGMENT_HEIGHT });
     const t = steps(s, Math.round(0.5 / STEP));
@@ -210,7 +210,7 @@ describe('damage numbers on the wall, at its last HP (ID-082)', () => {
   it('a blow that breaks a segment shows only the HP it had left', () => {
     const s = newHorde(1, setup());
     s.defenders = [];
-    s.toSpawn = 0;
+    noSpawns(s);
     const row = START_BASE.gate;
     s.layers[0]!.segments[row]!.hp = 3;
     enemy(s, { x: 530, y: (row + 0.5) * SEGMENT_HEIGHT });

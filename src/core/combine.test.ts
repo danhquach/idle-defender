@@ -18,7 +18,7 @@ const gun = (
 
 /** A horde-only game at Horde 9 with two survivors and `stash` in the stash. */
 function game(stash: OwnedWeapon[], tech?: TechId[]): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     ...(tech ? { tech } : {}),

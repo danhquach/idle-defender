@@ -32,7 +32,7 @@ const CASES = [
 ] as const;
 
 function camp(mode: 'hell' | 'nightmare', horde: number): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 51,

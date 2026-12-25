@@ -5,7 +5,6 @@ import {
   SQUAD_CAP,
   SQUAD_SKILLS,
   ENEMY_TRAITS,
-  THEME,
   THEMES,
   type EnemyKind,
   type GunClass,
@@ -225,9 +224,8 @@ export function themeWarning(
     : null;
 }
 
-/** The result chip for a theme's first clear (ID-238): "Iron Wall beaten · reward gun" or "· +10 Genes". */
-export const themeBeatenText = (id: ThemeId, reward: 'gun' | 'genes'): string =>
-  `${THEME_NAME[id]} beaten · ${reward === 'gun' ? 'reward gun' : `+${THEME.genes} Genes`}`;
+/** The result chip for a theme's first clear (ID-238): "Iron Wall beaten · reward gun". */
+export const themeBeatenText = (id: ThemeId): string => `${THEME_NAME[id]} beaten · reward gun`;
 
 /**
  * The mode switch (ID-218): Normal, Nightmare and Hell once Nightmare is unlocked, each

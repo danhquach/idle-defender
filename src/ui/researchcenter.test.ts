@@ -34,7 +34,7 @@ import {
 } from './cardblockpicker.ts';
 
 const game = (scrap: number, tech: TechId[] = []): GameState => {
-  const g = newGame('horde');
+  const g = newGame();
   return { ...g, stock: { ...g.stock, scrap }, ...(tech.length > 0 ? { tech } : {}) };
 };
 

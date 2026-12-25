@@ -16,9 +16,9 @@ import { ADDON_TEXT, CARD_NAME, cardIndexHeading, unlockedLine, unlockLine } fro
 
 /** Cards a fresh save has locked: 1 boss, 6 mode, 3 Tier 4. */
 const LOCKED_FRESH = 10;
-const FRESH: GameState = newGame('horde');
+const FRESH: GameState = newGame();
 const LATE: GameState = {
-  ...newGame('horde'),
+  ...newGame(),
   hordeNumber: 61,
   modes: { nightmare: 51, hell: 31 },
   tech: [...TECH_IDS],

@@ -10,10 +10,10 @@ import {
   WEAPONS,
   type WeaponId,
 } from './data.ts';
-import { equip, newGame } from './game.ts';
+import { equip } from './game.ts';
 import { newHorde, tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
-import { enemy, setup } from './testing.ts';
+import { crewGame, enemy, setup, noSpawns } from './testing.ts';
 
 const GUNS = ['smg', 'rifle', 'shotgun', 'lmg', 'sniper'] as const;
 const owned = (base: WeaponId, affixes: OwnedWeapon['affixes'] = []): OwnedWeapon => ({
@@ -30,7 +30,7 @@ function armed(gun: WeaponId, seed = 1): HordeState {
     ...base,
     roster: [{ id: 'a', name: 'A', loadout: { primary: owned(gun), secondary: null, item: null } }],
   });
-  s.toSpawn = 0;
+  noSpawns(s);
   return s;
 }
 const deg = (dy: number, dx: number): number => (Math.atan2(dy, dx) * 180) / Math.PI;
@@ -68,8 +68,8 @@ describe('the specialised guns', () => {
   it('cannot be equipped by id, only as an owned weapon', () => {
     const asPrimary = { primary: 'smg', secondary: null, item: null } as never;
     const asSecondary = { primary: 'pistol', secondary: 'lmg', item: null } as never;
-    expect(() => equip(newGame(), 'bob', asPrimary)).toThrow(RangeError);
-    expect(() => equip(newGame(), 'bob', asSecondary)).toThrow(RangeError);
+    expect(() => equip(crewGame(), 'bob', asPrimary)).toThrow(RangeError);
+    expect(() => equip(crewGame(), 'bob', asSecondary)).toThrow(RangeError);
   });
 
   it('a Pump Shotgun round is 4 pellets of its damage each, from one trigger and one flash', () => {

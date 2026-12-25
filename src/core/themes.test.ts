@@ -1,6 +1,6 @@
 // ID-238 (design §9, "Themed hordes"): which hordes are themed, which theme a horde brings
 // (a pure pick from the save's seed), that a themed horde keeps the plain horde's total HP and
-// XP, the first-clear reward, and the campaign's Genes.
+// XP, and the first-clear reward.
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -53,7 +53,7 @@ const MODES: readonly Mode[] = MODE_IDS;
 
 /** A horde-only game with `n` survivors at Normal Horde `next`, theme seed `seed`. */
 function squadGame(n: number, next: number, seed = 0, armoury: OwnedWeapon[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: next,
@@ -257,7 +257,7 @@ describe('a themed horde at equal total HP', () => {
       // On the clock (ID-341) the budget carries the theme's count: all of it is one pool to send.
       const want = timedBudget(15, false, themeScale(id, 15, false).count);
       expect(themed.toSpawn).toBe(want);
-      expect(themed.timed!.total).toBe(want);
+      expect(themed.timed.total).toBe(want);
       expect(themed.toSpawn).not.toBe(plain.toSpawn);
       // The wire's first row is sized for it (as for a plain horde of that many).
       expect(themed.wire[0]!.max).toBeGreaterThan(0);

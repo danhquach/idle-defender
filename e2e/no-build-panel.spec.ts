@@ -22,7 +22,7 @@ const PHONES: readonly [string, number, number][] = [
   ['phone landscape 667', 667, 375],
 ];
 
-const RAW = encodeSave(newGame('horde'), 1_800_000_000_000);
+const RAW = encodeSave(newGame(), 1_800_000_000_000);
 // A save the reader rejects would start a new game and test nothing: fail here instead.
 if (!decodeSave(RAW)) throw new Error('save rejected');
 

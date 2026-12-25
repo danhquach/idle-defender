@@ -29,7 +29,7 @@ const HORDE = 8;
 
 /** Horde 8, six survivors on the free pistol (four fight, two wait), a stash of better guns, the switch on. */
 function camp(on: boolean): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const survivors = [1, 2, 3, 4, 5, 6].map((no) => recruit(no));
   const stash = [
     ['h1', 'rifle', 'relic', 7],

@@ -34,7 +34,7 @@ function hell(
   bench: RosterDefender[] = [],
   stash: Held[] = [],
 ): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     mode: 'hell',

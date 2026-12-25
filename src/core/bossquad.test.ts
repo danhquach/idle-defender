@@ -1,7 +1,7 @@
 // ID-338: timed hordes, boss scaling and the three squad skills (design "Timed hordes" part 5, row T3).
 // On a timed horde every repeating boss skill's clock shortens by horde (the wind-up stays 1.2 s),
 // later bosses carry one squad skill (Toxic Bomb, Howl, Fling) that aims at the survivors, and each
-// has its counter. The full game (no clock) is untouched by them.
+// has its counter.
 import { describe, expect, it } from 'vitest';
 import { newBase } from './base.ts';
 import { chooseCard, eligible } from './cards.ts';
@@ -37,10 +37,10 @@ import { enemy, horror, setup, withTurret } from './testing.ts';
 import { timedWon } from './timedhorde.ts';
 import { hordeBosses } from './waves.ts';
 
-/** Horde n under the harder rules, timed, nothing more to spawn, nobody firing. */
+/** Horde n, nothing more to spawn, nobody firing. */
 function quiet(n = 1, over: Partial<HordeSetup> = {}): HordeState {
-  const s = newHorde(1, { ...setup(), hordeNumber: n, harder: true, ...over });
-  s.timed!.sent = s.timed!.total;
+  const s = newHorde(1, { ...setup(), hordeNumber: n, ...over });
+  s.timed.sent = s.timed.total;
   s.toSpawn = 0;
   for (const d of s.defenders) d.nextShotAt = 1e9;
   return s;
@@ -52,8 +52,8 @@ function run(s: HordeState, seconds: number): HordeState {
 }
 const one = (s: HordeState, id: number): Enemy => s.enemies.find((e) => e.id === id)!;
 /** The skills each of horde n's Mutated Horrors carries when it is fought timed. */
-const skillsAt = (n: number, bosses = hordeBosses(n, true)): BossSkill[][] =>
-  newHorde(1, { ...setup(), hordeNumber: n, harder: true, bosses }).bosses.map((b) => b.skills);
+const skillsAt = (n: number, bosses = hordeBosses(n)): BossSkill[][] =>
+  newHorde(1, { ...setup(), hordeNumber: n, bosses }).bosses.map((b) => b.skills);
 const squadOf = (skills: BossSkill[]): BossSkill[] =>
   skills.filter((k) => (BOSS_SQUAD_SKILLS as readonly BossSkill[]).includes(k));
 const modeSkills = (mode: Mode, local: number): BossSkill[][] =>
@@ -222,8 +222,8 @@ describe('who has which skill (part 5)', () => {
   it('a mini-boss never has one, at any horde', () => {
     let seen = 0;
     for (let n = 1; n <= 200; n++) {
-      const bosses = hordeBosses(n, true);
-      const s = newHorde(1, { ...setup(), hordeNumber: n, harder: true, bosses });
+      const bosses = hordeBosses(n);
+      const s = newHorde(1, { ...setup(), hordeNumber: n, bosses });
       for (const b of s.bosses.filter((x) => x.elite)) {
         seen++;
         expect(squadOf(b.skills), 'Horde ' + n).toEqual([]);
@@ -261,14 +261,6 @@ describe('who has which skill (part 5)', () => {
       40,
     );
     expect(forty.map((b) => squadOf(b.skills))).toEqual([['fling'], [], ['toxic']]);
-  });
-
-  it('the full game: no squad skill at any horde, the bosses as hordeBosses has them', () => {
-    for (let n = 10; n <= 200; n += 10) {
-      const s = newHorde(1, { ...setup(), hordeNumber: n });
-      expect(s.bosses.map((b) => b.skills)).toEqual(hordeBosses(n, false).map((b) => b.skills));
-      expect(JSON.stringify(s)).not.toMatch(/"(toxic|howl|fling)"/);
-    }
   });
 });
 
@@ -795,7 +787,7 @@ describe('Fling', () => {
   it('a thrown enemy in the air at 0:00 still has to land and die before the win', () => {
     const s = quiet(1);
     s.bosses = [];
-    s.time = s.timed!.seconds + 1;
+    s.time = s.timed.seconds + 1;
     expect(timedWon(s)).toBe(true);
     s.flung = [
       {
@@ -865,20 +857,5 @@ describe('Gas Masks’ offer rule', () => {
     expect(eligible(pooled(['roar', 'howl']), 'gas-masks')).toBe(false);
     expect(eligible(pooled(['roar', 'fling']), 'gas-masks')).toBe(false);
     expect(eligible(pooled(['roar']), 'gas-masks')).toBe(false);
-  });
-});
-
-describe('the full game adds nothing', () => {
-  it('a boss fight carries no squad key and no scaled clock', () => {
-    const s = newHorde(1, { ...setup(), hordeNumber: 50 });
-    s.toSpawn = 0;
-    for (const d of s.defenders) d.nextShotAt = 1e9;
-    const boss = horror(s, ['charge', 'roar'], {}, { nextAt: 1 });
-    const t = run(s, 1.1);
-    const h = one(t, boss.id).horror!;
-    expect(h.next.charge! - h.fired.charge!).toBeCloseTo(HORROR.charge.every, 9);
-    expect(h.next.roar! - h.fired.roar!).toBeCloseTo(BOSS_SKILL.roar.every, 9);
-    expect(JSON.stringify(t)).not.toMatch(/"(drums|fumes|flung|stunImmuneUntil|drum|grab|hold)":/);
-    expect(t.defenders.every((d) => !('stunnedUntil' in d))).toBe(true);
   });
 });

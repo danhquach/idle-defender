@@ -29,7 +29,7 @@ const gun = (uid: string, extra: Partial<OwnedWeapon> = {}): OwnedWeapon => ({
 });
 
 function camp(stash: OwnedWeapon[], scrap = 1000, held: OwnedWeapon | null = null): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const who: RosterDefender[] = [recruit(1), recruit(2)];
   if (held) who[0] = { ...who[0]!, loadout: { ...who[0]!.loadout, primary: held } };
   return {

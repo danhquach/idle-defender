@@ -42,13 +42,11 @@ export const speedScale = (n: number): number =>
 export const armourScale = (n: number): number =>
   (1 + TIMED.armour.step) ** Math.max(0, n - TIMED.armour.from);
 
-/** A fight's walk factor: `speedScale` on a timed horde, 1 on the wave path. */
-export const walkOf = (s: Pick<HordeState, 'timed' | 'hordeNumber'>): number =>
-  s.timed ? speedScale(s.hordeNumber) : 1;
+/** A fight's walk factor: `speedScale` of its horde. */
+export const walkOf = (s: Pick<HordeState, 'hordeNumber'>): number => speedScale(s.hordeNumber);
 
-/** A fight's armour factor: `armourScale` on a timed horde, 1 on the wave path. */
-export const armourOf = (s: Pick<HordeState, 'timed' | 'hordeNumber'>): number =>
-  s.timed ? armourScale(s.hordeNumber) : 1;
+/** A fight's armour factor: `armourScale` of its horde. */
+export const armourOf = (s: Pick<HordeState, 'hordeNumber'>): number => armourScale(s.hordeNumber);
 
 /** The plain enemies a horde sends (`N`): `count` is a theme's, 1 on a plain horde. */
 export const timedBudget = (n: number, boss: boolean, count = 1): number =>
@@ -148,11 +146,11 @@ export function dueWithin(c: TimedClock, t: number, window: number): number {
 
 /** The fight's clock: its own time plus what a debug jump added. */
 export const clockOf = (s: Pick<HordeState, 'time' | 'timed'>): number =>
-  s.time + (s.timed?.skip ?? 0);
+  s.time + (s.timed.skip ?? 0);
 
 /** Whether the clock has run out (the horde is in overtime). */
 export const clockOut = (s: Pick<HordeState, 'time' | 'timed'>): boolean =>
-  s.timed !== undefined && clockOf(s) >= s.timed.seconds - EPS;
+  clockOf(s) >= s.timed.seconds - EPS;
 
 /** The stage (1-based) at clock time `t`: the clock cut into `stages` equal parts. */
 export const stageAt = (seconds: number, stages: number, t: number): number =>
@@ -162,7 +160,7 @@ export const stageAt = (seconds: number, stages: number, t: number): number =>
 export function stagesHeld(
   s: Pick<HordeState, 'time' | 'timed' | 'waveCount' | 'outcome'>,
 ): number {
-  const c = s.timed!;
+  const c = s.timed;
   if (s.outcome === 'won' || clockOut(s)) return s.waveCount;
   return Math.floor((clockOf(s) * s.waveCount) / c.seconds + EPS);
 }
@@ -175,7 +173,7 @@ export const timedWon = (
 
 /** Seconds past the clock's end. */
 export const overtimeOf = (s: Pick<HordeState, 'time' | 'timed'>): number =>
-  s.timed ? Math.max(0, clockOf(s) - s.timed.seconds) : 0;
+  Math.max(0, clockOf(s) - s.timed.seconds);
 
 /**
  * When a boss or mini-boss comes, in seconds: the last Horror `TIMED.bossAt` in, each earlier one
@@ -210,7 +208,7 @@ function todayXp(n: number): number {
   let xp = 0;
   for (let w = 1; w <= waveCount(n); w++) {
     const swarm = swarmWave(n, w);
-    xp += waveSize(n, w, true) * (swarm ? SWARM.size : 1) * meanXp(waveMix(n, swarm));
+    xp += waveSize(n, w) * (swarm ? SWARM.size : 1) * meanXp(waveMix(n, swarm));
   }
   return xp;
 }
@@ -244,7 +242,7 @@ export const xpScale = (n: number, boss: boolean): number =>
 export const wireCrowd = (
   s: Pick<HordeState, 'time' | 'timed' | 'enemies'>,
   window: number,
-): number => s.enemies.length + dueWithin(s.timed!, clockOf(s), window);
+): number => s.enemies.length + dueWithin(s.timed, clockOf(s), window);
 
 /** A new horde's clock; a theme multiplies the budget by its `count` and the XP by its own scale. */
 export function newClock(n: number, boss: boolean, theme?: ThemeId): TimedClock {
@@ -260,6 +258,6 @@ export function newClock(n: number, boss: boolean, theme?: ThemeId): TimedClock 
   };
 }
 
-/** HP factor for a Shambler's base scale on the clock; the fight's `hpScale` or the full game's. */
+/** HP factor for a Shambler's base scale on the clock: the fight's `hpScale`, else `baseScale`. */
 export const timedScale = (s: Pick<HordeState, 'hordeNumber' | 'hpScale'>): number =>
   s.hpScale ?? baseScale(s.hordeNumber);

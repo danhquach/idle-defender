@@ -19,7 +19,7 @@ import { newHorde, tick } from './horde.ts';
 import type { HordeState, UpgradeId } from './hordetypes.ts';
 import { SQUAD_CARDS } from './hordeonly.ts';
 import { damageTaken, xpForLevel } from './stats.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 import { recruit } from './camp.ts';
 import { newGame, type GameState, type RosterDefender } from './game.ts';
 import { startSquadHorde } from './hordeonly.ts';
@@ -39,7 +39,7 @@ function picked(s: HordeState, id: UpgradeId, times: number): HordeState {
 /** Horde 1 with nothing to spawn and defender a alone on the field, at survivor level `rank`. */
 function alone(rank = 1): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders = s.defenders.slice(0, 1);
   s.defenders[0]!.xp = xpForLevel(rank);
   return s;
@@ -249,7 +249,7 @@ describe('Vests & Medkits (ID-354)', () => {
 
     it('heals each survivor on the line once, the one hit', () => {
       let s = picked(newHorde(1, setup()), ID, 1);
-      s.toSpawn = 0;
+      noSpawns(s);
       const second = structuredClone(s.defenders[0]!);
       Object.assign(second, {
         id: 'second',
@@ -297,7 +297,7 @@ describe('Vests & Medkits (ID-354)', () => {
 
     it('a survivor swapped in (ID-148) has a medkit of their own', () => {
       const person = (no: number): RosterDefender => ({ ...recruit(no), job: 'police' });
-      const g0 = newGame('horde');
+      const g0 = newGame();
       const squad = [1, 2, 3, 4, 5, 6].map(person);
       const game: GameState = {
         ...g0,
@@ -307,7 +307,7 @@ describe('Vests & Medkits (ID-354)', () => {
         camp: { ...g0.camp, recruits: 7 },
       };
       let h = picked(startSquadHorde(game, 1, 1_700_000_000_000), ID, 1);
-      h.toSpawn = 0;
+      noSpawns(h);
       const first = h.defenders.find((d) => d.id === 'recruit-2')!;
       first.hp = first.maxHp * CARD.vests.below + 1;
       h = struck(h, h.defenders.indexOf(first));

@@ -27,14 +27,14 @@ import { drawScene } from './render.ts';
 import { reloadShare } from './renderdefender.ts';
 import { BASE_ART, GUNNER_LOOKS, THROW_LOOKS, lookOf, type ArtId } from './sprites.ts';
 import { recorder, CAM, VIEW, stubCanvas, geometry, PUFF } from './rendertesting.ts';
-import { fieldHorde } from '../core/testing.ts';
+import { crewGame, fieldHorde } from '../core/testing.ts';
 
 describe('the horde-only fight (ID-068)', () => {
   beforeEach(stubCanvas);
   afterEach(() => vi.unstubAllGlobals());
 
   const squadScene = (n: number): Scene => {
-    const g = newGame('horde');
+    const g = newGame();
     const roster = Array.from({ length: n }, (_, i) => ({ ...recruit(i + 1), xp: 0 }));
     return startSquadHorde({ ...g, roster, camp: { ...g.camp, recruits: n } }, 7, 0);
   };
@@ -336,22 +336,6 @@ describe('the horde-only fight (ID-068)', () => {
       expect(Math.min(...bars)).toBeGreaterThan(fills.map((f) => f.style).lastIndexOf('arc'));
     });
 
-    it("shows a non-plain defender's only while their HP bar does", () => {
-      const game = newGame();
-      const h = fieldHorde(game, 1);
-      const d = holding(
-        h.defenders.find((x) => h.posts.some((p) => p.id === x.postId))!,
-        smg,
-        15,
-      );
-      expect(fillsOf({ ...h, defenders: [d] }).filter(ammoFills)).toEqual([]);
-      const hurt = fillsOf({ ...h, defenders: [{ ...d, hp: d.maxHp / 2 }] });
-      expect(hurt.find((f) => f.style === DARK)!.w).toBeCloseTo(
-        hurt.find((f) => f.style === '#c43b3b')!.w,
-        9,
-      );
-    });
-
     it('lifts the name plate and its bubble box clear of both bars at any zoom', () => {
       const base = squadScene(1);
       const d = holding(base.defenders[0]!, shotgun, 6);
@@ -430,7 +414,7 @@ describe('the horde-only fight (ID-068)', () => {
     });
 
     it('tags a non-plain defender over their title badge spot too', () => {
-      const game = newGame();
+      const game = crewGame();
       const h = fieldHorde(game, 1);
       const cam = frameCamera({ w: 1280, h: 720 });
       const fight = tagged(h, cam);
@@ -440,7 +424,7 @@ describe('the horde-only fight (ID-068)', () => {
     });
 
     it('names every defender by name alone, whatever their level: titles are parked (ID-084)', () => {
-      const game = newGame();
+      const game = crewGame();
       const h = fieldHorde(game, 1);
       const d = h.defenders.find((x) => h.posts.some((p) => p.id === x.postId))!;
       const statted = { ...d, xp: 1e6 };
@@ -607,7 +591,7 @@ describe('the horde-only fight (ID-068)', () => {
     });
 
     it("sits over a non-plain defender's titled name plate the same way", () => {
-      const game = newGame();
+      const game = crewGame();
       const h = fieldHorde(game, 1);
       const i = h.defenders.findIndex((x) => h.posts.some((p) => p.id === x.postId));
       const d = h.defenders[i]!;

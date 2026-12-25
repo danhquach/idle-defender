@@ -1,13 +1,23 @@
 // Design §9 (ID-024): boss hordes, the Mutated Horror and its three abilities.
 import { describe, expect, it } from 'vitest';
 import { newBase } from './base.ts';
-import { ENEMIES, HORROR, SEGMENT_HEIGHT, START_BASE, STEP, WEAPONS } from './data.ts';
+import {
+  BOSS_SKILL,
+  ENEMIES,
+  HORROR,
+  SEGMENT_HEIGHT,
+  START_BASE,
+  STEP,
+  TIMED,
+  WEAPONS,
+} from './data.ts';
 import { hitDamage } from './hordeshots.ts';
+import { shamblerHp } from './hordelookup.ts';
 import { newHorde, standing, tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
-import { horror, setup, withPost } from './testing.ts';
-import { enemyHp, horrorAbility, kindFor, waveCount, waveSize } from './waves.ts';
+import { horror, setup, withPost, noSpawns, atClock } from './testing.ts';
+import { enemyHp, hordeBosses, horrorAbility, kindFor, waveCount, waveSize } from './waves.ts';
 
 /** Row 4's middle: level with defender a on the upper tower (420, 360). */
 const ROW4 = 4.5 * SEGMENT_HEIGHT;
@@ -15,7 +25,7 @@ const ROW4 = 4.5 * SEGMENT_HEIGHT;
 /** Horde 1 with nothing left to spawn; defender a on the upper tower never fires. */
 function quiet(): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders[0]!.nextShotAt = 1e9;
   return s;
 }
@@ -26,12 +36,10 @@ function run(s: HordeState, seconds: number): HordeState {
   return t;
 }
 const one = (s: HordeState, id: number) => s.enemies.find((e) => e.id === id);
-/** Horde `n` at the start of its last wave. */
-function lastWave(n: number, seed = 1): HordeState {
+/** Horde `n` with the clock at the time its last boss comes. */
+function bossDue(n: number, seed = 1): HordeState {
   const s = newHorde(seed, { ...setup(), hordeNumber: n });
-  s.wave = s.waveCount;
-  s.toSpawn = waveSize(n, s.wave);
-  return s;
+  return atClock(s, s.bosses.at(-1)?.at ?? s.timed.seconds - 1);
 }
 
 describe('boss hordes', () => {
@@ -47,27 +55,30 @@ describe('boss hordes', () => {
       'regen',
     ]);
     expect(() => horrorAbility(0)).toThrow(RangeError);
-    expect(newHorde(1, { ...setup(), hordeNumber: 20 }).bosses.map((b) => b.skills)).toEqual([
-      ['charge'],
-    ]);
-    expect(newHorde(1, { ...setup(), hordeNumber: 9 }).bosses).toEqual([]);
+    const horrorsOf = (n: number) =>
+      newHorde(1, { ...setup(), hordeNumber: n }).bosses.filter((b) => !b.elite);
+    expect(horrorsOf(20).length).toBeGreaterThan(0);
+    expect(horrorsOf(9)).toEqual([]);
   });
 
-  it('the Horror comes with the first spawn of the last wave, once, at that wave’s HP', () => {
-    const early = newHorde(1, { ...setup(), hordeNumber: 10 });
-    early.wave = early.waveCount - 1;
+  it('the Horror comes at its time on the clock, once, at its stage’s HP', () => {
+    const early = bossDue(10);
+    atClock(early, early.bosses[0]!.at! - 6);
     expect(run(early, 5).enemies.some((e) => e.kind === 'horror')).toBe(false);
 
-    const s = lastWave(10);
+    const s = bossDue(10);
     const first = tick(s, STEP);
     const horrors = first.enemies.filter((e) => e.kind === 'horror');
     expect(horrors).toHaveLength(1);
-    expect(horrors[0]!.maxHp).toBe(enemyHp('horror', 10, waveCount(10)));
-    expect(horrors[0]!.horror?.skills).toEqual(['brood']);
+    const [spec] = hordeBosses(10);
+    expect(horrors[0]!.maxHp).toBe(
+      Math.round(enemyHp('horror', 10, waveCount(10)) * TIMED.bossHp * spec!.hp),
+    );
+    expect(horrors[0]!.horror?.skills.slice(0, spec!.skills.length)).toEqual(spec!.skills);
     expect(first.bosses[0]!.id).toBe(horrors[0]!.id);
     expect(run(first, 10).enemies.filter((e) => e.kind === 'horror')).toHaveLength(1);
 
-    expect(run(lastWave(9), 10).enemies.some((e) => e.kind === 'horror')).toBe(false);
+    expect(run(bossDue(9), 10).enemies.some((e) => e.kind === 'horror')).toBe(false);
   });
 
   it('the random mix never rolls a Horror', () => {
@@ -77,17 +88,16 @@ describe('boss hordes', () => {
   });
 
   it('a boss horde is won only once its Horror has come and is dead; the kill pays', () => {
-    const s = lastWave(10);
-    s.toSpawn = 0;
+    const s = atClock(newHorde(1, { ...setup(), hordeNumber: 10 }));
+    s.timed.sent = s.timed.total;
     const t = tick(s, STEP);
     expect(t.outcome).toBe('fighting');
     const boss = t.enemies.find((e) => e.kind === 'horror')!;
     boss.hp = 0;
-    const { xp, cash } = t;
+    const { xp } = t;
     const won = tick(t, STEP);
     expect(won.outcome).toBe('won');
     expect(won.xp).toBe(xp + ENEMIES.horror.xp);
-    expect(won.cash).toBe(cash + ENEMIES.horror.cash);
   });
 
   it('armour takes some damage off each bullet, never below the minimum', () => {
@@ -100,7 +110,7 @@ describe('boss hordes', () => {
     const gate = START_BASE.gate;
     const built = withPost(newBase(), 'wall-walk', 0, gate);
     const s = newHorde(1, { ...setup(), base: built });
-    s.toSpawn = 0;
+    noSpawns(s);
     s.defenders = [];
     for (const p of s.posts) p.defenderId = null;
     const post = s.posts.find((p) => p.kind === 'wall-walk')!;
@@ -112,7 +122,7 @@ describe('boss hordes', () => {
 });
 
 describe('Broodmother', () => {
-  it("brings Shamblers at this wave's HP beside it on its clock; they pay like any Shambler", () => {
+  it("brings Shamblers at the horde's HP beside it on its clock; they pay like any Shambler", () => {
     const s = quiet();
     const h = horror(s, 'brood');
     let t = run(s, 0.9);
@@ -123,17 +133,17 @@ describe('Broodmother', () => {
     const at = one(t, h.id)!;
     for (const e of brood) {
       expect(e.kind).toBe('shambler');
-      expect(e.maxHp).toBe(enemyHp('shambler', 1, 1));
+      expect(e.maxHp).toBe(shamblerHp(t));
       expect(Math.abs(e.x - at.x)).toBeLessThan(5);
       expect(e.inCamp).toBe(false);
     }
     t = run(t, HORROR.brood.every);
-    expect(t.enemies).toHaveLength(1 + 2 * HORROR.brood.count);
-    const { xp, cash } = t;
+    // Each brood is bigger than the one before.
+    expect(t.enemies).toHaveLength(1 + 2 * HORROR.brood.count + BOSS_SKILL.broodGrow);
+    const { xp } = t;
     t.enemies.find((e) => e.kind === 'shambler')!.hp = 0;
     t = tick(t, STEP);
     expect(t.xp).toBe(xp + ENEMIES.shambler.xp);
-    expect(t.cash).toBe(cash + ENEMIES.shambler.cash);
   });
 
   it('a brood born in the camp is in the camp', () => {
@@ -246,14 +256,14 @@ describe('ability clocks', () => {
 
 describe('a boss horde', () => {
   it('is seeded: the same seed plays the same, another differs', () => {
-    const a = run(lastWave(10, 7), 30);
-    expect(run(lastWave(10, 7), 30)).toEqual(a);
-    expect(run(lastWave(10, 8), 30)).not.toEqual(a);
+    const a = run(bossDue(10, 7), 30);
+    expect(run(bossDue(10, 7), 30)).toEqual(a);
+    expect(run(bossDue(10, 8), 30)).not.toEqual(a);
   });
 
-  it("a Broodmother's brood and a full last wave cost well under the 33 ms step", () => {
-    // An unhurt defender who never fires: the whole wave and its brood stay on the field.
-    const s = lastWave(10);
+  it("a Broodmother's brood and a full field cost well under the 33 ms step", () => {
+    // An unhurt defender who never fires: the spawns and the brood stay on the field.
+    const s = bossDue(10);
     Object.assign(s.defenders[0]!, { hp: 1e9, maxHp: 1e9, nextShotAt: 1e9 });
     let t = run(s, 80);
     for (const e of t.enemies.filter((x) => x.horror)) e.horror!.next.brood = t.time;

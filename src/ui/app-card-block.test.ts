@@ -102,7 +102,7 @@ describe('Card Block through the app (ID-334)', () => {
     /** Rewrites the saved JSON before it loads (a v32 save, say). */
     poke: (save: { v: number; game: { tech?: unknown } }) => void = () => {},
   ) {
-    const g = newGame('horde');
+    const g = newGame();
     const roster = [1, 2, 3, 4].map((no) => recruit(no));
     const camp: GameState = {
       ...g,

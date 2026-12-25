@@ -23,7 +23,7 @@ const gun = (uid: string, step?: number): OwnedWeapon => ({
 
 /** A camp with a stepped stash gun, a stepped held gun and a stepped bench gun. */
 function camp(): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const [a, b] = [recruit(1), recruit(2)] as const;
   return {
     ...g,

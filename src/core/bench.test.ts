@@ -1,6 +1,7 @@
 // The bench and rest (ID-147, ID-155): the camp grows past the squad's 6 by a seeded chance,
 // the squad is picked from it, and a survivor downed in a won fight rests a horde unless the
 // camp's Paramedics patch them up, counted down per horde played.
+import { crewGame } from './testing.ts';
 import { describe, expect, it } from 'vitest';
 import { rollWeapon } from './armoury.ts';
 import { recruit } from './camp.ts';
@@ -46,7 +47,7 @@ const person = (no: number, extra: Partial<RosterDefender> = {}): RosterDefender
 
 /** A horde-only camp at Horde `horde`: `squad` in the squad, `bench` on the bench. */
 function campGame(squad: RosterDefender[], bench: RosterDefender[] = [], horde = 3): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: horde,
@@ -81,7 +82,6 @@ function ended(
         defender: { id: d.id, name: d.name, loadout: d.loadout },
         postId: d.postId,
         at: 0,
-        offered: false,
         by: null,
       });
     } else d.hp = d.maxHp * v;
@@ -123,7 +123,7 @@ describe('new survivors past 6 (ID-147)', () => {
       expect(joiners(full, seed)).toEqual([]);
       expect(joiners(near, seed).length).toBeLessThanOrEqual(1);
     }
-    const capped = { ...campGame(people(6)), camp: { ...newGame().camp, recruits: MAX_COUNT } };
+    const capped = { ...campGame(people(6)), camp: { ...crewGame().camp, recruits: MAX_COUNT } };
     expect(joiners(capped, 9)).toEqual([]);
   });
 

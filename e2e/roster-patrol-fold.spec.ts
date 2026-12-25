@@ -26,7 +26,7 @@ const PHONES: readonly [string, number, number][] = [
 /** A camp of three in the squad and two on the bench, each of the two out on a patrol. */
 function campSave(): string {
   const now = Date.now();
-  const g0 = newGame('horde');
+  const g0 = newGame();
   const squad = [1, 2, 3].map((n) => recruit(n));
   const bench = [4, 5].map((n) => recruit(n));
   let g: GameState = withMap(

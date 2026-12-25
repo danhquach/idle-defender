@@ -49,7 +49,7 @@ import {
   xpForLevel,
   type Statted,
 } from './stats.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 
 const NOW = 1_800_000_000_000;
 /** Level 21: every bonus at half its cap (P = 20 = `LEVEL_HALF`). */
@@ -75,7 +75,7 @@ const person = (no: number, job: JobId, xp = HALF): RosterDefender => ({
 });
 /** A horde-only game at Horde 1 whose squad is `people`. */
 function squadOfPeople(people: RosterDefender[]): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return { ...g, roster: people, camp: { ...g.camp, recruits: people.length } };
 }
 
@@ -244,7 +244,7 @@ describe('self jobs: with any gun (ID-149)', () => {
   it('a Paramedic heals everyone on the field over time; two never stack', () => {
     const run = (people: RosterDefender[]): number => {
       const s = startSquadHorde(squadOfPeople(people), 1, NOW);
-      s.toSpawn = 0;
+      noSpawns(s);
       for (const d of s.defenders) d.hp = d.maxHp / 2;
       let t = s;
       for (let i = 0; i < 10 / STEP; i++) t = tick(t, STEP);
@@ -280,7 +280,7 @@ describe('self jobs: with any gun (ID-149)', () => {
           { id: 'a', name: 'A', loadout: who('pistol').loadout, xp: HALF, job: 'paramedic' },
         ],
       });
-      s.toSpawn = 0;
+      noSpawns(s);
       const d = s.defenders[0]!;
       d.hp = 5;
       // An enemy in the camp hits the defender it reaches.
@@ -314,7 +314,7 @@ describe('self jobs: with any gun (ID-149)', () => {
           { id: 'a', name: 'A', loadout: who('pistol').loadout, xp: HALF, ...(job ? { job } : {}) },
         ],
       });
-      s.toSpawn = 0;
+      noSpawns(s);
       const d = s.defenders[0]!;
       // A hit that hurts but never downs: 500 HP against a Brute's blows.
       d.hp = d.maxHp = 500;
@@ -339,7 +339,7 @@ describe('self jobs: with any gun (ID-149)', () => {
       loadout: { primary: ar, secondary: null, item: null },
     };
     const s = startSquadHorde(squadOfPeople([soldier]), 1, NOW);
-    s.toSpawn = 0;
+    noSpawns(s);
     const d = s.defenders[0]!;
     const mag = magazineOf(s, ar, d);
     expect(mag).toBeGreaterThan(magazineOf(s, ar));
@@ -356,7 +356,7 @@ describe('self jobs: with any gun (ID-149)', () => {
       ...setup(),
       roster: [{ id: 'a', name: 'A', loadout: who('pistol').loadout, xp: HALF }],
     });
-    s.toSpawn = 0;
+    noSpawns(s);
     const d = s.defenders[0]!;
     d.hp = 5;
     enemy(s, { kind: 'brute', x: d.x, y: d.y, inCamp: true, nextAttackAt: 0 });
@@ -425,7 +425,7 @@ describe('squad and camp jobs: from the field, never stacked (ID-149)', () => {
   it('a Mechanic repairs every standing segment during the fight; two never stack', () => {
     const run = (people: RosterDefender[]): number => {
       const s = startSquadHorde(squadOfPeople(people), 1, NOW);
-      s.toSpawn = 0;
+      noSpawns(s);
       const seg = s.layers[0]!.segments.find((x) => x.hp > 0)!;
       seg.hp = seg.maxHp / 2;
       let t = s;
@@ -500,7 +500,7 @@ describe('rolling a profession (ID-149)', () => {
   });
 
   it('a new game’s first survivor rolls with its seed', () => {
-    expect(newGame('horde', 99).roster[0]!.job).toBe(jobFor('recruit-1', 99));
+    expect(newGame(99).roster[0]!.job).toBe(jobFor('recruit-1', 99));
   });
 
   it('a squad survivor fights with their profession', () => {

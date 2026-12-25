@@ -1,5 +1,5 @@
+import { crewGame } from '../core/testing.ts';
 import { describe, expect, it } from 'vitest';
-import { newGame } from '../core/game.ts';
 import { CODE_TAG, exportCode, importCode, MAX_CODE_CHARS, MAX_PASTE_CHARS } from './code.ts';
 import { encodeSave } from './save.ts';
 import { NOW, played } from './testing.ts';
@@ -11,7 +11,7 @@ describe('backup code', () => {
     expect(c.startsWith(CODE_TAG)).toBe(true);
     expect(c).toMatch(/^ID1:[A-Za-z0-9+/]+={0,2}$/);
     expect(importCode(c)).toEqual({ ok: true, save: { game: played(), savedAt: NOW } });
-    expect(importCode(exportCode(encodeSave(newGame(), 0)))).toMatchObject({ ok: true });
+    expect(importCode(exportCode(encodeSave(crewGame(), 0)))).toMatchObject({ ok: true });
   });
 
   it('ignores ASCII spaces and line breaks a mail or notes app adds', () => {

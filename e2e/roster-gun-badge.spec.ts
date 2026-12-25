@@ -36,7 +36,7 @@ const holders: RosterDefender[] = GUNS.map((base, i) => {
   return { ...recruit(i + 1), loadout: { primary: gun, secondary: null, item: null } };
 });
 const game: GameState = (() => {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     // Each gun is the drop of a horde already won.

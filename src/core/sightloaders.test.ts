@@ -8,7 +8,7 @@ import { newHorde, tick } from './horde.ts';
 import { gunRange, reloadAll } from './hordeshots.ts';
 import { farCrit, loadersFirst, squadCanCrit } from './hordelookup.ts';
 import type { Bullet, HordeState, UpgradeId } from './hordetypes.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 
 const gun = (base: OwnedWeapon['base']): Held =>
   base === 'pistol' ? 'pistol' : { uid: `g-${base}`, base, rarity: 'common', affixes: [] };
@@ -33,7 +33,7 @@ function fight(
   const sp = setup();
   sp.roster[0] = { ...sp.roster[0]!, loadout: { primary: held, secondary: null, item: null } };
   let s = newHorde(1, { ...sp, ...(tech.length > 0 ? { tech } : {}) });
-  s.toSpawn = 0;
+  noSpawns(s);
   for (const d of s.defenders) if (d.id !== 'a') d.nextShotAt = 1e9;
   for (const [id, n] of cards) s = picked(s, id, n);
   return s;

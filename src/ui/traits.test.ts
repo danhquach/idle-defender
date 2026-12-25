@@ -41,7 +41,7 @@ const noop = (): void => {};
 const owned = (base: GunBase) => rollWeapon(createRng(1), 'x', base, 'military', 1);
 
 function camp(extra: Partial<GameState> = {}): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 51,
@@ -102,7 +102,7 @@ describe('the layout goals (ID-237)', () => {
   it('the traits block sits in the picker, in its flow, as wide as the panel and never wider', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    const h = createHud(root, noop, noop, noop, noop, noop);
     h.showResult(squadStart(hell()));
     const pick = root.querySelector('.hud-horde-pick')!;
     const box = root.querySelector('.hud-horde-traits')!;
@@ -213,7 +213,7 @@ describe('the horde picker in a higher mode (ID-237)', () => {
     }
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    const h = createHud(root, noop, noop, noop, noop, noop);
     h.showResult(squadStart(camp({ hordeNumber: 12 })));
     expect(root.querySelector('.hud-horde-traits')).toBeNull();
     expect(root.querySelector('.hud-horde-fit')).toBeNull();
@@ -242,7 +242,7 @@ describe('the horde picker in a higher mode (ID-237)', () => {
   it('draws the chips and the pill with the class names as text, no markup from data', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    const h = createHud(root, noop, noop, noop, noop, noop);
     h.showResult(squadStart(hell()));
     const items = [...root.querySelectorAll('.hud-trait')];
     expect(items.length).toBeGreaterThan(0);

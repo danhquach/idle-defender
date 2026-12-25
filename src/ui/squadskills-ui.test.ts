@@ -8,7 +8,7 @@ import { newGame } from '../core/game.ts';
 import { newHorde } from '../core/horde.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import type { HordeState } from '../core/hordetypes.ts';
-import { enemy, horror, setup } from '../core/testing.ts';
+import { crewGame, enemy, horror, setup, noSpawns } from '../core/testing.ts';
 import { createHud } from './hud.ts';
 import { bossBars, bossCue } from './hudcues.ts';
 import { bossName, bossNameParts } from './hudbase.ts';
@@ -54,8 +54,7 @@ describe('the boss bar names the squad skill last, whole (ID-340)', () => {
   });
 
   it('says its word through the wind-up and its effect, then nothing', () => {
-    const s = newHorde(1, { ...setup(), hordeNumber: 30, harder: true });
-    s.toSpawn = 0;
+    const s = newHorde(1, { ...setup(), hordeNumber: 30 });
     const holds = { toxic: 'Toxic Bomb!', howl: 'Howl!', fling: 'Fling!' } as const;
     for (const skill of ['toxic', 'howl', 'fling'] as const) {
       const e = horror(s, ['brood', skill], {}, { nextAt: 100 });
@@ -76,7 +75,7 @@ describe('the boss bar names the squad skill last, whole (ID-340)', () => {
 
 describe('the boss bar in the HUD keeps the squad skill whole (ID-340)', () => {
   it('puts the head and the tail in their own spans, the tail never given an ellipsis', () => {
-    const g = newGame('horde');
+    const g = newGame();
     const s: HordeState = startSquadHorde(
       { ...g, hordeNumber: 30, roster: [recruit(1), recruit(2)], camp: { ...g.camp, recruits: 2 } },
       1,
@@ -89,7 +88,7 @@ describe('the boss bar in the HUD keeps the squad skill whole (ID-340)', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
     const noop = (): void => {};
-    const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    const hud = createHud(root, noop, noop, noop, noop, noop);
     hud.update(s);
     const name = root.querySelector('.hud-boss-name')!;
     expect(name.textContent).toBe('Mutated Horror (Brood, Roar, Howl)');
@@ -105,7 +104,7 @@ describe('the boss bar in the HUD keeps the squad skill whole (ID-340)', () => {
 describe('the squad skills growl their own wind-up (ID-340)', () => {
   const winding = (skill: Parameters<typeof horror>[1]) => {
     const s = newHorde(7, setup());
-    s.toSpawn = 0;
+    noSpawns(s);
     horror(s, skill, {}, { nextAt: 5 });
     const next = structuredClone(s);
     s.time = 3.7;
@@ -149,7 +148,7 @@ describe('Help explains each squad skill and its counter (ID-340)', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
     const menu = createMenu(root, {
-      state: () => ({ game: newGame(), fighting: false, held: false }),
+      state: () => ({ game: crewGame(), fighting: false, held: false }),
       onLoad: () => {},
       onNewCamp: () => {},
       reduceMotion: false,

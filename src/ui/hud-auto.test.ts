@@ -2,8 +2,8 @@
 // ID-140, ID-232: the Airstrike's Auto in the fight HUD. A small pill on the Airstrike
 // button's corner (a sibling in a wrapper), shown with it, during picks too, clearly on or
 // off; holding the button for HOLD_MS turns Auto on or off too, a tap still aims.
+import { crewGame } from '../core/testing.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newGame } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import {
@@ -28,7 +28,7 @@ function mount() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
   let arms = 0;
-  const hud = createHud(root, noop, noop, noop, noop, () => arms++, noop, noop);
+  const hud = createHud(root, noop, noop, () => arms++, noop, noop);
   let autos = 0;
   hud.onAutoStrike(() => autos++);
   const pill = root.querySelector<HTMLButtonElement>('.hud-auto-pill')!;
@@ -61,7 +61,8 @@ function mount() {
 }
 
 /** A picked Airstrike in the horde-only build, ready to use. */
-const fight = (): HordeState => startSquadHorde({ ...newGame(), skillPick: ['airstrike'] }, 1, NOW);
+const fight = (): HordeState =>
+  startSquadHorde({ ...crewGame(), skillPick: ['airstrike'] }, 1, NOW);
 
 describe('the Auto pill (ID-140, ID-232)', () => {
   it('is a sibling of the Airstrike button in a wrapper, keyed E, off until told', () => {
@@ -163,7 +164,7 @@ describe('the Auto pill (ID-140, ID-232)', () => {
     hud.update(picking);
     expect(pill.hidden).toBe(false);
     expect(pill.disabled).toBe(false);
-    hud.update(startSquadHorde({ ...newGame(), skillPick: [] }, 1, NOW));
+    hud.update(startSquadHorde({ ...crewGame(), skillPick: [] }, 1, NOW));
     expect(pill.hidden).toBe(true);
     // The wrapper takes the Airstrike's own hiding: nothing of it shows unpicked.
     expect(wrap.hidden).toBe(true);
@@ -171,7 +172,7 @@ describe('the Auto pill (ID-140, ID-232)', () => {
 
   it('bottomSpace puts the wrapper and the skill buttons back as they were', () => {
     const { hud, wrap, strike } = mount();
-    hud.update(startSquadHorde({ ...newGame(), skillPick: [] }, 1, NOW));
+    hud.update(startSquadHorde({ ...crewGame(), skillPick: [] }, 1, NOW));
     expect([wrap.hidden, strike.hidden]).toEqual([true, true]);
     hud.bottomSpace();
     expect([wrap.hidden, strike.hidden]).toEqual([true, true]);

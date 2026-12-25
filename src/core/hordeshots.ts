@@ -60,7 +60,6 @@ import {
 import { hasWall, radiusOf, wallFront } from './hordefield.ts';
 import {
   atLevel,
-  boost,
   cardCrit,
   cardCritDamage,
   cardFireRate,
@@ -992,8 +991,7 @@ export function fire(s: HordeState, rng: Rng): void {
     const opener = ready ? 1 + loadersFirst(s) : 1;
     if (ready) forget(defender, 'fresh', slot);
     if (gun) forget(defender, 'loading', slot);
-    const plain =
-      weapon.damage * s.mods.damage * boost(s, 'damage') * damageFactor(defender, id) * opener;
+    const plain = weapon.damage * s.mods.damage * damageFactor(defender, id) * opener;
     const hit = plain * critTimes;
     // Hand-loads (ID-284): the first round of a magazine always crits, at `TOP_CRIT` or the
     // survivor's own crit multiplier when higher. The roll above is drawn as ever; a pellet-0
@@ -1047,7 +1045,6 @@ export function fire(s: HordeState, rng: Rng): void {
     const rate =
       s.mods.fireRate *
       cardFireRate(s) *
-      boost(s, 'fireRate') *
       engineerBuff(s, defender) *
       fireRateFactor(defender, id) *
       (gun ? perkFactor(s, 'steady-fire', PERK.steadyFire) : 1);
@@ -1089,21 +1086,13 @@ export function fireTurrets(s: HordeState, rng: Rng): void {
       speed: TURRET.speed,
       spread: TURRET.spread,
       range,
-      damage:
-        TURRET.damage *
-        buff *
-        boost(s, 'damage') *
-        perkFactor(s, 'overclock', PERK.overclock.damage),
+      damage: TURRET.damage * buff * perkFactor(s, 'overclock', PERK.overclock.damage),
       pierce: 0,
       pellets: 1,
       tracer: TURRET.tracer,
     });
     const slow = Math.min(1, 0.5 + (0.5 * t.condition) / TURRET.slowBelow);
-    t.nextShotAt = nextShot(
-      s.time,
-      t.nextShotAt,
-      TURRET.fireInterval / (buff * slow * boost(s, 'fireRate')),
-    );
+    t.nextShotAt = nextShot(s.time, t.nextShotAt, TURRET.fireInterval / (buff * slow));
     wear(t, TURRET.shotWear);
   }
 }

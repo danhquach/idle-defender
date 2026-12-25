@@ -1,5 +1,5 @@
 // Balance: Barbed Wire is worth levelling (ID-133; see shared.ts). Its rows keep their wear
-// across wave breaks and are rebuilt only at a level-up, and their HP grows with the wave's
+// across stages and are rebuilt only at a level-up, and their HP grows with the wave's
 // size. Since ID-236 they heal slowly and a broken row works again at 25%, so the wire lasts
 // into the late hordes: a max row holds, and a level 1 row still wears a little late. Measured
 // in the scripted horde-only campaign, at the first try of each horde, with the wire held from
@@ -70,7 +70,7 @@ describe('Barbed Wire is worth levelling (ID-133)', () => {
       const seed = k * 1000;
       const measured = keep(`campaign ${k}`, () => {
         const out: [string, Share][] = [];
-        let game = newGame('horde');
+        let game = newGame();
         let farm = 0;
         const done = new Set<number>();
         for (let i = 0; i < LAST * 12 && game.hordeNumber <= LAST; i++) {

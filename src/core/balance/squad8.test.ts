@@ -22,7 +22,7 @@ const SIZES = [SQUAD_CAP, SQUAD_CAP_MAX] as const;
 
 /** A squad of `size` at Normal Horde `n` (level 25, Military Rifles), survivor i's gun at `levels[i]`. */
 function squadOfSize(size: number, n: number, levels: number[]): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: n,

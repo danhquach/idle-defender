@@ -101,7 +101,7 @@ afterEach(() => {
 
 describe('the Inventory in the game (app.ts, ID-079)', () => {
   function seeded() {
-    const g = newGame('horde');
+    const g = newGame();
     const relic = rollWeapon(createRng(1), 'h1', 'rifle', 'relic');
     const camp = {
       ...g,
@@ -204,7 +204,7 @@ describe('the Inventory in the game (app.ts, ID-079)', () => {
 
 describe('Combine in the game (app.ts, ID-091)', () => {
   function seeded() {
-    const g = newGame('horde');
+    const g = newGame();
     const rusty = (uid: string) => ({
       uid,
       base: 'smg' as const,
@@ -270,7 +270,7 @@ describe('Upgrade through the app (ID-208)', () => {
 
   /** Normal 6, one survivor holding Lv 3 `h1`, Lv 2 `h2` in the stash, `scrap` Scrap. */
   function upgradeCamp(scrap: number, horde = 6) {
-    const g = newGame('horde');
+    const g = newGame();
     const who = recruit(1);
     const camp: GameState = {
       ...g,
@@ -459,7 +459,7 @@ describe('Craft through the app (ID-209)', () => {
 
   /** Normal 6, one survivor, `scrap` Scrap and (optionally) a blueprint of `GUN`. */
   function craftCamp(scrap: number, bp = 1, seedWith: 'drop' | 'none' = 'none') {
-    const g = newGame('horde');
+    const g = newGame();
     const camp: GameState = {
       ...g,
       hordeNumber: 6,
@@ -627,7 +627,7 @@ describe('Salvage through the app (ID-207)', () => {
 
   /** Normal 6, one survivor holding Lv 3 `h1`, `stash` in the stash, 500 Scrap. */
   function salvageCamp(stash: OwnedWeapon[]) {
-    const g = newGame('horde');
+    const g = newGame();
     const who = recruit(1);
     const camp: GameState = {
       ...g,

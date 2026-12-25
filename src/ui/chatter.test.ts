@@ -15,7 +15,7 @@ import { STEP, WEAPONS } from '../core/data.ts';
 import { newHorde, tick } from '../core/horde.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import { loadoutFrom } from '../core/loadout.ts';
-import { enemy, setup } from '../core/testing.ts';
+import { enemy, setup, noSpawns, atClock } from '../core/testing.ts';
 import type { ChatterLevel } from '../storage/settings.ts';
 import { recruit } from '../core/camp.ts';
 import { newGame, type GameState, type RosterDefender } from '../core/game.ts';
@@ -24,7 +24,7 @@ import { startSquadHorde } from '../core/hordeonly.ts';
 /** Horde 1 with `n` survivors on the line 40 apart along x, nothing to spawn, nobody firing. */
 function fight(n = 1): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   const a = s.defenders[0]!;
   a.nextShotAt = 1e9;
   for (let i = 1; i < n; i++)
@@ -187,7 +187,7 @@ describe('what a survivor speaks up about (ID-085)', () => {
       expect(events(chatter(begun(s), s, low, 0.03, 'full'))).toEqual([['a', 'lowHp']]);
       const down = later(s, (x) => {
         x.defenders = [];
-        x.injured.push({ defender: a, postId: a.postId, at: x.time, offered: false, by: null });
+        x.injured.push({ defender: a, postId: a.postId, at: x.time, by: null });
         x.rush = { at: 0, by: 'a', until: 3 };
       });
       expect(events(chatter(begun(s), s, down, 0.03, 'full'))).toEqual([['a', 'down']]);
@@ -276,7 +276,7 @@ describe('what a survivor speaks up about (ID-085)', () => {
     const a = s.defenders[0]!;
     const t = later(s, (x) => {
       x.defenders = x.defenders.filter((d) => d.id !== 'a');
-      x.injured.push({ defender: a, postId: a.postId, at: x.time, offered: false, by: null });
+      x.injured.push({ defender: a, postId: a.postId, at: x.time, by: null });
     });
     const c = chatter(begun(s), s, t, 0.03, 'full');
     expect(c.bubbles).toEqual([
@@ -318,7 +318,7 @@ describe('what a survivor speaks up about (ID-085)', () => {
       Math.abs(d.x - layer.x) < Math.abs(n.x - layer.x) ? d : n,
     );
     const t = later(s, (x) =>
-      x.breaches.push({ column: layer.column, row: 0, wave: 1, through: 'gap' }),
+      x.breaches.push({ column: layer.column, row: 0, wave: 1, through: 'gap', time: 0 }),
     );
     expect(events(chatter(begun(s), s, t, 0.03, 'full'))).toEqual([[near.id, 'breach']]);
   });
@@ -333,40 +333,12 @@ describe('what a survivor speaks up about (ID-085)', () => {
     expect(chatter(begun(s), s, shambler, 0.03, 'full').bubbles).toEqual([]);
   });
 
-  it('the last enemy left, then the wave cleared', () => {
+  it('the last enemy left', () => {
     const s = fight();
     enemy(s, {});
     enemy(s, {});
     const one = later(s, (x) => x.enemies.pop());
     expect(events(chatter(begun(s), s, one, 0.03, 'full'))).toEqual([['a', 'lastEnemy']]);
-    const none = later(one, (x) => (x.enemies = []));
-    expect(events(chatter(begun(one), one, none, 0.03, 'full'))).toEqual([['a', 'cleared']]);
-  });
-
-  it('a wave cleared while the next is already on its way still says so (ID-128)', () => {
-    const s = fight();
-    enemy(s, {});
-    const next = later(s, (x) => {
-      x.enemies = [];
-      x.wave = 2;
-      x.toSpawn = 12;
-    });
-    expect(events(chatter(begun(s), s, next, 0.03, 'full'))).toEqual([['a', 'cleared']]);
-    // A wave cleared under the next one's enemies (horde-only overlap) waits for an empty field.
-    const busy = fight();
-    busy.wave = 2;
-    enemy(busy, { wave: 1 });
-    enemy(busy, { wave: 2 });
-    const left = later(busy, (x) => x.enemies.shift());
-    const said = events(chatter(begun(busy), busy, left, 0.03, 'full')).map(([, e]) => e);
-    expect(said).not.toContain('cleared');
-    // An empty field mid-wave, more still to spawn: no wave was cleared.
-    const spawning = fight();
-    spawning.toSpawn = 5;
-    enemy(spawning, {});
-    const empty = later(spawning, (x) => (x.enemies = []));
-    const none = events(chatter(begun(spawning), spawning, empty, 0.03, 'full')).map(([, e]) => e);
-    expect(none).not.toContain('cleared');
   });
 
   it('nothing is said on the last enemy while more are still to come', () => {
@@ -614,7 +586,7 @@ describe('the chatter setting (ID-085)', () => {
     expect(chatter(begun(s, 'low'), s, routine, 0.03, 'low').bubbles).toEqual([]);
     const layer = s.layers[0]!;
     const big = later(s, (x) => {
-      x.breaches.push({ column: layer.column, row: 0, wave: 1, through: 'gap' });
+      x.breaches.push({ column: layer.column, row: 0, wave: 1, through: 'gap', time: 0 });
       enemy(x, { kind: 'brute', x: s.defenders[2]!.x, y: s.defenders[2]!.y });
     });
     const c = chatter(begun(s, 'low'), s, big, 0.03, 'low');
@@ -697,8 +669,7 @@ describe('feats the fight records for chatter (ID-085)', () => {
     expect(t.feats).toEqual([]);
     const end = structuredClone(s);
     end.enemies = [];
-    end.wave = end.waveCount;
-    end.bosses = [];
+    atClock(noSpawns(end));
     const won = tick(end, STEP);
     expect(won.outcome).toBe('won');
     expect(won.feats).toEqual([]);
@@ -737,7 +708,7 @@ describe('a mid-fight swap (ID-148)', () => {
   const person = (no: number): RosterDefender => ({ ...recruit(no), job: 'police' });
   const people = (n: number, from = 1): RosterDefender[] =>
     Array.from({ length: n }, (_, i) => person(from + i));
-  const g = newGame('horde');
+  const g = newGame();
   const game: GameState = {
     ...g,
     hordeNumber: 3,

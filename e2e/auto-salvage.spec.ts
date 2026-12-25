@@ -41,7 +41,7 @@ const ALL: TechId[] = ['auto-combine', 'bulk-upgrade', 'auto-salvage'];
 
 /** A camp between hordes with a bench (the tabs share the stash heading), a stash of six guns and 200 Scrap (the buy button shows). */
 function camp(tech: TechId[] = ALL): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 30,

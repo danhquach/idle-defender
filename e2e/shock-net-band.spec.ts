@@ -26,7 +26,7 @@ const PHONES: readonly [string, number, number][] = [
 ];
 
 /** The band on a horde-only fight's fresh wall: the same for every fight. */
-const band = netBand(startSquadHorde(newGame('horde'), 1, 0))!;
+const band = netBand(startSquadHorde(newGame(), 1, 0))!;
 
 /** Starts the first fight and returns the camera the game frames it with. */
 async function fight(page: Page, width: number, height: number): Promise<Camera> {

@@ -63,8 +63,8 @@ const HIDDEN = [
   '.build-panel',
   '.build-bar',
   '.worldmap-backdrop',
-  // The cash shop; the picked skills (ID-100) show in the same row.
-  '.hud-shop-item:not(.hud-skill):not(.hud-repairs):not([hidden])',
+  // Nothing on the skill bar but the picked skills (ID-100) and Field Repairs.
+  '.hud-skills-item:not(.hud-skill):not(.hud-repairs):not([hidden])',
 ].join(', ');
 
 function boot() {
@@ -239,7 +239,7 @@ describe('the horde-only build in the game (app.ts, ID-066)', () => {
   });
 
   it('a loss: nothing gained, and the same horde again with everyone', () => {
-    localStorage.setItem(SAVE_KEY, encodeSave({ ...newGame('horde'), hordeNumber: 4 }, NOW));
+    localStorage.setItem(SAVE_KEY, encodeSave({ ...newGame(), hordeNumber: 4 }, NOW));
     const { title, button, bar, saved } = boot();
     step(0);
     expect(title()).toBe('Normal 4');
@@ -251,7 +251,7 @@ describe('the horde-only build in the game (app.ts, ID-066)', () => {
     expect(button().textContent).toBe('Retry Normal 4');
     button().click();
     expect(saved().hordeNumber).toBe(4);
-    expect(saved().roster).toEqual(newGame('horde').roster);
+    expect(saved().roster).toEqual(newGame().roster);
     step(48);
     expect(bar()).toMatch(/^Normal 4 · 2:30 · /);
   });
@@ -340,7 +340,7 @@ describe('the horde-only build in the game (app.ts, ID-066)', () => {
     it.each(['won', 'lost'] as const)(
       'on the result screen of a horde %s they work; New camp starts over at Normal 1',
       (outcome) => {
-        localStorage.setItem(SAVE_KEY, encodeSave({ ...newGame('horde'), hordeNumber: 3 }, NOW));
+        localStorage.setItem(SAVE_KEY, encodeSave({ ...newGame(), hordeNumber: 3 }, NOW));
         const { root, title, button, bar, saved } = boot();
         step(0);
         button().click();
@@ -368,7 +368,7 @@ describe('the horde-only build in the game (app.ts, ID-066)', () => {
   });
 
   it('a saved over-full roster loads capped at 6, the rest in the reserve', () => {
-    const g = newGame('horde');
+    const g = newGame();
     const roster = Array.from({ length: 8 }, (_, i) => ({ ...g.roster[0]!, id: `p-${i}`, xp: i }));
     const json = JSON.parse(encodeSave(g, NOW));
     json.game.roster = roster;
@@ -382,7 +382,7 @@ describe('the horde-only build in the game (app.ts, ID-066)', () => {
 describe('farming in the game (app.ts, ID-098)', () => {
   /** A saved game at Horde `n` with `recruits` survivors, booted onto its start screen. */
   function at(n: number, recruits = 2) {
-    const g = newGame('horde');
+    const g = newGame();
     const saved = {
       ...g,
       hordeNumber: n,
@@ -535,7 +535,7 @@ describe('skills in the horde-only build, through the app (ID-100)', () => {
     ...root.querySelectorAll<HTMLButtonElement>('.hud-skill:not([hidden])'),
   ];
   const labels = (root: HTMLElement) =>
-    shown(root).map((b) => b.querySelector('.hud-shop-label')!.textContent);
+    shown(root).map((b) => b.querySelector('.hud-skills-label')!.textContent);
   /** The key's two halves (ID-232: a skill key aims on release, so a hold can be told from a tap). */
   const keyDown = (k: string, code = `Key${k.toUpperCase()}`, init: KeyboardEventInit = {}) =>
     document.dispatchEvent(new KeyboardEvent('keydown', { key: k, code, bubbles: true, ...init }));
@@ -578,7 +578,7 @@ describe('skills in the horde-only build, through the app (ID-100)', () => {
     option(root, 'airstrike').click();
     expect(saved().skillPick).toEqual(['airstrike']);
     // The skill row waits under the screen, and its keys do nothing there.
-    expect(root.querySelector<HTMLElement>('.hud-shop')!.hidden).toBe(true);
+    expect(root.querySelector<HTMLElement>('.hud-skills')!.hidden).toBe(true);
     key('q');
     expect(saved().skillPick).toEqual(['airstrike']);
   });
@@ -590,7 +590,7 @@ describe('skills in the horde-only build, through the app (ID-100)', () => {
     step(16);
     expect(shown(root).map((b) => b.querySelector('.hud-skill-key')!.textContent)).toEqual(['Q']);
     expect(labels(root)).toEqual(['Airstrike']);
-    expect(shown(root).map((b) => b.querySelector('.btn-cost')!.textContent)).toEqual(['']);
+    expect(shown(root)[0]!.querySelector('.btn-cost')).toBeNull();
     // Q on a layout that types another letter there still arms it (ID-107),
     // and a click on the field drops it there.
     key('ц', 'KeyQ');
@@ -865,7 +865,9 @@ describe('skills in the horde-only build, through the app (ID-100)', () => {
     );
     step(64);
     expect(wall()).toBe(true);
-    expect(repairs.querySelector('.hud-shop-label')!.textContent).toMatch(/^Field Repairs [45]s$/);
+    expect(repairs.querySelector('.hud-skills-label')!.textContent).toMatch(
+      /^Field Repairs [45]s$/,
+    );
     expect(repairs.disabled).toBe(true);
     // No skill was armed by it, and a second press is refused with its reason.
     expect(root.querySelector('.hud-skill[aria-pressed="true"]')).toBeNull();
@@ -1142,7 +1144,7 @@ describe('the intro in the game (app.ts, ID-106)', () => {
   });
 
   it('with a save: Continue keeps it; New game asks, then starts over from Horde 1', () => {
-    localStorage.setItem(SAVE_KEY, encodeSave({ ...newGame('horde'), hordeNumber: 4 }, NOW));
+    localStorage.setItem(SAVE_KEY, encodeSave({ ...newGame(), hordeNumber: 4 }, NOW));
     const kept = launch();
     kept.shown(kept.intro(), 'Continue')!.click();
     expect(decodeSave(localStorage.getItem(SAVE_KEY))!.game.hordeNumber).toBe(4);
@@ -1219,7 +1221,7 @@ describe('leaving the page and the boot note (app.ts)', () => {
   });
 
   it('says once that stat points are gone when an old save is loaded (ID-146)', () => {
-    const g = newGame('horde');
+    const g = newGame();
     g.roster[0]!.xp = xpForLevel(2);
     localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 12, savedAt: NOW, game: preStats(g) }));
     const { root } = boot();
@@ -1245,7 +1247,7 @@ describe('the Mute switch is silent when it mutes (app.ts, ID-106)', () => {
 describe('joining the camp in the game (app.ts, ID-150)', () => {
   /** A saved camp of `n` (6 in the squad, the rest benched), the bench's first holding a gun. */
   function campOf(n: number, extra: Partial<GameState> = {}) {
-    const g = newGame('horde');
+    const g = newGame();
     const all = Array.from({ length: n }, (_, i) => recruit(i + 1));
     const gun = rollWeapon(createRng(3), 'h1', 'rifle', 'military', 1);
     if (all[6]) all[6] = { ...all[6], loadout: { primary: gun, secondary: null, item: null } };
@@ -1715,7 +1717,7 @@ describe('the result and the camp tile agree (app.ts, ID-182)', () => {
 
   /** A camp of `n` at Normal 5 (6 in the squad, the rest on the bench). */
   function camp(n: number): GameState {
-    const g = newGame('horde');
+    const g = newGame();
     const all = Array.from({ length: n }, (_, i) => recruit(i + 1));
     return {
       ...g,
@@ -1856,7 +1858,7 @@ describe('the result and the camp tile agree (app.ts, ID-182)', () => {
 describe('Medicine treats the resting in the game (app.ts, ID-220)', () => {
   /** A Normal 2 camp: survivors 1–2 in the squad, 3 resting on the bench, `medicine` in stock. */
   function hurtCamp(medicine = 2) {
-    const g = newGame('horde');
+    const g = newGame();
     const camp: GameState = {
       ...g,
       hordeNumber: 2,
@@ -1918,7 +1920,6 @@ describe('Medicine treats the resting in the game (app.ts, ID-220)', () => {
             defender: { id: d.id, name: d.name, loadout: d.loadout },
             postId: d.postId,
             at: 0,
-            offered: false,
             by: null,
           },
         ],

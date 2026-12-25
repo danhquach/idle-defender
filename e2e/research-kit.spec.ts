@@ -43,7 +43,7 @@ const PHONES: readonly [string, number, number][] = [
 const NOW = 1_800_000_000_000;
 /** A camp at Horde 3 with plenty of Scrap, some nodes researched and a pick made. */
 function camp(tech: TechId[], kit?: GameState['kit']): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 3,

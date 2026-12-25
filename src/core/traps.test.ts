@@ -6,7 +6,7 @@ import { newBase, type Base, type TrapKind } from './base.ts';
 import { ENEMIES, STEP, TRAP_DURABILITY, TRAP_STRIP, TRAPS } from './data.ts';
 import { newHorde, tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
-import { enemy, setup, withTrap } from './testing.ts';
+import { enemy, setup, withTrap, noSpawns } from './testing.ts';
 
 /** Inside the strip, level with row 1. */
 const IN = { x: TRAP_STRIP.x + TRAP_STRIP.width / 2, y: 120 };
@@ -19,7 +19,7 @@ const baseWith = (...cells: [TrapKind, number][]): Base =>
 /** A horde on `base` with no spawns left and nobody on a post. */
 function fight(base: Base): HordeState {
   const s = newHorde(1, { ...setup(), base });
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders = [];
   s.bench = [];
   for (const p of s.posts) p.defenderId = null;

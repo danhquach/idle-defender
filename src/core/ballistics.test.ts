@@ -16,12 +16,12 @@ import { newHorde, tick } from './horde.ts';
 import type { Bullet, HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
 import { spreadOf } from './stats.ts';
-import { enemy, landed, setup, withTurret } from './testing.ts';
+import { enemy, landed, setup, withTurret, noSpawns, atClock } from './testing.ts';
 
 /** Horde 1 with nothing left to spawn; defender a on the upper tower (420, 360). */
 function quiet(): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   return s;
 }
 /** As `quiet`, but a never fires: only hand-placed bullets fly. */
@@ -160,7 +160,7 @@ describe('bullets in flight', () => {
 
   it('are cleared when the horde ends, with their flashes and impacts', () => {
     const s = holding();
-    s.wave = s.waveCount;
+    atClock(s);
     bullet(s, { left: 600 });
     s.shots.push({ owner: 'a', at: 0 });
     s.impacts.push({ x: 500, y: 360, hit: true, at: 0 });
@@ -225,7 +225,7 @@ describe('aiming', () => {
     // Same seed, same headings; another seed turns the shot differently, within the cone.
     const heading = (seed: number): number => {
       const s = newHorde(seed, { ...setup(), base: newBase() });
-      s.toSpawn = 0;
+      noSpawns(s);
       enemy(s, { hp: 1000, maxHp: 1000, x: 900, y: 360, stunnedUntil: 9 });
       const b = tick(s, STEP).bullets[0]!;
       return (Math.atan2(b.dy, b.dx) * 180) / Math.PI;
@@ -242,7 +242,7 @@ describe('turret bullets', () => {
   it('a turret fires a bullet at 2,000 px/s that lands for its damage', () => {
     const built = withTurret(newBase(), 'tower', 0, 5);
     const s = newHorde(1, { ...setup(), base: built });
-    s.toSpawn = 0;
+    noSpawns(s);
     s.defenders[0]!.nextShotAt = 1e9;
     const e = enemy(s, { hp: 100, maxHp: 100, x: 800, y: 440, stunnedUntil: 9 });
     const fired = tick(s, STEP);

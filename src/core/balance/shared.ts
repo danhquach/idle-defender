@@ -3,6 +3,7 @@
 // one fails here.
 // One file per target group, so Vitest plays them on separate workers at once.
 // Fixtures shared by those files; never imported by game code.
+import { crewGame } from '../testing.ts';
 import { rollWeapon } from '../armoury.ts';
 import { recruit } from '../camp.ts';
 import { skipOffer } from '../cards.ts';
@@ -35,7 +36,7 @@ import { xpToNext } from '../waves.ts';
 export const SEEDS = 20;
 
 /** Horde `n` on the starting base with a fresh roster. */
-export const bareGame = (n: number) => ({ ...newGame(), hordeNumber: n });
+export const bareGame = (n: number) => ({ ...crewGame(), hordeNumber: n });
 
 /**
  * The card tests' close fight (ID-163): `startSquadHorde`, but Horde 4 as it stood before
@@ -62,7 +63,7 @@ export const winRate = (runs: HordeRun[]): number =>
  */
 export function squadAt(n: number, gunLevel: number, rarity: Rarity = 'military'): GameState {
   const size = Math.min(n, SQUAD_CAP);
-  const g = newGame('horde');
+  const g = newGame();
   g.roster = Array.from({ length: size }, (_, i) => ({
     ...recruit(i + 1),
     xp: xpForLevel(Math.min(25, 1 + n)),
@@ -82,7 +83,7 @@ const SIZE = SQUAD_CAP + SQUAD_SLOT_COSTS.length;
 
 /** The expected squad at Normal Horde `n`: `SIZE` survivors, each a Military Rifle at `level`. */
 export function squad(n: number, level: number): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const roster = Array.from({ length: SIZE }, (_, i) => ({
     ...recruit(i + 1),
     xp: xpForLevel(25),

@@ -28,7 +28,7 @@ const PHONES: readonly [string, number, number][] = [
 const NOW = 1_800_000_000_000;
 /** Normal 51 next: Nightmare open, Hell locked. */
 function camp(extra: Partial<GameState> = {}): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const roster = Array.from({ length: 6 }, (_, i) => recruit(i + 1));
   return { ...g, hordeNumber: 51, roster, camp: { ...g.camp, recruits: 6 }, ...extra };
 }

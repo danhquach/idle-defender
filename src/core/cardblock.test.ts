@@ -40,7 +40,7 @@ const CB: TechId = 'card-block';
 
 /** A horde-only game at Horde `next` with two survivors, `tech` researched, `blocks` blocked. */
 function camp(tech?: TechId[], blocks?: UpgradeId[], next = 1): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: next,

@@ -37,8 +37,6 @@ import {
 } from './data.ts';
 import { TECH_FX } from './techdata.ts';
 import { isGun, professionOf, toolOf } from './loadout.ts';
-import { FULL_PACE } from './pacing.ts';
-import { openReplace } from './replace.ts';
 import {
   arrivalAt,
   capRoom,
@@ -63,7 +61,6 @@ import {
   themeScale,
   waveCount,
   waveMix,
-  waveSize,
 } from './waves.ts';
 import {
   charging,
@@ -152,9 +149,8 @@ export function specOf(d: DefenderSpec): DefenderSpec {
   // No `startHp` (ID-155): it sets HP only as `standing` brings them in, never again.
   return spec;
 }
-/** Waiting on the player: a card pick or a replacement. */
-const paused = (s: HordeState): boolean =>
-  s.offer !== null || s.replace !== null || s.outcome !== 'fighting';
+/** Waiting on the player: a card pick. */
+const paused = (s: HordeState): boolean => s.offer !== null || s.outcome !== 'fighting';
 
 export function newHorde(seed: number, setup: HordeSetup): HordeState {
   const {
@@ -171,24 +167,21 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     perkLevels = {},
     research = [],
     bankCap = BANK_CAP,
-    cashRate = 1,
-    startCash = 0,
     cards,
     hpScale,
     xpRate,
     line = [],
     spawnX,
-    harder = false,
-    freeSkills,
+    skillPower = 1,
     tech = [],
-    bosses: given = hordeBosses(hordeNumber, harder),
+    bosses: given = hordeBosses(hordeNumber),
   } = setup;
-  // A timed horde's bosses (ID-338) carry the squad skills their horde earns.
-  const bosses = harder ? withSquadSkills(given, hordeNumber) : given;
+  // A boss carries the squad skills its horde earns (ID-338).
+  const bosses = withSquadSkills(given, hordeNumber);
   const horrors = bosses.filter((b) => !b.elite).length;
   let horror = -1;
-  if (freeSkills && !(Number.isInteger(freeSkills.power) && freeSkills.power >= 1)) {
-    throw new RangeError(`newHorde: bad skill power ${freeSkills.power}`);
+  if (!(Number.isInteger(skillPower) && skillPower >= 1)) {
+    throw new RangeError(`newHorde: bad skill power ${skillPower}`);
   }
   const levels: Partial<Record<PerkId, number>> = {};
   for (const id of perks) levels[id] = perkLevels[id] ?? 1;
@@ -237,17 +230,13 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     throw new RangeError(`newHorde: start post ${startPostId} is not usable`);
   }
   startPost.defenderId = start.id;
-  // A timed horde (ID-336) sends its whole budget on one clock; the wave path sends wave 1's.
-  const clock = harder
-    ? newClock(
-        hordeNumber,
-        bosses.some((b) => !b.elite),
-        theme,
-      )
-    : undefined;
-  const toSpawn = clock
-    ? clock.total
-    : waveEnemies({ hordeNumber, wave: 1, ...(theme ? { theme } : {}) });
+  // A horde sends its whole budget on one clock (ID-336).
+  const clock = newClock(
+    hordeNumber,
+    bosses.some((b) => !b.elite),
+    theme,
+  );
+  const toSpawn = clock.total;
   return {
     time: 0,
     acc: 0,
@@ -258,19 +247,17 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     wave: 1,
     waveCount: waveCount(hordeNumber),
     toSpawn,
-    nextSpawnAt: 0,
-    breakUntil: 0,
     enemies: [],
     nextEnemyId: 0,
     layers,
     posts,
     turrets,
     traps,
-    // At level 1's full durability for the first wave: the card's first pick (ID-104, ID-123).
+    // At level 1's full durability for the first enemies due: the card's first pick (ID-104, ID-123).
     wire: Array.from({ length: SEGMENTS }, () => {
       const max = wireMax(
         1,
-        clock ? dueWithin(clock, 0, CARD.wire.window) : toSpawn,
+        dueWithin(clock, 0, CARD.wire.window),
         tech.includes('thick-coils') ? TECH_FX.wireHp : 1,
       );
       return { durability: max, max, broken: false, hit: [] };
@@ -284,7 +271,6 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     breaches: [],
     tookPart: [start.id],
     fallingFor: 0,
-    replace: null,
     xp: 0,
     level: 1,
     offer: null,
@@ -296,10 +282,7 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
     ...(xpRate === undefined ? {} : { xpRate }),
     ...(spawnX === undefined ? {} : { spawnX }),
     freeWave: 0,
-    cash: startCash,
-    cashRate,
     mutantKills: 0,
-    buffs: { adrenaline: 0, overdrive: 0 },
     skills: [...skills],
     // Gunship Run's key exists only in a fight that picked it (ID-291), so the others keep their exact shape.
     cooldowns: skills.includes('gunship') ? { airstrike: 0, gunship: 0 } : { airstrike: 0 },
@@ -333,15 +316,12 @@ export function newHorde(seed: number, setup: HordeSetup): HordeState {
       return {
         ...b,
         id: null,
-        ...(clock
-          ? { at: arrivalAt(b, waveCount(hordeNumber), clock.seconds, horror, horrors) }
-          : {}),
+        at: arrivalAt(b, waveCount(hordeNumber), clock.seconds, horror, horrors),
       };
     }),
-    ...(harder ? { harder: true as const } : {}),
-    ...(clock ? { timed: clock } : {}),
-    ...(freeSkills ? { freeSkills: { power: freeSkills.power } } : {}),
-    swarm: clock ? inSurge(clock.seconds, clock.surges, 0) : false,
+    timed: clock,
+    skillPower,
+    swarm: inSurge(clock.seconds, clock.surges, 0),
     slabs: [],
     outcome: 'fighting',
   };
@@ -461,7 +441,6 @@ export function moveDefender(state: HordeState, defenderId: string, postId: numb
   if (!target) throw new RangeError(`moveDefender: no post ${postId}`);
   if (state.outcome !== 'fighting') return { ok: false, code: 'fight-over' };
   if (state.offer !== null) return { ok: false, code: 'pick-card' };
-  if (state.replace !== null) return { ok: false, code: 'pick-replacement' };
   // The firing line's slots are fixed (ID-068): nobody moves onto or off them.
   if (target.kind === 'line' || state.posts[defender.postId]?.kind === 'line') {
     return { ok: false, code: 'hold-slots' };
@@ -484,8 +463,7 @@ export function moveDefender(state: HordeState, defenderId: string, postId: numb
 }
 
 function step(s: HordeState, rng: Rng): void {
-  if (s.timed) spawnTimed(s, rng);
-  else spawn(s, rng);
+  spawn(s, rng);
   walk(s);
   fire(s, rng);
   throwHeld(s);
@@ -540,8 +518,7 @@ function step(s: HordeState, rng: Rng): void {
   swapOut(s);
   injure(s);
   drop(s);
-  if (s.timed) advanceClock(s);
-  else advanceWave(s);
+  advanceClock(s);
   fall(s);
   if (s.outcome !== 'fighting') clearFight(s);
   // A finished fight has no card to pick, so its XP stays banked.
@@ -576,27 +553,24 @@ export function clearFight(s: HordeState): void {
   delete s.flung;
 }
 
-/**
- * A boss or mini-boss arrives (one RNG draw for its row), at its wave's HP times its spec's;
- * the timed path (ID-336) shares it and gives the HP of the stage as `hp`.
- */
+/** A boss or mini-boss arrives (one RNG draw for its row), at `hp` (its stage's) times its spec's. */
 function bringBoss(
   s: HordeState,
   b: HordeState['bosses'][number],
   i: number,
   rng: Rng,
-  hp?: number,
+  hp: number,
 ): Enemy {
   const e = place(s, b.kind, s.spawnX ?? FIELD.right, 0);
   if (b.elite) e.elite = true;
   const r = radiusOf(e);
   e.y = int(rng, Math.ceil(r), Math.floor(FIELD.height - r));
-  e.hp = e.maxHp = Math.round((hp ?? e.hp) * b.hp);
+  e.hp = e.maxHp = Math.round(hp * b.hp);
   b.id = e.id;
   const next: Partial<Record<BossSkill, number>> = {};
   for (const k of b.skills) {
     const at = TIMED_SKILLS.includes(k)
-      ? firstAt(k, s.time, s.timed && !b.elite ? clockScale(s.hordeNumber) : 1)
+      ? firstAt(k, s.time, b.elite ? 1 : clockScale(s.hordeNumber))
       : undefined;
     if (at !== undefined) next[k] = at;
   }
@@ -615,41 +589,15 @@ function bringBoss(
   return e;
 }
 
-function spawn(s: HordeState, rng: Rng): void {
-  if (due(s.time, s.breakUntil)) {
-    s.bosses.forEach((b, i) => {
-      if (b.id !== null || b.stage !== s.wave) return;
-      bringBoss(s, b, i, rng);
-    });
-  }
-  // A themed wave (ID-238) sends `count` times as many, so each comes that much sooner.
-  const scale = s.theme ? themeScale(s.theme, s.hordeNumber, false) : null;
-  const gap = FULL_PACE.interval / (scale?.count ?? 1);
-  while (s.toSpawn > 0 && due(s.time, s.nextSpawnAt) && due(s.time, s.breakUntil)) {
-    // Shamblers only (the tutorial) roll nothing, so its seeds play as before.
-    const kind = s.theme
-      ? themeKind(s.theme, rng())
-      : waveMix(s.hordeNumber).length > 1
-        ? kindFor(s.hordeNumber, rng())
-        : 'shambler';
-    const r = ENEMIES[kind].radius;
-    const e = place(s, kind, s.spawnX ?? FIELD.right, int(rng, r, FIELD.height - r));
-    // Past the count cap the rest of the plain wave's HP is in each enemy.
-    if (scale && scale.hp !== 1) e.hp = e.maxHp = Math.round(e.hp * scale.hp);
-    s.toSpawn -= 1;
-    s.nextSpawnAt = s.time + gap;
-  }
-}
-
 /**
- * A timed horde's spawns (ID-336, design "Timed hordes" part 2), in a step at clock `t`: the
- * surge flag; each boss and mini-boss whose time has come (HP of its stage, not the clock's,
- * and no live cap); then the plain enemies the curve owes (the last step owes all that is
- * left), each drawing what a wave spawn draws: its kind, then its row. At the live cap an
- * enemy waits in `owed`; those still unsent when the clock ends are dropped.
+ * A horde's spawns (ID-336, design "Timed hordes" part 2), in a step at clock `t`: the surge
+ * flag; each boss and mini-boss whose time has come (HP of its stage, not the clock's, and no
+ * live cap); then the plain enemies the curve owes (the last step owes all that is left), each
+ * drawing its kind, then its row. At the live cap an enemy waits in `owed`; those still unsent
+ * when the clock ends are dropped.
  */
-function spawnTimed(s: HordeState, rng: Rng): void {
-  const c = s.timed!;
+function spawn(s: HordeState, rng: Rng): void {
+  const c = s.timed;
   const t = clockOf(s);
   s.swarm = inSurge(c.seconds, c.surges, t);
   s.bosses.forEach((b, i) => {
@@ -951,37 +899,28 @@ function streakKill(s: HordeState, e: Enemy): void {
 }
 
 /**
- * The XP enemy `e`'s kill pays (ID-238): its kind's. In a themed horde a wave enemy pays the
- * theme's `ThemeScale.xp` times that, so the horde's total matches the plain horde's; the
- * fraction owed carries to the next kill (`xpCarry`), so the fight's XP stays whole. A boss,
- * a mini-boss and a test's own enemy (no wave) pay as ever.
+ * The XP enemy `e`'s kill pays: a plain kill's is its kind's times the clock's one multiplier
+ * (`xpScale`, a theme's inside it, ID-336); the fraction owed carries to the next kill
+ * (`xpCarry`), so the fight's XP stays whole. A boss, a mini-boss, a brood's child and a
+ * test's own enemy (no wave) pay as ever.
  */
 function killXp(s: HordeState, e: Enemy): number {
   const base = ENEMIES[e.kind].xp;
-  if (s.timed) {
-    // A timed horde (ID-336): one multiplier (`xpScale`, a theme's inside it) on a plain kill.
-    if (e.horror || e.elite || e.wave === undefined) return base;
-    const owed = base * s.timed.xp + (s.xpCarry ?? 0);
-    const whole = Math.floor(owed + 1e-9);
-    s.xpCarry = owed - whole;
-    return whole;
-  }
-  if (!s.theme || e.horror || e.elite || e.wave === undefined) return base;
-  const owed = base * themeScale(s.theme, s.hordeNumber, false).xp + (s.xpCarry ?? 0);
+  if (e.horror || e.elite || e.wave === undefined) return base;
+  const owed = base * s.timed.xp + (s.xpCarry ?? 0);
   const whole = Math.floor(owed + 1e-9);
   s.xpCarry = owed - whole;
   return whole;
 }
 
 /**
- * Pays XP and cash for every enemy at 0 HP, counts the mutants among them (ID-025), and
+ * Pays XP for every enemy at 0 HP, counts the mutants among them (ID-025), and
  * takes it off the field.
  */
 export function removeDead(s: HordeState): void {
   for (const e of s.enemies) {
     if (e.hp > 0) continue;
     s.xp += killXp(s, e);
-    s.cash += ENEMIES[e.kind].cash * perkFactor(s, 'scavengers-eye', PERK.cash) * s.cashRate;
     if (MUTANTS.includes(e.kind)) s.mutantKills += 1;
     noteKill(s, e.kind);
     if (e.id === s.focusId) s.focusId = null;
@@ -1212,7 +1151,7 @@ function move(s: HordeState): Moves {
       (underFire(s, e) ? 1 - (e.horror ? CARD.suppress.bossSlow : CARD.suppress.slow) : 1) *
       walk;
     // A boss's Charge is exempt from the cap.
-    const speed = s.timed && !charge ? Math.min(maxWalk, raw) : raw;
+    const speed = charge ? raw : Math.min(maxWalk, raw);
     if (e.inCamp) {
       hunt(s, e, speed, reached);
       continue;
@@ -1650,7 +1589,6 @@ function injure(s: HordeState): void {
       defender: specOf(d),
       postId: d.postId,
       at: s.time,
-      offered: false,
       by: d.hitBy,
     });
   }
@@ -1705,45 +1643,9 @@ function drop(s: HordeState): void {
 }
 
 /**
- * Waves cleared (ID-128): every wave up to it has all come, and none of their enemies
- * stand. The full game's waves wait for a clear, so it is the wave before the current one
- * until it is won.
- */
-export function wavesCleared(
-  s: Pick<HordeState, 'outcome' | 'wave' | 'waveCount' | 'toSpawn' | 'enemies' | 'bosses'>,
-): number {
-  if (s.outcome === 'won') return s.waveCount;
-  const pending = s.toSpawn > 0 || s.bosses.some((b) => b.id === null && b.stage <= s.wave);
-  let cleared = pending ? s.wave - 1 : s.wave;
-  for (const e of s.enemies) if (e.hp > 0) cleared = Math.min(cleared, (e.wave ?? s.wave) - 1);
-  return Math.max(0, cleared);
-}
-
-function advanceWave(s: HordeState): void {
-  if (s.toSpawn > 0) return;
-  // The next wave comes once the field is clear.
-  if (s.enemies.length > 0) return;
-  if (s.wave >= s.waveCount) {
-    // A boss horde is won once its bosses have come and gone (design §2).
-    if (s.bosses.some((b) => b.id === null)) return;
-    s.outcome = 'won';
-    return;
-  }
-  // A mini-boss's wave waits for it (ID-099).
-  if (s.bosses.some((b) => b.id === null && b.stage <= s.wave)) return;
-  s.wave += 1;
-  s.toSpawn = waveEnemies(s);
-  s.breakUntil = s.time + FULL_PACE.break;
-  // The break resizes every wire row for the new wave, wear kept (ID-133).
-  resizeWire(s);
-  for (const row of s.wire) row.hit = [];
-  openReplace(s);
-}
-
-/**
- * A timed horde's win and stage change (ID-336): won once the clock is out, the field clear
- * and every boss come and gone; else the stage the clock moves into next step (rarity, the
- * wire's rows and the loss share follow `s.wave`). No break, nothing waits.
+ * The win and the stage change (ID-336): won once the clock is out, the field clear and every
+ * boss come and gone; else the stage the clock moves into next step (rarity, the wire's rows and
+ * the loss share follow `s.wave`). No break, nothing waits.
  */
 function advanceClock(s: HordeState): void {
   if (timedWon(s)) {
@@ -1752,23 +1654,16 @@ function advanceClock(s: HordeState): void {
     s.outcome = 'won';
     return;
   }
-  const stage = stageAt(s.timed!.seconds, s.waveCount, clockOf(s) + STEP);
+  const stage = stageAt(s.timed.seconds, s.waveCount, clockOf(s) + STEP);
   if (stage === s.wave) return;
   s.wave = stage;
   resizeWire(s);
   for (const row of s.wire) row.hit = [];
 }
 
-/** Enemies the current wave sends. */
-function waveEnemies(s: Pick<HordeState, 'hordeNumber' | 'wave' | 'theme'>): number {
-  const plain = waveSize(s.hordeNumber, s.wave);
-  // A themed wave (ID-238) keeps the plain wave's HP over more or fewer enemies.
-  return s.theme ? Math.round(plain * themeScale(s.theme, s.hordeNumber, false).count) : plain;
-}
-
 /**
  * A Barbed Wire row's full durability (ID-123): its `level`'s `CARD.wire.durability` (level 1
- * when the card isn't held), × the wave's `enemies` over `CARD.wire.perWave` but never less
+ * when the card isn't held), × the crowd's `enemies` over `CARD.wire.perWave` but never less
  * than ×1, × `factor` (Thick Coils, ID-263), rounded. So a row lasts about the same share of a big wave as of a small one.
  */
 export function wireMax(level: number, enemies: number, factor = 1): number {
@@ -1778,21 +1673,13 @@ export function wireMax(level: number, enemies: number, factor = 1): number {
 }
 
 /**
- * A Barbed Wire row's full durability now: for the current wave and the card's level (ID-123);
- * a timed horde's, for the crowd and what is due soon.
+ * A Barbed Wire row's full durability now: for the card's level (ID-123) and the crowd: the
+ * enemies standing plus those due in the next `CARD.wire.window` s (ID-336).
  */
 function wireFull(s: HordeState): number {
-  // A timed horde (ID-336): the enemies standing plus those due in the next `CARD.wire.window` s.
-  if (s.timed) {
-    return wireMax(
-      cardLevel(s, 'barbed-wire'),
-      wireCrowd(s, CARD.wire.window),
-      hasTech(s, 'thick-coils') ? TECH_FX.wireHp : 1,
-    );
-  }
   return wireMax(
     cardLevel(s, 'barbed-wire'),
-    waveEnemies(s),
+    wireCrowd(s, CARD.wire.window),
     // Thick Coils (ID-263).
     hasTech(s, 'thick-coils') ? TECH_FX.wireHp : 1,
   );
@@ -1800,7 +1687,7 @@ function wireFull(s: HordeState): number {
 
 /**
  * Puts every Barbed Wire row, broken or worn, at its full HP, working (`wireFull`): at each
- * pick of the card only (ID-133; each wave break too before it, ID-123).
+ * pick of the card only (ID-133).
  */
 export function rebuildWire(s: HordeState): void {
   const max = wireFull(s);
@@ -1812,7 +1699,7 @@ export function rebuildWire(s: HordeState): void {
 }
 
 /**
- * At a wave break (ID-133): every row's full follows the new wave's size (`wireFull`) and the
+ * At a stage change (ID-133): every row's full follows the crowd (`wireFull`) and the
  * row keeps its HP as a share of its full (ID-236: no rounding, as it heals in fractions); a
  * broken row stays broken until it heals back.
  */

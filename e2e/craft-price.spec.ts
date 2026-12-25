@@ -31,7 +31,7 @@ const PHONES: readonly [string, number, number][] = [
 const NOW = 1_800_000_000_000;
 /** A camp between hordes with two blueprints, 1,000 Scrap and `tech`. */
 function camp(tech: TechId[]): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: 3,

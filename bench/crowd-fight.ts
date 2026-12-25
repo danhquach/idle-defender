@@ -28,7 +28,7 @@ export type Look = (typeof LOOKS)[number];
 
 /** A fight with a full squad on a late horde, its cards held and every tech researched. */
 export function fight(seed: number, opts: { squad?: number; cards?: boolean } = {}): HordeState {
-  let game = newGame('horde', seed);
+  let game = newGame(seed);
   const reached = reachHorde(game, HORDE);
   if (!reached.ok) throw new Error(reached.reason);
   const squad = setSquadSize(reached.game, opts.squad ?? SQUAD_CAP_MAX, seed);
@@ -51,12 +51,9 @@ export function keep(
   looks: readonly Look[] = LOOKS,
 ): void {
   while (s.offer) Object.assign(s, chooseCard(s, 0));
-  s.replace = null;
   for (const d of s.defenders) d.hp = d.maxHp;
   for (const layer of s.layers) for (const seg of layer.segments) seg.hp = seg.maxHp;
   if (templates.length === 0) return;
-  // The crowd is the bench's own from here: the horde's waves send nobody more.
-  s.nextSpawnAt = s.time + 3600;
   // A spread of the crowd from the wall's edge to the spawn edge, as a late horde fills it.
   const minX = (s.layers[0]?.x ?? 400) + 60;
   let k = s.enemies.length;

@@ -41,7 +41,7 @@ const NOW = 1_700_000_000_000;
 const noop = (): void => {};
 
 function squadGame(n: number, horde = 1, stash: OwnedWeapon[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: horde,
@@ -125,7 +125,7 @@ describe('the debrief layout (ID-067)', () => {
   function page() {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    const h = createHud(root, noop, noop, noop, noop, noop);
     return { root, h };
   }
 
@@ -256,7 +256,7 @@ describe('the debrief layout (ID-067)', () => {
 
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    const h = createHud(root, noop, noop, noop, noop, noop);
     const won = ended(squadGame(1, 5), 'won');
     h.showResult(squadScreen(squadGame(1, 5), won));
     const dropped = squadDrop(squadGame(1, 5), won)!.weapon;
@@ -404,7 +404,7 @@ describe('the debrief panel scrolls (ID-067, ID-196)', () => {
   it('a new screen starts at the top of the body, the part that scrolls', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    const h = createHud(root, noop, noop, noop, noop, noop);
     const g = squadGame(2, 3);
     h.showResult(squadScreen(g, ended(g, 'won')));
     const body = root.querySelector<HTMLElement>('.hud-result-scroll')!;
@@ -418,7 +418,7 @@ describe('bonus guns on the result screen (ID-122)', () => {
   function page() {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+    const h = createHud(root, noop, noop, noop, noop, noop);
     return { root, h };
   }
 

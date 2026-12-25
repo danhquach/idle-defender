@@ -44,7 +44,7 @@ const gun = (uid: string, base: WeaponId, rarity: Rarity, affixes = []): OwnedWe
 });
 
 function camp(n: number, stash: OwnedWeapon[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     roster: Array.from({ length: n }, (_, i) => recruit(i + 1)),

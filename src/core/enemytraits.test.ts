@@ -22,12 +22,12 @@ import { shamblerHp } from './hordelookup.ts';
 import type { Bullet, Enemy, HordeState } from './hordetypes.ts';
 import type { HigherMode } from './data.ts';
 import { useSkill } from './skills.ts';
-import { enemy, horror, landed, setup, withTrap, withTurret } from './testing.ts';
+import { enemy, horror, landed, setup, withTrap, withTurret, noSpawns } from './testing.ts';
 
 /** A fight in `mode` (none: Normal) with nothing to spawn, nobody shooting. */
 function fight(mode?: HigherMode): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders = [];
   s.bench = [];
   for (const p of s.posts) p.defenderId = null;
@@ -219,7 +219,7 @@ describe('what never carries a class (ID-237)', () => {
     same((mode) => {
       const r = withTrap(newBase(), 'spikes', 1);
       const s = newHorde(1, { ...setup(), base: r });
-      s.toSpawn = 0;
+      noSpawns(s);
       s.defenders = [];
       for (const p of s.posts) p.defenderId = null;
       if (mode) s.mode = mode;
@@ -240,7 +240,6 @@ describe('what never carries a class (ID-237)', () => {
       // Nobody on the wall, so only the Airstrike hurts it.
       const s = fight(mode);
       s.skills = ['airstrike'];
-      s.cash = 100;
       const e = target(s, 'runner');
       const r = useSkill(s, 'airstrike', e.x, e.y);
       if (!r.ok) throw new Error(r.code);
@@ -285,7 +284,7 @@ describe('what carries a class (ID-237)', () => {
       ...setup(),
       roster: [{ id: 'a', name: 'A', loadout: { primary: 'pistol', secondary: null, item: null } }],
     });
-    s.toSpawn = 0;
+    noSpawns(s);
     if (mode) s.mode = mode;
     if (noTraits) s.noTraits = true;
     enemy(s, { hp: 5000, maxHp: 5000, x: 700, y: 360, stunnedUntil: 9 });
@@ -307,7 +306,7 @@ describe('what carries a class (ID-237)', () => {
     const r = withTurret(base, 'tower', 0, 5);
     base = r;
     const s = newHorde(1, { ...setup(), base });
-    s.toSpawn = 0;
+    noSpawns(s);
     s.defenders = [];
     for (const p of s.posts) p.defenderId = null;
     s.mode = 'hell';

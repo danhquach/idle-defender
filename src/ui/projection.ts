@@ -34,8 +34,8 @@ export const MIN_ZOOM = 0.5;
 /** The frame takes in a strip this deep above the field, where the back row's tops show. */
 export const MARGIN_Y = 80;
 /**
- * Screen px kept clear for the top bar and, at least, for the bottom HUD (shop and
- * skills): the frame fits between them, so neither covers the field.
+ * Screen px kept clear for the top bar and, at least, for the bottom HUD (the
+ * skill bar): the frame fits between them, so neither covers the field.
  */
 export const HUD_SPACE = { top: 48, bottom: 64, left: 0, right: 0 } as const;
 
@@ -47,7 +47,7 @@ export const HUD_SPACE_SHORT = { top: 22, bottom: 0, left: 44, right: 44 } as co
 export type HudSpace = { top: number; bottom: number; left: number; right: number };
 
 export interface FrameOptions {
-  /** The bottom HUD's measured height; a wrapped shop bar takes more. */
+  /** The bottom HUD's measured height; a wrapped skill bar takes more. */
   bottom?: number;
   /** The top HUD's measured height, when it reaches past the bar (the held cards' strip, ID-113). */
   top?: number;

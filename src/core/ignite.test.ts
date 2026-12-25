@@ -10,7 +10,7 @@ import { newHorde, tick } from './horde.ts';
 import { shamblerHp } from './hordelookup.ts';
 import type { Bullet, Enemy, HordeState, UpgradeId } from './hordetypes.ts';
 import { rngFrom } from './rng.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 
 const ROW4 = 4.5 * SEGMENT_HEIGHT;
 const BIG = 1e6;
@@ -21,7 +21,7 @@ const MK3: TechId[] = [...MK2, 'incendiary-rounds-mk3'];
 /** Horde 1, nothing to spawn, nobody fires; `tech` researched. */
 function quiet(tech: readonly TechId[] = []): HordeState {
   const s = newHorde(1, { ...setup(), ...(tech.length > 0 ? { tech } : {}) });
-  s.toSpawn = 0;
+  noSpawns(s);
   for (const d of s.defenders) d.nextShotAt = 1e9;
   return s;
 }

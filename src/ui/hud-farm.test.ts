@@ -31,7 +31,7 @@ const NOW = 1_700_000_000_000;
 const noop = (): void => {};
 
 function squadGame(n: number, horde: number, stash: OwnedWeapon[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: horde,
@@ -43,7 +43,7 @@ function squadGame(n: number, horde: number, stash: OwnedWeapon[] = []): GameSta
 /** Horde `n` of `g` fought to `outcome` (a loss with the clock stopped after `held` whole stages). */
 const fought = (g: GameState, n: number, outcome: 'won' | 'lost', held = 0) => {
   const s = startSquadHorde(g, 1, NOW, n);
-  return { ...s, outcome, time: (held * s.timed!.seconds) / s.waveCount };
+  return { ...s, outcome, time: (held * s.timed.seconds) / s.waveCount };
 };
 const gun = (uid: string, level?: number): OwnedWeapon => ({
   uid,
@@ -66,7 +66,7 @@ const dropOf = (weapon: OwnedWeapon, extra: Partial<SquadDrop> = {}): SquadDrop 
 function page() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+  const h = createHud(root, noop, noop, noop, noop, noop);
   const picks: number[] = [];
   h.onHordePick((n) => picks.push(n));
   const button = () => root.querySelector<HTMLButtonElement>('.hud-start-row > .hud-button')!;

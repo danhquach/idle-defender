@@ -23,7 +23,9 @@ import type { Bullet, HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
 import { createRng } from './rng.ts';
 import { answerOffer } from './sim.ts';
-import { enemy, landed, setup, withPost, withTurret } from './testing.ts';
+import { enemy, landed, setup, withPost, withTurret, noSpawns } from './testing.ts';
+import { timedHp } from './timedhorde.ts';
+import { baseScale } from './waves.ts';
 import { kindFor, waveMix } from './waves.ts';
 
 const tough = { hp: 1000, maxHp: 1000 };
@@ -33,7 +35,7 @@ const ROW4 = 4.5 * SEGMENT_HEIGHT;
 /** Horde 1 with nothing left to spawn; defender a on the upper tower (420, 360) never fires. */
 function quiet(base: Base = newBase()): HordeState {
   const s = newHorde(1, { ...setup(), base });
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders[0]!.nextShotAt = 1e9;
   return s;
 }
@@ -98,7 +100,7 @@ describe('the horde mix', () => {
     const kinds = new Map<number, EnemyKind>();
     let t = newHorde(seed, { ...setup(), hordeNumber: n });
     for (let i = 0; i < seconds / STEP && t.outcome === 'fighting'; i++) {
-      t = t.offer || t.replace ? answerOffer(t) : tick(t, STEP);
+      t = t.offer ? answerOffer(t) : tick(t, STEP);
       for (const e of t.enemies) kinds.set(e.id, e.kind);
     }
     return kinds;
@@ -116,12 +118,15 @@ describe('the horde mix', () => {
     // Eight minutes of fights: 3 to 5 s on a CI runner, too close to the 5 s default.
   }, 30_000);
 
-  it('spawns each kind with its HP scaled by wave and horde', () => {
+  it('spawns each kind with its HP scaled by horde', () => {
     const s = newHorde(1, { ...setup(), hordeNumber: 9 });
     const t = run(s, 10);
+    expect(t.enemies.length).toBeGreaterThan(0);
     for (const e of t.enemies) {
-      expect(e.maxHp).toBe(Math.round(ENEMIES[e.kind].hp * 1.17 ** 8));
+      expect(e.maxHp).toBe(timedHp(e.kind, 9, baseScale(9)));
     }
+    // A Shambler by hand: 20 HP x 1.71 (`hpMid` from Horde 9) x 1.17^8 (3.511) = 120.09.
+    expect(t.enemies.find((e) => e.kind === 'shambler')!.maxHp).toBe(120);
   });
 });
 
@@ -213,7 +218,9 @@ describe('Crawler', () => {
     expect(d.x).toBeLessThanOrEqual(500);
     expect(hpAt(over, 4)).toBe(full);
     // It went over, not through: the defeat screen says so.
-    expect(over.breaches).toEqual([{ column: 0, row: 4, wave: 1, through: 'climbed' }]);
+    expect(over.breaches).toEqual([
+      { column: 0, row: 4, wave: 1, through: 'climbed', time: expect.any(Number) },
+    ]);
   });
 
   it('skips one layer only: at the next it hits the wall like anyone else', () => {
@@ -235,7 +242,7 @@ describe('Crawler', () => {
   it('is in reach of wall-walk melee while it climbs', () => {
     const built = withPost(newBase(), 'wall-walk', 0, 4);
     const s = newHorde(1, { ...setup(), base: built });
-    s.toSpawn = 0;
+    noSpawns(s);
     s.defenders = [];
     for (const p of s.posts) p.defenderId = null;
     const post = s.posts.find((p) => p.kind === 'wall-walk')!;
@@ -275,7 +282,6 @@ describe('Swollen', () => {
     expect(t.bursts).toEqual([{ id: e.id, x: 520, y: ROW4, at: expect.any(Number) }]);
     // It wasn't killed, so it pays nothing and earns no Genes (ID-025).
     expect(t.xp).toBe(0);
-    expect(t.cash).toBe(0);
     expect(t.mutantKills).toBe(0);
   });
 
@@ -288,7 +294,6 @@ describe('Swollen', () => {
     expect(t.bursts).toEqual([]);
     expect(t.layers[0]!.segments.map((g) => g.hp)).toEqual(walls);
     expect(t.xp).toBe(ENEMIES.swollen.xp);
-    expect(t.cash).toBe(ENEMIES.swollen.cash);
     expect(t.mutantKills).toBe(1);
   });
 
@@ -412,7 +417,7 @@ describe('Brute', () => {
     const gate = START_BASE.gate;
     const built = withPost(newBase(), 'wall-walk', 0, gate);
     const s = newHorde(1, { ...setup(), base: built });
-    s.toSpawn = 0;
+    noSpawns(s);
     s.defenders = [];
     for (const p of s.posts) p.defenderId = null;
     const post = s.posts.find((p) => p.kind === 'wall-walk')!;

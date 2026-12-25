@@ -11,7 +11,7 @@ import { NOW } from './testing.ts';
 type Loose = any;
 
 function camp(tech?: GameState['tech']): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return withMap(
     {
       ...g,

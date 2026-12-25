@@ -79,8 +79,7 @@ export function withCleared(
 }
 
 /**
- * How many themed hordes `game` has beaten, summed over every mode (the full game's and the
- * horde-only build's alike): the most themes a save's `cleared` can list, one per themed horde
+ * How many themed hordes `game` has beaten, summed over every mode: the most themes a save's `cleared` can list, one per themed horde
  * beaten. A count, not a re-derivation: `themeAt` is not consulted, so a save never depends on
  * which theme a horde rolled.
  */

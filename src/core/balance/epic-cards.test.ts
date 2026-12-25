@@ -21,7 +21,7 @@ const keep = cacheFor(import.meta.url);
 
 /** Horde `n` with `size` fresh survivors, each with the Pistol they start with. */
 function fight(n: number, size: number): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: n,

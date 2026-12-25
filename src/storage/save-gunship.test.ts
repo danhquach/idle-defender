@@ -14,7 +14,7 @@ type Loose = any;
 const cp = (...n: number[]): string => String.fromCodePoint(...n);
 
 const base = (pick: GameState['skillPick'], tech: TechId[] = []): GameState => ({
-  ...newGame('horde'),
+  ...newGame(),
   skillPick: pick,
   ...(tech.length > 0 ? { tech } : {}),
 });

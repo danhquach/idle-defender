@@ -29,7 +29,7 @@ import {
   xpForLevel,
 } from './stats.ts';
 import { rngFrom } from './rng.ts';
-import { enemy, setup, withPost } from './testing.ts';
+import { enemy, setup, withPost, noSpawns } from './testing.ts';
 import { loadoutFrom } from './loadout.ts';
 
 /** The level whose bonus is half of each cap. */
@@ -53,7 +53,7 @@ const IDS = Object.keys(LEVEL_BONUS) as LevelBonusId[];
 /** A horde on `base` with no spawns and `d` standing alone on the `kind` post in `row`. */
 function fight(base: Base, d: DefenderSpec, kind: BasePost['kind'], row: number): HordeState {
   const s = newHorde(1, { ...setup(), base });
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders = [];
   s.bench = [];
   for (const p of s.posts) p.defenderId = null;
@@ -242,7 +242,7 @@ describe('the level in a fight (ID-146)', () => {
     expect(s.bench).toEqual([{ id: 'b', name: 'B', loadout: loadoutFrom('knife'), xp: 30 }]);
   });
 
-  it('the injured and benched keep their XP (recruits and replacements bring it back)', () => {
+  it('the injured and benched keep their XP (recruits and swaps bring it back)', () => {
     const d = spec('pistol', 4);
     expect(specOf(standing(d, newHorde(1, setup()).posts[0]!, 0))).toEqual(d);
     expect(specOf({ id: 'x', name: 'X', loadout: loadoutFrom('knife') })).toEqual({

@@ -1,24 +1,23 @@
 // ID-062, ID-145: game speed runs more of the core's fixed steps per frame, never longer
-// ones, so a seed plays out the same at 1×, 3× and 5×, picks and replacements included.
+// ones, so a seed plays out the same at 1×, 3× and 5×, picks included.
 import { describe, expect, it } from 'vitest';
 import { MUZZLE_FLASH, STEP } from './data.ts';
-import { newGame } from './game.ts';
 import { tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
 import { answerOffer } from './sim.ts';
-import { fieldHorde } from './testing.ts';
+import { crewGame, fieldHorde } from './testing.ts';
 
 /** A 20 fps frame: 1.5 fixed steps at 1×, so the core's carry-over is exercised. */
 const FRAME = 1 / 20;
 
 /** Horde 1 played to the end as the game loop does at `speed`, with the scripted player. */
 function play(speed: number): { end: HordeState; frames: number; picks: number[] } {
-  const game = newGame();
+  const game = crewGame();
   let s = fieldHorde(game, 7);
   let frames = 0;
   const picks: number[] = [];
   while (s.outcome === 'fighting') {
-    if (s.offer || s.replace) {
+    if (s.offer) {
       picks.push(s.time);
       s = answerOffer(s);
     } else {
@@ -50,13 +49,13 @@ describe('game speed (ID-062)', () => {
   it('at 5× every muzzle flash is still on screen for a frame at 50 fps and up (ID-145)', () => {
     /** Each shot of Horde 1 still flashing at the end of some frame of `frame` s, at `speed`×. */
     const seen = (speed: number, frame: number): Set<string> => {
-      const game = newGame();
+      const game = crewGame();
       // Seed 9: with seeds 7 and 8, Bulwark's (ID-351) and Vests & Medkits' (ID-354) picks put one shot's
       // flash off the 5× frame ends.
       let s = fieldHorde(game, 9);
       const shots = new Set<string>();
       while (s.outcome === 'fighting') {
-        s = s.offer || s.replace ? answerOffer(s) : tick(s, frame * speed);
+        s = s.offer ? answerOffer(s) : tick(s, frame * speed);
         for (const k of s.shots) if (s.time - k.at < MUZZLE_FLASH) shots.add(`${k.owner}@${k.at}`);
       }
       return shots;
@@ -71,7 +70,7 @@ describe('game speed (ID-062)', () => {
   });
 
   it('a frame at 5× runs five times the fixed steps, each one STEP long', () => {
-    const game = newGame();
+    const game = crewGame();
     const s = fieldHorde(game, 7);
     const after = tick(s, 5 * 3 * STEP);
     expect(after.time).toBeCloseTo(15 * STEP, 9);

@@ -25,7 +25,7 @@ const ok = (r: DebugGame): GameState => {
 const reread = (g: GameState): GameState | undefined => decodeSave(encodeSave(g, NOW))?.game;
 
 describe('debug edits make saves the game accepts', () => {
-  const at30 = ok(reachHorde(newGame('horde', 1), 30));
+  const at30 = ok(reachHorde(newGame(1), 30));
 
   it('a horde reached, a camp level, Scrap, a skill', () => {
     let g = at30;

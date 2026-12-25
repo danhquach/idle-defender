@@ -28,7 +28,6 @@ import {
 import { effHorde, localHorde, modeOf } from './modes.ts';
 import { repairsState, skillLock, useRepairs, useSkill } from './skills.ts';
 import { squadPower } from './squadpower.ts';
-import { replaceInjured, replacePosts, skipReplace } from './replace.ts';
 import { levelOf } from './stats.ts';
 import { FARM, FIELD, WALL } from './data.ts';
 import { clockOf, overtimeOf } from './timedhorde.ts';
@@ -52,12 +51,12 @@ export interface HordeRun {
   /** Share of the base's wall and gate HP left at the end, 0…1. */
   wallLeft: number;
   /**
-   * A timed horde (ID-336): the clock's length, the seconds of it held, and the seconds of
-   * overtime; `wave` and `waveCount` then report the stage and the stage count.
+   * The clock's length, the seconds of it held, and the seconds of overtime (ID-336); `wave`
+   * and `waveCount` are the stage and the stage count.
    */
-  clock?: number;
-  held?: number;
-  overtime?: number;
+  clock: number;
+  held: number;
+  overtime: number;
 }
 
 /** A horde-only campaign's fight (`playSquadCampaign`). */
@@ -76,22 +75,19 @@ export interface SquadRun extends HordeRun {
 /**
  * The scripted player's answer to an open offer: a recruit if offered, else the first card,
  * passing over Hollow Points until Aim for the Head is held (ID-130: with only a Gunner's
- * crit it does next to nothing, so a real player wouldn't take it); every replacement taken.
+ * crit it does next to nothing, so a real player wouldn't take it).
  */
 export function answerOffer(s: HordeState): HordeState {
   // Bans or a small card pool can leave an empty pick: the scripted player skips it.
   if (s.offer?.length === 0) return skipOffer(s);
-  if (s.offer) {
-    const recruit = s.offer.findIndex((c) => c.kind === 'recruit');
-    if (recruit >= 0) return chooseCard(s, recruit);
-    const useful = s.offer.findIndex(
-      (c) => c.kind !== 'upgrade' || c.id !== 'hollow-point-rounds' || took(s, 'aim-for-the-head'),
-    );
-    return chooseCard(s, Math.max(0, useful));
-  }
-  const post = replacePosts(s)[0];
-  const r = post ? replaceInjured(s, s.bench[0]!.id, post.id) : undefined;
-  return r?.ok ? r.state : skipReplace(s);
+  const offer = s.offer;
+  if (!offer) throw new RangeError('answerOffer: no offer open');
+  const recruit = offer.findIndex((c) => c.kind === 'recruit');
+  if (recruit >= 0) return chooseCard(s, recruit);
+  const useful = offer.findIndex(
+    (c) => c.kind !== 'upgrade' || c.id !== 'hollow-point-rounds' || took(s, 'aim-for-the-head'),
+  );
+  return chooseCard(s, Math.max(0, useful));
 }
 
 /** The weakest wall segment's share of its max HP at which the scripted player uses Field Repairs (ID-231). */
@@ -131,13 +127,9 @@ export function summarise(horde: HordeState, seed: number): HordeRun {
     tookPart: horde.tookPart.length,
     injured: horde.injured.length,
     wallLeft: max > 0 ? segs.reduce((n, g) => n + Math.max(0, g.hp), 0) / max : 0,
-    ...(horde.timed
-      ? {
-          clock: horde.timed.seconds,
-          held: Math.round(Math.min(clockOf(horde), horde.timed.seconds)),
-          overtime: Math.round(overtimeOf(horde)),
-        }
-      : {}),
+    clock: horde.timed.seconds,
+    held: Math.round(Math.min(clockOf(horde), horde.timed.seconds)),
+    overtime: Math.round(overtimeOf(horde)),
   };
 }
 
@@ -250,11 +242,9 @@ export function useSkills(s: HordeState): HordeState {
 /**
  * The scripted player's boss focus on the clock (ID-341): while a boss winds up Toxic Bomb the
  * squad's guns are on it (`focusId`), so the throw can break (its counter); once the wind-up is
- * over the focus is let go. Timed fights only: a wave fight never sets a focus, so no wave
- * digest moves. Sets the one field on `s` and reads the rest.
+ * over the focus is let go. Sets the one field on `s` and reads the rest.
  */
 export function focusToxicBoss(s: HordeState): void {
-  if (!s.timed) return;
   const boss = s.enemies.find(
     (e) => e.hp > 0 && e.horror && !e.elite && windingUp(s, e) === 'toxic',
   );
@@ -312,14 +302,12 @@ export function playSquadHorde(
       const next = useRepairsIfLow(useSkills(s));
       // Watching ticks each look in slices (ID-105): the player still looks to use its skills
       // every `step`, so watching never changes how it plays.
-      const toxic =
-        next.timed !== undefined &&
-        next.enemies.some((e) => e.horror?.skills.includes('toxic') && !e.elite);
+      const toxic = next.enemies.some((e) => e.horror?.skills.includes('toxic') && !e.elite);
       const step = lookStep(next, toxic ? Math.min(baseStep, TOXIC_LOOK_STEP) : baseStep);
       const slices = watch ? Math.ceil(step / WATCH_EVERY) : 1;
       s = owned && next === s ? tickInPlace(s, step / slices) : tick(next, step / slices);
       owned = true;
-      for (let k = 1; k < slices && !s.offer && !s.replace && s.outcome === 'fighting'; k++) {
+      for (let k = 1; k < slices && !s.offer && s.outcome === 'fighting'; k++) {
         look();
         s = tickInPlace(s, step / slices);
       }
@@ -416,7 +404,7 @@ export function unlucky(
  */
 export function playSquadCampaign(seed: number, hordes: number, play: SquadPlay = {}): SquadRun[] {
   const maxFights = play.maxFights ?? hordes * 10;
-  let game = newGame('horde');
+  let game = newGame();
   if (play.themeSeed !== undefined) game = { ...game, themes: { seed: play.themeSeed >>> 0 } };
   const runs: SquadRun[] = [];
   let farm = 0;

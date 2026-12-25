@@ -18,7 +18,6 @@ import {
   mkTimes,
   shamblerHp,
   skillBoost,
-  skillPower,
   stunSeconds,
   took,
 } from './hordelookup.ts';
@@ -444,9 +443,9 @@ export const fragDamage = (
  * skill's power (ID-100).
  */
 export const bombDamage = (
-  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed' | 'freeSkills' | 'tech'>,
+  s: Pick<HordeState, 'hordeNumber' | 'wave' | 'hpScale' | 'timed' | 'skillPower' | 'tech'>,
 ): number => {
-  const base = SKILLS.airstrike.share * shamblerHp(s) * skillPower(s);
+  const base = SKILLS.airstrike.share * shamblerHp(s) * s.skillPower;
   // Firepower (ID-291) is the last factor, so a fight without it keeps its exact float.
   return skillBoost(s, 'airstrike') === 1 ? base : base * skillBoost(s, 'airstrike');
 };

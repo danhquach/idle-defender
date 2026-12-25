@@ -83,7 +83,7 @@ const wallOf = (s) =>
     .flatMap((l) => l.segments)
     .reduce((sum, g) => sum + (g.kind !== null ? Math.max(0, g.hp) : 0), 0);
 
-/** A read-only observer: wall HP lost per `WINDOW` s of the clock (of fight time on the wave path). */
+/** A read-only observer: wall HP lost per `WINDOW` s of the clock. */
 function observer() {
   const o = {
     wall0: 0,
@@ -97,7 +97,7 @@ function observer() {
   o.fn = (s) => {
     const wall = wallOf(s);
     if (o.last < 0) o.wall0 = o.last = wall;
-    const t = s.timed ? clockOf(s) : s.time;
+    const t = clockOf(s);
     const w = Math.floor(t / WINDOW);
     while (o.lost.length <= w) o.lost.push(0);
     o.lost[w] += Math.max(0, o.last - wall);
@@ -122,7 +122,7 @@ function play(game, n, seed, observed) {
       outcome: s.outcome,
       seconds: Math.round(s.time),
       overtime: Math.round(overtimeOf(s)),
-      clock: s.timed?.seconds ?? 0,
+      clock: s.timed.seconds,
       injured: s.injured.length,
       level: s.level,
       wallLeft: o.last < 0 ? 0 : o.last / (o.wall0 || 1),
@@ -139,7 +139,7 @@ function play(game, n, seed, observed) {
 
 /** A squad of `size` at Normal Horde `n` (level 25, Military Rifles), as squad8.test.ts builds it. */
 function squadOfSize(size, n, levels) {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: n,

@@ -18,7 +18,7 @@ import { newHorde, standing, tick } from './horde.ts';
 import type { Card, DefenderSpec, HordeState } from './hordetypes.ts';
 import { loadoutFrom, type Loadout } from './loadout.ts';
 import { createRng } from './rng.ts';
-import { enemy, landed, setup, withPost, withSegment } from './testing.ts';
+import { enemy, landed, setup, withPost, withSegment, noSpawns } from './testing.ts';
 
 /** The starting gate's row, and the `y` of its middle. */
 const GATE = START_BASE.gate;
@@ -50,7 +50,7 @@ const shielded = (id: string): DefenderSpec => ({
  */
 function fight(base: Base, ...place: [DefenderSpec, BasePost['kind'], number][]): HordeState {
   const s = newHorde(1, { ...setup(), base });
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders = [];
   s.bench = [];
   for (const p of s.posts) p.defenderId = null;
@@ -107,7 +107,7 @@ describe('Ripper (pistol + knife)', () => {
 
   it('on the firing line (ID-068), shoots even an enemy in reach of a knife', () => {
     const s = newHorde(1, { ...setup(), base, line: [{ x: 470, y: 360 }] });
-    s.toSpawn = 0;
+    noSpawns(s);
     s.defenders = [];
     s.bench = [];
     for (const p of s.posts) p.defenderId = null;

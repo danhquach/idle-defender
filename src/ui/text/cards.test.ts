@@ -15,13 +15,13 @@ import { CARD } from '../../core/data.ts';
 import { type TechId } from '../../core/techdata.ts';
 import { newHorde } from '../../core/horde.ts';
 import type { HordeState, UpgradeId } from '../../core/hordetypes.ts';
-import { setup } from '../../core/testing.ts';
+import { noSpawns, setup } from '../../core/testing.ts';
 import { CARD_NAME, CARD_TEXT, cardPitch, effectAt, SYNERGY_TEXT, synergyText } from './cards.ts';
 
 /** Horde 1 with nothing left to spawn; defender a never fires. */
 function quiet(): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders[0]!.nextShotAt = 1e9;
   return s;
 }
@@ -43,7 +43,7 @@ describe('Research Center in the card words (ID-263)', () => {
   const HL: TechId[] = ['hand-loads'];
   const quietWith = (tech: readonly TechId[]): HordeState => {
     const s = newHorde(1, { ...setup(), ...(tech.length > 0 ? { tech } : {}) });
-    s.toSpawn = 0;
+    noSpawns(s);
     s.defenders[0]!.nextShotAt = 1e9;
     return s;
   };

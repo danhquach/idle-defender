@@ -6,7 +6,7 @@ import { newHorde, standing, tick } from './horde.ts';
 import { turretBuff, turretState } from './hordeshots.ts';
 import type { HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
-import { enemy, landed, setup, withTurret } from './testing.ts';
+import { enemy, landed, setup, withTurret, noSpawns } from './testing.ts';
 
 /** The starting base with turrets at `spots`. */
 const baseWith = (...spots: [TurretMount, number, number][]): Base =>
@@ -15,7 +15,7 @@ const baseWith = (...spots: [TurretMount, number, number][]): Base =>
 /** A horde on `base` with no spawns left and nobody on a post. */
 function fight(base: Base): HordeState {
   const s = newHorde(1, { ...setup(), base });
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders = [];
   s.bench = [];
   for (const p of s.posts) p.defenderId = null;

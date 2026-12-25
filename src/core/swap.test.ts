@@ -23,7 +23,7 @@ const people = (n: number, from = 1): RosterDefender[] =>
   Array.from({ length: n }, (_, i) => person(from + i));
 
 function campGame(squad: RosterDefender[], bench: RosterDefender[] = [], horde = 3): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: horde,
@@ -64,7 +64,7 @@ describe('the swap bench (ID-148)', () => {
     expect(h.subs!.map((d) => d.id)).toEqual(['recruit-7', 'recruit-8']);
     expect(h.swapsLeft).toBe(MID_SWAP.max);
     expect(h.swaps).toEqual([]);
-    // No recruit cards or replacement offers from the bench.
+    // No recruit cards from the bench.
     expect(h.bench).toEqual([]);
     expect(startSquadHorde(campGame(people(6)), 1, NOW).subs).toEqual([]);
   });
@@ -209,8 +209,8 @@ describe('a swap mid-fight (ID-148)', () => {
     expect(s.leaving).toHaveLength(1);
     // Won on the clock: the clock out, everything sent, the field clear and no boss to come.
     s.enemies = [];
-    s.timed!.sent = s.timed!.total;
-    s.time = s.timed!.seconds;
+    s.timed.sent = s.timed.total;
+    s.time = s.timed.seconds;
     s.bosses = [];
     const done = tick(s, 1);
     expect(done.outcome).toBe('won');
@@ -267,7 +267,7 @@ describe('after a fight with swaps (ID-148)', () => {
     const downIn = swapped('won');
     const i = downIn.defenders.findIndex((d) => d.id === 'recruit-7');
     const [d] = downIn.defenders.splice(i, 1);
-    downIn.injured.push({ defender: d!, postId: d!.postId, at: 1, offered: false, by: null });
+    downIn.injured.push({ defender: d!, postId: d!.postId, at: 1, by: null });
     // Downed rests 1 (no Paramedic in this camp to patch them up).
     expect(squadResult(game, downIn).rests.find((x) => x.id === 'recruit-7')?.rest).toBe(1);
   });

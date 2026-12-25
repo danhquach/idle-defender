@@ -39,7 +39,7 @@ const NOW = 1_700_000_000_000;
 
 /** A horde-only game with `n` survivors, `next` the next new horde and `stash` in the stash. */
 function squadGame(n: number, next: number, stash: OwnedWeapon[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: next,

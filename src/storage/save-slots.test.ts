@@ -23,7 +23,7 @@ const gun = (i: number): OwnedWeapon => ({
 });
 
 function camp(n: number, stash = 0, slots?: GameState['slots']): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const all = Array.from({ length: n }, (_, i) => recruit(i + 1));
   return {
     ...g,

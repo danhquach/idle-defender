@@ -32,7 +32,7 @@ import type { Bullet, Card, Enemy, HordeState, UpgradeId } from './hordetypes.ts
 import { createRng } from './rng.ts';
 import { useRepairs } from './skills.ts';
 import { xpForLevel } from './stats.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns, toNextStage } from './testing.ts';
 
 const tough = { hp: 1000, maxHp: 1000 };
 /** Held still, so bullets fly straight at them and nothing walks. */
@@ -43,7 +43,7 @@ const ROW4 = 4.5 * SEGMENT_HEIGHT;
 /** Horde 1 with nothing left to spawn, the cards `taken`; defender a never fires. */
 function quiet(...taken: UpgradeId[]): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   s.defenders[0]!.nextShotAt = 1e9;
   s.taken = [...taken];
   return s;
@@ -236,7 +236,7 @@ describe('behaviour cards', () => {
   it('Piercing Rounds: a squad bullet goes through one more enemy', () => {
     const pierced = (...taken: UpgradeId[]): [number, number] => {
       const s = newHorde(1, setup());
-      s.toSpawn = 0;
+      noSpawns(s);
       s.taken = taken;
       const a = enemy(s, { ...tough, ...still, x: 600, y: ROW4 });
       const b = enemy(s, { ...tough, ...still, x: 640, y: ROW4 });
@@ -290,7 +290,7 @@ describe('behaviour cards', () => {
   /** Defender a's pistol after one step at an enemy in range, starting with `ammo` rounds. */
   function shotOnce(ammo: number, ...taken: UpgradeId[]) {
     const s = newHorde(1, setup());
-    s.toSpawn = 0;
+    noSpawns(s);
     s.taken = taken;
     s.defenders[0]!.ammo.primary = ammo;
     enemy(s, { ...tough, ...still, x: 700, y: ROW4 });
@@ -785,7 +785,7 @@ describe('power cards', () => {
     expect(chooseCard(s, 0).energy).toBe(BANK_CAP);
   });
 
-  it('Power Surge: turrets fire on an empty bank and draw nothing until the wave ends', () => {
+  it('Power Surge: turrets fire on an empty bank and draw nothing until the stage ends', () => {
     let s = quiet();
     s.turrets.push(tower());
     s.energy = 0;
@@ -802,9 +802,10 @@ describe('power cards', () => {
     const t = steps(s, 30);
     expect(t.energy).toBe(50);
     expect(hpOf(t, target.id)).toBeLessThan(1000);
-    // The next wave draws again.
-    t.wave += 1;
-    expect(steps(t, 30).energy).toBeCloseTo(50 - TURRET.draw * 30 * STEP, 6);
+    // The next stage draws again.
+    const u = tick(toNextStage(t), STEP);
+    u.energy = 50;
+    expect(steps(u, 30).energy).toBeCloseTo(50 - TURRET.draw * 30 * STEP, 6);
   });
 });
 

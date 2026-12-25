@@ -29,7 +29,7 @@
   }
 
   /* The fight's skill row (ID-100) takes the bottom edge: the version label steps aside. */
-  body:has(.hud:not([hidden]) .hud-shop:not([hidden]) :is(.hud-skill, .hud-repairs):not([hidden]))
+  body:has(.hud:not([hidden]) .hud-skills:not([hidden]) :is(.hud-skill, .hud-repairs):not([hidden]))
     .version {
     display: none;
   }

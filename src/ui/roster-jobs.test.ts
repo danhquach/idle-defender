@@ -30,7 +30,7 @@ const gun = (uid: string, base: WeaponId): OwnedWeapon => ({
   affixes: [],
 });
 function camp(roster: RosterDefender[], armoury: OwnedWeapon[] = []): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return { ...g, hordeNumber: 3, roster, armoury, camp: { ...g.camp, recruits: roster.length } };
 }
 function open(game: GameState, id: string) {

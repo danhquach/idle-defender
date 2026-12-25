@@ -24,7 +24,7 @@ const grade = (uid: string, base: WeaponId, rarity: 'legendary' | 'mythic'): Own
 
 /** Horde 51 with Nightmare and Hell open, one survivor, a Legendary, a Mythic and a Relic in the stash. */
 function open(extra: Partial<GameState> = {}): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const stash = [
     grade('h2', 'smg', 'legendary'),
     grade('h3', 'machinepistol', 'mythic'),
@@ -154,7 +154,7 @@ describe('save v29: the gun grades (ID-304)', () => {
   });
 
   it('keeps a grade node only where its mode is open, and Mythic only with Legendary; never refuses for it', () => {
-    const normal = newGame('horde');
+    const normal = newGame();
     const open = (hordeNumber: number, modes?: GameState['modes']): GameState => ({
       ...Object.assign({ hordeNumber, ...(modes ? { modes } : {}) }, normal, { hordeNumber }),
       roster: [recruit(1)],

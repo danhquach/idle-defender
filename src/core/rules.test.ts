@@ -1,5 +1,5 @@
 // Horde rules (ID-006): defenders hit in the camp, injury, the camp falling, and
-// replacements between waves.
+// recruit cards.
 import { describe, expect, it } from 'vitest';
 import { chooseCard, rollOffer } from './cards.ts';
 import {
@@ -14,15 +14,14 @@ import {
 } from './data.ts';
 import { moveDefender, newHorde, standing, tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
-import { replaceInjured, replacePosts, skipReplace } from './replace.ts';
 import { rngFrom } from './rng.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns, atClock } from './testing.ts';
 import { loadoutFrom } from './loadout.ts';
 
 /** Horde 1, a on post 0 (420, 360), no spawns left: only placed enemies move. */
 function quiet(): HordeState {
   const s = newHorde(1, setup());
-  s.toSpawn = 0;
+  noSpawns(s);
   return s;
 }
 
@@ -47,11 +46,8 @@ function field(s: HordeState, id: string, postId: number): void {
 const intruder = (s: HordeState, x: number, y: number) =>
   enemy(s, { x, y, hp: 1e6, maxHp: 1e6, inCamp: true });
 
-/** Keeps the wave going (mutates `s`): a far enemy that a pistol can't reach. */
-const holdWave = (s: HordeState) => enemy(s, { x: 1590, y: 40 });
-
-/** `s` with a's HP at 0, ticked one step: a is injured, and wave 1 (empty) is cleared. */
-function injuredAfterWave(s: HordeState): HordeState {
+/** `s` with a's HP at 0, ticked one step: a is injured. */
+function injured(s: HordeState): HordeState {
   s.defenders.find((d) => d.id === 'a')!.hp = 0;
   return tick(s, STEP);
 }
@@ -146,7 +142,6 @@ describe('injury', () => {
         defender: { id: 'a', name: 'A', loadout: loadoutFrom('pistol') },
         postId: 0,
         at: 0,
-        offered: false,
         by: 'shambler',
       },
     ]);
@@ -168,7 +163,6 @@ describe('injury', () => {
     const s = quiet();
     s.bench = [];
     s.defenders[0]!.hp = 0;
-    holdWave(s); // no replacement is due mid-wave
     const after = tick(s, STEP);
     for (let seed = 0; seed < 50; seed++) {
       const cards = rollOffer(rngFrom({ s: seed }), after);
@@ -225,145 +219,7 @@ describe('the camp falling', () => {
   });
 });
 
-describe('replacing an injured defender', () => {
-  it('after a wave, offers the injured one post and pauses the fight', () => {
-    const after = injuredAfterWave(quiet());
-    expect(after.wave).toBe(2);
-    expect(after.replace).toEqual({ injuredId: 'a', postId: 0 });
-    expect(replacePosts(after).map((p) => p.id)).toEqual([0]);
-    const later = tick(after, 10);
-    expect(later.time).toBe(after.time);
-    expect(later.toSpawn).toBe(after.toSpawn);
-  });
-
-  it('no offer mid-wave', () => {
-    const s = quiet();
-    holdWave(s);
-    s.defenders[0]!.hp = 0;
-    expect(tick(s, STEP).replace).toBeNull();
-  });
-
-  it('sends the replacement in at full HP on that post', () => {
-    const offered = injuredAfterWave(quiet());
-    const r = replaceInjured(offered, 'c', 0);
-    if (!r.ok) throw new Error(r.code);
-    const s = r.state;
-    expect(s.replace).toBeNull();
-    expect(s.posts[0]!.defenderId).toBe('c');
-    expect(s.defenders).toEqual([
-      standing({ id: 'c', name: 'C', loadout: loadoutFrom('pistol') }, s.posts[0]!, s.time),
-    ]);
-    expect(s.bench.map((d) => d.id)).toEqual(['b']);
-    expect(s.tookPart).toEqual(['a', 'c']);
-    expect(s.injured[0]!.offered).toBe(true);
-    expect(tick(s, 1).time).toBeGreaterThan(s.time);
-  });
-
-  it('with the old post taken, the player picks a free post', () => {
-    const s = quiet();
-    field(s, 'b', 1);
-    s.defenders[0]!.hp = 0;
-    const injured = tick(s, STEP);
-    // b moves onto a's old post before the wave ends: re-check in the break.
-    expect(injured.replace).toEqual({ injuredId: 'a', postId: 0 });
-    const t = quiet();
-    field(t, 'b', 1);
-    t.defenders[0]!.hp = 0;
-    holdWave(t);
-    let mid = tick(t, STEP);
-    expect(mid.replace).toBeNull();
-    const moved = moveDefender(mid, 'b', 0);
-    if (!moved.ok) throw new Error(moved.code);
-    mid = moved.state;
-    mid.enemies = [];
-    const offered = tick(mid, STEP);
-    expect(offered.replace).toEqual({ injuredId: 'a', postId: null });
-    expect(replacePosts(offered).map((p) => p.id)).toEqual([1]);
-    const r = replaceInjured(offered, 'c', 1);
-    if (!r.ok) throw new Error(r.code);
-    expect(r.state.posts[1]!.defenderId).toBe('c');
-    expect(() => replaceInjured(offered, 'c', 0)).not.toThrow();
-    expect(replaceInjured(offered, 'c', 0)).toEqual({ ok: false, code: 'post-taken' });
-  });
-
-  it('no offer with no usable free post', () => {
-    const s = quiet();
-    s.defenders[0]!.hp = 0;
-    holdWave(s);
-    let mid = tick(s, STEP);
-    field(mid, 'b', 0);
-    field(mid, 'c', 1);
-    mid.enemies = [];
-    // Bench empty and every post taken: put one back on the bench to test the posts alone.
-    mid.bench.push({ id: 'd', name: 'D', loadout: loadoutFrom('pistol') });
-    mid = tick(mid, STEP);
-    expect(mid.wave).toBe(2);
-    expect(mid.replace).toBeNull();
-    expect(mid.injured[0]!.offered).toBe(false);
-  });
-
-  it('no offer with nobody on the bench', () => {
-    const s = quiet();
-    s.bench = [];
-    expect(injuredAfterWave(s).replace).toBeNull();
-  });
-
-  it('no offer after the last wave: the horde is won', () => {
-    const s = quiet();
-    s.wave = s.waveCount;
-    const after = injuredAfterWave(s);
-    expect(after.outcome).toBe('won');
-    expect(after.replace).toBeNull();
-  });
-
-  it('skip turns the offer down for good', () => {
-    const skipped = skipReplace(injuredAfterWave(quiet()));
-    expect(skipped.replace).toBeNull();
-    expect(skipped.injured[0]!.offered).toBe(true);
-    expect(skipped.bench.map((d) => d.id)).toEqual(['b', 'c']);
-    // Next wave break: not offered again.
-    skipped.toSpawn = 0;
-    skipped.time = skipped.breakUntil;
-    expect(tick(skipped, STEP).replace).toBeNull();
-  });
-
-  it('several injured: one offer each, in injury order', () => {
-    const s = quiet();
-    field(s, 'b', 1);
-    s.bench.push({ id: 'd', name: 'D', loadout: loadoutFrom('pistol') });
-    // Both go down the same step: injury order is `defenders` order.
-    s.defenders[1]!.hp = 0;
-    s.defenders[0]!.hp = 0;
-    const offered = tick(s, STEP);
-    expect(offered.injured.map((i) => i.defender.id)).toEqual(['a', 'b']);
-    expect(offered.replace).toEqual({ injuredId: 'a', postId: 0 });
-    const next = skipReplace(offered);
-    expect(next.replace).toEqual({ injuredId: 'b', postId: 1 });
-    const r = replaceInjured(next, 'd', 1);
-    if (!r.ok) throw new Error(r.code);
-    expect(r.state.replace).toBeNull();
-  });
-
-  it('a card pick waits behind the offer, then opens', () => {
-    const s = quiet();
-    s.xp = 10;
-    const offered = injuredAfterWave(s);
-    expect(offered.replace).not.toBeNull();
-    expect(offered.offer).toBeNull();
-    const after = skipReplace(offered);
-    expect(after.offer).not.toBeNull();
-    expect(after.level).toBe(2);
-  });
-
-  it('moves are refused while the offer is open', () => {
-    const offered = injuredAfterWave(quiet());
-    field(offered, 'b', 1);
-    expect(moveDefender(offered, 'b', 0)).toEqual({
-      ok: false,
-      code: 'pick-replacement',
-    });
-  });
-
+describe('taking part by a recruit card', () => {
   it('a recruit card counts as taking part', () => {
     const s = quiet();
     s.offer = [
@@ -372,31 +228,13 @@ describe('replacing an injured defender', () => {
     expect(chooseCard(s, 0).tookPart).toEqual(['a', 'b']);
   });
 
-  it('a defender dropped to the bench and sent back in takes part once', () => {
+  it('a defender dropped to the bench and recruited back takes part once', () => {
     const s = quiet();
     s.tookPart.push('b'); // b fought, then dropped to the bench
     s.offer = [
       { kind: 'recruit', defender: { id: 'b', name: 'B', loadout: loadoutFrom('pistol') } },
     ];
     expect(chooseCard(s, 0).tookPart).toEqual(['a', 'b']);
-    const t = quiet();
-    t.tookPart.push('b');
-    const r = replaceInjured(injuredAfterWave(t), 'b', 0);
-    if (!r.ok) throw new Error(r.code);
-    expect(r.state.tookPart).toEqual(['a', 'b']);
-  });
-
-  it('rejects programmer errors and leaves inputs untouched', () => {
-    const offered = injuredAfterWave(quiet());
-    const before = structuredClone(offered);
-    expect(() => replaceInjured(quiet(), 'b', 0)).toThrow(RangeError);
-    expect(() => skipReplace(quiet())).toThrow(RangeError);
-    expect(() => replaceInjured(offered, 'a', 0)).toThrow(RangeError);
-    expect(() => replaceInjured(offered, 'b', 1)).toThrow(RangeError);
-    expect(() => replaceInjured(offered, 'b', 0.5)).toThrow(RangeError);
-    replaceInjured(offered, 'b', 0);
-    skipReplace(offered);
-    expect(offered).toEqual(before);
   });
 });
 
@@ -423,24 +261,34 @@ describe('breaches', () => {
     const gateRow = START_BASE.gate;
     gate.layers[0]!.segments[gateRow]!.hp = 0;
     enemy(gate, { x: 530, y: (gateRow + 0.5) * SEGMENT_HEIGHT });
-    expect(tick(gate, 1).breaches).toEqual([{ column: 0, row: gateRow, wave: 1, through: 'gate' }]);
+    expect(tick(gate, 1).breaches).toEqual([
+      { column: 0, row: gateRow, wave: 1, through: 'gate', time: expect.any(Number) },
+    ]);
 
     const wall = empty();
     wall.wave = 3;
+    atClock(wall, (2.5 * wall.timed.seconds) / wall.waveCount); // in stage 3
     wall.layers[0]!.segments[1]!.hp = 0;
     enemy(wall, { x: 530, y: 120 });
-    expect(tick(wall, 1).breaches).toEqual([{ column: 0, row: 1, wave: 3, through: 'wall' }]);
+    expect(tick(wall, 1).breaches).toEqual([
+      { column: 0, row: 1, wave: 3, through: 'wall', time: expect.any(Number) },
+    ]);
     // ID-128: an enemy names the wave it came with, though a later one is under way.
     const late = empty();
     late.wave = 3;
+    atClock(late, (2.5 * late.timed.seconds) / late.waveCount);
     late.layers[0]!.segments[1]!.hp = 0;
     enemy(late, { x: 530, y: 120, wave: 2 });
-    expect(tick(late, 1).breaches).toEqual([{ column: 0, row: 1, wave: 2, through: 'wall' }]);
+    expect(tick(late, 1).breaches).toEqual([
+      { column: 0, row: 1, wave: 2, through: 'wall', time: expect.any(Number) },
+    ]);
 
     const gap = empty();
     gap.layers[0]!.segments[4] = { index: 4, kind: null, tier: null, hp: 0, maxHp: 0 };
     enemy(gap, { x: 530, y: 360 });
-    expect(tick(gap, 1).breaches).toEqual([{ column: 0, row: 4, wave: 1, through: 'gap' }]);
+    expect(tick(gap, 1).breaches).toEqual([
+      { column: 0, row: 4, wave: 1, through: 'gap', time: expect.any(Number) },
+    ]);
   });
 
   it('keeps only the first crossing of each layer', () => {
@@ -451,7 +299,9 @@ describe('breaches', () => {
     enemy(s, { x: 560, y: 280 });
     const after = tick(s, 3);
     expect(after.enemies.every((e) => e.inCamp)).toBe(true);
-    expect(after.breaches).toEqual([{ column: 0, row: 1, wave: 1, through: 'wall' }]);
+    expect(after.breaches).toEqual([
+      { column: 0, row: 1, wave: 1, through: 'wall', time: expect.any(Number) },
+    ]);
   });
 
   it('records one breach per layer, outer layer first', () => {
@@ -459,8 +309,8 @@ describe('breaches', () => {
     s.layers[0]!.segments[3]!.hp = 0;
     enemy(s, { x: 800, y: 280 });
     expect(tick(s, 12).breaches).toEqual([
-      { column: 1, row: 3, wave: 1, through: 'gap' },
-      { column: 0, row: 3, wave: 1, through: 'wall' },
+      { column: 1, row: 3, wave: 1, through: 'gap', time: expect.any(Number) },
+      { column: 0, row: 3, wave: 1, through: 'wall', time: expect.any(Number) },
     ]);
   });
 
@@ -475,6 +325,6 @@ describe('breaches', () => {
   });
 
   it('an injury with no hit has no cause', () => {
-    expect(injuredAfterWave(quiet()).injured[0]!.by).toBeNull();
+    expect(injured(quiet()).injured[0]!.by).toBeNull();
   });
 });

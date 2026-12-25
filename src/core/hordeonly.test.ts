@@ -1,5 +1,5 @@
 // The horde-only build (ID-066): the new game, the squad on the wall, survivors joining up
-// to the cap, loss and retry, no professions, and the fight's limits (cards, cash, perks).
+// to the cap, loss and retry, no professions, and the fight's limits (cards, perks).
 import { describe, expect, it } from 'vitest';
 import { rollWeapon, type OwnedWeapon } from './armoury.ts';
 import { squadBase } from './base.ts';
@@ -56,7 +56,7 @@ import {
 } from './hordeonly.ts';
 import { gunOf, type Loadout } from './loadout.ts';
 import { createRng } from './rng.ts';
-import { enemy } from './testing.ts';
+import { enemy, noSpawns } from './testing.ts';
 import { playSquadHorde } from './sim.ts';
 import { horrorAbility } from './waves.ts';
 import {
@@ -75,7 +75,7 @@ const survivor = (no: number, xp = 0): RosterDefender => ({ ...recruit(no), xp }
 
 /** A horde-only game with `n` survivors (recruits 1…n) at Horde `horde`. */
 function squadGame(n: number, horde = 1): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return {
     ...g,
     hordeNumber: horde,
@@ -92,7 +92,7 @@ const ended = (game: GameState, outcome: 'won' | 'lost') => ({
 
 describe('a new game (ID-066)', () => {
   it('starts at Horde 1 with one survivor carrying a pistol, no named starters', () => {
-    const g = newGame('horde');
+    const g = newGame();
     expect(g.hordeNumber).toBe(1);
     expect(g.roster).toHaveLength(1);
     expect(g.roster[0]).toEqual(recruit(1));
@@ -100,16 +100,6 @@ describe('a new game (ID-066)', () => {
     expect(g.roster.map((d) => d.id)).not.toContain('bob');
     expect(g.camp.recruits).toBe(1);
     expect(g.reserve).toEqual([]);
-    // The rest is the full game's, kept as it is: each fight brings its own base.
-    expect({ ...g, roster: [], camp: { ...g.camp, recruits: 0 } }).toEqual({
-      ...newGame(),
-      roster: [],
-    });
-  });
-
-  it('keeps the full state shape: the same fields as the full game, from the same factory', () => {
-    expect(Object.keys(newGame('horde')).sort()).toEqual(Object.keys(newGame()).sort());
-    expect(newGame()).toEqual(newGame('full'));
   });
 
   it('the horde-only base: one wall of the squad tier and nothing else (ID-068)', () => {
@@ -153,12 +143,10 @@ describe('the squad in a horde (ID-066)', () => {
     expect(startSquadHorde(g, 7, NOW).defenders).toHaveLength(3);
   });
 
-  it('no cash, shop or research; the new game’s skills, free (ID-100); Steady Fire always on at level 1', () => {
+  it('no research; the new game’s skills (ID-100); Steady Fire always on at level 1', () => {
     const s = startSquadHorde(squadGame(1), 7, NOW);
-    expect(s.cash).toBe(0);
-    expect(s.cashRate).toBe(0);
     expect(s.skills).toEqual([...START_SKILLS]);
-    expect(s.freeSkills).toEqual({ power: SQUAD_SKILLS.solo }); // the lone Airstrike works ×2 (ID-139)
+    expect(s.skillPower).toBe(SQUAD_SKILLS.solo); // the lone Airstrike works ×2 (ID-139)
     expect(s.research).toEqual([]);
     expect(s.perks).toEqual([START_PERK]);
     expect(s.perkLevels).toEqual({ [START_PERK]: 1 });
@@ -425,7 +413,7 @@ describe('the evacuation goal (ID-127)', () => {
 describe('the squad cap on an older roster (ID-066)', () => {
   it('keeps the 6 with the most XP, in roster order; the rest go to the reserve', () => {
     const roster = [10, 50, 0, 40, 30, 20, 60, 5].map((xp, i) => survivor(i + 1, xp));
-    const g = { ...newGame('horde'), roster, reserve: [survivor(20)] };
+    const g = { ...newGame(), roster, reserve: [survivor(20)] };
     const capped = capSquad(g);
     expect(capped.roster.map((d) => d.xp)).toEqual([10, 50, 40, 30, 20, 60]);
     expect(capped.reserve.map((d) => d.id)).toEqual(['recruit-20', 'recruit-3', 'recruit-8']);
@@ -433,7 +421,7 @@ describe('the squad cap on an older roster (ID-066)', () => {
 
   it('a tie keeps the earlier one; a roster at the cap or under is left as it is', () => {
     const roster = Array.from({ length: SQUAD_CAP + 1 }, (_, i) => survivor(i + 1, 5));
-    expect(capSquad({ ...newGame('horde'), roster }).reserve.map((d) => d.id)).toEqual([
+    expect(capSquad({ ...newGame(), roster }).reserve.map((d) => d.id)).toEqual([
       `recruit-${SQUAD_CAP + 1}`,
     ]);
     const g = squadGame(SQUAD_CAP);
@@ -525,7 +513,7 @@ describe('the firing line (ID-068)', () => {
     ['at the wall’s bottom end', 1],
   ])('an enemy pressed against the wall %s is shot over the wall', (_, share) => {
     let s = startSquadHorde(squadGame(1), 7, NOW);
-    s.toSpawn = 0;
+    noSpawns(s);
     const y =
       share === 0.5 ? s.defenders[0]!.y : ENEMY_RADIUS + share * (FIELD.height - 2 * ENEMY_RADIUS);
     const e = enemy(s, { x: front + ENEMY_RADIUS, y, hp: 1e6, maxHp: 1e6 });

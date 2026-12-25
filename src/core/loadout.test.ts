@@ -7,7 +7,7 @@ import { newHorde, standing, tick } from './horde.ts';
 import type { DefenderSpec, HordeState } from './hordetypes.ts';
 import { loadoutError, loadoutFrom, professionOf, type Loadout } from './loadout.ts';
 import { damageFactor, fireRateFactor, reloadTime } from './stats.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, noSpawns } from './testing.ts';
 
 const RIFLE = WEAPONS.rifle;
 const rifle: OwnedWeapon = { uid: 'h1', base: 'rifle', rarity: 'common', affixes: [] };
@@ -86,7 +86,7 @@ describe('a Gunner with a rifle and a sidearm', () => {
   /** The Gunner alone on the upper tower (420, 360), the rifle empty and reloading. */
   function reloading(enemyX: number): HordeState {
     const s = newHorde(1, { ...setup(), roster: [who(L(rifle, 'pistol'))], startDefenderId: 'd' });
-    s.toSpawn = 0;
+    noSpawns(s);
     const d = s.defenders[0]!;
     d.ammo.primary = 0;
     d.reloadedAt.primary = 1;
@@ -120,7 +120,7 @@ describe('a Gunner with a rifle and a sidearm', () => {
   it('a rifle never fires on the move; the sidearm does', () => {
     const walk = (loadout: Loadout): HordeState => {
       const s = newHorde(1, { ...setup(), roster: [who(loadout)], startDefenderId: 'd' });
-      s.toSpawn = 0;
+      noSpawns(s);
       s.defenders[0]!.walking = true;
       s.defenders[0]!.x = 300;
       enemy(s, { hp: 1000, maxHp: 1000, x: 500, y: 360 });
@@ -134,7 +134,7 @@ describe('a Gunner with a rifle and a sidearm', () => {
 
   it('a standing Gunner with a loaded rifle fires the rifle, not the sidearm', () => {
     const s = newHorde(1, { ...setup(), roster: [who(L(rifle, 'pistol'))], startDefenderId: 'd' });
-    s.toSpawn = 0;
+    noSpawns(s);
     enemy(s, { hp: 1000, maxHp: 1000, x: 520, y: 360 });
     const after = tick(s, STEP);
     expect(after.defenders[0]!.ammo).toEqual({ primary: RIFLE.magazine - 1, secondary: 10 });

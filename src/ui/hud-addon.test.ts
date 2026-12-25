@@ -17,13 +17,13 @@ const noop = (): void => {};
 function mount() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
+  const hud = createHud(root, noop, noop, noop, noop, noop);
   return { root, hud };
 }
 
 /** A fresh horde holding `id` (as the starting pick would). */
 function holding(id: UpgradeId, addOn?: UpgradeId): HordeState {
-  const s = newHorde(1, { ...setup(), harder: true });
+  const s = newHorde(1, setup());
   grantCard(s, id);
   if (addOn) s.addOn = { [AMMO_CARDS.includes(addOn) ? 'ammo' : 'throw']: addOn };
   return s;
@@ -41,10 +41,7 @@ describe('the add-on offer card (ID-350)', () => {
     expect(t.body).toBe(ADDON_TEXT['shock-rounds']);
     expect(t.spoken).toContain('Add-on: Shock for your Incendiary');
     // The same card in a plain offer (an empty slot) is the full card, with its own title.
-    const plain = cardText(
-      { kind: 'upgrade', id: 'shock-rounds' },
-      newHorde(1, { ...setup(), harder: true }),
-    );
+    const plain = cardText({ kind: 'upgrade', id: 'shock-rounds' }, newHorde(1, setup()));
     expect(plain.title).toBe('Shock Rounds');
     expect(plain.pitch?.tag).toBe('New');
   });

@@ -61,7 +61,7 @@ const stash = (): OwnedWeapon[] => [
 
 /** A horde-only camp at Normal Horde 5: `n` survivors, the node researched, the switch as `on` says. */
 function camp(on: boolean, extra: Partial<GameState> = {}, n = 4): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   const roster = Array.from({ length: n }, (_, i) => recruit(i + 1));
   return {
     ...g,
@@ -383,7 +383,7 @@ describe('never outside a win (ID-319)', () => {
   it('not after a craft', () => {
     const g = camp(true, {
       craft: { blueprints: { rifle: 1 }, made: 0 },
-      stock: { ...newGame('horde').stock, scrap: 5000 },
+      stock: { ...newGame().stock, scrap: 5000 },
     });
     const r = craftGun(g, 'rifle', CRAFT.min);
     expect(r.ok).toBe(true);

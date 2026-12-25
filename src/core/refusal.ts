@@ -9,11 +9,10 @@ import type { TechId } from './techdata.ts';
 export type CampAct = 'let-go' | 'combine' | 'combine-or-let-go';
 
 export type RefusalWhy =
-  // The fight: moving a defender, a replacement, skills, the shop and the card offer.
+  // The fight: moving a defender, skills and the card offer.
   | { code: 'fight-over' }
   | { code: 'horde-over' }
   | { code: 'pick-card' }
-  | { code: 'pick-replacement' }
   | { code: 'pick-first' }
   | { code: 'hold-slots' }
   | { code: 'on-the-way' }
@@ -24,11 +23,7 @@ export type RefusalWhy =
   | { code: 'research-skill'; skill: SkillId }
   | { code: 'skill-locked'; skill: SkillId }
   | { code: 'not-ready' }
-  | { code: 'no-cash' }
   | { code: 'aim-field' }
-  | { code: 'buff-active' }
-  | { code: 'no-patch' }
-  | { code: 'no-fix' }
   | { code: 'pick-repairs' }
   | { code: 'repairs-used' }
   | { code: 'wall-full' }

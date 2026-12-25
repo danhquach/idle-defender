@@ -266,7 +266,7 @@ describe('the camp window (ID-183)', () => {
 });
 
 function camp(): GameState {
-  const g = newGame('horde');
+  const g = newGame();
   return { ...g, hordeNumber: 3, roster: [recruit(1), recruit(2)], reserve: [] };
 }
 

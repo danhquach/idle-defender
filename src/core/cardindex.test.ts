@@ -27,7 +27,7 @@ import {
 import { HIGHER_MODES, openModes } from './modes.ts';
 
 type Save = Pick<GameState, 'hordeNumber' | 'mode' | 'modes' | 'tech'>;
-const camp = (over: Partial<Save>): GameState => ({ ...newGame('horde'), ...over });
+const camp = (over: Partial<Save>): GameState => ({ ...newGame(), ...over });
 
 const FRESH = camp({});
 /** Horde 51 on Normal (both boss cards, Nightmare open), Nightmare at 11 (its Horde 10 card), Wall Machine Gun and two kit cards. */
@@ -52,7 +52,7 @@ describe('card index: the list (ID-346)', () => {
     const rows = cardIndex(g);
     expect(new Set(ids(rows)).size).toBe(rows.length);
     expect([...ids(rows)].sort()).toEqual([...BLOCK_POOL].sort());
-    // Every upgrade card but the full game's power cards: the horde-only fight offers nothing else.
+    // Every upgrade card but the power cards: the horde-only fight offers nothing else.
     expect([...ids(rows)].sort()).toEqual(
       UPGRADE_IDS.filter((id) => UPGRADES[id].category !== 'power').sort(),
     );
