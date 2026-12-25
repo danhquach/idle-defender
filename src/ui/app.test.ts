@@ -458,6 +458,8 @@ describe('pause and game speed in the game (app.ts, ID-062)', () => {
   });
 
   it('Space stacks with a card offer: 1 still picks, the fight stays held, and resuming carries on', () => {
+    // Less motion: the pick closes at once, not after its flash (jsdom has `matchMedia` since 31.3).
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion') }));
     const { root, chip } = fight();
     const real = vi.mocked(tick).getMockImplementation()!;
     vi.mocked(tick).mockImplementationOnce((s, dt) => {
