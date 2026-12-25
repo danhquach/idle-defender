@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Held } from '../core/armoury.ts';
 import { recruit } from '../core/camp.ts';
-import { newGame, startHorde } from '../core/game.ts';
+import { newGame } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { magazineOf } from '../core/hordelookup.ts';
 import { tick } from '../core/horde.ts';
@@ -27,6 +27,7 @@ import { drawScene } from './render.ts';
 import { reloadShare } from './renderdefender.ts';
 import { BASE_ART, GUNNER_LOOKS, THROW_LOOKS, lookOf, type ArtId } from './sprites.ts';
 import { recorder, CAM, VIEW, stubCanvas, geometry, PUFF } from './rendertesting.ts';
+import { fieldHorde } from '../core/testing.ts';
 
 describe('the horde-only fight (ID-068)', () => {
   beforeEach(stubCanvas);
@@ -337,7 +338,7 @@ describe('the horde-only fight (ID-068)', () => {
 
     it("shows a non-plain defender's only while their HP bar does", () => {
       const game = newGame();
-      const h = startHorde(game, 1, game.roster[0]!.id, 0, 0);
+      const h = fieldHorde(game, 1);
       const d = holding(
         h.defenders.find((x) => h.posts.some((p) => p.id === x.postId))!,
         smg,
@@ -430,7 +431,7 @@ describe('the horde-only fight (ID-068)', () => {
 
     it('tags a non-plain defender over their title badge spot too', () => {
       const game = newGame();
-      const h = startHorde(game, 1, game.roster[0]!.id, 0, 0);
+      const h = fieldHorde(game, 1);
       const cam = frameCamera({ w: 1280, h: 720 });
       const fight = tagged(h, cam);
       const shown = h.defenders.filter((d) => h.posts.some((p) => p.id === d.postId) || d.walking);
@@ -440,7 +441,7 @@ describe('the horde-only fight (ID-068)', () => {
 
     it('names every defender by name alone, whatever their level: titles are parked (ID-084)', () => {
       const game = newGame();
-      const h = startHorde(game, 1, game.roster[0]!.id, 0, 0);
+      const h = fieldHorde(game, 1);
       const d = h.defenders.find((x) => h.posts.some((p) => p.id === x.postId))!;
       const statted = { ...d, xp: 1e6 };
       const cam = frameCamera({ w: 1280, h: 720 });
@@ -607,7 +608,7 @@ describe('the horde-only fight (ID-068)', () => {
 
     it("sits over a non-plain defender's titled name plate the same way", () => {
       const game = newGame();
-      const h = startHorde(game, 1, game.roster[0]!.id, 0, 0);
+      const h = fieldHorde(game, 1);
       const i = h.defenders.findIndex((x) => h.posts.some((p) => p.id === x.postId));
       const d = h.defenders[i]!;
       expect(d.plain).toBeFalsy();

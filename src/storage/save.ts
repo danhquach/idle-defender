@@ -1345,7 +1345,7 @@ function readBase(
   }
   for (const p of posts) {
     const layer = layers.find((l) => l.column === p.column);
-    // The rules buildPost keeps: a wall-walk sits on a wall, the others behind one.
+    // The rules a post was built by: a wall-walk sits on a wall, the others behind one.
     if (p.kind === 'wall-walk' ? !layer?.slots[p.row] : !layer) fail('post with no wall');
   }
   const turrets = old
@@ -1358,7 +1358,7 @@ function readBase(
     if (turretOrder(turrets[i - 1]!, turrets[i]!) >= 0) fail('turrets out of order');
   }
   for (const t of turrets) {
-    // The rules buildTurret keeps: a wall mount sits on a wall, a tower behind one, and a spot holds a post or a turret.
+    // The rules a turret was built by: a wall mount sits on a wall, a tower behind one, and a spot holds a post or a turret.
     const layer = layers.find((l) => l.column === t.column);
     if (t.mount === 'wall-walk' ? !layer?.slots[t.row] : !layer) fail('turret with no wall');
     if (
@@ -1371,7 +1371,7 @@ function readBase(
     }
   }
   const traps = noTraps ? [] : arr(o.traps, 0, SEGMENTS).map((t) => readTrap(t, grid));
-  // The order buildTrap keeps, which also means one trap per cell.
+  // The order traps are kept in, which also means one trap per cell.
   for (let i = 1; i < traps.length; i++) {
     if (traps[i]!.row <= traps[i - 1]!.row) fail('traps out of order');
   }
@@ -1464,7 +1464,7 @@ function dropPoints(xp: number, read: StatsRead): void {
   if (read.points && levelOf(xp).level > 1) read.reworked = true;
 }
 
-/** The order buildPost keeps posts in: column, then kind, then row, then spot. */
+/** The order posts are kept in: column, then kind, then row, then spot. */
 function postOrder(a: BasePost, b: BasePost): number {
   return (
     a.column - b.column ||
@@ -1474,7 +1474,7 @@ function postOrder(a: BasePost, b: BasePost): number {
   );
 }
 
-/** The order buildTurret keeps turrets in: column, then mount, then row, then spot. */
+/** The order turrets are kept in: column, then mount, then row, then spot. */
 function turretOrder(a: BaseTurret, b: BaseTurret): number {
   return (
     a.column - b.column ||

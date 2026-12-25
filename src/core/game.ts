@@ -1,39 +1,17 @@
-// The loop between hordes (design §2): build on the base, fight a horde, carry the
-// damage, payout, XP and injuries back. Pure: every function returns new state, and
-// real time comes in as `now` (ms since the epoch), never read from a clock.
-import { gunSalvage, isOwned, rollDrop, type Held, type OwnedWeapon } from './armoury.ts';
+// The game between hordes (design §2): its state, a new game, XP and what a defender
+// carries. Pure: every function returns new state. The horde-only loop is `hordeonly.ts`.
+import { isOwned, type Held, type OwnedWeapon } from './armoury.ts';
 import { newBase, type Base, type Tier } from './base.ts';
 import type { Craft } from './craft.ts';
+import { newCamp, recruit, type Camp } from './camp.ts';
 import {
-  campXpAfter,
-  cashRate,
-  hordeCampOffers,
-  newCamp,
-  recoveryMs,
-  recruit,
-  startCash,
-  type Camp,
-} from './camp.ts';
-import {
-  ARMOURY_CAP,
-  BOSS_PERK_GENES,
   DEFENDER_XP,
-  FIND,
-  GAS_PER_WIN,
-  GENES,
-  HORDE_PAYOUT,
-  MATERIALS,
-  MAX_COUNT,
-  PERK_IDS,
-  RECOVERY_MS,
-  SKILL_IDS,
   START_PERK,
   START_SKILLS,
   START_STOCK,
   START_TIERS,
   ITEMS,
   FREE_WEAPONS,
-  THEME,
   type AutoSalvage,
   type HigherMode,
   type JobId,
@@ -42,23 +20,18 @@ import {
   type SkillId,
   type Stock,
   type ThemeId,
-  stockOf,
 } from './data.ts';
 import { type TechId } from './techdata.ts';
-import { baseAfter, newHorde } from './horde.ts';
-import { bossHorde } from './hordeboss.ts';
-import type { DefenderSpec, HordeState, Injury, UpgradeId } from './hordetypes.ts';
+import type { DefenderSpec, HordeState, UpgradeId } from './hordetypes.ts';
 import { loadoutError, type Loadout } from './loadout.ts';
 import type { LeftWeapon, Patrol, PatrolReport } from './patrol.ts';
 import type { WorldMap } from './scout.ts';
 import { newPerkLevels, type PerkLevels } from './perks.ts';
-import { bankCap, loadBatteries, newPower, runGenerator, type Power } from './power.ts';
-import { advanceResearch, dropEntry, newQueue, type ResearchQueue } from './research.ts';
-import { chance, createRng, pick, rngFrom } from './rng.ts';
+import { loadBatteries, newPower, type Power } from './power.ts';
+import { newQueue, type ResearchQueue } from './research.ts';
 import type { Refusal } from './refusal.ts';
 import { jobFor } from './jobs.ts';
 import { levelOf } from './stats.ts';
-import { themeCleared, themeOf, withCleared } from './themes.ts';
 
 /**
  * A defender on the camp's roster: lifetime XP (the level and its bonus come from it, ID-146)
@@ -267,97 +240,9 @@ function fullGame(): GameState {
   });
 }
 
-function finite(name: string, now: number): void {
-  if (!Number.isFinite(now)) throw new RangeError(`${name}: bad time ${now}`);
-}
-
-/** Fit to defend at `now`: never injured, or rested until then (design §11). */
-export function available(d: RosterDefender, now: number): boolean {
-  return d.injuredUntil === null || now >= d.injuredUntil;
-}
-
 /** Whether defender `id` is out on a patrol. */
-export const onPatrol = (game: Pick<GameState, 'patrols'>, id: string): boolean =>
+const onPatrol = (game: Pick<GameState, 'patrols'>, id: string): boolean =>
   game.patrols.some((p) => p.members.includes(id));
-
-/** Clears every injury that has healed by `now`; returns `game` itself when none has. */
-export function recover(game: GameState, now: number): GameState {
-  finite('recover', now);
-  if (!game.roster.some((d) => d.injuredUntil !== null && available(d, now))) return game;
-  const g = structuredClone(game);
-  for (const d of g.roster) if (available(d, now)) d.injuredUntil = null;
-  return g;
-}
-
-/**
- * Scrap, Wood and Mutated Genes for a finished horde: a win pays in full; a loss pays a
- * quarter of the Scrap and Wood scaled by the wave reached, rounded down, so losing
- * never beats winning, and no Genes (§2).
- */
-export function hordePayout(
-  h: Pick<HordeState, 'hordeNumber' | 'outcome' | 'wave' | 'waveCount' | 'mutantKills' | 'bosses'>,
-): Stock {
-  if (h.outcome === 'fighting') throw new RangeError('hordePayout: the horde is still on');
-  const { win, lossShare } = HORDE_PAYOUT;
-  const share = h.outcome === 'won' ? 1 : (lossShare * h.wave) / h.waveCount;
-  const pay = (m: { base: number; perHorde: number }): number =>
-    Math.floor((m.base + m.perHorde * h.hordeNumber) * share);
-  return stockOf({ scrap: pay(win.scrap), wood: pay(win.wood), genes: hordeGenes(h) });
-}
-
-/** Mutated Genes horde `h` pays (design §4, §11): a win only, more for mutants and a boss. */
-export function hordeGenes(
-  h: Pick<HordeState, 'hordeNumber' | 'outcome' | 'mutantKills' | 'bosses'>,
-): number {
-  if (h.outcome !== 'won') return 0;
-  return (
-    GENES.base +
-    Math.floor(h.hordeNumber / GENES.every) +
-    Math.floor(h.mutantKills / GENES.perMutants) +
-    (bossHorde(h) ? GENES.boss : 0)
-  );
-}
-
-/** A win's material find: what it is and how many. */
-export interface Find {
-  material: (typeof FIND.materials)[number];
-  amount: number;
-}
-
-/**
- * The materials horde `h` finds (design §4), or null (most wins, every loss). Rolled
- * from where the fight's RNG ended, after the weapon drop's roll so those odds don't
- * move, so the result screen and `finishHorde` agree.
- */
-export function hordeFind(h: Pick<HordeState, 'hordeNumber' | 'outcome' | 'rng'>): Find | null {
-  if (h.outcome !== 'won') return null;
-  const rng = rngFrom({ ...h.rng });
-  rollDrop(rng, h.hordeNumber);
-  if (!chance(rng, FIND.chance)) return null;
-  return {
-    material: pick(rng, FIND.materials),
-    amount: FIND.base + Math.floor(h.hordeNumber / FIND.every),
-  };
-}
-
-/** What a boss horde win adds (design §5): a perk not owned yet, or Genes once every perk is. */
-export type BossReward = { perk: PerkId } | { genes: number };
-
-/**
- * The reward for winning boss horde `h`, or null (no boss, or a loss): a perk `game` doesn't
- * own, or `BOSS_PERK_GENES` Genes once it owns them all. Pass `game` with its research run
- * to the horde's end. The perk is rolled from where the fight's RNG ended, on a stream of
- * its own, so the drop and the find don't move.
- */
-export function hordeBossReward(
-  game: Pick<GameState, 'perkLevels'>,
-  h: Pick<HordeState, 'outcome' | 'bosses' | 'rng'>,
-): BossReward | null {
-  if (h.outcome !== 'won' || !bossHorde(h)) return null;
-  const missing = PERK_IDS.filter((id) => game.perkLevels[id] < 1);
-  if (missing.length === 0) return { genes: BOSS_PERK_GENES };
-  return { perk: pick(createRng(h.rng.s ^ 0x85ebca6b), missing) };
-}
 
 /** Defender XP each defender who took part gets for winning horde `hordeNumber`. */
 export function hordeXp(hordeNumber: number): number {
@@ -426,7 +311,7 @@ const carried = (d: Pick<RosterDefender, 'loadout'>): OwnedWeapon[] =>
   [d.loadout.primary, d.loadout.secondary].filter(isOwned);
 
 /** Every owned weapon: the armoury's, then each defender's in roster order. */
-export function ownedWeapons(game: GameState): OwnedWeapon[] {
+function ownedWeapons(game: GameState): OwnedWeapon[] {
   return [...game.armoury, ...game.roster.flatMap(carried)];
 }
 
@@ -486,132 +371,4 @@ export function equip(
   roster[i] = { ...me, loadout: next };
   const armoury = owned.filter((w) => !holding.has(w.uid));
   return { ok: true, game: { ...game, roster, armoury } };
-}
-
-/** A win's weapon drop: the weapon, and whether it fits in the armoury or was salvaged for `scrap`. */
-export interface Drop {
-  weapon: OwnedWeapon;
-  kept: boolean;
-  /** Scrap it was salvaged for; 0 when kept. */
-  scrap: number;
-}
-
-/**
- * The weapon horde `h` drops for `game` (design §4), or null: a win only, rolled from
- * where the fight's RNG ended, so the result screen and `finishHorde` agree. With
- * `ARMOURY_CAP` owned weapons already it is salvaged for Scrap.
- */
-export function hordeDrop(game: GameState, h: HordeState): Drop | null {
-  if (h.outcome !== 'won') return null;
-  const weapon = rollDrop(rngFrom({ ...h.rng }), h.hordeNumber);
-  if (!weapon) return null;
-  const kept = ownedWeapons(game).length < ARMOURY_CAP;
-  return { weapon, kept, scrap: kept ? 0 : gunSalvage(weapon) };
-}
-
-/**
- * When `injury` heals, for a horde that ended at `now`: `rest` (`RECOVERY_MS` less any
- * Field Medic) from the injury, counted back from `now` in fight time (which stops during
- * offers, so never early).
- */
-export function injuredUntil(
-  horde: HordeState,
-  injury: Injury,
-  now: number,
-  rest = RECOVERY_MS,
-): number {
-  finite('injuredUntil', now);
-  return now - (horde.time - injury.at) * 1000 + rest;
-}
-
-/** Horde `game.hordeNumber` on the current base, with the defenders fit and home at `now`; `postId` indexes `game.base.posts`. */
-export function startHorde(
-  game: GameState,
-  seed: number,
-  defenderId: string,
-  postId: number,
-  now: number,
-): HordeState {
-  finite('startHorde', now);
-  const fit = game.roster.filter((d) => available(d, now) && !onPatrol(game, d.id));
-  if (!fit.some((d) => d.id === defenderId)) {
-    throw new RangeError(`startHorde: ${String(defenderId)} can't defend`);
-  }
-  const theme = themeOf(game);
-  return newHorde(seed, {
-    hordeNumber: game.hordeNumber,
-    ...(theme ? { theme } : {}),
-    roster: fit.map(({ id, name, loadout, xp }) => ({ id, name, loadout: { ...loadout }, xp })),
-    startDefenderId: defenderId,
-    base: game.base,
-    startPostId: postId,
-    bank: game.power.bank,
-    startedAt: now,
-    // Gunship Run (ID-291) is unlocked by a Research Center node: the full game, which has none, never gets it.
-    skills: SKILL_IDS.filter((id) => id === 'airstrike' && game.research.includes(id)),
-    perks: game.perks,
-    perkLevels: game.perkLevels,
-    research: game.research,
-    bankCap: bankCap(game),
-    cashRate: cashRate(game.camp),
-    startCash: startCash(game.camp),
-  });
-}
-
-/**
- * Back to building at `now` (when the horde ended): the fight's damage stays and the
- * payout is added. A win gives XP, camp XP and its level-up offers, maybe a weapon or a
- * find, and moves on. The injured rest (`injuredUntil`). The bank keeps the charge left;
- * the generator's clock skips the fight, then it runs to `now` and batteries load.
- */
-export function finishHorde(game: GameState, horde: HordeState, now: number): GameState {
-  finite('finishHorde', now);
-  if (horde.outcome === 'fighting') throw new RangeError('finishHorde: the horde is still on');
-  if (horde.hordeNumber !== game.hordeNumber) {
-    throw new RangeError(`finishHorde: horde ${horde.hordeNumber} is not this game's`);
-  }
-  const payout = hordePayout(horde);
-  // Research that finished during the fight takes effect first, so a boss perk never
-  // refunds a node that was already done.
-  let g = structuredClone(advanceResearch(game, now));
-  g.base = baseAfter(game.base, horde);
-  const drop = hordeDrop(game, horde);
-  if (drop?.kept) g.armoury.push(drop.weapon);
-  else if (drop) payout.scrap += drop.scrap;
-  const find = hordeFind(horde);
-  if (find) payout[find.material] += find.amount;
-  const reward = hordeBossReward(g, horde);
-  if (reward && 'genes' in reward) payout.genes += reward.genes;
-  // A theme beaten for the first time pays Genes (ID-238), once.
-  if (horde.outcome === 'won' && horde.theme && !themeCleared(game, horde.theme)) {
-    payout.genes += THEME.genes;
-    g.themes = withCleared(game, horde.theme);
-  }
-  if (reward && 'perk' in reward) {
-    // A perk node still queued is refunded: the boss gave the perk.
-    const queued = (g.queue.ids as readonly string[]).indexOf(reward.perk);
-    if (queued >= 0) g = dropEntry(g, queued, now);
-    g.perkLevels[reward.perk] = 1;
-  }
-  // Capped where a save reads it, so a win never leaves a save that won't load.
-  for (const m of MATERIALS) g.stock[m] = Math.min(MAX_COUNT, g.stock[m] + payout[m]);
-  for (const gain of xpGains(horde)) {
-    const d = g.roster.find((r) => r.id === gain.id);
-    if (d) d.xp += gain.xp;
-  }
-  for (const i of horde.injured) {
-    const d = g.roster.find((r) => r.id === i.defender.id);
-    if (d) d.injuredUntil = injuredUntil(horde, i, now, recoveryMs(game.camp));
-  }
-  if (horde.outcome === 'won') {
-    g.camp.offers.push(...hordeCampOffers(game, horde));
-    g.camp.xp = campXpAfter(game, horde);
-    g.hordeNumber += 1;
-    // Capped where a save reads it, so a win never leaves a save that won't load.
-    g.power.gas = Math.min(MAX_COUNT, g.power.gas + GAS_PER_WIN);
-  }
-  g.power.bank = Math.min(bankCap(g), Math.max(0, horde.energy));
-  const gen = g.power.generator;
-  if (gen && gen.at !== null) gen.at = Math.min(now, gen.at + Math.max(0, now - horde.startedAt));
-  return loadBatteries(runGenerator(g, now));
 }

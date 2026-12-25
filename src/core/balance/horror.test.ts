@@ -1,12 +1,13 @@
 // Balance: the Mutated Horror boss fight (see shared.ts).
 import { describe, expect, it } from 'vitest';
-import { lineWall, segmentMaxHp } from '../base.ts';
+import { segmentMaxHp } from '../base.ts';
 import { postUsable } from '../cards.ts';
-import { HORROR, type HorrorAbility, stockOf } from '../data.ts';
-import { hordeXp, startHorde, type GameState } from '../game.ts';
-import { standing, tick } from '../horde.ts';
+import { HORROR, type HorrorAbility } from '../data.ts';
+import { hordeXp, type GameState } from '../game.ts';
+import { layoutOf, standing, tick } from '../horde.ts';
 import type { HordeState } from '../hordetypes.ts';
-import { answerOffer, opening } from '../sim.ts';
+import { answerOffer } from '../sim.ts';
+import { fieldHorde, linedWall } from '../testing.ts';
 import { cacheFor } from './cache.ts';
 import { bareGame, SEEDS } from './shared.ts';
 
@@ -25,11 +26,7 @@ describe('the Mutated Horror (ID-024)', () => {
         .roster.slice(0, squad)
         .map((d) => ({ ...d, xp: veteranXp })),
     };
-    if (lined) {
-      const l = lineWall(game.base, stockOf({ scrap: 999, wood: 999, metal: 0, concrete: 0 }), 0);
-      if (!l.ok) throw new Error(l.code);
-      game = { ...game, base: l.base };
-    }
+    if (lined) game = { ...game, base: linedWall(game.base, 0) };
     const base = structuredClone(game.base);
     for (const seg of base.layers[0]!.slots) {
       if (!seg) continue;
@@ -39,8 +36,10 @@ describe('the Mutated Horror (ID-024)', () => {
     return { ...game, base };
   }
   function bossFight(game: GameState, ability: HorrorAbility, seed: number): HordeState {
-    const { defenderId, postId } = opening(game, 0);
-    let s = startHorde(game, seed, defenderId, postId, 0);
+    // The first defender on the usable post furthest forward, the rest on the bench.
+    const { layers, posts } = layoutOf(game.base);
+    const front = posts.filter((p) => postUsable(layers, p)).reduce((a, b) => (b.x > a.x ? b : a));
+    let s = fieldHorde(game, seed, game.roster[0]!.id, front.id);
     s.wave = s.waveCount;
     s.toSpawn = 0;
     s.bosses = [

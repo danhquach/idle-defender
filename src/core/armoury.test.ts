@@ -1,32 +1,14 @@
-// Design §6 Gear: weapon rarity and affixes, what they do in a fight, a horde win's
-// weapon drop, and the armoury's one-item-one-pair-of-hands rule.
+// Design §6 Gear: weapon rarity and affixes, what they do in a fight, and the armoury's one-item-one-pair-of-hands rule.
 import { describe, expect, it } from 'vitest';
-import {
-  affixCount,
-  dropChance,
-  rollDrop,
-  rollWeapon,
-  statsOf,
-  type OwnedWeapon,
-} from './armoury.ts';
-import {
-  ARMOURY_CAP,
-  RARITIES,
-  RARITY_ORDER,
-  STEP,
-  WEAPONS,
-  type AffixId,
-  type Rarity,
-} from './data.ts';
-import { equip, finishHorde, hordeDrop, newGame, startHorde, type GameState } from './game.ts';
+import { affixCount, rollWeapon, statsOf, type OwnedWeapon } from './armoury.ts';
+import { RARITY_ORDER, STEP, WEAPONS, type AffixId, type Rarity } from './data.ts';
+import { equip, newGame, type GameState } from './game.ts';
 import { newHorde, tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
 import type { Loadout } from './loadout.ts';
 import { createRng } from './rng.ts';
 import { reloadTime } from './stats.ts';
-import { enemy, landed, setup } from './testing.ts';
-
-const NOW = 1_700_000_000_000;
+import { enemy, landed, setup, fieldHorde } from './testing.ts';
 
 const owned = (
   base: OwnedWeapon['base'],
@@ -195,117 +177,6 @@ describe('rolling a weapon', () => {
       }
     }
   });
-
-  it('drop chance: 10% + 1% per horde number, capped at 30%', () => {
-    expect(dropChance(1)).toBeCloseTo(0.11);
-    expect(dropChance(10)).toBeCloseTo(0.2);
-    expect(dropChance(20)).toBeCloseTo(0.3);
-    expect(dropChance(500)).toBe(0.3);
-  });
-
-  it('the same seed gives the same drop', () => {
-    for (let seed = 0; seed < 200; seed++) {
-      expect(rollDrop(createRng(seed), 7)).toEqual(rollDrop(createRng(seed), 7));
-    }
-  });
-
-  it('drops at the capped 30% from horde 20 on', () => {
-    const n = 20_000;
-    let drops = 0;
-    for (let seed = 0; seed < n; seed++) if (rollDrop(createRng(seed), 25)) drops++;
-    expect(Math.abs(drops / n - 0.3)).toBeLessThan(0.01);
-  });
-
-  it('drops at the stated rate and rarity odds, never a Relic, with uid h<n>', () => {
-    const n = 20_000;
-    const counts: Record<Rarity, number> = {
-      rusty: 0,
-      common: 0,
-      military: 0,
-      prototype: 0,
-      relic: 0,
-      legendary: 0,
-      mythic: 0,
-    };
-    const bases: Record<string, number> = {};
-    let drops = 0;
-    for (let seed = 0; seed < n; seed++) {
-      const w = rollDrop(createRng(seed), 5);
-      if (!w) continue;
-      drops++;
-      counts[w.rarity]++;
-      bases[w.base] = (bases[w.base] ?? 0) + 1;
-      expect(w.uid).toBe('h5');
-      expect(w.affixes).toHaveLength(affixCount(w.base, w.rarity));
-    }
-    // σ ≈ 0.0025 over 20 000 rolls: a 1-point error in the chance fails.
-    expect(Math.abs(drops / n - dropChance(5))).toBeLessThan(0.008);
-    expect(counts.relic).toBe(0);
-    for (const [r, want] of [
-      ['rusty', 0.3],
-      ['common', 0.45],
-      ['military', 0.2],
-      ['prototype', 0.05],
-    ] as const) {
-      expect(Math.abs(counts[r] / drops - want)).toBeLessThan(0.025);
-    }
-    // Even across every base weapon, the specialised guns and ID-135 sidearms included.
-    const ids = Object.keys(WEAPONS);
-    expect(ids).toHaveLength(12);
-    for (const id of ids) {
-      expect(Math.abs(bases[id]! / drops - 1 / ids.length), id).toBeLessThan(0.02);
-    }
-  });
-});
-
-/** A won horde 1 for `game` whose ending RNG drops a weapon (or, with `drop` false, doesn't). */
-function won(game: GameState, drop = true): HordeState {
-  const h = startHorde(game, 1, 'bob', 0, NOW);
-  h.outcome = 'won';
-  for (let s = 0; ; s++) {
-    h.rng = { s };
-    if ((hordeDrop(game, h) !== null) === drop) return h;
-  }
-}
-
-describe('a horde win’s weapon drop', () => {
-  it('goes into the armoury', () => {
-    const game = newGame();
-    const h = won(game);
-    const drop = hordeDrop(game, h)!;
-    expect(drop.kept).toBe(true);
-    expect(drop.scrap).toBe(0);
-    const after = finishHorde(game, h, NOW);
-    expect(after.armoury).toEqual([drop.weapon]);
-    expect(after.stock.scrap).toBe(finishHorde(game, won(game, false), NOW).stock.scrap);
-  });
-
-  it('a loss never drops one', () => {
-    const game = newGame();
-    const h = won(game);
-    h.outcome = 'lost';
-    expect(hordeDrop(game, h)).toBeNull();
-    expect(finishHorde(game, h, NOW).armoury).toEqual([]);
-  });
-
-  it(`a full armoury (${ARMOURY_CAP} owned, in hands too) salvages the drop for Scrap`, () => {
-    const armoury = Array.from({ length: ARMOURY_CAP - 1 }, (_, i) =>
-      owned('knife', 'rusty', [], `h${i + 100}`),
-    );
-    let game: GameState = { ...newGame(), armoury };
-    game.roster[0]!.loadout.primary = owned('pistol', 'rusty', [], 'h99');
-    const h = won(game);
-    const drop = hordeDrop(game, h)!;
-    expect(drop.kept).toBe(false);
-    expect(drop.scrap).toBe(RARITIES[drop.weapon.rarity].salvage);
-    const plain = finishHorde(game, won(game, false), NOW).stock.scrap;
-    const after = finishHorde(game, h, NOW);
-    expect(after.armoury).toHaveLength(ARMOURY_CAP - 1);
-    expect(after.stock.scrap).toBe(plain + drop.scrap);
-    // One under the cap, it fits.
-    game = { ...game, armoury: armoury.slice(1) };
-    expect(hordeDrop(game, h)!.kept).toBe(true);
-  });
 });
 
 describe('equipping owned weapons', () => {
@@ -364,7 +235,7 @@ describe('equipping owned weapons', () => {
   it('a horde fights with the owned weapon it was started with', () => {
     const r = equip(withArmoury(), 'bob', gun(mil));
     if (!r.ok) throw new Error(r.code);
-    const h = startHorde(r.game, 1, 'bob', 0, NOW);
+    const h = fieldHorde(r.game, 1, 'bob');
     expect(h.defenders[0]!.loadout.primary).toEqual(mil);
   });
 });

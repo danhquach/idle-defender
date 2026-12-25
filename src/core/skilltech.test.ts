@@ -2,7 +2,7 @@
 // The highest tier counts inside a path, the two paths stack, II needs I of its own path, nothing else.
 import { describe, expect, it } from 'vitest';
 import { SKILLS, STEP } from './data.ts';
-import { newGame, startHorde } from './game.ts';
+import { newGame } from './game.ts';
 import { newHorde, tickInPlace } from './horde.ts';
 import {
   bombCount,
@@ -275,13 +275,5 @@ describe('in the fight', () => {
     const plain = dmg([]);
     expect(dmg(['gunship', 'gunship-fire-1']) / plain).toBeCloseTo(1.1, 4);
     expect(dmg(['gunship', 'gunship-fire-1', 'gunship-fire-2']) / plain).toBeCloseTo(1.2, 4);
-  });
-
-  it('startHorde (the full game) reads no research tech: Airstrike nodes are not in its fights', () => {
-    const g = newGame();
-    g.research = ['airstrike'];
-    const s = startHorde(g, 1, g.roster[0]!.id, 0, 0);
-    expect(s.skills).toEqual(['airstrike']);
-    expect(s.tech).toBeUndefined();
   });
 });

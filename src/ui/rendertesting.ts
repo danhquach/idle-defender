@@ -1,28 +1,20 @@
 // Canvas stand-ins and scene fixtures shared by the render*.test.ts files; never imported by game code.
 import { vi } from 'vitest';
-import { buildTurret, newBase } from '../core/base.ts';
-import { newGame, startHorde } from '../core/game.ts';
+import { newBase } from '../core/base.ts';
+import { newGame } from '../core/game.ts';
 import { layoutOf } from '../core/horde.ts';
 import type { Layer } from '../core/hordetypes.ts';
-import { stockOf } from '../core/data.ts';
 import { Animator } from './anim.ts';
 import { SURROUND_BLOCK } from './ground.ts';
 import { type Scene } from './renderbase.ts';
 import { drawScene } from './render.ts';
 import { ART_IDS, ART_PX, type Art, type ArtId } from './sprites.ts';
+import { fieldHorde, withTurret } from '../core/testing.ts';
 
 export function scene(condition: number, energy: number, wallHp?: number) {
-  const r = buildTurret(
-    newBase(),
-    stockOf({ scrap: 99, wood: 99, metal: 0, concrete: 0 }),
-    true,
-    'wall-walk',
-    0,
-    0,
-  );
-  if (!r.ok) throw new Error(r.code);
-  r.base.turrets[0]!.condition = condition;
-  const { layers, turrets } = layoutOf(r.base);
+  const r = withTurret(newBase(), 'wall-walk', 0, 0);
+  r.turrets[0]!.condition = condition;
+  const { layers, turrets } = layoutOf(r);
   if (wallHp !== undefined) layers[0]!.segments[0]!.hp = wallHp;
   return { s: { layers, energy }, t: turrets[0]! };
 }
@@ -94,7 +86,7 @@ export const VIEW = { w: 1600, h: 900 };
 /** A fight's scene with only what a test puts in it. */
 export function blank(): Scene {
   const game = newGame();
-  const h = startHorde(game, 1, game.roster[0]!.id, 0, 0);
+  const h = fieldHorde(game, 1);
   const empty = (l: Layer): Layer => ({
     ...l,
     segments: l.segments.map((s) => ({ ...s, kind: null, tier: null, hp: 0, maxHp: 0 })),

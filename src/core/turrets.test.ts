@@ -1,49 +1,16 @@
-// Design §7, as built ID-014: turrets are built between hordes on tower and wall
-// mounts, fire while the bank has charge, wear down and jam, and are never destroyed.
+// Design §7, as built ID-014: turrets on tower and wall mounts fire while the bank has charge, wear down and jam, and are never destroyed.
 import { describe, expect, it } from 'vitest';
-import {
-  buildPost,
-  buildTurret,
-  moveTurret,
-  newBase,
-  repairAll,
-  repairAllCost,
-  repairTurret,
-  salvageTurret,
-  salvageValue,
-  turretRepairCost,
-  type Base,
-  type TurretMount,
-} from './base.ts';
-import {
-  ENGINEER_BUFF,
-  MAX_CONDITION,
-  SEGMENTS,
-  STEP,
-  TURRET,
-  type Stock,
-  stockOf,
-} from './data.ts';
-import { finishHorde, newGame } from './game.ts';
-import { baseAfter, newHorde, standing, tick } from './horde.ts';
+import { newBase, type Base, type TurretMount } from './base.ts';
+import { ENGINEER_BUFF, MAX_CONDITION, STEP, TURRET } from './data.ts';
+import { newHorde, standing, tick } from './horde.ts';
 import { turretBuff, turretState } from './hordeshots.ts';
 import type { HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
-import { enemy, landed, setup } from './testing.ts';
-
-const RICH: Stock = stockOf({ scrap: 999, wood: 999, metal: 0, concrete: 0 });
+import { enemy, landed, setup, withTurret } from './testing.ts';
 
 /** The starting base with turrets at `spots`. */
-function baseWith(...spots: [TurretMount, number, number][]): Base {
-  let base = newBase();
-  let stock = RICH;
-  for (const [mount, column, row] of spots) {
-    const r = buildTurret(base, stock, true, mount, column, row);
-    if (!r.ok) throw new Error(r.code);
-    ({ base, stock } = r);
-  }
-  return base;
-}
+const baseWith = (...spots: [TurretMount, number, number][]): Base =>
+  spots.reduce((base, [mount, column, row]) => withTurret(base, mount, column, row), newBase());
 
 /** A horde on `base` with no spawns left and nobody on a post. */
 function fight(base: Base): HordeState {
@@ -54,148 +21,6 @@ function fight(base: Base): HordeState {
   for (const p of s.posts) p.defenderId = null;
   return s;
 }
-
-describe('turret build actions', () => {
-  it('builds on a free tower or wall mount for its cost, at full condition', () => {
-    const r = buildTurret(newBase(), RICH, true, 'tower', 0, 5);
-    expect(r.ok && r.base.turrets).toEqual([
-      { mount: 'tower', column: 0, row: 5, condition: MAX_CONDITION },
-    ]);
-    expect(r.ok && r.stock).toEqual(stockOf({ scrap: 959, wood: 979, metal: 0, concrete: 0 }));
-    expect(buildTurret(newBase(), RICH, true, 'wall-walk', 0, 0).ok).toBe(true);
-  });
-
-  it('refuses before the Auto-turret is researched, and on a bad spot', () => {
-    expect(buildTurret(newBase(), RICH, false, 'tower', 0, 5)).toEqual({
-      ok: false,
-      code: 'research-turret',
-    });
-    expect(buildTurret(newBase(), RICH, true, 'tower', 0, 4)).toEqual({
-      ok: false,
-      code: 'slot-taken', // a tower post
-    });
-    expect(buildTurret(baseWith(['tower', 0, 5]), RICH, true, 'tower', 0, 5)).toEqual({
-      ok: false,
-      code: 'slot-taken',
-    });
-    expect(buildTurret(newBase(), RICH, true, 'wall-walk', 1, 0)).toEqual({
-      ok: false,
-      code: 'mount-walk-wall',
-    });
-    expect(buildTurret(newBase(), RICH, true, 'tower', 1, 0)).toEqual({
-      ok: false,
-      code: 'mount-tower-front',
-    });
-    const poor = stockOf({ scrap: 39, wood: 99, metal: 0, concrete: 0 });
-    expect(buildTurret(newBase(), poor, true, 'tower', 0, 5)).toEqual({
-      ok: false,
-      code: 'short',
-      material: 'scrap',
-      short: true,
-    });
-  });
-
-  it('a post is refused on a turret spot', () => {
-    const base = baseWith(['wall-walk', 0, 0]);
-    expect(buildPost(base, RICH, { kind: 'wall-walk', column: 0, row: 0 })).toEqual({
-      ok: false,
-      code: 'slot-taken',
-    });
-  });
-
-  it('throws on a mount, spot or turret that does not exist', () => {
-    expect(() => buildTurret(newBase(), RICH, true, 'ground' as TurretMount, 0, 2)).toThrow(
-      RangeError,
-    );
-    expect(() => buildTurret(newBase(), RICH, true, 'tower', 0, SEGMENTS)).toThrow(RangeError);
-    expect(() => repairTurret(newBase(), RICH, 0)).toThrow(RangeError);
-    expect(() => salvageTurret(baseWith(['tower', 0, 5]), RICH, 1.5)).toThrow(RangeError);
-  });
-
-  it('repairs for Scrap in proportion to the missing condition, jammed included', () => {
-    const base = baseWith(['tower', 0, 5]);
-    expect(repairTurret(base, RICH, 0)).toEqual({ ok: false, code: 'nothing-to-repair' });
-    base.turrets[0]!.condition = 0;
-    expect(turretRepairCost(base.turrets[0]!).scrap).toBe(TURRET.repairScrap);
-    base.turrets[0]!.condition = 61;
-    expect(turretRepairCost(base.turrets[0]!)).toEqual(
-      stockOf({
-        scrap: 8,
-        wood: 0,
-        metal: 0,
-        concrete: 0,
-      }),
-    );
-    const r = repairTurret(base, RICH, 0);
-    expect(r.ok && r.base.turrets[0]!.condition).toBe(MAX_CONDITION);
-    expect(r.ok && r.stock.scrap).toBe(999 - 8);
-    const broke = repairTurret(base, { ...RICH, scrap: 7 }, 0);
-    expect(broke).toEqual({
-      ok: false,
-      code: 'short',
-      material: 'scrap',
-      short: true,
-    });
-  });
-
-  it('Repair all repairs turrets with the walls, all or nothing', () => {
-    const base = baseWith(['tower', 0, 5], ['wall-walk', 0, 0]);
-    expect(repairAll(base, RICH)).toEqual({ ok: false, code: 'nothing-to-repair' });
-    base.turrets[0]!.condition = 0; // 20 scrap
-    base.turrets[1]!.condition = 61; // 8 scrap
-    expect(repairAllCost(base)).toEqual(stockOf({ scrap: 28, wood: 0, metal: 0, concrete: 0 }));
-    base.layers[0]!.slots[1]!.hp = base.layers[0]!.slots[1]!.maxHp / 2;
-    const cost = repairAllCost(base);
-    expect(cost.scrap).toBeGreaterThan(28);
-    expect(cost.wood).toBeGreaterThan(0);
-    expect(repairAll(base, { ...RICH, scrap: cost.scrap - 1 })).toEqual({
-      ok: false,
-      code: 'short',
-      material: 'scrap',
-      short: true,
-    });
-    const r = repairAll(base, RICH);
-    expect(r.ok && r.base.turrets.map((t) => t.condition)).toEqual([100, 100]);
-    expect(r.ok && r.base.layers[0]!.slots[1]!.hp).toBe(base.layers[0]!.slots[1]!.maxHp);
-    expect(r.ok && r.stock.scrap).toBe(999 - cost.scrap);
-    // Turrets alone are enough to repair.
-    const worn = baseWith(['tower', 0, 5]);
-    worn.turrets[0]!.condition = 50;
-    expect(repairAll(worn, RICH)).toMatchObject({ ok: true, stock: { scrap: 989 } });
-  });
-
-  it('salvage refunds half the cost × condition share, rounded down, and frees the mount', () => {
-    const base = baseWith(['tower', 0, 5], ['tower', 0, 7]);
-    expect(salvageValue(base.turrets[0]!)).toMatchObject({ scrap: 20, wood: 10 });
-    base.turrets[0]!.condition = 33;
-    expect(salvageValue(base.turrets[0]!)).toMatchObject({ scrap: 6, wood: 3 }); // 6.6, 3.3
-    base.turrets[0]!.condition = 0;
-    expect(salvageValue(base.turrets[0]!)).toMatchObject({ scrap: 0, wood: 0 });
-    const r = salvageTurret(base, RICH, 1);
-    expect(r.ok && r.base.turrets).toEqual([base.turrets[0]]);
-    expect(r.ok && r.stock).toEqual(stockOf({ scrap: 1019, wood: 1009, metal: 0, concrete: 0 }));
-    expect(r.ok && buildTurret(r.base, r.stock, true, 'tower', 0, 7).ok).toBe(true);
-  });
-
-  it('relocates for free to another free mount, keeping its condition and order', () => {
-    const base = baseWith(['tower', 0, 5]);
-    base.turrets[0]!.condition = 40;
-    const r = moveTurret(base, RICH, 0, 'wall-walk', 0, 4);
-    expect(r.ok && r.base.turrets).toEqual([
-      { mount: 'wall-walk', column: 0, row: 4, condition: 40 },
-    ]);
-    expect(r.ok && r.stock).toEqual(RICH);
-    expect(moveTurret(base, RICH, 0, 'tower', 0, 5)).toEqual({
-      ok: false,
-      code: 'already-there',
-    });
-    expect(moveTurret(base, RICH, 0, 'tower', 0, 4)).toEqual({ ok: false, code: 'slot-taken' });
-    expect(moveTurret(base, RICH, 0, 'wall-walk', 2, 0)).toEqual({
-      ok: false,
-      code: 'mount-walk-wall',
-    });
-  });
-});
 
 describe('turrets in a horde', () => {
   it("never put an enemy under fire: Suppressing Fire is the squad's (ID-235)", () => {
@@ -285,17 +110,13 @@ describe('turrets in a horde', () => {
     expect(j.energy).toBe(setup().bank);
   });
 
-  it('a long fight wears a turret down to jammed, and it stays in the base', () => {
-    const base = baseWith(['tower', 0, 5]);
-    const s = fight(base);
+  it('a long fight wears a turret down to jammed', () => {
+    const s = fight(baseWith(['tower', 0, 5]));
     s.turrets[0]!.condition = 1;
     enemy(s, { x: 600, y: 440, hp: 1e6, maxHp: 1e6 });
     const t = tick(s, 5);
     expect(t.turrets[0]!.condition).toBe(0);
     expect(turretState(t, t.turrets[0]!)).toBe('jammed');
-    expect(baseAfter(base, t).turrets).toEqual([
-      { mount: 'tower', column: 0, row: 5, condition: 0 },
-    ]);
   });
 
   it('a wall turret wears when its segment is hit, and goes offline (unworn) when it breaks', () => {
@@ -341,20 +162,5 @@ describe('turrets in a horde', () => {
     const post = s.posts.find((p) => p.kind === 'tower' && p.row === 4)!; // 240 px away
     s.defenders.push(standing({ id: 'e', name: 'E', loadout: loadoutFrom('toolkit') }, post, 0));
     expect(turretBuff(s, s.turrets[0]!)).toBe(1);
-  });
-
-  it('the base keeps each turret after the fight with its exact condition, never removed', () => {
-    let game = newGame();
-    game = { ...game, base: baseWith(['tower', 0, 5]), research: ['metal-walls', 'auto-turret'] };
-    const s = newHorde(1, { ...setup(), base: game.base });
-    s.turrets[0]!.condition = 12.3;
-    s.outcome = 'lost';
-    const after = finishHorde(game, s, 0);
-    expect(after.base.turrets).toEqual([{ mount: 'tower', column: 0, row: 5, condition: 12.3 }]);
-  });
-
-  it('baseAfter refuses a horde fought with other turrets', () => {
-    const s = fight(baseWith(['tower', 0, 5]));
-    expect(() => baseAfter(newBase(), s)).toThrow(RangeError);
   });
 });

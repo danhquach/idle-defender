@@ -1,6 +1,6 @@
 // Design §6 Ballistics (ID-044): gun shots are bullets that fly, hit by collision and can miss.
 import { describe, expect, it } from 'vitest';
-import { buildTurret, newBase } from './base.ts';
+import { newBase } from './base.ts';
 import {
   ENEMY_RADIUS,
   GUNNER,
@@ -10,14 +10,13 @@ import {
   STEP,
   TURRET,
   WEAPONS,
-  stockOf,
 } from './data.ts';
 import { leadPoint } from './hordeshots.ts';
 import { newHorde, tick } from './horde.ts';
 import type { Bullet, HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
 import { spreadOf } from './stats.ts';
-import { enemy, landed, setup } from './testing.ts';
+import { enemy, landed, setup, withTurret } from './testing.ts';
 
 /** Horde 1 with nothing left to spawn; defender a on the upper tower (420, 360). */
 function quiet(): HordeState {
@@ -241,10 +240,8 @@ describe('aiming', () => {
 
 describe('turret bullets', () => {
   it('a turret fires a bullet at 2,000 px/s that lands for its damage', () => {
-    const rich = stockOf({ scrap: 999, wood: 999, metal: 0, concrete: 0 });
-    const built = buildTurret(newBase(), rich, true, 'tower', 0, 5);
-    if (!built.ok) throw new Error(built.code);
-    const s = newHorde(1, { ...setup(), base: built.base });
+    const built = withTurret(newBase(), 'tower', 0, 5);
+    const s = newHorde(1, { ...setup(), base: built });
     s.toSpawn = 0;
     s.defenders[0]!.nextShotAt = 1e9;
     const e = enemy(s, { hp: 100, maxHp: 100, x: 800, y: 440, stunnedUntil: 9 });

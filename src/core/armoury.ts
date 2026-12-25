@@ -9,7 +9,6 @@ import {
   GUN_LEVEL_DAMAGE,
   GUN_UPGRADE,
   UPGRADE_REFUND,
-  PATROL,
   RARITIES,
   BASE_RARITY_ORDER,
   RARITY_ORDER,
@@ -25,7 +24,7 @@ import {
   type Weapon,
   type WeaponId,
 } from './data.ts';
-import { chance, int, pick, type Rng } from './rng.ts';
+import { int, pick, type Rng } from './rng.ts';
 
 export interface Affix {
   id: AffixId;
@@ -200,28 +199,10 @@ export const pierceOf = (h: Held): number => {
   return base + affixValue(h, 'pierce');
 };
 
-/** Chance that winning horde `hordeNumber` drops a weapon. */
-export const dropChance = (hordeNumber: number): number =>
-  Math.min(WEAPON_DROP.cap, WEAPON_DROP.base + WEAPON_DROP.perHorde * hordeNumber);
-
 export function rollRarity(
   rng: Rng,
   weights: Record<BaseRarity, number> = WEAPON_DROP.rarity,
 ): BaseRarity {
-  const total = BASE_RARITY_ORDER.reduce((sum, r) => sum + weights[r], 0);
-  let roll = rng() * total;
-  for (const r of BASE_RARITY_ORDER) {
-    if (roll < weights[r]) return r;
-    roll -= weights[r];
-  }
-  // Only reached through float rounding at the very top: the last weighted rarity.
-  return BASE_RARITY_ORDER.filter((r) => weights[r] > 0).at(-1)!;
-}
-
-/** A rarity from a tier-`tier` place's weights (`PATROL.rarity`, design §10). */
-export function tierRarity(rng: Rng, tier: number): BaseRarity {
-  const weights = PATROL.rarity[tier - 1];
-  if (!weights) throw new RangeError(`tierRarity: bad tier ${tier}`);
   const total = BASE_RARITY_ORDER.reduce((sum, r) => sum + weights[r], 0);
   let roll = rng() * total;
   for (const r of BASE_RARITY_ORDER) {
@@ -253,13 +234,6 @@ export function rollWeapon(
   return level === undefined
     ? { uid, base, rarity, affixes }
     : { uid, base, rarity, affixes, level };
-}
-
-/** The weapon winning horde `hordeNumber` drops, or null (most wins). Its uid is `h<n>`. */
-export function rollDrop(rng: Rng, hordeNumber: number): OwnedWeapon | null {
-  if (!chance(rng, dropChance(hordeNumber))) return null;
-  const base = pick(rng, Object.keys(WEAPONS) as WeaponId[]);
-  return rollWeapon(rng, `h${hordeNumber}`, base, rollRarity(rng));
 }
 
 /**

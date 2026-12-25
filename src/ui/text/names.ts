@@ -1,5 +1,5 @@
 // Names the screens build from ids and numbers (ID-269): a mode's horde, a mode's unlock, a
-// rest, a patrol place, a research queue entry; and every id-keyed name table (each typed by
+// rest; and every id-keyed name table (each typed by
 // its core table, so a new id without a name fails tsc).
 import { tripMsCut } from '../../core/scout.ts';
 import { MODE_UNLOCK_HORDE, modeBefore, type Mode } from '../../core/modes.ts';
@@ -24,15 +24,10 @@ import {
   DANGERS,
   ENEMY_TRAITS,
   JOBS,
-  LOCATIONS,
-  PLAZAS,
   PERKS,
   SKILLS,
   THEMES,
-  TIERS,
-  isPlaza,
   type AutoSalvage,
-  type PlaceId,
   type Profession,
   type ResearchId,
 } from '../../core/data.ts';
@@ -43,7 +38,6 @@ import {
   type TechGroup,
   type TechId,
 } from '../../core/techdata.ts';
-import { perkOfEntry, type QueueId } from '../../core/research.ts';
 import { RARITY_NAME } from './guns.ts';
 
 /** Horde `local` of `mode` as the screens name it (ID-267): "Normal 12", "Nightmare 30", "Hell 15". */
@@ -66,21 +60,6 @@ export const unlockShort = (mode: Mode): string => {
 /** "Resting: 2 hordes" / "Resting: 1 horde" (ID-147). */
 export const restLabel = (rest: number): string =>
   `Resting: ${rest} ${rest === 1 ? 'horde' : 'hordes'}`;
-
-/** A patrol place's name: a plaza's or a location's. */
-export const placeName = (id: PlaceId): string =>
-  isPlaza(id) ? PLAZA_NAME[id] : LOCATION_NAME[id];
-
-/**
- * A research queue entry's name: a node's, or "Fortify level 3" for a perk's next level
- * (`level` from `entryOf` / `entryLevel`).
- */
-export function entryName(id: QueueId, level: number | null): string {
-  const perk = perkOfEntry(id);
-  return perk === null || level === null
-    ? RESEARCH_NAME[id as ResearchId]
-    : `${PERK_NAME[perk]} level ${level}`;
-}
 
 /** Each World map area's name. */
 export const AREA_NAME: Readonly<Record<keyof typeof AREAS, string>> = {
@@ -125,26 +104,6 @@ export const JOB_NAME: Readonly<Record<keyof typeof JOBS, string>> = {
   student: 'Student',
 };
 
-/** Each patrol location's name. */
-export const LOCATION_NAME: Readonly<Record<keyof typeof LOCATIONS, string>> = {
-  'gas-station': 'Gas station',
-  supermarket: 'Supermarket',
-  electronics: 'Electronics store',
-  hardware: 'Hardware store',
-  pharmacy: 'Pharmacy',
-  construction: 'Construction site',
-  police: 'Police station',
-  hospital: 'Hospital',
-  military: 'Military depot',
-  crater: 'The crater',
-};
-
-/** Each plaza's name. */
-export const PLAZA_NAME: Readonly<Record<keyof typeof PLAZAS, string>> = {
-  riverside: 'Riverside Plaza',
-  'strip-mall': 'Strip mall',
-};
-
 /** Each commander perk's name. */
 export const PERK_NAME: Readonly<Record<keyof typeof PERKS, string>> = {
   'steady-fire': 'Steady Fire',
@@ -177,14 +136,6 @@ export const THEME_TIP: Readonly<Record<keyof typeof THEMES, string>> = {
   ironwall: 'Few, armoured, very tough. Bring heavy guns and armour piercing.',
   crawl: 'Low and hard to hit; they climb the wall. Bring spread or light guns.',
   bloat: 'Their blasts break the wall. Long-range guns kill them far out; take Bulwark.',
-};
-
-/** Each wall tier's name. */
-export const TIER_NAME: Readonly<Record<keyof typeof TIERS, string>> = {
-  wood: 'Wood',
-  metal: 'Metal',
-  concrete: 'Concrete',
-  reinforced: 'Reinforced',
 };
 
 /** Each research node's name. */

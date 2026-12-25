@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { chooseCard, rollOffer } from './cards.ts';
-import { buildPost, buildSegment, newBase, type Result } from './base.ts';
-import { STEP, type Stock, stockOf } from './data.ts';
+import { newBase } from './base.ts';
+import { STEP } from './data.ts';
 import { newHorde, tick } from './horde.ts';
 import type { Card, HordeState } from './hordetypes.ts';
 import { createRng } from './rng.ts';
-import { enemy, landed, setup } from './testing.ts';
+import { enemy, landed, setup, withPost, withSegment } from './testing.ts';
 
 function offers(s: HordeState): Card[][] {
   return Array.from({ length: 200 }, (_, seed) => rollOffer(createRng(seed), s));
 }
 
-const RICH: Stock = stockOf({ scrap: 999, wood: 999, metal: 999, concrete: 999 });
 const recruits = (offer: Card[]) => offer.filter((c) => c.kind === 'recruit').length;
 
 describe('cards', () => {
@@ -81,13 +80,9 @@ describe('cards', () => {
   });
 
   it('recruit takes the free post furthest forward', () => {
-    let r: Result = buildPost(newBase(), RICH, { kind: 'ground', column: 0, row: 0 });
-    if (!r.ok) throw new Error(r.code);
-    r = buildSegment(r.base, r.stock, ['wood'], 1, 0, 'wall', 'wood');
-    if (!r.ok) throw new Error(r.code);
-    r = buildPost(r.base, r.stock, { kind: 'tower', column: 1, row: 4 });
-    if (!r.ok) throw new Error(r.code);
-    const s = newHorde(1, { ...setup(), base: r.base, startPostId: 1 });
+    const two = withSegment(withPost(newBase(), 'ground', 0, 0), 1, 0);
+    const base = withPost(two, 'tower', 1, 4);
+    const s = newHorde(1, { ...setup(), base, startPostId: 1 });
     expect(s.posts.map((p) => [p.kind, p.x])).toEqual([
       ['ground', 340],
       ['tower', 420],
@@ -103,9 +98,8 @@ describe('cards', () => {
   });
 
   it('recruit skips a wall-walk post over a broken segment', () => {
-    const r = buildPost(newBase(), RICH, { kind: 'wall-walk', column: 0, row: 0 });
-    if (!r.ok) throw new Error(r.code);
-    const s = newHorde(1, { ...setup(), base: r.base });
+    const r = withPost(newBase(), 'wall-walk', 0, 0);
+    const s = newHorde(1, { ...setup(), base: r });
     const walk = s.posts.findIndex((p) => p.kind === 'wall-walk');
     s.posts[1]!.defenderId = 'x';
     s.layers[0]!.segments[0]!.hp = 0;

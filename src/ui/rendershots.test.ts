@@ -1,8 +1,8 @@
 // Bullets, tracers and throws on the canvas (rendershots.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildTurret, newBase } from '../core/base.ts';
+import { newBase } from '../core/base.ts';
 import { recruit } from '../core/camp.ts';
-import { newGame, startHorde } from '../core/game.ts';
+import { newGame } from '../core/game.ts';
 import { layoutOf, tick } from '../core/horde.ts';
 import { WALL_GUN } from '../core/hordeshots.ts';
 import {
@@ -14,7 +14,6 @@ import {
   SEGMENT_HEIGHT,
   WALK_SPOTS,
   type Tracer,
-  stockOf,
 } from '../core/data.ts';
 import type { Bullet, Enemy } from '../core/hordetypes.ts';
 import { frameCamera, HEIGHT_SCALE, postFloor, project, type Camera } from './projection.ts';
@@ -34,6 +33,7 @@ import { type Scene } from './renderbase.ts';
 import { drawScene } from './render.ts';
 import { GUNNER_ART, THROW_LOOKS, lookOf, type GunId } from './sprites.ts';
 import { recorder, VIEW, stubCanvas, geometry, PUFF } from './rendertesting.ts';
+import { fieldHorde, withTurret } from '../core/testing.ts';
 
 describe('bullet visuals (ID-045)', () => {
   beforeEach(stubCanvas);
@@ -42,7 +42,7 @@ describe('bullet visuals (ID-045)', () => {
   /** A fight with defender 0 on their post, one enemy out in the field, nothing else moving. */
   function fight() {
     const game = newGame();
-    const h = startHorde(game, 1, game.roster[0]!.id, 0, 0);
+    const h = fieldHorde(game, 1);
     const d = h.defenders[0]!;
     const post = h.posts[d.postId]!;
     const target: Enemy = {
@@ -279,7 +279,7 @@ describe('bullet visuals (ID-045)', () => {
     const cam = { x: 0, y: 0, zoom: 1 };
     const { scene } = fight();
     const game = newGame();
-    const h = startHorde(game, 1, game.roster[0]!.id, 0, 0);
+    const h = fieldHorde(game, 1);
     const d = h.defenders[0]!;
     const post = h.posts[d.postId]!;
     h.toSpawn = 0;
@@ -325,16 +325,8 @@ describe('bullet visuals (ID-045)', () => {
   });
 
   it("flashes at a turret's barrel when it fires", () => {
-    const built = buildTurret(
-      newBase(),
-      stockOf({ scrap: 99, wood: 99, metal: 0, concrete: 0 }),
-      true,
-      'tower',
-      0,
-      5,
-    );
-    if (!built.ok) throw new Error(built.code);
-    const { turrets, layers } = layoutOf(built.base);
+    const built = withTurret(newBase(), 'tower', 0, 5);
+    const { turrets, layers } = layoutOf(built);
     const { scene } = fight();
     const g = geometry(
       { x: 0, y: 0, zoom: 1 },
@@ -496,7 +488,7 @@ describe('bullet visuals (ID-045)', () => {
         const cam = { x: 0, y: 0, zoom: 1 };
         const { scene } = fight();
         const game = newGame();
-        const h = startHorde(game, 1, game.roster[0]!.id, 0, 0);
+        const h = fieldHorde(game, 1);
         const d = h.defenders[0]!;
         const post = h.posts[d.postId]!;
         h.toSpawn = 0;
@@ -748,16 +740,8 @@ describe('bullet visuals (ID-045)', () => {
       });
 
       it("draws a turret's flash in its own colour", () => {
-        const built = buildTurret(
-          newBase(),
-          stockOf({ scrap: 99, wood: 99, metal: 0, concrete: 0 }),
-          true,
-          'tower',
-          0,
-          5,
-        );
-        if (!built.ok) throw new Error(built.code);
-        const { turrets, layers } = layoutOf(built.base);
+        const built = withTurret(newBase(), 'tower', 0, 5);
+        const { turrets, layers } = layoutOf(built);
         const { scene } = fight();
         const p = paints(
           {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPost, buildSegment, newBase, spotOf, type Base, type Result } from './base.ts';
+import { newBase, spotOf, type Base } from './base.ts';
 import { chooseCard } from './cards.ts';
 import {
   FIELD,
@@ -12,11 +12,8 @@ import {
   WALK_SPEED,
   WEAPONS,
   type PostKind,
-  type Stock,
-  stockOf,
 } from './data.ts';
 import {
-  baseAfter,
   HIT_MARK_GAP,
   moveDefender,
   newHorde,
@@ -31,7 +28,7 @@ import { gunRange } from './hordeshots.ts';
 import { radiusOf } from './hordefield.ts';
 import type { Enemy, HordeState } from './hordetypes.ts';
 import { createRng } from './rng.ts';
-import { enemy, landed, setup } from './testing.ts';
+import { enemy, landed, setup, withPost, withSegment } from './testing.ts';
 import { loadoutFrom } from './loadout.ts';
 
 /** The starting base's gate row, and the `y` at the middle of a row. */
@@ -627,15 +624,8 @@ describe('focus', () => {
 });
 
 /** The starting base changed by `steps` (each a build action with plenty of stock). */
-function baseWith(...steps: ((b: Base, s: Stock) => Result)[]): Base {
-  let base = newBase();
-  let stock: Stock = stockOf({ scrap: 9999, wood: 9999, metal: 9999, concrete: 9999 });
-  for (const step of steps) {
-    const r = step(base, stock);
-    if (!r.ok) throw new Error(r.code);
-    ({ base, stock } = r);
-  }
-  return base;
+function baseWith(...steps: ((b: Base) => Base)[]): Base {
+  return steps.reduce((base, step) => step(base), newBase());
 }
 
 /** Unmanned, no spawns, on `base`. */
@@ -673,7 +663,7 @@ describe('fighting on the base', () => {
   it('two layers: enemies stop at the outer one first', () => {
     const base = baseWith(
       ...Array.from({ length: SEGMENTS }, (_, row) => row).map(
-        (row) => (b: Base, s: Stock) => buildSegment(b, s, ['wood'], 1, row, 'wall', 'wood'),
+        (row) => (b: Base) => withSegment(b, 1, row),
       ),
     );
     const s = stillOn(base);
@@ -706,7 +696,7 @@ describe('fighting on the base', () => {
   });
 
   it('rejects a wall-walk start post over a broken segment', () => {
-    const base = baseWith((b, s) => buildPost(b, s, { kind: 'wall-walk', column: 0, row: 0 }));
+    const base = baseWith((b: Base) => withPost(b, 'wall-walk', 0, 0));
     base.layers[0]!.slots[0]!.hp = 0;
     const id = base.posts.findIndex((p) => p.kind === 'wall-walk');
     expect(() => newHorde(1, { ...setup(), base, startPostId: id })).toThrow(RangeError);
@@ -716,8 +706,8 @@ describe('fighting on the base', () => {
 
   it('range by post kind: tower 1.25×, wall-walk 1×, ground 0.75×', () => {
     const base = baseWith(
-      (b, s) => buildPost(b, s, { kind: 'ground', column: 0, row: 0 }),
-      (b, s) => buildPost(b, s, { kind: 'wall-walk', column: 0, row: 0 }),
+      (b: Base) => withPost(b, 'ground', 0, 0),
+      (b: Base) => withPost(b, 'wall-walk', 0, 0),
     );
     const s = newHorde(1, { ...setup(), base });
     expect(s.posts.map((p) => [p.kind, gunRange(s, p, 'pistol')])).toEqual([
@@ -729,75 +719,15 @@ describe('fighting on the base', () => {
   });
 });
 
-describe('baseAfter', () => {
-  it('carries the fight damage back to the base', () => {
-    const s = stillOn(newBase());
-    enemy(s, { x: 530, y: 40 });
-    const after = tick(s, 1.5);
-    const base = baseAfter(newBase(), after);
-    expect(base.layers[0]!.slots.map((g) => g?.hp)).toEqual(hpsWith({ 0: 190 }));
-    expect(base.posts).toEqual(newBase().posts);
-  });
-
-  it('rounds up and caps at the base max HP', () => {
-    const s = stillOn(newBase());
-    s.layers[0]!.segments[0]!.hp = 0.4;
-    s.layers[0]!.segments[1]!.maxHp = 250; // Bulwark, then patched to full
-    s.layers[0]!.segments[1]!.hp = 250;
-    s.layers[0]!.segments[3]!.hp = 0;
-    const base = baseAfter(newBase(), s);
-    const expected = Array.from({ length: SEGMENTS }, (_, row) =>
-      row === GATE ? [150, 150] : [200, 200],
-    );
-    expected[0] = [1, 200];
-    expected[3] = [0, 200];
-    expect(base.layers[0]!.slots.map((g) => [g?.hp, g?.maxHp])).toEqual(expected);
-  });
-
-  it('leaves its inputs untouched', () => {
-    const base = newBase();
-    const s = stillOn(base);
-    s.layers[0]!.segments[0]!.hp = 7;
-    const before = structuredClone({ base, s });
-    baseAfter(base, s);
-    expect({ base, s }).toEqual(before);
-  });
-
-  it('ignores float noise when rounding up', () => {
-    const s = stillOn(newBase());
-    s.layers[0]!.segments[0]!.hp = 150 + 1e-12;
-    s.layers[0]!.segments[1]!.hp = 150.01;
-    const slots = baseAfter(newBase(), s).layers[0]!.slots;
-    expect([slots[0]?.hp, slots[1]?.hp]).toEqual([150, 151]);
-  });
-
-  it('rejects a horde fought on another base', () => {
-    const s = stillOn(newBase());
-    const bigger = baseWith((b, st) => buildSegment(b, st, ['wood'], 1, 0, 'wall', 'wood'));
-    expect(() => baseAfter(bigger, s)).toThrow(RangeError);
-    const holed = newBase();
-    holed.layers[0]!.slots[4] = null;
-    expect(() => baseAfter(holed, s)).toThrow(RangeError);
-    const upgraded = newBase();
-    upgraded.layers[0]!.slots[0]!.tier = 'metal';
-    expect(() => baseAfter(upgraded, s)).toThrow(RangeError);
-    const regated = newBase();
-    regated.layers[0]!.slots[0]!.kind = 'gate';
-    expect(() => baseAfter(regated, s)).toThrow(RangeError);
-  });
-});
-
 /**
  * Column 0 of the starting base with wall-walk posts on rows 0 and 1 and ground posts
  * on `groundRows`, plus `extra` build steps. Post ids follow (column, kind, row).
  */
-function postsBase(groundRows: number[], ...extra: ((b: Base, s: Stock) => Result)[]): Base {
+function postsBase(groundRows: number[], ...extra: ((b: Base) => Base)[]): Base {
   return baseWith(
-    ...groundRows.map(
-      (row) => (b: Base, s: Stock) => buildPost(b, s, { kind: 'ground', column: 0, row }),
-    ),
-    (b, s) => buildPost(b, s, { kind: 'wall-walk', column: 0, row: 0 }),
-    (b, s) => buildPost(b, s, { kind: 'wall-walk', column: 0, row: 1 }),
+    ...groundRows.map((row) => (b: Base) => withPost(b, 'ground', 0, row)),
+    (b: Base) => withPost(b, 'wall-walk', 0, 0),
+    (b: Base) => withPost(b, 'wall-walk', 0, 1),
     ...extra,
   );
 }
@@ -1003,9 +933,7 @@ describe('dropping off a broken wall', () => {
   });
 
   it('three drop, two ground posts: the first two in array order get them, the third is benched', () => {
-    const base = postsBase([3, 4], (b, s) =>
-      buildPost(b, s, { kind: 'wall-walk', column: 0, row: 2 }),
-    );
+    const base = postsBase([3, 4], (b: Base) => withPost(b, 'wall-walk', 0, 2));
     const s = fightOn(base, ['wall-walk', 2], ['wall-walk', 1]);
     const post = s.posts[postId(s, 'wall-walk', 0)]!;
     const [c] = s.bench.splice(0, 1);
@@ -1022,9 +950,7 @@ describe('dropping off a broken wall', () => {
   });
 
   it('drops both defenders off the two spots of one broken segment (ID-048)', () => {
-    const base = postsBase([0, 3], (b, st) =>
-      buildPost(b, st, { kind: 'wall-walk', column: 0, row: 0, spot: 1 }),
-    );
+    const base = postsBase([0, 3], (b: Base) => withPost(b, 'wall-walk', 0, 0, 1));
     const spot1 = (st: HordeState) =>
       st.posts.findIndex((p) => p.kind === 'wall-walk' && p.row === 0 && spotOf(p) === 1);
     const probe = fightOn(base, ['tower', 4]);
@@ -1051,8 +977,8 @@ describe('dropping off a broken wall', () => {
   it('ignores ground posts ahead of the broken layer', () => {
     const base = postsBase(
       [],
-      (b, s) => buildSegment(b, s, ['wood'], 1, 0, 'wall', 'wood'),
-      (b, s) => buildPost(b, s, { kind: 'ground', column: 1, row: 0 }),
+      (b: Base) => withSegment(b, 1, 0),
+      (b: Base) => withPost(b, 'ground', 1, 0),
     );
     const s = fightOn(base, ['wall-walk', 0]);
     breakNext(s, 0);

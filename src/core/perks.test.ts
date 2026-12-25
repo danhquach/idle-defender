@@ -2,7 +2,7 @@
 // slots between hordes, fixed for the fight, each changing the whole battlefield.
 import { describe, expect, it } from 'vitest';
 import { xpForLevel } from './stats.ts';
-import { buildPost, buildTurret, newBase, type Base } from './base.ts';
+import { newBase, type Base } from './base.ts';
 import { chooseCard, rerollLock, rerollOffer, rerollsLeft, rollOffer } from './cards.ts';
 import {
   ENEMIES,
@@ -16,14 +16,14 @@ import {
   type Stock,
   stockOf,
 } from './data.ts';
-import { newGame, startHorde, type GameState } from './game.ts';
-import { baseAfter, newHorde, removeDead, tick } from './horde.ts';
+import { newGame, type GameState } from './game.ts';
+import { newHorde, removeDead, tick } from './horde.ts';
 import { drawFactor } from './hordeshots.ts';
 import type { HordeState } from './hordetypes.ts';
-import { equipPerk, perkLock, perkSlots, unequipPerk, unlockedPerks } from './perks.ts';
-import { queueLock, upgradeLab } from './research.ts';
+import { perkSlots } from './perks.ts';
+import { queueLock } from './research.ts';
 import { createRng } from './rng.ts';
-import { enemy, landed, researchNow, setup } from './testing.ts';
+import { enemy, fieldHorde, landed, researched, setup, withPost, withTurret } from './testing.ts';
 
 const RICH: Stock = stockOf({ scrap: 9999, wood: 9999, metal: 0, concrete: 0 });
 const tough = { hp: 1000, maxHp: 1000 };
@@ -31,17 +31,7 @@ const still = { stunnedUntil: 1e9 };
 
 /** A rich game with the Lab at level 2 and `ids` researched, in order. */
 function researchedGame(...ids: ResearchId[]): GameState {
-  let g: GameState = { ...newGame(), stock: { ...RICH } };
-  for (const step of [
-    upgradeLab,
-    upgradeLab,
-    ...ids.map((id) => (x: GameState) => researchNow(x, id)),
-  ]) {
-    const r = step(g);
-    if (!r.ok) throw new Error(r.code);
-    g = r.game;
-  }
-  return g;
+  return ids.reduce(researched, { ...newGame(), lab: 2, stock: { ...RICH } });
 }
 
 /** Horde 1 with nothing left to spawn and the perks `perks`. */
@@ -75,7 +65,7 @@ describe('perk data and slots', () => {
   it('a new game has 1 slot with Steady Fire unlocked and equipped', () => {
     const g = newGame();
     expect(g.perks).toEqual(['steady-fire']);
-    expect(unlockedPerks(g)).toEqual(['steady-fire']);
+    expect(g.perkLevels['steady-fire']).toBe(1);
     expect(perkSlots(g)).toBe(1);
   });
 
@@ -99,45 +89,12 @@ describe('perk data and slots', () => {
     expect(perkSlots(researchedGame('perk-slot-2'))).toBe(2);
     expect(perkSlots(researchedGame('perk-slot-2', 'perk-slot-3', 'perk-slot-4'))).toBe(4);
   });
-
-  it('researching a perk unlocks it at level 1', () => {
-    const g = researchedGame('fortify');
-    expect(unlockedPerks(g)).toEqual(['steady-fire', 'fortify']);
-    expect(g.perkLevels.fortify).toBe(1);
-  });
 });
 
-describe('equipping perks', () => {
-  it('equips an unlocked perk into a free slot and takes it out again', () => {
-    let g = researchedGame('fortify', 'perk-slot-2');
-    const r = equipPerk(g, 'fortify');
-    if (!r.ok) throw new Error(r.code);
-    g = r.game;
-    expect(g.perks).toEqual(['steady-fire', 'fortify']);
-    const off = unequipPerk(g, 'steady-fire');
-    if (!off.ok) throw new Error(off.code);
-    expect(off.game.perks).toEqual(['fortify']);
-    expect(g.perks).toEqual(['steady-fire', 'fortify']); // pure
-  });
-
-  it('refuses a locked perk, a full set of slots, a perk twice, and unequipping one not on', () => {
-    const g = researchedGame('fortify');
-    expect(equipPerk(g, 'overclock')).toEqual({ ok: false, code: 'perk-unresearched' });
-    expect(equipPerk(g, 'fortify')).toEqual({ ok: false, code: 'perk-slots-full' });
-    expect(equipPerk(g, 'steady-fire')).toEqual({ ok: false, code: 'perk-equipped' });
-    expect(unequipPerk(g, 'fortify')).toEqual({ ok: false, code: 'perk-not-equipped' });
-    expect(perkLock({ ...g, perks: [] }, 'fortify')).toBeNull();
-  });
-
-  it('throws on a perk that does not exist', () => {
-    const g = newGame();
-    expect(() => equipPerk(g, '__proto__' as PerkId)).toThrow(RangeError);
-    expect(() => unequipPerk(g, 'toString' as PerkId)).toThrow(RangeError);
-  });
-
+describe('equipped perks', () => {
   it('a horde gets a copy of the equipped perks, fixed for the fight', () => {
     const g = newGame();
-    const s = startHorde(g, 1, 'bob', 0, 0);
+    const s = fieldHorde(g, 1);
     expect(s.perks).toEqual(['steady-fire']);
     g.perks.length = 0;
     expect(s.perks).toEqual(['steady-fire']);
@@ -159,15 +116,14 @@ describe('perks in the horde', () => {
 
   it('Steady Fire leaves a blade alone', () => {
     const swing = (perks: PerkId[]): number => {
-      const r = buildPost(newBase(), RICH, { kind: 'ground', column: 0, row: 4 });
-      if (!r.ok) throw new Error(r.code);
+      const r = withPost(newBase(), 'ground', 0, 4);
       const s = newHorde(1, {
         ...setup(),
         roster: [
           { id: 'a', name: 'A', loadout: { primary: 'pistol', secondary: 'knife', item: null } },
         ],
-        base: r.base,
-        startPostId: r.base.posts.findIndex((p) => p.kind === 'ground'),
+        base: r,
+        startPostId: r.posts.findIndex((p) => p.kind === 'ground'),
         perks,
       });
       s.toSpawn = 0;
@@ -191,7 +147,7 @@ describe('perks in the horde', () => {
     expect(paid(['scavengers-eye'])).toBeCloseTo(plain * PERK.cash, 9);
   });
 
-  it('Fortify: every built segment has 30% more HP for the fight; the base keeps its share', () => {
+  it('Fortify: every built segment has 30% more HP for the fight', () => {
     const plain = fight([]);
     const s = fight(['fortify']);
     plain.layers.forEach((l, i) =>
@@ -201,38 +157,25 @@ describe('perks in the horde', () => {
         expect(f.hp).toBeCloseTo(seg.hp * PERK.fortify, 9);
       }),
     );
-    const base = newBase();
-    const seg = s.layers[0]!.segments.find((x) => x.maxHp > 0)!;
-    const slot = base.layers[0]!.slots[seg.index]!;
-    expect(baseAfter(base, s).layers[0]!.slots[seg.index]!.hp).toBe(slot.hp); // untouched: full
-    seg.hp = seg.maxHp / 2;
-    expect(baseAfter(base, s).layers[0]!.slots[seg.index]!.hp).toBe(Math.ceil(slot.maxHp / 2));
-    seg.hp = 0;
-    expect(baseAfter(base, s).layers[0]!.slots[seg.index]!.hp).toBe(0);
   });
 
-  it('Fortify with Bulwark: the in-fight max-HP rises never stick to the base', () => {
-    const base = newBase();
+  it('Fortify with Bulwark: the pick raises max HP again in the fight', () => {
     const s = fight(['fortify']);
     s.offer = [{ kind: 'upgrade', id: 'bulwark' }];
     const t = chooseCard(s, 0);
     const i = t.layers[0]!.segments.findIndex((x) => x.maxHp > 0);
     const seg = t.layers[0]!.segments[i]!;
     expect(seg.maxHp).toBeGreaterThan(s.layers[0]!.segments[i]!.maxHp);
-    seg.hp = seg.maxHp;
-    const slot = base.layers[0]!.slots[i]!;
-    expect(baseAfter(base, t).layers[0]!.slots[i]!.hp).toBe(slot.maxHp);
   });
 
   it("Butcher's Hunger: a blade kill heals the nearest damaged wall 3 HP, never past max", () => {
     const kill = (perks: PerkId[], hurt: number, secondary: 'knife' | null = 'knife') => {
-      const r = buildPost(newBase(), RICH, { kind: 'ground', column: 0, row: 4 });
-      if (!r.ok) throw new Error(r.code);
+      const r = withPost(newBase(), 'ground', 0, 4);
       const s = newHorde(1, {
         ...setup(),
         roster: [{ id: 'a', name: 'A', loadout: { primary: 'pistol', secondary, item: null } }],
-        base: r.base,
-        startPostId: r.base.posts.findIndex((p) => p.kind === 'ground'),
+        base: r,
+        startPostId: r.posts.findIndex((p) => p.kind === 'ground'),
         perks,
       });
       s.toSpawn = 0;
@@ -256,8 +199,7 @@ describe('perks in the horde', () => {
   });
 
   it("Butcher's Hunger: a blade strike's kill heals; stats add no cleave (ID-084)", () => {
-    const r = buildPost(newBase(), RICH, { kind: 'ground', column: 0, row: 4 });
-    if (!r.ok) throw new Error(r.code);
+    const r = withPost(newBase(), 'ground', 0, 4);
     const s = newHorde(1, {
       ...setup(),
       roster: [
@@ -268,8 +210,8 @@ describe('perks in the horde', () => {
           xp: xpForLevel(20),
         },
       ],
-      base: r.base,
-      startPostId: r.base.posts.findIndex((p) => p.kind === 'ground'),
+      base: r,
+      startPostId: r.posts.findIndex((p) => p.kind === 'ground'),
       perks: ['butchers-hunger'],
     });
     s.toSpawn = 0;
@@ -303,10 +245,9 @@ describe('perks in the horde', () => {
   });
 
   it('Overclock and Power Saver: turret damage and draw; together they multiply', () => {
-    const r = buildTurret(newBase(), RICH, true, 'tower', 0, 5);
-    if (!r.ok) throw new Error(r.code);
+    const r = withTurret(newBase(), 'tower', 0, 5);
     const shot = (perks: PerkId[]) => {
-      const s = fight(perks, r.base);
+      const s = fight(perks, r);
       s.defenders = [];
       s.bench = [];
       for (const p of s.posts) p.defenderId = null;

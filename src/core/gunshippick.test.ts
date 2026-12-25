@@ -2,7 +2,7 @@
 // alone works ×2; a skill whose node is not researched is refused, and never joins a fight.
 import { describe, expect, it } from 'vitest';
 import { SQUAD_SKILLS } from './data.ts';
-import { newGame, startHorde, type GameState } from './game.ts';
+import { newGame, type GameState } from './game.ts';
 import {
   skillChoices,
   skillOpen,
@@ -71,14 +71,5 @@ describe('the skill pick with Gunship Run (ID-291)', () => {
     expect(stale.cooldowns).toEqual({ airstrike: 0 });
     expect(stale.freeSkills).toEqual({ power: 2 });
     expect(Object.hasOwn(stale, 'gunship')).toBe(false);
-  });
-
-  it('the full game never gets Gunship Run, whatever its research holds', () => {
-    const g = newGame();
-    g.research = ['airstrike', 'gunship' as never];
-    g.tech = ['gunship'];
-    const s = startHorde(g, 1, g.roster[0]!.id, 0, 0);
-    expect(s.skills).toEqual(['airstrike']);
-    expect(Object.hasOwn(s.cooldowns, 'gunship')).toBe(false);
   });
 });

@@ -1,24 +1,14 @@
 // Design §9 (ID-024): boss hordes, the Mutated Horror and its three abilities.
 import { describe, expect, it } from 'vitest';
-import { buildPost, newBase } from './base.ts';
-import {
-  ENEMIES,
-  HORROR,
-  SEGMENT_HEIGHT,
-  START_BASE,
-  STEP,
-  WEAPONS,
-  type Stock,
-  stockOf,
-} from './data.ts';
+import { newBase } from './base.ts';
+import { ENEMIES, HORROR, SEGMENT_HEIGHT, START_BASE, STEP, WEAPONS } from './data.ts';
 import { hitDamage } from './hordeshots.ts';
 import { newHorde, standing, tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
 import { loadoutFrom } from './loadout.ts';
-import { horror, setup } from './testing.ts';
+import { horror, setup, withPost } from './testing.ts';
 import { enemyHp, horrorAbility, kindFor, waveCount, waveSize } from './waves.ts';
 
-const RICH: Stock = stockOf({ scrap: 9999, wood: 9999, metal: 9999, concrete: 9999 });
 /** Row 4's middle: level with defender a on the upper tower (420, 360). */
 const ROW4 = 4.5 * SEGMENT_HEIGHT;
 
@@ -108,9 +98,8 @@ describe('boss hordes', () => {
 
   it('a blade ignores the armour', () => {
     const gate = START_BASE.gate;
-    const built = buildPost(newBase(), RICH, { kind: 'wall-walk', column: 0, row: gate });
-    if (!built.ok) throw new Error(built.code);
-    const s = newHorde(1, { ...setup(), base: built.base });
+    const built = withPost(newBase(), 'wall-walk', 0, gate);
+    const s = newHorde(1, { ...setup(), base: built });
     s.toSpawn = 0;
     s.defenders = [];
     for (const p of s.posts) p.defenderId = null;

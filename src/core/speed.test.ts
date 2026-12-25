@@ -2,10 +2,11 @@
 // ones, so a seed plays out the same at 1×, 3× and 5×, picks and replacements included.
 import { describe, expect, it } from 'vitest';
 import { MUZZLE_FLASH, STEP } from './data.ts';
-import { newGame, startHorde } from './game.ts';
+import { newGame } from './game.ts';
 import { tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
-import { answerOffer, opening } from './sim.ts';
+import { answerOffer } from './sim.ts';
+import { fieldHorde } from './testing.ts';
 
 /** A 20 fps frame: 1.5 fixed steps at 1×, so the core's carry-over is exercised. */
 const FRAME = 1 / 20;
@@ -13,8 +14,7 @@ const FRAME = 1 / 20;
 /** Horde 1 played to the end as the game loop does at `speed`, with the scripted player. */
 function play(speed: number): { end: HordeState; frames: number; picks: number[] } {
   const game = newGame();
-  const { defenderId, postId } = opening(game, 0);
-  let s = startHorde(game, 7, defenderId, postId, 0);
+  let s = fieldHorde(game, 7);
   let frames = 0;
   const picks: number[] = [];
   while (s.outcome === 'fighting') {
@@ -51,10 +51,9 @@ describe('game speed (ID-062)', () => {
     /** Each shot of Horde 1 still flashing at the end of some frame of `frame` s, at `speed`×. */
     const seen = (speed: number, frame: number): Set<string> => {
       const game = newGame();
-      const { defenderId, postId } = opening(game, 0);
       // Seed 9: with seeds 7 and 8, Bulwark's (ID-351) and Vests & Medkits' (ID-354) picks put one shot's
       // flash off the 5× frame ends.
-      let s = startHorde(game, 9, defenderId, postId, 0);
+      let s = fieldHorde(game, 9);
       const shots = new Set<string>();
       while (s.outcome === 'fighting') {
         s = s.offer || s.replace ? answerOffer(s) : tick(s, frame * speed);
@@ -73,8 +72,7 @@ describe('game speed (ID-062)', () => {
 
   it('a frame at 5× runs five times the fixed steps, each one STEP long', () => {
     const game = newGame();
-    const { defenderId, postId } = opening(game, 0);
-    const s = startHorde(game, 7, defenderId, postId, 0);
+    const s = fieldHorde(game, 7);
     const after = tick(s, 5 * 3 * STEP);
     expect(after.time).toBeCloseTo(15 * STEP, 9);
   });

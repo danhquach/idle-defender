@@ -15,13 +15,13 @@ import {
   stockOf,
   WALL,
 } from './data.ts';
-import { newGame, startHorde } from './game.ts';
+import { newGame } from './game.ts';
 import { bombDamage } from './hordethrow.ts';
 import { newHorde, tick } from './horde.ts';
 import type { HordeState } from './hordetypes.ts';
-import { queueLock, upgradeLab } from './research.ts';
+import { queueLock } from './research.ts';
 import { skillLeft, skillLock, throwArea, useSkill, wallFront } from './skills.ts';
-import { enemy, researchNow, setup } from './testing.ts';
+import { enemy, setup } from './testing.ts';
 
 /** A horde with every skill researched, no spawns left and `cash` in hand. */
 function fight(cash = 100): HordeState {
@@ -335,38 +335,12 @@ describe('refusals', () => {
 
 describe('research (PM decision D1, ID-139)', () => {
   it('Airstrike needs Lab level 2 and nothing else', () => {
-    let g = newGame();
+    const g = newGame();
     g.stock = stockOf({ scrap: 999, wood: 999, metal: 0, concrete: 0 });
     expect(queueLock(g, 'airstrike')).toEqual({ ok: false, code: 'needs-lab-level', level: 2 });
-    g = ok(upgradeLab(g));
+    g.lab = 1;
     expect(queueLock(g, 'airstrike')).toEqual({ ok: false, code: 'needs-lab-level', level: 2 });
-    g = ok(upgradeLab(g));
-    expect(queueLock(g, 'airstrike')).toBeNull();
-    g = ok(researchNow(g, 'airstrike'));
-    expect(g.research).toEqual(['airstrike']);
-  });
-
-  it('a horde gets only the skills researched, and nothing carries to the next one', () => {
-    const g = newGame();
     g.lab = 2;
-    g.research = ['airstrike'];
-    const id = g.roster[0]!.id;
-    const s = startHorde(g, 1, id, 0, 0);
-    expect(s.skills).toEqual(['airstrike']);
-    expect(skillLock({ ...s, cash: 99 }, 'airstrike')).toBeNull();
-    const none = startHorde({ ...g, research: [] }, 1, id, 0, 0);
-    expect(skillLock({ ...none, cash: 99 }, 'airstrike')).toEqual({
-      ok: false,
-      code: 'research-skill',
-      skill: 'airstrike',
-    });
-    const next = startHorde(g, 2, id, 0, 0);
-    expect(next.cooldowns).toEqual({ airstrike: 0 });
-    expect(next.fires).toEqual([]);
+    expect(queueLock(g, 'airstrike')).toBeNull();
   });
 });
-
-function ok<T>(r: { ok: true; game: T } | { ok: false; code: string }): T {
-  if (!r.ok) throw new Error(r.code);
-  return r.game;
-}

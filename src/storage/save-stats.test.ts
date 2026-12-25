@@ -4,10 +4,11 @@
 import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import { newGame, type GameState } from '../core/game.ts';
-import { partyStrength, sendPatrol } from '../core/patrol.ts';
+import { partyStrength } from '../core/patrol.ts';
 import { maxHpOf, xpForLevel } from '../core/stats.ts';
 import { decodeSave, encodeSave, SAVE_VERSION } from './save.ts';
 import { NOW, preBank, prePick, prePoints, preStats, rolled } from './testing.ts';
+import { patrolOut } from './testing-patrols.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
@@ -129,16 +130,15 @@ describe('save: levels give an all-round bonus, no stat points (ID-146)', () => 
 
   it("a v12 patrol out keeps a strength no higher than its party's today (Grit no longer adds)", () => {
     const g: GameState = { ...levelled(), hordeNumber: 3 };
-    const r = sendPatrol(g, 'gas-station', ['bob'], 0, NOW - H);
-    if (!r.ok) throw new Error(r.code);
-    const today = partyStrength([r.game.roster[0]!]);
-    const v12 = preStats(r.game) as Loose;
+    const out = patrolOut(g, 'gas-station', ['bob'], { sentAt: NOW - H });
+    const today = partyStrength([out.roster[0]!]);
+    const v12 = preStats(out) as Loose;
     // The old strength counted Bob's Grit.
     v12.patrols[0].strength = today + 2;
     const loaded = read(12, v12)!;
     expect(loaded.game.patrols[0]!.strength).toBe(today);
     // A current save is never clamped: a stronger patrol than its party is refused.
-    const json = JSON.parse(encodeSave(r.game, NOW));
+    const json = JSON.parse(encodeSave(out, NOW));
     json.game.patrols[0].strength = today + 2;
     expect(decodeSave(JSON.stringify(json))).toBeNull();
   });

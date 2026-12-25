@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OwnedWeapon } from '../core/armoury.ts';
-import { buildTurret, lineWall, spotOf } from '../core/base.ts';
-import {
-  newCamp,
-  NO_PICKS,
-  recruitArrivals,
-  rollSurvivor,
-  survivorDefender,
-  type Survivor,
-} from '../core/camp.ts';
+import { spotOf } from '../core/base.ts';
+import { newCamp, NO_PICKS, recruit } from '../core/camp.ts';
 import {
   ARMOURY_CAP,
   BANK_CAP,
@@ -23,19 +16,11 @@ import {
   STEP,
   stockOf,
 } from '../core/data.ts';
-import { finishHorde, newGame, recover, startHorde, type GameState } from '../core/game.ts';
+import { newGame, type GameState } from '../core/game.ts';
+import { fieldHorde, linedWall, withTurret } from '../core/testing.ts';
 import { tick } from '../core/horde.ts';
-import { createRng } from '../core/rng.ts';
 import { xpForLevel } from '../core/stats.ts';
-import { isGun, type Loadout } from '../core/loadout.ts';
-import {
-  patrolLoot,
-  patrolOutcome,
-  sendPatrol,
-  settlePatrols,
-  type Patrol,
-  type PatrolOutcome,
-} from '../core/patrol.ts';
+import { type Loadout } from '../core/loadout.ts';
 import {
   decodeSave,
   encodeSave,
@@ -61,6 +46,17 @@ import {
   preJobs,
   rolled,
 } from './testing.ts';
+import {
+  driving,
+  fenced,
+  gasBack,
+  joinedSurvivors,
+  losing,
+  patrolling,
+  patrolOut,
+  plazaOut,
+  SURVIVORS,
+} from './testing-patrols.ts';
 
 /** A parsed save, poked at freely to build hostile ones. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -93,11 +89,9 @@ describe('save', () => {
     expect(g.base.layers[0]!.slots[0]!.hp).toBe(124); // a horde leaves whole HP
   });
 
-  it('keeps an injury resting across a reload: real time decides, not the session', () => {
+  it('keeps the end of an injury across a reload', () => {
     const save = decodeSave(encodeSave(played(), NOW))!;
-    const until = save.game.roster[0]!.injuredUntil!;
-    expect(recover(save.game, until - 1)).toBe(save.game);
-    expect(recover(save.game, until).roster[0]!.injuredUntil).toBeNull();
+    expect(save.game.roster[0]!.injuredUntil).toBe(played().roster[0]!.injuredUntil);
   });
 
   it('writes and loads through storage', () => {
@@ -1057,7 +1051,7 @@ describe('save: the taller field (ID-047)', () => {
 
   it('plays a horde on a moved base without crashing', () => {
     const game = decodeSave(v1(newGame(), oldStart()))!.game;
-    let h = startHorde(game, 1, game.roster[0]!.id, 0, NOW);
+    let h = fieldHorde(game, 1);
     // The empty new rows are open gaps until built, so the fight may end early; it must not throw.
     for (let i = 0; i < 60 / STEP && h.outcome === 'fighting'; i++) h = tick(h, STEP);
     expect(h.time).toBeGreaterThan(0);
@@ -1108,15 +1102,10 @@ describe('save: the taller field (ID-047)', () => {
 });
 
 describe('save: wall-walk spots (ID-048)', () => {
-  const RICH = stockOf({ scrap: 9999, wood: 9999, metal: 0, concrete: 0 });
   /** `played()` with a wall mount on row 9's spot 2, then the rest of layer 1 lined with posts. */
   function lined(): GameState {
     const game = played();
-    const t = buildTurret(game.base, RICH, true, 'wall-walk', 0, 9, 1);
-    if (!t.ok) throw new Error(t.code);
-    const r = lineWall(t.base, t.stock, 0);
-    if (!r.ok) throw new Error(r.code);
-    return { ...game, base: r.base };
+    return { ...game, base: linedWall(withTurret(game.base, 'wall-walk', 0, 9, 1), 0) };
   }
   const tweaked = (change: (base: Loose) => void): unknown => {
     const save = JSON.parse(encodeSave(lined(), NOW));
@@ -1383,46 +1372,6 @@ describe('save: resource inventory (ID-025)', () => {
 
 describe('save: patrols (ID-026)', () => {
   const H = 60 * 60 * 1000;
-  /**
-   * Horde 3: Bob back from the gas station (patrol 1), a police patrol (2) back with its
-   * weapons, and Jack and John out at the electronics store (3).
-   */
-  /** The first seed from 1 for which `test` passes on `p`. */
-  function seedFor(p: Patrol, test: (o: PatrolOutcome, seed: number) => boolean): number {
-    for (let seed = 1; seed < 10_000; seed++) {
-      if (test(patrolOutcome({ ...p, seed }), seed)) return seed;
-    }
-    throw new Error('no such seed');
-  }
-  const unhurt = (o: PatrolOutcome) => !o.wiped && o.dead.length + o.injured.length === 0;
-  /** `game` with its last patrol on the first seed where `test` passes. */
-  function reseed(game: GameState, test: (o: PatrolOutcome) => boolean): GameState {
-    const p = game.patrols.at(-1)!;
-    return { ...game, patrols: [...game.patrols.slice(0, -1), { ...p, seed: seedFor(p, test) }] };
-  }
-
-  function patrolling(): GameState {
-    let g: GameState = { ...newGame(), hordeNumber: 3 };
-    // Seeds where everyone comes back fit, so this fixture is about loot only.
-    const r1 = sendPatrol(g, 'gas-station', ['bob'], 0, NOW - 3 * H);
-    if (!r1.ok) throw new Error(r1.code);
-    g = settlePatrols(reseed(r1.game, unhurt), NOW - 2 * H);
-    // The police station waits for research, so this patrol is placed by hand; it finds weapons.
-    const police: Patrol = {
-      ...g.patrols[0]!,
-      ...{ no: 2, location: 'police', buildings: ['police'], members: ['bob'] },
-      ...{ sentAt: NOW - 2.5 * H, focus: 'anything', order: 'balanced' },
-      ...{ sentHorde: 3, strength: 1, seed: 0 },
-    };
-    police.seed = seedFor(
-      police,
-      (o, seed) => unhurt(o) && patrolLoot({ ...police, seed }).weapons.length > 0,
-    );
-    g = settlePatrols({ ...g, patrols: [police], patrolsSent: 2 }, NOW - H / 2);
-    const r3 = sendPatrol(g, 'electronics', ['jack', 'john'], 0, NOW - H / 4);
-    if (!r3.ok) throw new Error(r3.code);
-    return reseed(r3.game, unhurt);
-  }
   const raw = (game: Loose, v: unknown = SAVE_VERSION) =>
     decodeSave(JSON.stringify({ v, savedAt: NOW, game }));
   const poke = (change: (g: Loose) => void) => {
@@ -1480,13 +1429,6 @@ describe('save: patrols (ID-026)', () => {
     expect(g.armoury.some((w) => w.uid.startsWith('p2-'))).toBe(true);
     expect(g.reports.map((r) => r.no)).toEqual([1, 2]);
     expect(decodeSave(encodeSave(g, NOW))?.game).toEqual(g);
-  });
-
-  it('settles a patrol that came due while the game was closed', () => {
-    const loaded = decodeSave(encodeSave(patrolling(), NOW))!.game;
-    const back = settlePatrols(loaded, NOW + H);
-    expect(back.patrols).toEqual([]);
-    expect(back.reports.at(-1)!.names).toEqual(['Jack', 'John']);
   });
 
   it('loads a v4 save with no patrols, and refuses a v5 save without them', () => {
@@ -1612,20 +1554,6 @@ describe('save: patrols (ID-026)', () => {
     g.patrols.push({ ...g.patrols[0], no: 4, members: ['bob'], strength: 0 });
     expect(raw(g)?.game.patrols.map((p) => p.no)).toEqual([3, 4]);
   });
-  /**
-   * Patrolling's camp an hour on: John took a police gun to the electronics store and
-   * died there, leaving it behind; Jack came back injured.
-   */
-  function losing(): GameState {
-    const g = structuredClone(patrolling());
-    const gun = g.armoury.findIndex((w) => isGun(w));
-    const john = g.roster.find((d) => d.id === 'john')!;
-    john.loadout = { ...john.loadout, primary: g.armoury.splice(gun, 1)[0]! };
-    g.patrols[0] = { ...g.patrols[0]!, strength: 3.6 };
-    const hurt = (o: PatrolOutcome) =>
-      !o.wiped && o.dead.join() === 'john' && o.injured.join() === 'jack';
-    return settlePatrols(reseed(g, hurt), NOW + H);
-  }
   const lost = (change: (g: Loose) => void, v: unknown = SAVE_VERSION) => {
     const g = JSON.parse(JSON.stringify(losing()));
     change(g);
@@ -1772,9 +1700,18 @@ describe('save: the camp (ID-033)', () => {
 
   it('round-trips a game straight after a win that levelled the camp twice', () => {
     const g = { ...played(), hordeNumber: 23, camp: { ...newCamp(), xp: 29 } };
-    const h = startHorde(recover(g, NOW + 3 * 60 * 60 * 1000), 5, 'jack', 0, NOW);
-    h.outcome = 'won';
-    const after = finishHorde(g, h, NOW);
+    const after: GameState = {
+      ...g,
+      hordeNumber: 24,
+      camp: {
+        ...g.camp,
+        xp: 91,
+        offers: [
+          { picks: ['scavenging', 'medic', 'stockpile'], survivor: null },
+          { picks: ['stockpile', 'salvage', 'scavenging'], survivor: null },
+        ],
+      },
+    };
     expect(after.camp.offers).toHaveLength(2);
     expect(decodeSave(encodeSave(after, NOW))?.game).toEqual(after);
   });
@@ -1794,9 +1731,13 @@ describe('save: the camp (ID-033)', () => {
       g.roster = g.roster.slice(0, 1);
       g.patrols = [];
     }) as { game: GameState };
-    const caught = recruitArrivals(past.game, NOW);
-    expect(caught.roster).toHaveLength(3);
-    expect(caught.camp.recruitAt).toBeNull();
+    expect(decodeSave(encodeSave(past.game, NOW))?.game).toEqual(past.game);
+    // A camp that filled from there, the clock stopped.
+    const caught: GameState = {
+      ...past.game,
+      roster: [...past.game.roster, recruit(2), recruit(3)],
+      camp: { ...past.game.camp, recruitAt: null, recruits: 3 },
+    };
     expect(decodeSave(encodeSave(caught, NOW))?.game).toEqual(caught);
   });
 
@@ -1807,10 +1748,12 @@ describe('save: the camp (ID-033)', () => {
         g.roster = g.roster.slice(0, 1);
         g.patrols = [];
       }) as { game: GameState };
-      const after = recruitArrivals(near.game, NOW);
-      expect(after.camp.recruits).toBeLessThanOrEqual(MAX_COUNT);
-      expect(after.camp.recruitAt).toBeNull();
-      expect(recruitArrivals(after, NOW + 10 * 60 * 60 * 1000)).toBe(after);
+      const after: GameState = {
+        ...near.game,
+        roster: [...near.game.roster, recruit(MAX_COUNT)],
+        camp: { ...near.game.camp, recruits: MAX_COUNT, recruitAt: null },
+      };
+      expect(decodeSave(encodeSave(near.game, NOW))?.game.camp.recruits).toBe(recruits);
       expect(decodeSave(encodeSave(after, NOW))?.game).toEqual(after);
     }
   });
@@ -1894,8 +1837,6 @@ describe('save: the camp (ID-033)', () => {
 });
 
 describe('save: survivors (ID-032)', () => {
-  const survivor = (id: string, level: number, seed = 3): Survivor =>
-    rollSurvivor(createRng(seed), id, level, level);
   /**
    * Patrol 7 back with two survivors waiting, camp level 3 with a survivor in its offer,
    * and two who already joined: one from patrol 5, one from camp level 2.
@@ -1906,11 +1847,7 @@ describe('save: survivors (ID-032)', () => {
       ...g,
       hordeNumber: PATROL.unlock,
       patrolsSent: 7,
-      roster: [
-        ...g.roster,
-        survivorDefender(survivor('s5-0', 3)),
-        survivorDefender(survivor('c2', 2)),
-      ],
+      roster: [...g.roster, ...joinedSurvivors()],
       reports: [
         {
           no: 7,
@@ -1937,13 +1874,13 @@ describe('save: survivors (ID-032)', () => {
           weapons: [],
           recovered: [],
           xp: 10,
-          survivors: [survivor('s7-0', 1, 4), survivor('s7-1', 1, 5)],
+          survivors: [SURVIVORS['s7-0'], SURVIVORS['s7-1']],
         },
       ],
       camp: {
         ...newCamp(),
         xp: 90,
-        offers: [{ picks: ['salvage', 'foraging'], survivor: survivor('c3', 3, 6) }],
+        offers: [{ picks: ['salvage', 'foraging'], survivor: SURVIVORS.c3 }],
       },
     };
   }
@@ -2182,38 +2119,7 @@ describe('save: survivors (ID-032)', () => {
 });
 
 describe('save: plazas and orders (ID-029)', () => {
-  const H = 60 * 60 * 1000;
   const ticked = ['gas-station', 'hardware'] as const;
-
-  /** Horde 6: Jack and John out at Riverside Plaza, searching the gas station and the hardware store. */
-  function plazaOut(): GameState {
-    const g: GameState = { ...newGame(), hordeNumber: 6 };
-    const r = sendPatrol(g, 'riverside', ['jack', 'john'], 7, NOW - H / 4, {
-      buildings: [...ticked],
-      focus: 'gas',
-      order: 'loot',
-    });
-    if (!r.ok) throw new Error(r.code);
-    return r.game;
-  }
-
-  /** The same patrol back a while ago, fenced off by a big horde with nobody lost: its report holds a retreat. */
-  function fenced(): GameState {
-    const g: GameState = { ...newGame(), hordeNumber: 6 };
-    const r = sendPatrol(g, 'riverside', ['jack'], 0, NOW - 3 * H, {
-      buildings: [...ticked],
-      order: 'loot',
-    });
-    if (!r.ok) throw new Error(r.code);
-    const p = r.game.patrols[0]!;
-    let seed = 0;
-    while (!(
-      patrolOutcome({ ...p, seed }).bigHorde === 'fence' && !patrolOutcome({ ...p, seed }).wiped
-    )) {
-      seed++;
-    }
-    return settlePatrols({ ...r.game, patrols: [{ ...p, seed }] }, NOW - H);
-  }
 
   const raw = (game: Loose, v: unknown = SAVE_VERSION) =>
     decodeSave(JSON.stringify({ v, savedAt: NOW, game }));
@@ -2286,13 +2192,7 @@ describe('save: plazas and orders (ID-029)', () => {
   });
 
   it('loads a v7 save with single-building patrols, Anything and Balanced, and reports with defaults', () => {
-    let g: GameState = { ...newGame(), hordeNumber: 3 };
-    const r1 = sendPatrol(g, 'gas-station', ['bob'], 0, NOW - 3 * H);
-    if (!r1.ok) throw new Error(r1.code);
-    g = settlePatrols(r1.game, NOW - 2 * H);
-    const r2 = sendPatrol(g, 'electronics', ['jack'], 0, NOW - H / 4);
-    if (!r2.ok) throw new Error(r2.code);
-    g = r2.game;
+    const g = patrolOut(gasBack(), 'electronics', ['jack']);
     const old = raw(prePlazas(g), 7)?.game;
     expect(old?.patrols[0]).toMatchObject({
       location: 'electronics',
@@ -2360,17 +2260,8 @@ describe('save: plazas and orders (ID-029)', () => {
   });
 
   it('refuses a single-building patrol that names buildings it does not hold', () => {
-    const single = (): GameState => {
-      const r = sendPatrol(
-        { ...newGame(), hordeNumber: 3 },
-        'electronics',
-        ['jack'],
-        1,
-        NOW - H / 4,
-      );
-      if (!r.ok) throw new Error(r.code);
-      return r.game;
-    };
+    const single = (): GameState =>
+      patrolOut({ ...newGame(), hordeNumber: 3 }, 'electronics', ['jack'], { seed: 1 });
     expect(poke(single, () => {})).not.toBeNull();
     expect(poke(single, (g) => (g.patrols[0].buildings = ['supermarket']))).toBeNull();
     expect(
@@ -2427,13 +2318,7 @@ describe('save: plazas and orders (ID-029)', () => {
     for (const [name, change] of cases) expect(poke(fenced, change), name).toBeNull();
     expect(poke(fenced, () => {})).not.toBeNull();
     // A single building never meets a big horde.
-    const single = (): GameState => {
-      let g: GameState = { ...newGame(), hordeNumber: 3 };
-      const r = sendPatrol(g, 'gas-station', ['bob'], 0, NOW - 3 * H);
-      if (!r.ok) throw new Error(r.code);
-      g = settlePatrols(r.game, NOW - 2 * H);
-      return g;
-    };
+    const single = gasBack;
     expect(poke(single, () => {})).not.toBeNull();
     expect(poke(single, (g) => (last(g).bigHorde = 'fence'))).toBeNull();
   });
@@ -2488,27 +2373,6 @@ describe('save: plazas and orders (ID-029)', () => {
 const ALL_THREE = ['gas-station', 'pharmacy', 'hardware'];
 
 describe('save: the car (ID-030)', () => {
-  const H = 60 * 60 * 1000;
-  /** A camp with its car out with Bob to the electronics store, and Jack on foot to the gas station. */
-  function driving(): GameState {
-    const g = newGame();
-    let game: GameState = {
-      ...g,
-      hordeNumber: PATROL.unlock,
-      roster: [...g.roster, { ...g.roster[0]!, id: 'dan', name: 'Dan' }],
-      power: { ...g.power, gas: 20 },
-      camp: { ...g.camp, upgrades: 1, cars: 1 },
-    };
-    for (const [place, id, car] of [
-      ['electronics', 'bob', true],
-      ['gas-station', 'jack', false],
-    ] as const) {
-      const r = sendPatrol(game, place, [id], 5, NOW - H / 4, { car });
-      if (!r.ok) throw new Error(r.code);
-      game = r.game;
-    }
-    return game;
-  }
   const raw = (game: Loose, v: unknown = SAVE_VERSION) =>
     decodeSave(JSON.stringify({ v, savedAt: NOW, game }));
   const poke = (change: (g: Loose) => void) => {
@@ -2571,12 +2435,5 @@ describe('save: the car (ID-030)', () => {
       expect(decodeSave(json)).toBeNull();
     }
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-  });
-
-  it('frees the car on a loaded patrol once it is back, however late', () => {
-    const loaded = raw(JSON.parse(JSON.stringify(driving())))!.game;
-    const back = settlePatrols(loaded, NOW + 24 * H);
-    expect(back.patrols).toEqual([]);
-    expect(back.camp.cars).toBe(1);
   });
 });

@@ -1,11 +1,11 @@
 // ID-340: the squad skills' tells on the canvas (rendersquad.ts): code-drawn like Poison pool's pool and
 // the Canister's cloud, so what is asserted is the strokes, colours and art the context was asked for.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { newGame, startHorde } from '../core/game.ts';
+import { newGame } from '../core/game.ts';
 import { BOSS_SKILL, ENEMY_RADIUS } from '../core/data.ts';
 import { flungLanding } from '../core/horde.ts';
 import type { Flung, HordeState } from '../core/hordetypes.ts';
-import { enemy, horror } from '../core/testing.ts';
+import { enemy, horror, fieldHorde } from '../core/testing.ts';
 import { Animator, FLING_DUST } from './anim.ts';
 import { COLOR, type Scene, WIND_COLOUR } from './renderbase.ts';
 import { drawScene } from './render.ts';
@@ -47,7 +47,7 @@ function paint() {
 
 const base = (): HordeState => {
   const g = newGame();
-  return startHorde(g, 1, g.roster[0]!.id, 0, 0);
+  return fieldHorde(g, 1);
 };
 /** A scene with one survivor at (300, 300), a boss with `skills` at (900, 300) and `extra` on top. */
 function scene(

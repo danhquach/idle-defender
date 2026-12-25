@@ -3,8 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { BANK_CAP, CAR, PERK_IDS, RESEARCH, RESEARCH_IDS, stockOf } from '../core/data.ts';
 import { newGame, type GameState } from '../core/game.ts';
-import { queueResearch } from '../core/research.ts';
-import { researchNow } from '../core/testing.ts';
+import { researched } from '../core/testing.ts';
 import { decodeSave, encodeSave } from './save.ts';
 import { NOW, preQueue } from './testing.ts';
 
@@ -14,16 +13,14 @@ type Loose = any;
 
 const MIN = 60_000;
 
-function ok(r: ReturnType<typeof queueResearch>): GameState {
-  if (!r.ok) throw new Error(r.code);
-  return r.game;
-}
-
-/** Lab 2, plenty of Genes, Metal walls and Sharpened spikes queued at NOW. */
+/** Lab 2 with Metal walls and Sharpened spikes queued at NOW, both paid for. */
 function queued(): GameState {
-  let g: GameState = { ...newGame(), lab: 2, stock: stockOf({ genes: 999 }) };
-  g = ok(queueResearch(g, 'metal-walls', NOW));
-  return ok(queueResearch(g, 'sharpened-spikes', NOW));
+  return {
+    ...newGame(),
+    lab: 2,
+    stock: stockOf({ genes: 979 }),
+    queue: { ids: ['metal-walls', 'sharpened-spikes'], endsAt: NOW + 15 * MIN },
+  };
 }
 
 /** `game` saved at NOW, changed by `change` as JSON, then read back. */
@@ -44,13 +41,12 @@ describe('save: research queue (ID-035)', () => {
   });
 
   it('round-trips perk levels, a perk level in the queue, and an empty queue', () => {
-    const g = ok(
-      queueResearch(
-        { ...queued(), perkLevels: { ...queued().perkLevels, 'steady-fire': 2 } },
-        'level-steady-fire',
-        NOW,
-      ),
-    );
+    const two = queued();
+    const g: GameState = {
+      ...two,
+      perkLevels: { ...two.perkLevels, 'steady-fire': 2 },
+      queue: { ...two.queue, ids: [...two.queue.ids, 'level-steady-fire'] },
+    };
     expect(reread(g)?.game).toEqual(g);
     expect(reread(newGame())?.game.queue).toEqual({ ids: [], endsAt: null });
   });
@@ -100,9 +96,7 @@ describe('save: research queue (ID-035)', () => {
         why,
       ).toBeNull();
     }
-    const done = researchNow({ ...newGame(), lab: 1 }, 'sharpened-spikes');
-    if (!done.ok) throw new Error(done.code);
-    const d = { ...done.game, queue: { ids: [], endsAt: null } };
+    const d = researched({ ...newGame(), lab: 1 }, 'sharpened-spikes');
     expect(reread(d, (x) => (x.queue = { ids: ['sharpened-spikes'], endsAt: NOW }))).toBeNull();
     const top = { ...newGame(), lab: 1, perkLevels: { ...newGame().perkLevels, 'steady-fire': 3 } };
     expect(reread(top, (x) => (x.queue = { ids: ['level-steady-fire'], endsAt: NOW }))).toBeNull();
@@ -139,13 +133,11 @@ describe('save: research queue (ID-035)', () => {
     const far = reread(g, (x) => (x.queue.endsAt = NOW + 1e9));
     expect(far?.game.queue.endsAt).toBe(NOW + RESEARCH['metal-walls'].minutes * MIN);
     // A running perk level is cut to its own full time.
-    const lv = ok(
-      queueResearch(
-        { ...newGame(), lab: 1, stock: stockOf({ genes: 999 }) },
-        'level-steady-fire',
-        NOW,
-      ),
-    );
+    const lv: GameState = {
+      ...newGame(),
+      lab: 1,
+      queue: { ids: ['level-steady-fire'], endsAt: NOW + 60 * MIN },
+    };
     expect(reread(lv, (x) => (x.queue.endsAt = NOW + 1e9))?.game.queue.endsAt).toBe(NOW + 60 * MIN);
     // An end in the past is fine: the queue catches up when the game runs.
     expect(reread(g, (x) => (x.queue.endsAt = 0))?.game.queue.endsAt).toBe(0);
@@ -175,8 +167,7 @@ describe('save: perk levels (ID-035)', () => {
 
   it('the starting perk and every perk researched are owned', () => {
     expect(reread(newGame(), (x) => (x.perkLevels['steady-fire'] = 0))).toBeNull();
-    const r = researchNow({ ...newGame(), lab: 1 }, 'fortify');
-    if (!r.ok) throw new Error(r.code);
+    const r = { game: researched({ ...newGame(), lab: 1 }, 'fortify') };
     expect(reread(r.game)?.game.perkLevels.fortify).toBe(1);
     expect(reread(r.game, (x) => (x.perkLevels.fortify = 0))).toBeNull();
   });
@@ -198,8 +189,7 @@ describe('save: perk levels (ID-035)', () => {
   });
 
   it('a v10 save loads with no queue, owning the starting perk and each one researched at level 1', () => {
-    const r = researchNow({ ...newGame(), lab: 1 }, 'rally-call');
-    if (!r.ok) throw new Error(r.code);
+    const r = { game: researched({ ...newGame(), lab: 1 }, 'rally-call') };
     const save = { v: 10, savedAt: NOW, game: preQueue(r.game) };
     const back = decodeSave(JSON.stringify(save));
     expect(back?.game.queue).toEqual({ ids: [], endsAt: null });
@@ -217,9 +207,7 @@ describe('save: research limits elsewhere (ID-035)', () => {
     expect(reread(newGame(), (x) => (x.power.bank = BANK_CAP + 1))).toBeNull();
     let g: GameState = { ...newGame(), lab: 2 };
     for (const id of ['metal-walls', 'auto-turret', 'high-capacity-batteries'] as const) {
-      const r = researchNow(g, id);
-      if (!r.ok) throw new Error(r.code);
-      g = r.game;
+      g = researched(g, id);
     }
     expect(reread(g, (x) => (x.power.bank = BANK_CAP + 500))?.game.power.bank).toBe(BANK_CAP + 500);
     expect(reread(g, (x) => (x.power.bank = BANK_CAP + 501))).toBeNull();
@@ -227,8 +215,7 @@ describe('save: research limits elsewhere (ID-035)', () => {
 
   it('a second car only with More cars', () => {
     expect(reread(newGame(), (x) => (x.camp.cars = CAR.limit + 1))).toBeNull();
-    const r = researchNow({ ...newGame(), lab: 2 }, 'more-cars');
-    if (!r.ok) throw new Error(r.code);
+    const r = { game: researched({ ...newGame(), lab: 2 }, 'more-cars') };
     expect(reread(r.game, (x) => (x.camp.cars = 2))?.game.camp.cars).toBe(2);
     expect(reread(r.game, (x) => (x.camp.cars = 3))).toBeNull();
   });

@@ -1,19 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildPost, buildTurret, newBase, spotField, spotOf } from '../core/base.ts';
-import {
-  ENEMY_RADIUS,
-  COLUMNS,
-  FIELD,
-  SQUAD_SPAWN_X,
-  SEGMENT_HEIGHT,
-  START_STOCK,
-  WALL,
-} from '../core/data.ts';
+import { newBase, spotOf } from '../core/base.ts';
+import { ENEMY_RADIUS, COLUMNS, FIELD, SQUAD_SPAWN_X, SEGMENT_HEIGHT, WALL } from '../core/data.ts';
 import { layoutOf, newHorde, standing } from '../core/horde.ts';
 import { radiusOf } from '../core/hordefield.ts';
 import { newGame } from '../core/game.ts';
 import { SQUAD_SLOTS, startSquadHorde } from '../core/hordeonly.ts';
-import { enemy, setup } from '../core/testing.ts';
+import { enemy, setup, withPost, withTurret } from '../core/testing.ts';
 import {
   depthSort,
   ENEMY_BODY,
@@ -277,16 +269,13 @@ describe('projection', () => {
 });
 
 describe('two spots on one wall segment (ID-048)', () => {
-  const rich = { ...START_STOCK, wood: 500, scrap: 500 };
   let base = newBase();
   for (const spot of [1, 0] as const) {
-    const r = buildPost(base, rich, { kind: 'wall-walk', column: 0, row: 3, ...spotField(spot) });
-    if (!r.ok) throw new Error(r.code);
-    base = r.base;
+    const r = withPost(base, 'wall-walk', 0, 3, spot);
+    base = r;
   }
-  const r = buildTurret(base, rich, true, 'wall-walk', 0, 2, 0);
-  if (!r.ok) throw new Error(r.code);
-  const { posts, turrets } = layoutOf(r.base);
+  const r = withTurret(base, 'wall-walk', 0, 2, 0);
+  const { posts, turrets } = layoutOf(r);
   const [top, bottom] = posts.filter((p) => p.kind === 'wall-walk');
 
   it('stand side by side without their platforms or defenders overlapping', () => {
@@ -334,16 +323,14 @@ describe('fightHitAt', () => {
   // The starting base plus wall-walk posts on column 0 rows 0 and 1; a stands on the
   // row-4 tower (420, 360), b walks at (460, 440).
   function fight() {
-    const rich = { ...START_STOCK, wood: 500, scrap: 500 };
     let base = newBase();
     for (const [row, spot] of [
       [0, 0],
       [0, 1],
       [1, 0],
     ] as const) {
-      const r = buildPost(base, rich, { kind: 'wall-walk', column: 0, row, ...spotField(spot) });
-      if (!r.ok) throw new Error(r.code);
-      base = r.base;
+      const r = withPost(base, 'wall-walk', 0, row, spot);
+      base = r;
     }
     const s = newHorde(1, { ...setup(), base, startPostId: 0 });
     const post = s.posts[1]!;

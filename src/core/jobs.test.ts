@@ -19,7 +19,7 @@ import {
   type JobId,
 } from './data.ts';
 import { hordeXp, newGame, type GameState, type RosterDefender } from './game.ts';
-import { baseAfter, feed, fortify, newHorde, tick } from './horde.ts';
+import { feed, fortify, newHorde, tick } from './horde.ts';
 import { magazineOf } from './hordelookup.ts';
 import type { HordeState } from './hordetypes.ts';
 import { squadBase } from './base.ts';
@@ -380,21 +380,13 @@ describe('self jobs: with any gun (ID-149)', () => {
 });
 
 describe('squad and camp jobs: from the field, never stacked (ID-149)', () => {
-  it('a Construction worker’s extra wall HP lasts the fight only: the base keeps the same share of its own max', () => {
+  it('a Construction worker’s extra wall HP is on the fight’s segments, on top of the base’s max', () => {
     const base = squadBase();
     const s = startSquadHorde(squadOfPeople([person(1, 'builder')]), 1, NOW);
     const seg = s.layers[0]!.segments.find((x) => x.kind)!;
     const max = base.layers[0]!.slots[seg.index]!.maxHp;
     expect(seg.built).toBeGreaterThan(0);
     expect(seg.maxHp).toBe(max + seg.built!);
-    const after = () => baseAfter(base, s).layers[0]!.slots[seg.index]!.hp;
-    // Whole after the fight: the base is whole, never over its own max.
-    expect(after()).toBe(max);
-    // Half the fight's max left: half the base's own max, none of the extra kept.
-    seg.hp = seg.maxHp / 2;
-    expect(after()).toBe(max / 2);
-    seg.hp = 0;
-    expect(after()).toBe(0);
   });
 
   it('a Chef adds max HP to everyone on the field, from the start', () => {

@@ -1,6 +1,6 @@
 // Design §6: defender levels, and the all-round bonus each level gives in a fight (ID-146).
 import { describe, expect, it } from 'vitest';
-import { buildPost, newBase, type Base, type BasePost } from './base.ts';
+import { newBase, type Base, type BasePost } from './base.ts';
 import {
   CARD,
   CRIT_DAMAGE,
@@ -12,8 +12,6 @@ import {
   WEAPONS,
   type FreeWeaponId,
   type LevelBonusId,
-  type Stock,
-  stockOf,
 } from './data.ts';
 import { hordeXp } from './game.ts';
 import { newHorde, specOf, standing, tick } from './horde.ts';
@@ -31,7 +29,7 @@ import {
   xpForLevel,
 } from './stats.ts';
 import { rngFrom } from './rng.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, withPost } from './testing.ts';
 import { loadoutFrom } from './loadout.ts';
 
 /** The level whose bonus is half of each cap. */
@@ -67,10 +65,8 @@ function fight(base: Base, d: DefenderSpec, kind: BasePost['kind'], row: number)
 
 /** A base with a wall-walk post in column 0, row 2. */
 function wallWalk(): Base {
-  const RICH: Stock = stockOf({ scrap: 9999, wood: 9999, metal: 9999, concrete: 9999 });
-  const r = buildPost(newBase(), RICH, { kind: 'wall-walk', column: 0, row: 2 });
-  if (!r.ok) throw new Error(r.code);
-  return r.base;
+  const r = withPost(newBase(), 'wall-walk', 0, 2);
+  return r;
 }
 
 describe('levels', () => {

@@ -1,15 +1,7 @@
 // Fixtures shared by the storage tests; never imported by game code.
-import { buildPost, buildSegment, buildTrap, buildTurret, upgradeSegment } from '../core/base.ts';
-import {
-  finishHorde,
-  newGame,
-  startHorde,
-  type GameState,
-  type RosterDefender,
-} from '../core/game.ts';
+import { newGame, type GameState, type RosterDefender } from '../core/game.ts';
 import { jobFor, textSeed } from '../core/jobs.ts';
-import { upgradeLab, type GameResult } from '../core/research.ts';
-import { researchNow } from '../core/testing.ts';
+import { researched, withPost, withSegment, withTrap, withTurret } from '../core/testing.ts';
 import { BUILDING_MATERIALS, stockOf } from '../core/data.ts';
 import { levelOf } from '../core/stats.ts';
 
@@ -202,50 +194,22 @@ export const NOW = 1_800_000_000_000;
  * lost with Bob injured, a wall hurt, the turret worn and the spikes sprung.
  */
 export function played(): GameState {
-  let g: GameState = {
-    ...newGame(),
-    stock: stockOf({ scrap: 500, wood: 500, metal: 50, concrete: 0 }),
+  const g = researched(researched(newGame(), 'metal-walls'), 'auto-turret');
+  let base = withSegment(g.base, 1, 0, 'wall', 'metal');
+  base = withSegment(base, 1, 4, 'gate');
+  base = withPost(base, 'wall-walk', 1, 0);
+  base = withPost(base, 'ground', 1, 2);
+  base = withTurret(base, 'tower', 0, 2);
+  base = withTrap(withTrap(base, 'wire', 1), 'spikes', 3);
+  base.layers[0]!.slots[0]!.hp = 124;
+  base.turrets[0]!.condition = 61.2;
+  base.traps[1]!.durability = 17;
+  return {
+    ...g,
+    base,
+    lab: 2,
+    stock: stockOf({ scrap: 331, wood: 316, metal: 40 }),
+    power: { ...g.power, bank: 120 },
+    roster: g.roster.map((d) => (d.id === 'bob' ? { ...d, injuredUntil: NOW + 7_171_400 } : d)),
   };
-  const lab: ((x: GameState) => GameResult)[] = [
-    upgradeLab,
-    (x) => researchNow(x, 'metal-walls'),
-    upgradeLab,
-    (x) => researchNow(x, 'auto-turret'),
-  ];
-  for (const step of lab) {
-    const r = step(g);
-    if (!r.ok) throw new Error(r.code);
-    g = r.game;
-  }
-  const steps = [
-    (x: GameState) => buildSegment(x.base, x.stock, x.tiers, 1, 0, 'wall', 'wood'),
-    (x: GameState) => buildSegment(x.base, x.stock, x.tiers, 1, 4, 'gate', 'wood'),
-    (x: GameState) => upgradeSegment(x.base, x.stock, x.tiers, 1, 0),
-    (x: GameState) => buildPost(x.base, x.stock, { kind: 'wall-walk', column: 1, row: 0 }),
-    (x: GameState) => buildPost(x.base, x.stock, { kind: 'ground', column: 1, row: 2 }),
-    (x: GameState) => buildTurret(x.base, x.stock, true, 'tower', 0, 2),
-    (x: GameState) => buildTrap(x.base, x.stock, 'wire', 1),
-    (x: GameState) => buildTrap(x.base, x.stock, 'spikes', 3),
-  ];
-  for (const step of steps) {
-    const r = step(g);
-    if (!r.ok) throw new Error(r.code);
-    g = { ...g, base: r.base, stock: r.stock };
-  }
-  const h = startHorde(g, 7, 'bob', 0, NOW);
-  h.layers[0]!.segments[0]!.hp = 123.5;
-  h.turrets[0]!.condition = 61.2;
-  h.traps[1]!.durability = 17;
-  h.time = 41.3;
-  const [bob] = h.defenders.splice(0, 1);
-  h.posts[bob!.postId]!.defenderId = null;
-  h.injured.push({
-    defender: { id: bob!.id, name: bob!.name, loadout: { ...bob!.loadout } },
-    postId: bob!.postId,
-    at: 12.7,
-    offered: true,
-    by: 'shambler',
-  });
-  h.outcome = 'lost';
-  return finishHorde(g, h, NOW);
 }

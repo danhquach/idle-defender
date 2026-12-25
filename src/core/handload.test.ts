@@ -3,7 +3,7 @@
 // never a blade, a tool, a turret or the Wall Machine Gun; no extra RNG draw; nothing without the
 // research.
 import { describe, expect, it } from 'vitest';
-import { buildTurret, newBase } from './base.ts';
+import { newBase } from './base.ts';
 import { chooseCard } from './cards.ts';
 import { CARD, CRIT_DAMAGE, STEP, TOP_CRIT, TRAIT, WEAPONS } from './data.ts';
 import { type TechId } from './techdata.ts';
@@ -16,7 +16,7 @@ import { startSquadHorde } from './hordeonly.ts';
 import { squadAt } from './balance/shared.ts';
 import { playSquadHorde } from './sim.ts';
 import { critDamageOf, xpForLevel } from './stats.ts';
-import { enemy, setup } from './testing.ts';
+import { enemy, setup, withTurret } from './testing.ts';
 
 const HL: TechId[] = ['hand-loads'];
 /** A plain owned gun of `base`; the free pistol is its own id. */
@@ -320,16 +320,8 @@ describe('the hand-load (ID-284)', () => {
 
   it('none for a turret’s bullet', () => {
     let base = newBase();
-    const r = buildTurret(
-      base,
-      { scrap: 999, wood: 999, metal: 0, concrete: 0 } as never,
-      true,
-      'tower',
-      0,
-      5,
-    );
-    if (!r.ok) throw new Error(r.code);
-    base = r.base;
+    const r = withTurret(base, 'tower', 0, 5);
+    base = r;
     const s = newHorde(1, { ...setup(), base, tech: HL });
     s.toSpawn = 0;
     s.defenders = [];
