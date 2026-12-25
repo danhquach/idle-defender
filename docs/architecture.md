@@ -23,6 +23,9 @@ src/main.ts ─► src/ui/app.ts ─► src/core/**     (pure simulation)
 - File size: ESLint `max-lines` fails any file over 2,500 lines, not counting blank lines
   and comments. New code goes in the module that owns the job on this page; a
   file near the cap is split by job in its own refactor ticket.
+- Function size: `max-lines-per-function` fails any function over 300 lines, counted the
+  same way, tests excepted. `LONG_FUNCTIONS` in `eslint.config.js` names the files already
+  over, each with its longest function's length: lower it when that function shrinks.
 - `src/vite-env.d.ts`: Vite's client types.
 
 ## The build that ships: horde-only
