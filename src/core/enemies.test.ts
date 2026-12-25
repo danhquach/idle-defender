@@ -113,7 +113,8 @@ describe('the horde mix', () => {
     expect(seen).toEqual(new Set(Object.keys(ENEMIES).filter((k) => k !== 'horror')));
     expect([...spawned(9, 3, 60)]).toEqual([...h9]);
     expect([...spawned(9, 4, 60)]).not.toEqual([...h9]);
-  });
+    // Eight minutes of fights: 3 to 5 s on a CI runner, too close to the 5 s default.
+  }, 30_000);
 
   it('spawns each kind with its HP scaled by wave and horde', () => {
     const s = newHorde(1, { ...setup(), hordeNumber: 9 });
