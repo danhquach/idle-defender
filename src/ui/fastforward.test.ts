@@ -195,7 +195,7 @@ describe('the fast-forward chip (ID-164)', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
     const noop = (): void => {};
-    const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     const chip = root.querySelector<HTMLElement>('.hud-skip-chip')!;
     expect(chip.parentElement?.classList.contains('hud-speed')).toBe(true);
     expect(chip.hidden).toBe(true);

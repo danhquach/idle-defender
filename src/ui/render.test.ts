@@ -1,8 +1,7 @@
-// drawScene with art, the backdrop layer, the build scene, sprite animation and the field’s edges (render.ts).
+// drawScene with art, the backdrop layer, sprite animation and the field’s edges (render.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildTurret, newBase, type Base } from '../core/base.ts';
-import { newGame, startHorde, type GameState } from '../core/game.ts';
-import { layoutOf, tick } from '../core/horde.ts';
+import { newGame, startHorde } from '../core/game.ts';
+import { tick } from '../core/horde.ts';
 import type { Defender, Layer, Post } from '../core/hordetypes.ts';
 import { WALL_GUN } from '../core/hordeshots.ts';
 import {
@@ -18,10 +17,8 @@ import {
   TURRET,
   WEAPONS,
   SEGMENT_HEIGHT,
-  SEGMENTS,
   WALL,
   type EnemyKind,
-  stockOf,
 } from '../core/data.ts';
 import type { Tier } from '../core/base.ts';
 import type { Bullet, Enemy, HordeState, Spit } from '../core/hordetypes.ts';
@@ -60,7 +57,7 @@ import {
   STARS,
   SHOCK,
 } from './rendereffects.ts';
-import { COLOR, DUSK, EDGE_LIP, type BuildOverlay, type Scene } from './renderbase.ts';
+import { COLOR, DUSK, EDGE_LIP, type Scene } from './renderbase.ts';
 import { drawScene, forgetBackdrop, offFrame } from './render.ts';
 import {
   forgetWallAim,
@@ -70,7 +67,6 @@ import {
   WALL_GUN_AIM,
   WALL_GUN_ART_CUT,
 } from './renderwall.ts';
-import { ghostsOf, NEEDS_WALL, plotsOf } from './buildscene.ts';
 import {
   ART_PX,
   ENEMY_ART,
@@ -102,20 +98,7 @@ describe('the backdrop on its own canvas (ID-087)', () => {
 
   it('paints the ground and surround under the scene, which is cleared see-through', () => {
     const { scene, under, cleared } = pair();
-    drawScene(
-      scene.ctx,
-      scene.art,
-      blank(),
-      CAM,
-      VIEW,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      under.ctx,
-    );
+    drawScene(scene.ctx, scene.art, blank(), CAM, VIEW, null, null, null, under.ctx);
     expect(under.drawn).toEqual(['ground-canvas']);
     expect(under.textured).toEqual(['surround-canvas']);
     expect(scene.drawn).toEqual([]);
@@ -126,20 +109,7 @@ describe('the backdrop on its own canvas (ID-087)', () => {
   it('repaints the steady fight backdrop only when the camera or view changes, or after forgetBackdrop', () => {
     const { scene, under } = pair();
     const draw = (cam = CAM, view = VIEW) =>
-      drawScene(
-        scene.ctx,
-        scene.art,
-        blank(),
-        cam,
-        view,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        under.ctx,
-      );
+      drawScene(scene.ctx, scene.art, blank(), cam, view, null, null, null, under.ctx);
     draw();
     draw();
     expect(under.drawn).toEqual(['ground-canvas']);
@@ -149,20 +119,6 @@ describe('the backdrop on its own canvas (ID-087)', () => {
     expect(under.drawn).toHaveLength(3);
     forgetBackdrop();
     draw({ ...CAM, x: 10 }, { w: 800, h: 600 });
-    expect(under.drawn).toHaveLength(4);
-  });
-
-  it('repaints every frame while the camera eases in (a clip) or the camp shows', () => {
-    const { scene, under } = pair();
-    const s = blank();
-    const camp = { fence: 'wood' as const, plots: plotsOf(newGame()) };
-    for (let i = 0; i < 2; i++) {
-      drawScene(scene.ctx, scene.art, s, CAM, VIEW, null, null, null, null, null, 100, under.ctx);
-    }
-    expect(under.drawn).toHaveLength(2);
-    for (let i = 0; i < 2; i++) {
-      drawScene(scene.ctx, scene.art, s, CAM, VIEW, null, null, null, null, camp, null, under.ctx);
-    }
     expect(under.drawn).toHaveLength(4);
   });
 });
@@ -177,7 +133,7 @@ describe('drawScene with art', () => {
     return r;
   };
 
-  it('draws the painted ground (field and yard) first and skips an unbuilt slot; a fight draws no camp (ID-065)', () => {
+  it('draws the painted ground (field and yard) first and skips an unbuilt slot (ID-065)', () => {
     const r = draw(blank());
     expect(r.textured).toEqual(['surround-canvas']);
     expect(r.drawn).toEqual(['ground-canvas']);
@@ -227,7 +183,7 @@ describe('drawScene with art', () => {
   describe('the fight’s dusk (ID-071)', () => {
     type Step = { what: string; style?: unknown; alpha: number; rect?: number[] };
     /** The scene's draws in order: images by id, whole-view fills with their style and alpha. */
-    function steps(scene: Scene, cam: Camera, build: BuildOverlay | null = null): Step[] {
+    function steps(scene: Scene, cam: Camera): Step[] {
       const r = recorder();
       const out: Step[] = [];
       const ctx = r.ctx as unknown as Record<string, unknown> & {
@@ -240,7 +196,7 @@ describe('drawScene with art', () => {
           out.push({ what: 'fill', style: ctx.fillStyle, alpha: ctx.globalAlpha, rect }),
         drawImage: (img: { id: string }) => out.push({ what: img.id, alpha: ctx.globalAlpha }),
       });
-      drawScene(r.ctx, r.art, scene, cam, VIEW, build);
+      drawScene(r.ctx, r.art, scene, cam, VIEW);
       return out;
     }
     const dusks = (s: Step[]) => s.filter((x) => x.style === DUSK);
@@ -273,13 +229,6 @@ describe('drawScene with art', () => {
       expect(sprites.length).toBeGreaterThan(0);
       for (const x of sprites) expect(x.alpha).toBe(1);
       expect(s.slice(s.indexOf(d[1]!) + 1).some((x) => x.style === DUSK)).toBe(false);
-    });
-
-    it('stays out of the build scene', () => {
-      const { layers, posts, turrets, traps } = layoutOf(newBase());
-      const base = { ...blank(), layers, posts, turrets, traps };
-      const s = steps(base, CAM, { selected: null, hover: null, ghosts: ghostsOf(newBase()) });
-      expect(dusks(s)).toHaveLength(0);
     });
   });
 
@@ -520,17 +469,6 @@ describe('drawScene with art', () => {
     expect(Math.abs(mid[0]![0]!)).toBeLessThanOrEqual(WALL_HIT.shake);
     expect(shakes(10 - WALL_HIT.time)).toHaveLength(0);
     expect(shakes(undefined)).toHaveLength(0);
-  });
-
-  it('the build scene shows only its own bar for a damaged segment, not the fight’s too (ID-072)', () => {
-    const r = recorder();
-    const fills: string[] = [];
-    const ctx = r.ctx as unknown as { fillStyle: string };
-    Object.assign(r.ctx, { fillRect: () => fills.push(ctx.fillStyle) });
-    const scene = withSegment(blank(), { kind: 'wall', tier: 'concrete', hp: 150, maxHp: 300 });
-    const overlay = { selected: null, hover: null, ghosts: { slots: [], lines: [] } };
-    drawScene(r.ctx, r.art, scene, CAM, VIEW, overlay);
-    expect(fills.filter((f) => f === '#c43b3b')).toHaveLength(1);
   });
 
   it('draws every enemy kind’s art and a Spewer glob without a throw (ID-023)', () => {
@@ -1232,7 +1170,7 @@ describe('drawScene with art', () => {
       ellipse: (x: number, y: number, rx: number) => rings.push([x, y, rx]),
     });
     const scene = blank();
-    drawScene(r.ctx, r.art, scene, CAM, VIEW, null, null, { skill, x: 1000, y: 400 });
+    drawScene(r.ctx, r.art, scene, CAM, VIEW, null, { skill, x: 1000, y: 400 });
     const c = project({ x: 1000, y: 400 }, CAM);
     expect(rings).toEqual([
       [c.sx, c.sy, SKILLS[skill].area],
@@ -1240,7 +1178,7 @@ describe('drawScene with art', () => {
     ]);
     // Aimed behind the wall, it shows where it will really land: just past it.
     rings.length = 0;
-    drawScene(r.ctx, r.art, scene, CAM, VIEW, null, null, { skill, x: 0, y: 400 });
+    drawScene(r.ctx, r.art, scene, CAM, VIEW, null, { skill, x: 0, y: 400 });
     const a = throwArea(scene, skill, 0, 400);
     expect(a.x).toBe(wallFront(scene));
     expect(rings[0]).toEqual([project(a, CAM).sx, project(a, CAM).sy, SKILLS[skill].area]);
@@ -1453,7 +1391,7 @@ describe('drawScene with art', () => {
       anim.reduced = reduced;
       const time = spit.at + u * SPEWER.splash;
       const scene = { ...blank(), time, spits: [spit] };
-      drawScene(r.ctx, r.art, scene, { ...CAM, zoom }, VIEW, null, null, null, anim);
+      drawScene(r.ctx, r.art, scene, { ...CAM, zoom }, VIEW, null, null, anim);
       return boxes;
     };
     // In flight: only the glob, no flat dot, sized with the zoom.
@@ -1523,193 +1461,6 @@ describe('drawScene with art', () => {
   });
 });
 
-describe('the build scene (ID-065)', () => {
-  beforeEach(stubCanvas);
-  afterEach(() => vi.unstubAllGlobals());
-
-  /** The base laid out as build mode draws it. */
-  const laid = (base: Base): Scene => {
-    const { layers, posts, turrets, traps } = layoutOf(base);
-    return { ...blank(), layers, posts, turrets, traps };
-  };
-  /** A recorder that also keeps every text drawn, every stroke colour and every clip rect. */
-  function build(
-    base: Base,
-    game: GameState = newGame(),
-    hover: BuildOverlay['hover'] = null,
-    fence: Tier = 'wood',
-  ) {
-    const r = recorder();
-    const texts: string[] = [];
-    const strokes: string[] = [];
-    const rects: number[][] = [];
-    const ctx = r.ctx as unknown as Record<string, unknown>;
-    Object.defineProperty(ctx, 'strokeStyle', {
-      set: (v: string) => strokes.push(v),
-      get: () => '',
-    });
-    Object.assign(ctx, {
-      fillText: (t: string) => texts.push(t),
-      measureText: (t: string) => ({ width: t.length * 5 }),
-      rect: (...a: number[]) => rects.push(a),
-    });
-    const overlay: BuildOverlay = { selected: null, hover, ghosts: ghostsOf(base) };
-    const camp = { fence, plots: plotsOf(game) };
-    drawScene(r.ctx, r.art, laid(base), CAM, VIEW, overlay, null, null, null, camp);
-    return { ...r, texts, strokes, rects };
-  }
-
-  it('shows the whole camp: no clip, and no off-frame marker even with an enemy in the camp', () => {
-    const r = recorder();
-    const rects: number[][] = [];
-    const texts: string[] = [];
-    Object.assign(r.ctx, {
-      rect: (...a: number[]) => rects.push(a),
-      fillText: (t: string) => texts.push(t),
-    });
-    const base = newBase();
-    const scene = {
-      ...laid(base),
-      enemies: [
-        {
-          id: 1,
-          kind: 'shambler',
-          x: 50,
-          y: 50,
-          hp: 20,
-          maxHp: 20,
-          nextAttackAt: 0,
-          inCamp: true,
-          stunnedUntil: 0,
-          vx: 0,
-          vy: 0,
-          climbUntil: 0,
-          climbed: false,
-        } satisfies Enemy,
-      ],
-    };
-    const overlay = { selected: null, hover: null, ghosts: { slots: [], lines: [] } };
-    const cam = frameCamera({ w: 1280, h: 720 });
-    drawScene(r.ctx, r.art, scene, cam, VIEW, overlay);
-    expect(rects[0]).toEqual([0, 0, VIEW.w, VIEW.h]);
-    expect(texts).not.toContain('1');
-  });
-
-  it('draws the fence in its tier, built huts in their art, a built Lab and Generator; a fight draws none', () => {
-    const none = build(newBase(), newGame(), null, 'metal');
-    expect(none.textured).toEqual(expect.arrayContaining(['metal-top', 'metal-front']));
-    expect(none.drawn).not.toContain('shack');
-    expect(none.drawn).not.toContain('tent');
-    const g = newGame();
-    const grown: GameState = {
-      ...g,
-      lab: 2,
-      power: { ...g.power, generator: { at: 1 } },
-      camp: { ...g.camp, upgrades: 2 },
-    };
-    const r = build(newBase(), grown, null, 'concrete');
-    expect(r.textured).toEqual(expect.arrayContaining(['concrete-top', 'concrete-front']));
-    expect(r.drawn.filter((id) => id === 'shack' || id === 'tent')).toHaveLength(2);
-    expect(r.texts).toEqual(
-      expect.arrayContaining(['Research Lab · Lv 2', 'Generator · running', 'Hut']),
-    );
-    // A fight's scene with no camp: no fence textures past the wall's own.
-    const fight = recorder();
-    drawScene(fight.ctx, fight.art, laid(newBase()), CAM, VIEW);
-    expect(fight.textured).not.toContain('concrete-top');
-    expect(fight.drawn).not.toContain('shack');
-  });
-
-  it('a ghost "+" on every empty slot; a post slot with no wall is dimmed, its reason once per unbuilt column', () => {
-    const r = build(newBase());
-    // Columns 1 and 2 have no wall: one plate each, not one per post slot.
-    expect(r.texts.filter((t) => t === NEEDS_WALL)).toHaveLength(2);
-    const ghost = 'rgba(240, 236, 226, 0.85)';
-    const dim = 'rgba(232, 228, 218, 0.4)';
-    const slots = ghostsOf(newBase()).slots;
-    const blocked = slots.filter((g) => 'needsWall' in g && g.needsWall).length;
-    expect(blocked).toBe(40);
-    expect(r.strokes.filter((s) => s === dim)).toHaveLength(blocked + 1); // + the Workbench's plot
-    expect(r.strokes.filter((s) => s === ghost).length).toBeGreaterThan(slots.length - blocked);
-    // With no ghost there is no reason.
-    const full: Base = { ...newBase(), layers: [], posts: [], turrets: [], traps: [] };
-    expect(drawWith(full, { slots: [], lines: [] }).texts).not.toContain(NEEDS_WALL);
-  });
-
-  it('hovering a post slot with no wall shows why on it', () => {
-    // On the slot, in place of its column's plate.
-    const r = build(newBase(), newGame(), { slot: { column: 2, row: 5, what: 'tower' } });
-    expect(r.texts.filter((t) => t === NEEDS_WALL)).toHaveLength(2);
-    const open = build(newBase(), newGame(), { slot: { column: 0, row: 5, what: 'ground' } });
-    expect(open.texts.filter((t) => t === NEEDS_WALL)).toHaveLength(2);
-    // A trap cell sits in the outer column's area, but isn't a post slot: both plates stay.
-    const trap = build(newBase(), newGame(), { slot: { column: 2, row: 5, what: 'trap' } });
-    expect(trap.texts.filter((t) => t === NEEDS_WALL)).toHaveLength(2);
-  });
-
-  it('hovering a wall-walk spot rings that spot', () => {
-    const hoverColour = '#cfe3fa';
-    const r = recorder();
-    const strokes: string[] = [];
-    const ellipses: number[][] = [];
-    const ctx = r.ctx as unknown as Record<string, unknown>;
-    Object.defineProperty(ctx, 'strokeStyle', {
-      set: (v: string) => strokes.push(v),
-      get: () => '',
-    });
-    Object.assign(ctx, { ellipse: (...a: number[]) => ellipses.push(a) });
-    const hover = { slot: { column: 0, row: 2, what: 'segment' as const }, spot: 1 };
-    const overlay = { selected: null, hover, ghosts: { slots: [], lines: [] } };
-    drawScene(r.ctx, r.art, laid(newBase()), CAM, VIEW, overlay);
-    expect(strokes).toContain(hoverColour);
-    expect(ellipses).toHaveLength(1);
-  });
-
-  it('a tier badge per segment; a damaged one’s bar, a broken one’s cross', () => {
-    const base = newBase();
-    base.layers[0]!.slots[2] = { ...base.layers[0]!.slots[2]!, hp: 50 };
-    base.layers[0]!.slots[3] = { ...base.layers[0]!.slots[3]!, hp: 0 };
-    base.layers[0]!.slots[4] = { ...base.layers[0]!.slots[4]!, tier: 'metal', hp: 400, maxHp: 400 };
-    const r = build(base);
-    expect(r.texts.filter((t) => t === 'W')).toHaveLength(SEGMENTS - 1);
-    expect(r.texts.filter((t) => t === 'M')).toHaveLength(1);
-    expect(r.strokes.filter((s) => s === '#e0483e')).toHaveLength(1);
-    const whole = build(newBase());
-    expect(whole.strokes).not.toContain('#e0483e');
-  });
-
-  it('crosses a jammed turret and a broken trap', () => {
-    let base = newBase();
-    const t = buildTurret(base, stockOf({ scrap: 99, wood: 99 }), true, 'tower', 0, 0);
-    if (!t.ok) throw new Error(t.code);
-    base = t.base;
-    base.turrets[0]!.condition = 0;
-    base.traps = [
-      { kind: 'spikes', row: 1, durability: 0 },
-      { kind: 'wire', row: 2, durability: 3 },
-    ];
-    expect(build(base).strokes.filter((s) => s === '#e0483e')).toHaveLength(2);
-  });
-
-  it('highlights the hovered slot or plot', () => {
-    const hoverColour = '#cfe3fa';
-    expect(build(newBase()).strokes).not.toContain(hoverColour);
-    const slot = build(newBase(), newGame(), { slot: { column: 1, row: 0, what: 'segment' } });
-    expect(slot.strokes).toContain(hoverColour);
-    const plot = build(newBase(), newGame(), { plot: plotsOf(newGame())[0]! });
-    expect(plot.strokes).toContain(hoverColour);
-  });
-
-  /** The build scene with `ghosts` and no camp. */
-  function drawWith(base: Base, ghosts: BuildOverlay['ghosts']) {
-    const r = recorder();
-    const texts: string[] = [];
-    Object.assign(r.ctx, { fillText: (t: string) => texts.push(t) });
-    drawScene(r.ctx, r.art, laid(base), CAM, VIEW, { selected: null, hover: null, ghosts });
-    return { texts };
-  }
-});
-
 describe('sprite animation (ID-049)', () => {
   beforeEach(() => {
     stubCanvas();
@@ -1750,7 +1501,7 @@ describe('sprite animation (ID-049)', () => {
       scale: () => {},
       drawImage: (img: { id: ArtId }) => draws.push({ id: img.id, ...t, alpha: ctx.globalAlpha }),
     });
-    drawScene(r.ctx, r.art, scene, CAM, VIEW, null, null, null, anim);
+    drawScene(r.ctx, r.art, scene, CAM, VIEW, null, null, anim);
     return {
       draws,
       shambler: draws.filter((d) => d.id.startsWith('shambler-')),
@@ -1843,7 +1594,7 @@ describe('sprite animation (ID-049)', () => {
     expect(poses(fast, new Animator()).draws).toEqual(poses(slow, new Animator()).draws);
   });
 
-  it('without an animator (build mode) nothing moves, the Horror included', () => {
+  it('without an animator nothing moves, the Horror included', () => {
     const w = walking();
     const s = {
       ...w,

@@ -29,7 +29,7 @@ function camp(tech: TechId[] = [], kit?: GameState['kit']): GameState {
 function hud() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
   const picks: [string, string | null][] = [];
   h.onKitPick((slot, card) => picks.push([slot, card]));
   return { root, h, picks };

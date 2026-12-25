@@ -164,7 +164,7 @@ describe('damage numbers (ID-082)', () => {
       measureText: (t: string) => ({ width: t.length * 6 }),
     });
     const cam = frameCamera({ w: 1280, h: 720 });
-    drawScene(r.ctx, r.art, scene, cam, { w: 1280, h: 720 }, null, null, null, anim);
+    drawScene(r.ctx, r.art, scene, cam, { w: 1280, h: 720 }, null, null, anim);
     return drawn;
   };
   const squad = (): Scene => {
@@ -224,7 +224,7 @@ describe('damage numbers (ID-082)', () => {
     expect(drawn.find((d) => d.text === '7')!.align).toBe('center');
   });
 
-  it('none in the build scene or with no numbers', () => {
+  it('none with no numbers', () => {
     expect(texts(squad()).filter((d) => d.how === 'stroke')).toEqual([]);
   });
 
@@ -280,12 +280,7 @@ describe('speech bubbles (ID-085)', () => {
   });
 
   /** Every text drawn and every name plate rect, in draw order. */
-  const draw = (
-    scene: Scene,
-    cam: Camera,
-    view: View = { w: 1280, h: 720 },
-    clip: number | null = null,
-  ) => {
+  const draw = (scene: Scene, cam: Camera, view: View = { w: 1280, h: 720 }) => {
     const r = recorder();
     const order: string[] = [];
     const ys: Record<string, number> = {};
@@ -306,7 +301,7 @@ describe('speech bubbles (ID-085)', () => {
       },
       measureText: (t: string) => ({ width: t.length * 6 }),
     });
-    drawScene(r.ctx, r.art, scene, cam, view, null, null, null, null, null, clip);
+    drawScene(r.ctx, r.art, scene, cam, view);
     return { order, ys, at, plates };
   };
 
@@ -436,10 +431,13 @@ describe('speech bubbles (ID-085)', () => {
     const scene: Scene = { ...base, chat: { bubbles: [said], clock: 0.5 } };
     const flipped = draw(scene, cam, view).at['Reloading!']!.x;
     expect(flipped + half).toBe(tag.x0 - BUBBLE.gap - BUBBLE.tail);
-    // The frame's clip (as in Start Horde's ease) starts past where that card would go:
-    // it slides inside the frame instead of being cut.
+    // A frame that starts past where that card would go (the camera panned right): it
+    // slides inside the frame instead of being cut.
     const clip = Math.round(flipped);
-    const clipped = draw(scene, cam, view, clip).at['Reloading!']!.x;
+    const panned = { ...cam, x: FIGHT_FRAME.left - clip / cam.zoom };
+    const again = bubble(d, { x: unproject({ sx: 1260, sy: 0 }, panned).x });
+    const next: Scene = { ...base, chat: { bubbles: [again], clock: 0.5 } };
+    const clipped = draw(next, panned, view).at['Reloading!']!.x;
     expect(clipped - half).toBeGreaterThanOrEqual(clip + BUBBLE.margin);
     expect(clipped + half).toBeLessThanOrEqual(view.w - BUBBLE.margin);
   });
@@ -518,7 +516,7 @@ describe('speech bubbles (ID-085)', () => {
     );
   });
 
-  it('draws nothing for a bubble past its life, or with no chat (build mode)', () => {
+  it('draws nothing for a bubble past its life, or with no chat', () => {
     const base = squad();
     const d = base.defenders[0]!;
     const cam = frameCamera({ w: 1280, h: 720 });

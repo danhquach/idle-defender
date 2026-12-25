@@ -1,27 +1,16 @@
-// The fight's status bar and buttons: status and squad text, the XP bar, the shop and skill buttons, the repairs button,
+// The fight's status bar and buttons: status and squad text, the XP bar, the skill buttons, the repairs button,
 // the scrap chip and the World map globe button.
-import {
-  BANK_CAP,
-  CARD,
-  FALL_WARNING,
-  SHOP,
-  SHOP_ITEMS,
-  SKILL_IDS,
-  SKILLS,
-  type ShopItem,
-  type SkillId,
-} from '../core/data.ts';
+import { CARD, FALL_WARNING, SKILL_IDS, SKILLS, type SkillId } from '../core/data.ts';
 import { bossHorde } from '../core/hordeboss.ts';
 import { repairsLeft, skillCooldown } from '../core/hordelookup.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import { type NoJoin } from '../core/hordeonly.ts';
 import { localOf, modeOf } from '../core/modes.ts';
-import { buffLeft, isBuff, shopLock } from '../core/shop.ts';
 import { repairsLock, repairsState, skillLeft, skillLock } from '../core/skills.ts';
 import type { Refusal } from '../core/refusal.ts';
-import { lockText, hordeName, PERK_NAME, SHOP_NAME, ACTIVE_SKILL_NAME } from './text/index.ts';
+import { lockText, hordeName, ACTIVE_SKILL_NAME } from './text/index.ts';
 import { xpToNext } from '../core/waves.ts';
-import { clockLine, picksDone } from './hudclock.ts';
+import { picksDone } from './hudclock.ts';
 import type { ButtonVariant } from './kit.ts';
 import {
   SKILL_KEYS,
@@ -36,23 +25,6 @@ import {
 
 /** A level as a whole number, rounded down but never to 0 while any is left. */
 export const wholeLeft = (n: number): number => (n > 0 ? Math.max(1, Math.floor(n)) : 0);
-
-/** The battery bank as "Bank 420/1,000" (design §7); `cap` grows with research (ID-035). */
-export const bankText = (charge: number, cap: number = BANK_CAP): string =>
-  `Bank ${wholeLeft(charge).toLocaleString('en-US')}/${cap.toLocaleString('en-US')}`;
-
-export function statusText(s: HordeState): string {
-  return [
-    bossHorde(s) ? `Horde ${localOf(s)} (boss)` : `Horde ${localOf(s)}`,
-    // A timed horde (ID-343) has no waves: the clock and the field count, as the corner's line does.
-    s.timed ? clockLine(s, false) : `Wave ${s.wave}/${s.waveCount}`,
-    `Lv ${s.level} (${s.xp}/${xpToNext(s.level)})`,
-    bankText(s.energy, s.bankCap),
-    // Scavenger's Eye pays fractions of cash; only whole ones are shown.
-    `Cash ${Math.floor(s.cash)}`,
-    ...(s.perks.length ? [`Perks: ${s.perks.map((p) => PERK_NAME[p]).join(', ')}`] : []),
-  ].join(' · ');
-}
 
 /**
  * The horde-only corner's tooltip (ID-066): "Normal 3 · Swaps left 1", the mode naming the
@@ -135,7 +107,7 @@ export function xpBar(s: Pick<HordeState, 'level' | 'xp' | 'timed'>): {
 }
 
 /**
- * A shop or skill button's look (ID-056). Locked is kept for a gate opened outside the
+ * A skill button's look (ID-056). Locked is kept for a gate opened outside the
  * fight (a skill not yet researched), so it holds all fight; want of cash alone (the lock
  * run again with unlimited cash passes) is unaffordable; a passing refusal (cooling down,
  * already running, a pick open, nothing to patch or fix) leaves the plain button,
@@ -151,7 +123,7 @@ const variantOf = (
 /** A locked HUD button's visible note; the full reason stays its tooltip. */
 export const LOCKED_NOTE = 'Needs research';
 
-/** A shop or skill button: its label, its cost ('' while it shows seconds left) and look. */
+/** A skill or repairs button: its label, its cost ('' while it shows seconds left) and look. */
 export type HudButton = {
   label: string;
   cost: string;
@@ -159,22 +131,6 @@ export type HudButton = {
   disabled: boolean;
   reason: string;
 };
-
-/** The shop row: a button per item, each a dry run of `buy` (a running buff shows its seconds left). */
-export function shopButtons(s: HordeState): (HudButton & { item: ShopItem })[] {
-  return SHOP_ITEMS.map((item) => {
-    const lock = shopLock(s, item);
-    const left = isBuff(item) ? buffLeft(s, item) : 0;
-    return {
-      item,
-      label: left > 0 ? `${SHOP_NAME[item]} ${Math.ceil(left)}s` : SHOP_NAME[item],
-      cost: left > 0 ? '' : String(SHOP[item].cost),
-      variant: variantOf(lock, () => shopLock({ ...s, cash: Infinity }, item)),
-      disabled: lock !== null,
-      reason: lockText(lock) ?? '',
-    };
-  });
-}
 
 /**
  * A card or replacement offer holds the skills mid-fight (ID-159): an armed skill stays
@@ -215,7 +171,7 @@ export function skillButtons(
     const autoKey = skill === 'gunship' ? GUNSHIP_AUTO_KEY : AUTO_KEY;
     const aims = SKILLS[skill].aim === 'area';
     const name = ACTIVE_SKILL_NAME[skill];
-    // The horde-only build (ID-100): only the picked skills show, free, each with its key.
+    // A squad's fight (ID-100): only the picked skills show, free, each with its key.
     const free = s.freeSkills !== undefined;
     const slot = skillSlots(s).indexOf(skill);
     const key = free ? (SKILL_KEYS[slot] ?? null) : null;
@@ -231,7 +187,7 @@ export function skillButtons(
       ),
       disabled: lock !== null,
       // How to aim and how to turn Auto on (ID-232): the tap, the hold and the E key.
-      // The full game has no skill key: a click aims, a hold or E sets Auto.
+      // A skill with no key (a fight without free skills): a click aims, a hold or E sets Auto.
       reason:
         lockText(lock) ??
         (aims

@@ -1016,7 +1016,7 @@ describe('gun level and Squad Power in the Inventory (ID-098)', () => {
     expect(document.querySelector('.inv-power-line')!.textContent).toContain(
       `rec ${recommendedPower(30).toLocaleString('en-US')}`,
     );
-    // With no horde (the full game), no line.
+    // With no horde given, no line.
     horde = undefined;
     inv.refresh();
     expect(document.querySelector('.inv-power-line')).toBeNull();

@@ -33,7 +33,7 @@ const ended = (g: GameState, outcome: 'won' | 'lost', seed = 1) => ({
 function hud() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
   return { root, h };
 }
 

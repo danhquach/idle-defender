@@ -16,14 +16,13 @@ import { CHAT_LINES } from './chatter.ts';
 import { createHud } from './hud.ts';
 import { swarmMarker } from './hudcues.ts';
 import { squadScreen, squadStart } from './hudsquad.ts';
-import { statusText } from './hudstatus.ts';
+import { clockLine } from './hudclock.ts';
 import {
   ADDON_NAME,
   ADDON_TEXT,
   CARD_NAME,
   CARD_TEXT,
   MODE_NAME,
-  PERK_TEXT,
   TECH_EFFECT,
   TECH_NAME,
   TECH_SHORT,
@@ -57,7 +56,7 @@ function dump(root: HTMLElement): string {
 const mount = () => {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
   return { root, h };
 };
 
@@ -109,11 +108,11 @@ describe('no "wave" in a horde-only player’s text (ID-343)', () => {
     expect(bad).toEqual([]);
   });
 
-  it('the status bar text names the clock, not a wave', () => {
+  it('the clock line names the clock, not a wave', () => {
     const s = startSquadHorde(squadGame(5, 'normal'), 1, NOW, 5);
     expect(s.timed).toBeDefined();
-    expect(statusText(s)).not.toMatch(WAVE);
-    expect(statusText(s)).toMatch(/^Horde 5 · \d+:\d\d · \d+ on the field · Lv /);
+    expect(clockLine(s, false)).not.toMatch(WAVE);
+    expect(clockLine(s, false)).toMatch(/^\d+:\d\d · \d+ on the field/);
   });
 
   // The word's only homes in the text tables (the strings are matched, not listed by hand).
@@ -123,7 +122,6 @@ describe('no "wave" in a horde-only player’s text (ID-343)', () => {
     ADDON_NAME,
     ADDON_TEXT,
     MODE_NAME,
-    PERK_TEXT,
     TECH_NAME,
     TECH_SHORT,
     TECH_EFFECT,
@@ -136,8 +134,8 @@ describe('no "wave" in a horde-only player’s text (ID-343)', () => {
         .map(([key]) => `${name}.${key}`),
     );
 
-  it('the only wave words in the text tables are the full-game ones, and none is reachable', () => {
-    expect(homes().sort()).toEqual(['CARD_TEXT.power-surge', 'PERK_TEXT.second-look']);
+  it('the only wave words in the text tables are unused by a squad fight, and none is reachable', () => {
+    expect(homes().sort()).toEqual(['CARD_TEXT.power-surge']);
     // Power Surge is a power card (turrets, never in a horde-only fight) and not in the pool of any
     // fight the offer function deals from, nor in the Cards index (the block pool).
     expect(UPGRADES['power-surge'].category).toBe('power');
@@ -182,7 +180,7 @@ describe('the wave-path helpers on a timed Horde 11+ (ID-343)', () => {
           s.outcome === 'fighting' &&
           (s.swarm || s.enemies.some((e) => e.hp > 0 && e.surge === true));
         expect(swarmMarker(s), `Horde ${n} at ${t} s`).toBe(clockRule);
-        expect(statusText(s)).not.toMatch(WAVE);
+        expect(clockLine(s, false)).not.toMatch(WAVE);
       }
     },
   );

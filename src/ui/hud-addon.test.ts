@@ -17,7 +17,7 @@ const noop = (): void => {};
 function mount() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+  const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
   return { root, hud };
 }
 

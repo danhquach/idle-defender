@@ -56,9 +56,7 @@ import {
   DUSK,
   EDGE_LIP,
   type Scene,
-  type BuildOverlay,
   type Aim,
-  type CampView,
   type AmmoLook,
   ammoLook,
   groundArt,
@@ -68,7 +66,6 @@ import {
   drawHpBar,
   HP_BAR,
   drawStanding,
-  footprint,
   STRIKE,
   ENEMY,
   tagSpot,
@@ -77,13 +74,7 @@ import {
   OFF_FRAME,
   STAND,
 } from './renderbase.ts';
-import {
-  drawSurround,
-  drawGround,
-  drawCampGround,
-  campSprites,
-  drawBuildMarks,
-} from './rendercamp.ts';
+import { drawSurround, drawGround } from './rendercamp.ts';
 import {
   type ThrowFrame,
   throwFrame,
@@ -106,7 +97,6 @@ import {
 import {
   gunOf,
   type WallCards,
-  NO_CARDS,
   drawWire,
   drawTrap,
   drawMoat,
@@ -199,18 +189,15 @@ import {
 
 /**
  * Everything under the scene's sprites that only the camera moves: the sky, the
- * repeating surround, the dusk or the build's dimming, and within the frame (`left`
- * on) the field's ground, the camp's yard (`yard`), the fight's dusk and its shaded top
- * and bottom edges.
+ * repeating surround, the dusk, and within the frame (`left` on) the field's ground, its
+ * dusk and its shaded top and bottom edges.
  */
 function drawBackdrop(
   ctx: CanvasRenderingContext2D,
   art: Art,
   cam: Camera,
   view: View,
-  build: boolean,
   left: number,
-  yard: (() => void) | null,
 ): void {
   const dim = (style: string): void => {
     ctx.fillStyle = style;
@@ -219,39 +206,35 @@ function drawBackdrop(
   ctx.fillStyle = COLOR.sky;
   ctx.fillRect(0, 0, view.w, view.h);
   drawSurround(ctx, art, cam, view);
-  // The build scene dims the land round the camp's plot, so the plot reads as the focus;
-  // a fight dims it all to dusk (ID-071).
-  dim(build ? COLOR.outside : DUSK);
+  // A fight dims it all to dusk (ID-071).
+  dim(DUSK);
   ctx.save();
   ctx.beginPath();
   ctx.rect(left, 0, Math.max(0, view.w - left), view.h);
   ctx.clip();
   drawGround(ctx, art, cam);
-  yard?.();
   // In a fight the ground past the field's top and bottom edges is shaded (ID-068), so
   // the wall's ends read as the map's edge, not a way round; sprites still draw over it.
   // The field's rows take the dusk a second time; the ground past them keeps one dusk
   // and the shade, so a window taller than the frame shows dim ground there, not black
   // bands (ID-081). A dark lip fades out from each edge, so the edge still reads.
-  if (!build) {
-    const top = project({ x: 0, y: 0 }, cam).sy;
-    const bottom = project({ x: 0, y: FIELD.height }, cam).sy;
-    const lip = project({ x: 0, y: EDGE_LIP.depth }, cam).sy - top;
-    ctx.fillStyle = DUSK;
-    ctx.fillRect(0, top, view.w, bottom - top);
-    ctx.fillStyle = COLOR.outside;
-    if (top > 0) ctx.fillRect(0, 0, view.w, top);
-    if (bottom < view.h) ctx.fillRect(0, bottom, view.w, view.h - bottom);
-    const edge = (at: number, to: number): void => {
-      const fade = ctx.createLinearGradient(0, at, 0, to);
-      fade.addColorStop(0, EDGE_LIP.color);
-      fade.addColorStop(1, EDGE_LIP.clear);
-      ctx.fillStyle = fade;
-      ctx.fillRect(0, Math.min(at, to), view.w, lip);
-    };
-    if (top > 0) edge(top, top - lip);
-    if (bottom < view.h) edge(bottom, bottom + lip);
-  }
+  const top = project({ x: 0, y: 0 }, cam).sy;
+  const bottom = project({ x: 0, y: FIELD.height }, cam).sy;
+  const lip = project({ x: 0, y: EDGE_LIP.depth }, cam).sy - top;
+  ctx.fillStyle = DUSK;
+  ctx.fillRect(0, top, view.w, bottom - top);
+  ctx.fillStyle = COLOR.outside;
+  if (top > 0) ctx.fillRect(0, 0, view.w, top);
+  if (bottom < view.h) ctx.fillRect(0, bottom, view.w, view.h - bottom);
+  const edge = (at: number, to: number): void => {
+    const fade = ctx.createLinearGradient(0, at, 0, to);
+    fade.addColorStop(0, EDGE_LIP.color);
+    fade.addColorStop(1, EDGE_LIP.clear);
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, Math.min(at, to), view.w, lip);
+  };
+  if (top > 0) edge(top, top - lip);
+  if (bottom < view.h) edge(bottom, bottom + lip);
   ctx.restore();
 }
 
@@ -268,17 +251,13 @@ export function forgetBackdrop(): void {
 }
 
 /**
- * The horde view. With `anim` (a fight), sprites move (anim.ts): it is fed this frame's
- * fight first, and dead enemies fall there before they go. Without it (build mode)
- * everything stands still. `camp` draws the camp's fence and plots (the build scene,
- * ID-065, and Start Horde's ease out of it). Everything but the surround is clipped
- * left of screen x `clip`: by default the fight frame's left edge in a fight, nothing
- * in build mode.
+ * The horde view. With `anim`, sprites move (anim.ts): it is fed this frame's fight first,
+ * and dead enemies fall there before they go. Without it everything stands still.
+ * Everything but the surround is clipped left of the fight frame's left edge.
  *
  * With `under` (ID-087), the backdrop (`drawBackdrop`) goes on that canvas, which the
- * page shows beneath `ctx`'s, and `ctx` is cleared to see-through instead. In the steady
- * fight frame the backdrop is only repainted when what it shows changes (see
- * `forgetBackdrop`); the build scene and Start Horde's ease repaint it every frame.
+ * page shows beneath `ctx`'s, and `ctx` is cleared to see-through instead. The backdrop
+ * is only repainted when what it shows changes (see `forgetBackdrop`).
  */
 export function drawScene(
   ctx: CanvasRenderingContext2D,
@@ -286,12 +265,9 @@ export function drawScene(
   scene: Scene,
   cam: Camera,
   view: View,
-  build: BuildOverlay | null = null,
   selectedDefender: string | null = null,
   aim: Aim | null = null,
   anim: Animator | null = null,
-  camp: CampView | null = null,
-  clip: number | null = null,
   under: CanvasRenderingContext2D | null = null,
 ): void {
   anim?.observe(scene);
@@ -306,53 +282,43 @@ export function drawScene(
   // How full each primary is (ID-143), Extended Mags included.
   const magCards = { taken: scene.taken ?? [], cardLevels: scene.cardLevels ?? {} };
   const ammoOf = (d: Defender): AmmoLook | null => ammoLook(d, magCards);
-  // In a fight the bars draw after every reload pie, with the names (ID-143).
-  const barsWithSprite = !!build;
   // Adrenaline's glow and speed lines on every survivor on the line while a boost runs (ID-245).
   const rush = rushLook(scene, anim?.reduced ? 0 : scene.time);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  // In a fight nothing left of the frame shows (ID-064): the camp's yard stays out of
-  // view, and an enemy past the frame shows as a marker at its edge instead.
+  // Nothing left of the frame shows (ID-064): the camp's yard stays out of view, and an
+  // enemy past the frame shows as a marker at its edge instead.
   // On a whole pixel, so the clip's edge doesn't smear a seam into the surround.
-  const fightLeft = build ? 0 : project({ x: FIGHT_FRAME.left, y: 0 }, cam).sx;
-  const left = Math.max(0, Math.round(clip ?? fightLeft));
+  const left = Math.max(0, Math.round(project({ x: FIGHT_FRAME.left, y: 0 }, cam).sx));
   if (under) {
     ctx.clearRect(0, 0, view.w, view.h);
-    const steady = !build && !camp && clip === null;
-    const key = steady ? `${view.w}x${view.h} ${cam.x},${cam.y},${cam.zoom} ${left}` : null;
-    if (key === null || painted?.under !== under || painted.art !== art || painted.key !== key) {
+    const key = `${view.w}x${view.h} ${cam.x},${cam.y},${cam.zoom} ${left}`;
+    if (painted?.under !== under || painted.art !== art || painted.key !== key) {
       under.imageSmoothingEnabled = true;
       under.imageSmoothingQuality = 'high';
-      const yard = camp ? () => drawCampGround(under, art, camp, cam) : null;
-      drawBackdrop(under, art, cam, view, build !== null, left, yard);
-      painted = key === null ? null : { under, art, key };
+      drawBackdrop(under, art, cam, view, left);
+      painted = { under, art, key };
     }
-  } else {
-    const yard = camp ? () => drawCampGround(ctx, art, camp, cam) : null;
-    drawBackdrop(ctx, art, cam, view, build !== null, left, yard);
-  }
+  } else drawBackdrop(ctx, art, cam, view, left);
   ctx.save();
   ctx.beginPath();
   ctx.rect(left, 0, Math.max(0, view.w - left), view.h);
   ctx.clip();
 
-  // The barrier cards the wall shows (ID-075); none in the build scene.
+  // The barrier cards the wall shows (ID-075).
   const taken = { taken: scene.taken ?? [] };
-  const cards: WallCards = build
-    ? NO_CARDS
-    : {
-        reinforced: took(taken, 'bulwark'),
-        sandbags: false,
-        pickedAt: scene.barrierAt,
-        pace: Math.max(1, scene.pace ?? 1),
-        still: anim?.reduced ?? true,
-        research: wallTier(scene.tech),
-      };
+  const cards: WallCards = {
+    reinforced: took(taken, 'bulwark'),
+    sandbags: false,
+    pickedAt: scene.barrierAt,
+    pace: Math.max(1, scene.pace ?? 1),
+    still: anim?.reduced ?? true,
+    research: wallTier(scene.tech),
+  };
   // Tar Moat's strip (ID-264) shares the wire's band (ID-353): the tar goes down first, under the coils.
-  if (!build) drawMoat(ctx, art, scene, cam);
+  drawMoat(ctx, art, scene, cam);
   // Barbed Wire's band (ID-077) and traps lie flat on the ground, under every sprite.
-  if (!build) drawWire(ctx, art, scene, cam);
+  drawWire(ctx, art, scene, cam);
   for (const t of scene.traps) drawTrap(ctx, art, t, cam);
   // A molotov fire's scorch lies on the ground (ID-107), its flames sorted with the sprites.
   for (const f of scene.fires) {
@@ -382,12 +348,12 @@ export function drawScene(
     if (look) paintCloud(ctx, look);
   }
   // Shock Net's pulse lies flat on the ground, under every sprite (the tar is drawn with the wire, above).
-  if (!build) drawNetPulse(ctx, art, scene, cam);
+  drawNetPulse(ctx, art, scene, cam);
   // Poison pools lie flat too (ID-222), with the mark of the one about to land.
   for (const p of scene.pools ?? []) {
     drawPool(ctx, art, p, scene.time, anim?.reduced ? 0 : scene.time, cam);
   }
-  if (!build) drawPoisonMarks(ctx, scene, anim?.reduced ? 0 : scene.time, cam);
+  drawPoisonMarks(ctx, scene, anim?.reduced ? 0 : scene.time, cam);
   // A boss's Toxic Bomb (ID-340): its cloud lies flat too, with the ring of the drum about to land;
   // Howl's rings and Fling's tether and dust lie on the ground as well.
   const grabs = grabsOf(scene);
@@ -397,15 +363,13 @@ export function drawScene(
       if (!grabs.has(id) && !scene.flung?.some((f) => f.enemy.id === id)) anim.held.delete(id);
     }
   }
-  if (!build) {
-    for (const f of scene.fumes ?? []) {
-      drawFume(ctx, f, scene.time, anim?.reduced ? 0 : scene.time, cam);
-    }
-    drawToxicMarks(ctx, scene, anim?.reduced ? 0 : scene.time, cam);
-    drawHowls(ctx, scene, anim?.reduced ? 0 : scene.time, cam);
-    drawTethers(ctx, scene, grabs, cam);
-    for (const d of anim?.dusts ?? []) drawDust(ctx, d, scene.time, cam);
+  for (const f of scene.fumes ?? []) {
+    drawFume(ctx, f, scene.time, anim?.reduced ? 0 : scene.time, cam);
   }
+  drawToxicMarks(ctx, scene, anim?.reduced ? 0 : scene.time, cam);
+  drawHowls(ctx, scene, anim?.reduced ? 0 : scene.time, cam);
+  drawTethers(ctx, scene, grabs, cam);
+  for (const d of anim?.dusts ?? []) drawDust(ctx, d, scene.time, cam);
   drawScorchRings(ctx, scene, cam);
   // Broken Armour Plates' pieces lie flat where they fell (ID-211), under every sprite.
   for (const c of anim?.cracks ?? []) {
@@ -436,10 +400,10 @@ export function drawScene(
   // A miss's dust kick is on the ground too.
   for (const i of scene.impacts) if (!i.hit) drawImpact(ctx, i, scene.time, cam);
 
-  const sprites: Sprite[] = camp ? campSprites(ctx, art, camp, cam) : [];
+  const sprites: Sprite[] = [];
   for (const layer of scene.layers) {
     // Sandbags (ID-132) stand only against the outermost built layer.
-    const bagged = build ? false : sandbagged({ ...taken, layers: scene.layers }, layer);
+    const bagged = sandbagged({ ...taken, layers: scene.layers }, layer);
     const layerCards = bagged ? { ...cards, sandbags: true } : cards;
     for (const seg of layer.segments) {
       if (seg.kind === null || seg.tier === null) continue; // unbuilt: an open gap
@@ -496,7 +460,7 @@ export function drawScene(
             throwing,
             held,
             ammoOf(manned),
-            barsWithSprite,
+            false,
             rush,
           );
           if (!throwing) drawFlash(ctx, scene, manned.id, post.x, post.y, cam);
@@ -556,7 +520,7 @@ export function drawScene(
           throwing,
           held,
           ammo,
-          barsWithSprite,
+          false,
           rush,
         );
         if (!throwing) drawFlash(ctx, scene, d.id, d.x, d.y, cam);
@@ -700,7 +664,7 @@ export function drawScene(
     });
   }
   // Oil Bomb's mortars stand at the wall's ends once the card is held (ID-132).
-  if (!build && took(taken, 'oil-bomb')) {
+  if (took(taken, 'oil-bomb')) {
     for (const c of mortars(scene)) {
       sprites.push({
         y: c.y,
@@ -767,18 +731,8 @@ export function drawScene(
   for (const sprite of depthSort(sprites)) sprite.draw();
   // A Spewer's spit over the sprites but under the wall's HP bars (ID-118).
   for (const k of scene.spits) drawSpit(ctx, art, k, scene.time, cam, anim?.reduced ?? false);
-  if (build) drawBuildMarks(ctx, scene, build, camp, cam);
-  else {
-    drawWireBars(ctx, scene, cam);
-    drawWallBars(ctx, scene.layers, cam);
-  }
-
-  // The selected slot: its footprint on the ground, on top of everything.
-  if (build?.selected) {
-    ctx.strokeStyle = COLOR.focus;
-    ctx.lineWidth = Math.max(1.5, 2 * cam.zoom);
-    outline(ctx, footprint(build.selected), 0, cam);
-  }
+  drawWireBars(ctx, scene, cam);
+  drawWallBars(ctx, scene.layers, cam);
 
   // On top: a blade or tool strike is a short slash across the enemy; a hit's blood puff.
   ctx.lineWidth = Math.max(1, 2 * cam.zoom);
@@ -847,63 +801,60 @@ export function drawScene(
   }
   // Each defender's name on top of every sprite and effect, so none hides it (ID-074).
   // Only those the sprites above drew: a walker, or the one standing on their post.
-  if (!build) {
-    const shown = scene.defenders.flatMap((d) => {
-      const post = d.walking ? null : scene.posts.find((p) => p.id === d.postId);
-      if (post === undefined) return []; // not walking and on no post: not drawn
-      return [{ d, z0: post ? postFloor(scene.layers, post) : 0 }];
+  const shown = scene.defenders.flatMap((d) => {
+    const post = d.walking ? null : scene.posts.find((p) => p.id === d.postId);
+    if (post === undefined) return []; // not walking and on no post: not drawn
+    return [{ d, z0: post ? postFloor(scene.layers, post) : 0 }];
+  });
+  // Speech bubbles (ID-085) beside each speaker's name (ID-094), under the damage numbers.
+  drawBubbles(ctx, scene, cards.still, cam, view, shown, left);
+  // Damage numbers (ID-082) under every name and reload pie, so they never hide one.
+  drawPops(ctx, art, scene, cards.still, cam);
+  // Over each name, clear of it, while their gun reloads (ID-078). All before the
+  // names, so where two survivors crowd together a pie never hides a name.
+  for (const { d, z0 } of shown) {
+    const share = reloadShare(d, scene.time, {
+      taken: scene.taken ?? [],
+      cardLevels: scene.cardLevels ?? {},
     });
-    // Speech bubbles (ID-085) beside each speaker's name (ID-094), under the damage numbers.
-    drawBubbles(ctx, scene, cards.still, cam, view, shown, left);
-    // Damage numbers (ID-082) under every name and reload pie, so they never hide one.
-    drawPops(ctx, art, scene, cards.still, cam);
-    // Over each name, clear of it, while their gun reloads (ID-078). All before the
-    // names, so where two survivors crowd together a pie never hides a name.
-    for (const { d, z0 } of shown) {
-      const share = reloadShare(d, scene.time, {
-        taken: scene.taken ?? [],
-        cardLevels: scene.cardLevels ?? {},
-      });
-      // Howl (ID-340): a stunned survivor shows the daze stars and a greyed pie, reload or not.
-      if (howled(scene, d)) {
-        drawDaze(ctx, d, scene.defenders.indexOf(d), z0, flameClock, cam);
-        drawReloadPie(ctx, d, share ?? 1, z0, cam, true);
-      } else if (share !== null) drawReloadPie(ctx, d, share, z0, cam);
-    }
-    // HP and ammo bars over every pie (ID-143): on a phone a survivor's pie sits right under
-    // the bars of the one above, and must never cover them.
-    for (const { d, z0 } of shown) drawBars(ctx, d, z0, cam, ammoOf(d));
-    for (const { d, z0 } of shown) drawNameTag(ctx, d, z0, cam);
-    // Whoever is limping off after a swap (ID-148) keeps a dimmed name, so who left reads
-    // without the note.
-    if (scene.leaving?.length) {
-      ctx.save();
-      ctx.globalAlpha = 0.6;
-      for (const d of scene.leaving) drawNameTag(ctx, d, 0, cam);
-      ctx.restore();
-    }
-    // Scavenged Ammo's saved rounds (ID-132): a brass "+1" rises over the name and fades.
-    for (const k of scene.saves ?? []) {
-      const at = shown.find((v) => v.d.id === k.by);
-      const look = at ? saveLook(scene.time - k.at, cards.still) : null;
-      if (!at || !look) continue;
-      const { at: spot, lift } = tagSpot(at.d, at.z0, cam);
-      const p = project(spot, cam);
-      ctx.globalAlpha = look.alpha;
-      ctx.font = MARK.plate;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = COLOR.plate;
-      const y = p.sy - lift - PLATE_H - SAVE_LOOK.gap - look.rise * cam.zoom;
-      ctx.strokeText(SAVE_LOOK.text, p.sx, y);
-      ctx.fillStyle = SAVE_LOOK.colour;
-      ctx.fillText(SAVE_LOOK.text, p.sx, y);
-      ctx.globalAlpha = 1;
-    }
+    // Howl (ID-340): a stunned survivor shows the daze stars and a greyed pie, reload or not.
+    if (howled(scene, d)) {
+      drawDaze(ctx, d, scene.defenders.indexOf(d), z0, flameClock, cam);
+      drawReloadPie(ctx, d, share ?? 1, z0, cam, true);
+    } else if (share !== null) drawReloadPie(ctx, d, share, z0, cam);
+  }
+  // HP and ammo bars over every pie (ID-143): on a phone a survivor's pie sits right under
+  // the bars of the one above, and must never cover them.
+  for (const { d, z0 } of shown) drawBars(ctx, d, z0, cam, ammoOf(d));
+  for (const { d, z0 } of shown) drawNameTag(ctx, d, z0, cam);
+  // Whoever is limping off after a swap (ID-148) keeps a dimmed name, so who left reads
+  // without the note.
+  if (scene.leaving?.length) {
+    ctx.save();
+    ctx.globalAlpha = 0.6;
+    for (const d of scene.leaving) drawNameTag(ctx, d, 0, cam);
+    ctx.restore();
+  }
+  // Scavenged Ammo's saved rounds (ID-132): a brass "+1" rises over the name and fades.
+  for (const k of scene.saves ?? []) {
+    const at = shown.find((v) => v.d.id === k.by);
+    const look = at ? saveLook(scene.time - k.at, cards.still) : null;
+    if (!at || !look) continue;
+    const { at: spot, lift } = tagSpot(at.d, at.z0, cam);
+    const p = project(spot, cam);
+    ctx.globalAlpha = look.alpha;
+    ctx.font = MARK.plate;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = COLOR.plate;
+    const y = p.sy - lift - PLATE_H - SAVE_LOOK.gap - look.rise * cam.zoom;
+    ctx.strokeText(SAVE_LOOK.text, p.sx, y);
+    ctx.fillStyle = SAVE_LOOK.colour;
+    ctx.fillText(SAVE_LOOK.text, p.sx, y);
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
-  if (build) return;
   for (const { row, count } of offFrame(scene.enemies)) drawOffFrame(ctx, row, count, left, cam);
 }
 

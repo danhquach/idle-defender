@@ -112,7 +112,7 @@ export function drawDefender(
 
 /**
  * A defender's HP bar and, right under it, their ammo bar (ID-143). A survivor's bars always
- * show (ID-068); a full-game defender's once hurt. The HP bar sits the ammo bar's height
+ * show (ID-068); any other defender's (not `plain`) once hurt. The HP bar sits the ammo bar's height
  * higher, gun or not.
  */
 export function drawBars(
@@ -169,7 +169,7 @@ function drawAmmoBar(
 
 /**
  * A defender's name tag in a fight (ID-074), by name: a survivor's just over their HP
- * bar; a full-game defender's a little higher (`TAG_SPOT`). Either way clear of the head.
+ * bar; a defender that is not `plain` a little higher (`TAG_SPOT`). Either way clear of the head.
  */
 export function drawNameTag(
   ctx: CanvasRenderingContext2D,
@@ -178,7 +178,7 @@ export function drawNameTag(
   cam: Camera,
 ): void {
   const { at, lift } = tagSpot(d, z0, cam);
-  drawPlate(ctx, d.name, at, cam, false, lift);
+  drawPlate(ctx, d.name, at, cam, lift);
 }
 
 /**

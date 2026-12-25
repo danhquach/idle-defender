@@ -116,7 +116,7 @@ export interface SwarmCue {
 export const SURGE_WARN = 3;
 /**
  * The swarm banner (ID-121, ID-339): "Swarm incoming" with 3, 2, 1 over the `SURGE_WARN` s before
- * each surge, then "Swarm!" for its first `SWARM_CUE` s; else none. The full game has no swarms.
+ * each surge, then "Swarm!" for its first `SWARM_CUE` s; else none.
  */
 export function swarmCue(s: Pick<HordeState, 'outcome' | 'time' | 'timed'>): SwarmCue | null {
   if (!s.timed || s.outcome !== 'fighting') return null;
@@ -136,7 +136,7 @@ export function swarmEdge(s: Pick<HordeState, 'swarm' | 'outcome' | 'timed'>): b
 }
 /**
  * The swarm marker (ID-121, ID-339): while a surge is on, and until the last enemy that came
- * in one is down. The full game has no swarms.
+ * in one is down.
  */
 export function swarmMarker(
   s: Pick<HordeState, 'swarm' | 'outcome' | 'enemies' | 'timed'>,

@@ -43,8 +43,8 @@ export function createAutoPill(
   pill.setAttribute('aria-label', 'Auto');
   const tick = el('span', 'hud-auto-tick', '✓');
   const word = el('span', 'hud-auto-word', 'Auto');
-  // The hint names the hold (PM, ID-232): "Hold Q" with the skill's key (the horde-only build; `update`
-  // sets it from the button's slot), "Hold" in the full game, which has no skill keys; on touch, which has
+  // The hint names the hold (PM, ID-232): "Hold Q" with the skill's key (`update` sets it from the
+  // button's slot), "Hold" for a skill with no key; on touch, which has
   // no keys, "Press & Hold" (the CSS picks one). The Auto key still toggles; the tooltip and
   // `aria-keyshortcuts` say so.
   const hint = el('kbd', 'menu-key hud-auto-key hud-auto-desk', 'Hold');

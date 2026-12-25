@@ -1,23 +1,13 @@
 // Shared leaves of the canvas drawing: look constants, the Scene type, box and texture primitives, bar and tag sizes
 // and small helpers. Imported by the other render modules and by render.ts; imports none of them.
-import {
-  COLUMNS,
-  POST_OFFSET,
-  SEGMENT_HEIGHT,
-  TRAP_STRIP,
-  WALL,
-  type BossSkill,
-  type AreaSkillId,
-  type Tier,
-} from '../core/data.ts';
+import { type BossSkill, type AreaSkillId } from '../core/data.ts';
 import { magazineOf } from '../core/hordelookup.ts';
 import type { Defender, HordeState, Layer } from '../core/hordetypes.ts';
 import { type Bubble } from './chatter.ts';
 import { gunOf as gunOfHeld, isGun } from '../core/loadout.ts';
-import { HEIGHT_SCALE, PIECE, project, TILT, type Camera, type SlotHit } from './projection.ts';
-import { FENCE, FENCE_RUNS, PLOT, type Ghost, type Plot, type Target } from './buildscene.ts';
+import { HEIGHT_SCALE, PIECE, project, TILT, type Camera } from './projection.ts';
 import { STILL, type Pose } from './anim.ts';
-import { TIER_ART, ART_PX, sheetOf, type Art } from './sprites.ts';
+import { ART_PX, sheetOf } from './sprites.ts';
 import { drawBlocks, SHEET, textureBlocks } from './texture.ts';
 
 /**
@@ -106,41 +96,15 @@ export const COLOR = {
   grenadeShine: 'rgba(216, 220, 174, 0.6)',
   grenadeEdge: '#0b0d06',
   flame: '#ff7a1a',
-  ghost: 'rgba(240, 236, 226, 0.85)',
-  ghostDim: 'rgba(232, 228, 218, 0.4)',
-  edge: 'rgba(17, 17, 16, 0.6)',
-  window: '#f2c867',
   outside: 'rgba(0, 0, 0, 0.3)',
-  hover: '#cfe3fa',
-  broken: '#e0483e',
-  badgeText: '#111110',
 } as const;
 
 /** World units one tile of a wall texture covers. */
 export const TILE = { wall: 48 } as const;
 /** Gap drawn between wall segments so they read as separate pieces. */
 export const SEGMENT_GAP = 2;
-/** A built hut's drawn height (screen px at zoom 1). */
-export const HUT_HEIGHT = 58;
-/**
- * The build scene's marks (ID-065), screen px at zoom 1 unless named: a ghost's "+" arm,
- * a wall-walk spot's ghost square, a tier badge, a broken piece's cross, the dash; a
- * name plate's and a slot reason's fonts are fixed px so they read at any zoom.
- */
-export const MARK = {
-  plus: 6,
-  spot: 5,
-  badge: 11,
-  cross: 7,
-  dash: [4, 3],
-  plate: 'bold 11px system-ui, sans-serif',
-  badgeFont: 'bold 9px system-ui, sans-serif',
-} as const;
-/** A built Lab's and Generator's boxes: the Generator is the smaller. */
-export const BUILDING = {
-  lab: { halfWidth: PLOT.halfWidth - 8, halfDepth: PLOT.halfDepth - 12, height: PLOT.height },
-  generator: { halfWidth: 26, halfDepth: 20, height: 22 },
-} as const;
+/** A name plate's font: fixed px, so it reads at any zoom. */
+export const MARK = { plate: 'bold 11px system-ui, sans-serif' } as const;
 export const DEFENDER = PIECE.defender;
 /**
  * Drawn heights (screen px at zoom 1) of a standing sprite `ART_PX` tall, feet on its
@@ -185,7 +149,7 @@ export const HP_BAR = { w: 24, h: 4, gap: 6 } as const;
  */
 export const SURVIVOR_BAR = { w: 30, h: 5, min: { w: 30, h: 5 }, edge: 1 } as const;
 /**
- * A full-game defender's name tag spot over their HP bar: `z` px higher, lifted half a
+ * The name tag spot over the HP bar of a defender that is not `plain`: `z` px higher, lifted half a
  * `h`-px plate (where the title badge sat before titles were parked, ID-084).
  */
 const TAG_SPOT = { h: 8, z: 14 } as const;
@@ -235,7 +199,7 @@ export const ammoStack = (cam: Camera): number =>
 /** How much wider than its footprint a piece's sprite may draw. */
 const OVERSPILL = 1.6;
 
-/** What the renderer needs from a fight; build mode passes the base laid out the same way. */
+/** What the renderer needs from a fight. */
 export type Scene = Pick<
   HordeState,
   | 'layers'
@@ -260,13 +224,13 @@ export type Scene = Pick<
   | 'blasts'
   | 'outcome'
 > &
-  // A Power Surge lights turrets on an empty bank (design §8); build mode has none.
+  // A Power Surge lights turrets on an empty bank (design §8).
   // `acc`, the fight time since its last step, carries bullets on between steps (ID-070).
-  // The barrier cards taken show on the wall (ID-075); build mode has none.
-  // Damage numbers (ID-082); build mode has none.
-  // Barbed Wire's rows (ID-090); build mode has none.
-  // The fight's seed picks each kill's death (ID-110); build mode has none.
-  // Oil Bomb's tar bombs and slicks, Scavenged Ammo's saved rounds (ID-132); build mode has none.
+  // The barrier cards taken show on the wall (ID-075).
+  // Damage numbers (ID-082).
+  // Barbed Wire's rows (ID-090).
+  // The fight's seed picks each kill's death (ID-110).
+  // Oil Bomb's tar bombs and slicks, Scavenged Ammo's saved rounds (ID-132).
   Partial<
     Pick<
       HordeState,
@@ -299,7 +263,7 @@ export type Scene = Pick<
   > & {
     /** The game speed (1×, 3×, 5×) a fight is shown at; bullet tails grow with it (ID-070). */
     pace?: number;
-    /** Survivors' speech bubbles (ID-085) and the chat clock they are timed on; build mode has none. */
+    /** Survivors' speech bubbles (ID-085) and the chat clock they are timed on. */
     chat?: { bubbles: readonly Bubble[]; clock: number };
     /** Real seconds since the fight ended, for its last kills to finish dying (ID-110). */
     ended?: number;
@@ -310,18 +274,6 @@ export interface Aim {
   x: number;
   y: number;
 }
-/** Build mode extras (ID-065): the empty slots' ghosts, the hovered target and the selected slot. */
-export interface BuildOverlay {
-  selected: SlotHit | null;
-  hover: Target | null;
-  ghosts: { slots: readonly Ghost[]; lines: readonly number[] };
-}
-/** The camp around the field in the build scene (ID-065): its fence's tier and its plots. */
-export interface CampView {
-  fence: Tier;
-  plots: readonly Plot[];
-}
-
 interface Box {
   x0: number;
   x1: number;
@@ -500,32 +452,6 @@ export function outline(
   ctx.strokeRect(a.sx, a.sy, b.sx - a.sx, b.sy - a.sy);
 }
 
-/** A slot's ground footprint. */
-export function footprint(slot: SlotHit): { x0: number; x1: number; y0: number; y1: number } {
-  const wx = COLUMNS[slot.column]!;
-  const y0 = slot.row * SEGMENT_HEIGHT;
-  if (slot.what === 'trap') {
-    return {
-      x0: TRAP_STRIP.x,
-      x1: TRAP_STRIP.x + TRAP_STRIP.width,
-      y0: y0 + SEGMENT_GAP,
-      y1: y0 + SEGMENT_HEIGHT - SEGMENT_GAP,
-    };
-  }
-  if (slot.what === 'segment') {
-    return {
-      x0: wx,
-      x1: wx + WALL.depth,
-      y0: y0 + SEGMENT_GAP,
-      y1: y0 + SEGMENT_HEIGHT - SEGMENT_GAP,
-    };
-  }
-  const p = PIECE[slot.what];
-  const x = wx + POST_OFFSET[slot.what];
-  const cy = y0 + SEGMENT_HEIGHT / 2;
-  return { x0: x - p.halfWidth, x1: x + p.halfWidth, y0: cy - p.halfDepth, y1: cy + p.halfDepth };
-}
-
 export const segmentOf = (layers: readonly Layer[], column: number, row: number) =>
   layers.find((l) => l.column === column)?.segments[row];
 
@@ -598,18 +524,6 @@ export const around = (
   y0: at.y - half.halfDepth,
   y1: at.y + half.halfDepth,
 });
-
-/** One run of the camp's fence: a low wall in `tier`'s textures. */
-export function drawFence(
-  ctx: CanvasRenderingContext2D,
-  art: Art,
-  run: (typeof FENCE_RUNS)[number],
-  tier: Tier,
-  cam: Camera,
-): void {
-  const t = TIER_ART[tier];
-  drawBox(ctx, { ...run, z0: 0, height: FENCE.height }, art[t.top], art[t.front], cam);
-}
 
 /** A size `px` at zoom 1, on screen, never under `EFFECT.min`. */
 export const sized = (px: number, cam: Camera): number => Math.max(EFFECT.min, px * cam.zoom);

@@ -35,7 +35,7 @@ const ended = (g: GameState, outcome: 'won' | 'lost') => ({
 function page() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
   const panel = root.querySelector<HTMLElement>('.hud-result')!;
   return { root, h, panel };
 }

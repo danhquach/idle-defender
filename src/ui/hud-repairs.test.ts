@@ -16,10 +16,10 @@ import { REPAIRS_KEY, repairsButton } from './hudstatus.ts';
 const NOW = 1_700_000_000_000;
 const noop = (): void => {};
 
-function mount(squad: boolean) {
+function mount() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, squad);
+  const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
   const button = root.querySelector<HTMLButtonElement>('.hud-repairs')!;
   const strike = root.querySelectorAll<HTMLButtonElement>('.hud-skill')[0]!;
   return { root, hud, button, strike };
@@ -80,26 +80,24 @@ describe('the Field Repairs button (ID-231)', () => {
   });
 
   it('is last in the skill bar, after the Airstrike button, keyed F and named by its label', () => {
-    for (const squad of [false, true]) {
-      const { root, button, strike } = mount(squad);
-      // The Airstrike sits in its wrapper with the Auto pill (ID-232).
-      const wrap = strike.closest('.hud-strike')!;
-      const bar = [...wrap.parentElement!.children].filter(
-        (c) => c === wrap || c.tagName === 'BUTTON',
-      );
-      expect(bar.indexOf(button)).toBeGreaterThan(bar.indexOf(wrap));
-      expect(bar.at(-1)).toBe(button);
-      expect(button.type).toBe('button');
-      expect(REPAIRS_KEY).toBe('F');
-      expect(button.getAttribute('aria-keyshortcuts')).toBe('F');
-      expect(button.querySelector('img')).not.toBeNull();
-      expect(root.contains(button)).toBe(true);
-    }
+    const { root, button, strike } = mount();
+    // The Airstrike sits in its wrapper with the Auto pill (ID-232).
+    const wrap = strike.closest('.hud-strike')!;
+    const bar = [...wrap.parentElement!.children].filter(
+      (c) => c === wrap || c.tagName === 'BUTTON',
+    );
+    expect(bar.indexOf(button)).toBeGreaterThan(bar.indexOf(wrap));
+    expect(bar.at(-1)).toBe(button);
+    expect(button.type).toBe('button');
+    expect(REPAIRS_KEY).toBe('F');
+    expect(button.getAttribute('aria-keyshortcuts')).toBe('F');
+    expect(button.querySelector('img')).not.toBeNull();
+    expect(root.contains(button)).toBe(true);
   });
 
-  it('shows once the card is held (both builds), with the icon, a key and its spoken name', () => {
+  it('shows once the card is held (a squad fight or a wave one), with the icon, a key and its spoken name', () => {
     for (const squad of [false, true]) {
-      const { hud, button } = mount(squad);
+      const { hud, button } = mount();
       expect(button.hidden).toBe(true);
       hud.update(
         squad ? startSquadHorde(newGame(), 1, NOW) : newHorde(1, { ...setup(), harder: true }),
@@ -119,7 +117,7 @@ describe('the Field Repairs button (ID-231)', () => {
   });
 
   it('shows the cost counting down, then used; a full wall shows disabled with its reason', () => {
-    const { hud, button } = mount(true);
+    const { hud, button } = mount();
     const s = hurt();
     s.time = 10;
     const r = useRepairs(s);
@@ -151,7 +149,7 @@ describe('the Field Repairs button (ID-231)', () => {
   });
 
   it('is usable during a card pick, and a click goes to the app', () => {
-    const { hud, button } = mount(false);
+    const { hud, button } = mount();
     let clicks = 0;
     hud.onRepairs(() => clicks++);
     hud.update({ ...hurt(), offer: [] });

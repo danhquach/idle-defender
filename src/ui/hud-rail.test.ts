@@ -41,7 +41,7 @@ describe('the Airstrike cooldown sweep (ID-275)', () => {
   it('writes --cool as a plain number on the wrapper, only when the rounded value changes', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     const wrap = root.querySelector<HTMLElement>('.hud-strike')!;
     const set = vi.spyOn(wrap.style, 'setProperty');
     const cooldown = SKILLS.airstrike.cooldown;
@@ -64,7 +64,7 @@ describe('the right rail budget at 303 px tall (ID-275)', () => {
   it('the Scrap chip, the speeds with Pause, and every skill button with its gaps fit', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    createHud(root, noop, noop, noop, noop, noop, noop, noop);
     const speeds = root.querySelectorAll('.hud-speed-button').length;
     const scrap = Number(
       /\.scrap-chip \{[^}]*?height: (\d+)px;/.exec(

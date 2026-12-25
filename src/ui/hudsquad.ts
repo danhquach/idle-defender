@@ -84,7 +84,6 @@ import {
   themeWarning,
   themeBeatenText,
 } from './hudpickers.ts';
-import { noCamp } from './hudresult.ts';
 import { CHANGE_SQUAD } from './hudoffers.ts';
 import { scrapLine, scrapChip, autoChipText, campChipText } from './hudstatus.ts';
 
@@ -456,11 +455,9 @@ export function squadStart(game: GameState, picked: number = localHorde(game)): 
       ...(next ? [next] : []),
     ],
     button: now.button,
-    squad: true,
     picker,
     skills: skillPicker(game),
     kit: kitPicker(game),
-    camp: noCamp(game),
     debrief: {
       kind: 'start',
       chips: now.start.chips,
@@ -626,11 +623,9 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
         ...(goalLine ? [goalLine] : []),
       ],
       button: ending ? 'Continue' : goOn,
-      squad: true,
       picker,
       skills: skillPicker(game),
       kit: kitPicker(game),
-      camp: noCamp(game),
       debrief: {
         kind: 'won',
         chips: [
@@ -722,11 +717,9 @@ export function squadScreen(game: GameState, s: HordeState): ResultScreen {
       ...(autoNote ? [autoNote] : []),
     ],
     button: goOn,
-    squad: true,
     picker,
     skills: skillPicker(game),
     kit: kitPicker(game),
-    camp: noCamp(game),
     debrief: {
       kind: 'lost',
       chips: [

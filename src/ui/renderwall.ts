@@ -1,6 +1,5 @@
 // Drawing the wall and what stands on it: segments, turrets, wall guns, arcs, traps, wire, sandbags, spikes, the moat and the net pulse.
 import {
-  COLUMNS,
   FIELD,
   ARC_FLASH,
   MAX_CONDITION,
@@ -8,6 +7,7 @@ import {
   SEGMENTS,
   CARD,
   WALL,
+  TRAP_STRIP,
 } from '../core/data.ts';
 import { barbedWire, moatPhase, moatStrip } from '../core/hordeeffects.ts';
 import { netBand, turretState, WALL_GUN } from '../core/hordeshots.ts';
@@ -34,7 +34,6 @@ import {
   type Camera,
 } from './projection.ts';
 import { WIRE, wireCanvas, type WireLook } from './ground.ts';
-import { conditionOf } from './buildscene.ts';
 import {
   BASE_ART,
   GUNNER_ART,
@@ -63,7 +62,6 @@ import {
   COLOR,
   drawHpBar,
   HP_BAR,
-  footprint,
   type Rect,
   faces,
   SEGMENT_GAP,
@@ -72,6 +70,13 @@ import {
   drawCover,
   groundArt,
 } from './renderbase.ts';
+
+/** How a piece's condition shows: nothing when whole, a bar when damaged, a mark when broken. */
+export type Condition = 'whole' | 'damaged' | 'broken';
+export function conditionOf(value: number, max: number): Condition {
+  if (!(value > 0)) return 'broken';
+  return value < max ? 'damaged' : 'whole';
+}
 
 /** How a trap shows (design §7, §15): its kind's sprite, or its broken one. */
 export function trapLook(t: Pick<Trap, 'kind' | 'durability'>): { art: ArtId; broken: boolean } {
@@ -428,7 +433,13 @@ export function drawTurret(
  * the cell is wider on screen than the sprite, and a trap covers its whole cell.
  */
 export function drawTrap(ctx: CanvasRenderingContext2D, art: Art, t: Trap, cam: Camera): void {
-  const r = footprint({ column: COLUMNS.length - 1, row: t.row, what: 'trap' });
+  const y0 = t.row * SEGMENT_HEIGHT;
+  const r = {
+    x0: TRAP_STRIP.x,
+    x1: TRAP_STRIP.x + TRAP_STRIP.width,
+    y0: y0 + SEGMENT_GAP,
+    y1: y0 + SEGMENT_HEIGHT - SEGMENT_GAP,
+  };
   drawOnBox(ctx, art[trapLook(t).art], { ...r, z0: 0, height: 8 }, cam, true);
 }
 
@@ -492,7 +503,7 @@ function drawOnPart(
   ctx.restore();
 }
 
-/** The barrier cards a fight's wall shows (ID-075); none in the build scene. */
+/** The barrier cards a fight's wall shows (ID-075). */
 export interface WallCards {
   reinforced: boolean;
   /** Sandbags (ID-132) against this layer: held, and it is the outermost built layer. */

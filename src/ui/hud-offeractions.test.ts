@@ -14,7 +14,7 @@ const noop = () => {};
 function mount(onOffer: (act: OfferAct) => void = noop, onChoose: (i: number) => void = noop) {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const hud = createHud(root, onChoose, noop, noop, noop, noop, noop, onOffer, noop, noop);
+  const hud = createHud(root, onChoose, noop, noop, noop, noop, onOffer, noop);
   const panel = root.querySelector<HTMLElement>('.hud-cards')!;
   const q = <T extends HTMLElement>(sel: string) => panel.querySelector<T>(sel)!;
   return {

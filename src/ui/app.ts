@@ -1,26 +1,19 @@
-// Wires the game to the page: canvas, frame loop, fixed camera and click input, the build
-// panel between hordes and the HUD in a fight.
-import { campLevelOf, recruitArrivals, takeCampPick, type CampChoice } from '../core/camp.ts';
+// Wires the game to the page: canvas, frame loop, fixed camera and click input, the start
+// and result screens between hordes and the HUD in a fight.
+import { campLevelOf } from '../core/camp.ts';
 import { banCard, banLock, chooseCard, rerollLock, rerollOffer, skipOffer } from '../core/cards.ts';
-import {
-  FIELD,
-  HORDE_ONLY,
-  SKILLS,
-  type AreaSkillId,
-  type SkillId,
-  type WeaponId,
-} from '../core/data.ts';
+import { FIELD, SKILLS, type AreaSkillId, type SkillId, type WeaponId } from '../core/data.ts';
 import { type TechId } from '../core/techdata.ts';
 import { researchTech } from '../core/techtree.ts';
 import type { OwnedWeapon } from '../core/armoury.ts';
-import { finishHorde, newGame, recover, startHorde, type GameState } from '../core/game.ts';
+import { newGame, type GameState } from '../core/game.ts';
 import { clockOf, clockOut } from '../core/timedhorde.ts';
 import { localHorde, localOf, modeOf, modeUnlocked, setMode } from '../core/modes.ts';
 import { planCombineAll } from '../core/combineall.ts';
 import { planUpgradeSquad } from '../core/bulkupgrade.ts';
 import { autoSalvageOf, setAutoSalvage } from '../core/autosalvage.ts';
 import { autoBestGunOf, setAutoBestGun } from '../core/autobestgun.ts';
-import { layoutOf, moveDefender, setFocus, standing, tick } from '../core/horde.ts';
+import { moveDefender, setFocus, tick } from '../core/horde.ts';
 import type { HordeState } from '../core/hordetypes.ts';
 import {
   answerJoin,
@@ -58,9 +51,7 @@ import {
 import { toggleBlock } from '../core/cardblock.ts';
 import type { UpgradeId } from '../core/hordetypes.ts';
 import { BLOCK_FIGHT_NOTE } from './cardblockpicker.ts';
-import { settlePatrols } from '../core/patrol.ts';
 import { recommendedPower, squadPower } from '../core/squadpower.ts';
-import { loadBatteries, runGenerator } from '../core/power.ts';
 import { chatter, newChat } from './chatter.ts';
 import {
   cardsOpen,
@@ -84,9 +75,7 @@ import {
   type DebugFight,
   type DebugGame,
 } from '../core/debug.ts';
-import { advanceResearch } from '../core/research.ts';
 import { replaceInjured, skipReplace } from '../core/replace.ts';
-import { buy } from '../core/shop.ts';
 import { createSkillKeys } from './skillkeys.ts';
 import { autoGunship } from '../core/hordegunship.ts';
 import {
@@ -134,17 +123,7 @@ import {
 } from './joining.ts';
 import { dyingLeft } from './death.ts';
 import { SoundEngine, STING } from './audio.ts';
-import { createBuildPanel, FIELD_GREW, LEVELS_REWORKED } from './build.ts';
 import { ASK_CHANGED, askConfirm, type Answer } from './confirm.ts';
-import {
-  buildCamera,
-  EASE_MS,
-  easeCamera,
-  fenceTier,
-  ghostsOf,
-  plotsOf,
-  targetAt,
-} from './buildscene.ts';
 import {
   AUTO_KEY,
   GUNSHIP_AUTO_KEY,
@@ -187,7 +166,6 @@ import {
 } from './hudoffers.ts';
 import { createHud } from './hud.ts';
 import { hordePicker, powerLine, skillPicker, kitPicker } from './hudpickers.ts';
-import { resultScreen } from './hudresult.ts';
 import { createDebugPanel, type DebugActions, type DebugSpeed, type DebugView } from './debug.ts';
 import { startTally } from '../core/tally.ts';
 import { balanceSnapshot, downloadSnapshot, snapshotFileName } from './snapshot.ts';
@@ -199,10 +177,10 @@ import {
   researchQuestion,
   researchText,
 } from './researchcenter.ts';
-import { CRAFT_WAIT, createCraft, type CraftTab } from './craft.ts';
+import { CRAFT_WAIT, createCraft } from './craft.ts';
 import { createMapButton, setMapButton } from './hudstatus.ts';
 import { mapButton } from './maptext.ts';
-import { createMapView, MAP_WAIT, type MapTab } from './mapview.ts';
+import { createMapView, MAP_WAIT } from './mapview.ts';
 import {
   backPatrols,
   clockCheck,
@@ -215,9 +193,8 @@ import {
 } from '../core/scout.ts';
 import { COMBINE_WAIT, GUNS_WAIT, UPGRADE_WAIT } from './invview.ts';
 import { createInventory } from './inventory.ts';
-import { createMenu, SAVE_STATUS } from './menu.ts';
-import { recruitNotice } from './roster.ts';
-import { createRoster, SQUAD_WAIT, TREAT_WAIT, type Roster } from './squadroster.ts';
+import { createMenu, LEVELS_REWORKED, SAVE_STATUS } from './menu.ts';
+import { createRoster, SQUAD_WAIT, TREAT_WAIT } from './squadroster.ts';
 import { cuesBetween } from './sound.ts';
 import {
   enemyHitAt,
@@ -225,15 +202,13 @@ import {
   frameCamera,
   FIGHT_FRAME,
   HUD_SPACE_SHORT,
-  project,
   unproject,
   type Camera,
-  type SlotHit,
   type View,
 } from './projection.ts';
 import { drawScene, forgetBackdrop } from './render.ts';
 import { forgetWallAim } from './renderwall.ts';
-import { type Aim, type CampView, type Scene } from './renderbase.ts';
+import { type Aim } from './renderbase.ts';
 import { fightSpeed } from './fastforward.ts';
 import { createTurnPrompt, goLandscape, isShortTouch, SHORT_TOUCH } from './landscape.ts';
 import { RAIL_BUTTONS } from './shield.ts';
@@ -249,17 +224,15 @@ const CLICK_SLOP = 5;
 const REWORK_TOAST_MS = 8000;
 
 /**
- * What Esc does, first match wins: put an armed skill away, close the open slot, drop
- * the picked defender; with none of those, open the menu.
+ * What Esc does, first match wins: put an armed skill away, drop the picked defender; with
+ * neither of those, open the menu.
  */
 export function escapeAction(s: {
   fighting: boolean;
   armed: boolean;
-  slot: boolean;
   defender: boolean;
-}): 'disarm' | 'slot' | 'defender' | 'menu' {
+}): 'disarm' | 'defender' | 'menu' {
   if (s.fighting && s.armed) return 'disarm';
-  if (!s.fighting && s.slot) return 'slot';
   if (s.fighting && s.defender) return 'defender';
   return 'menu';
 }
@@ -294,15 +267,15 @@ export function start(root: HTMLElement, art: Art): void {
   const realStorage = browserStorage();
   const storage = realStorage && debugOn ? debugStorage(realStorage) : realStorage;
   const loaded = storage ? loadSave(storage) : { save: null, rejected: false };
-  let game: GameState = loaded.save?.game ?? newGame(HORDE_ONLY ? 'horde' : 'full', Date.now());
+  let game: GameState = loaded.save?.game ?? newGame('horde', Date.now());
   // The world map (ID-219): a new game, or an older save, draws a fresh one.
-  if (HORDE_ONLY) game = withMap(game, Date.now() >>> 0);
-  // The fight under way, or null in build mode.
+  game = withMap(game, Date.now() >>> 0);
+  // The fight under way, or null between hordes.
   let horde: HordeState | null = null;
-  // The horde the horde-only start or result screen has picked (ID-098): the next new horde,
+  // The horde the start or result screen has picked (ID-098): the next new horde,
   // or one already beaten; the next fight is this one.
   let picked = localHorde(game);
-  // The horde-only build between hordes (ID-066): the next horde, set up but not started,
+  // Between hordes (ID-066): the next horde, set up but not started,
   // drawn behind its start screen.
   let preview: HordeState | null = null;
   // What the fight's animation remembers between frames (anim.ts); a new fight resets it.
@@ -325,9 +298,6 @@ export function start(root: HTMLElement, art: Art): void {
   let pendingResult: { screen: ResultScreen; at: number } | null = null;
   /** Whether the fight is over and its result screen up, so camp actions are open again. */
   const resultUp = (): boolean => endedAt !== null && pendingResult === null;
-  // Camp-level picks (or a survivor let in) on the result screen, applied in order with "Back to build".
-  let campPicks: CampChoice[] = [];
-  let selected: SlotHit | null = null;
   // The defender picked in a fight, waiting for a post to walk to.
   let selectedDefender: string | null = null;
   // The skill waiting for a click on the field to aim it (design §4).
@@ -383,8 +353,8 @@ export function start(root: HTMLElement, art: Art): void {
     true,
   );
 
-  // The Scrap balance in the top bar (ID-179), horde-only; redrawn with the dialogs.
-  const scrapChip = HORDE_ONLY ? createScrapChip(root.ownerDocument) : null;
+  // The Scrap balance in the top bar (ID-179); redrawn with the dialogs.
+  const scrapChip = createScrapChip(root.ownerDocument);
   const hud = createHud(
     root,
     (index) => {
@@ -394,25 +364,7 @@ export function start(root: HTMLElement, art: Art): void {
       // The Start tap: a phone that left full screen (the back gesture) goes back, sideways
       // again, as the first tap did (ID-279). Nothing happens where it is already so.
       goLandscape(window);
-      if (HORDE_ONLY) {
-        squadNext();
-        return;
-      }
-      if (!horde || endedAt === null) return;
-      let next = finishHorde(game, horde, endedAt);
-      for (const id of campPicks) {
-        const r = takeCampPick(next, id);
-        // The HUD counts room as the core does, so a refusal is a bug: say so, and the
-        // offer and those after it stay for the roster.
-        if (!r.ok) {
-          hud.toast(refusedText(r));
-          break;
-        }
-        next = r.game;
-      }
-      campPicks = [];
-      commit(next);
-      toBuild();
+      squadNext();
     },
     (defenderId, postId) => {
       if (!horde?.replace) return;
@@ -423,12 +375,6 @@ export function start(root: HTMLElement, art: Art): void {
     () => {
       if (horde?.replace) horde = skipReplace(horde);
     },
-    (item) => {
-      if (!horde) return;
-      const r = buy(horde, item);
-      if (r.ok) horde = r.state;
-      else hud.toast(refusalText(r));
-    },
     (skill) => arm(skill),
     (act) => {
       // The card pick's buttons (ID-210), each checked against the live fight.
@@ -437,9 +383,6 @@ export function start(root: HTMLElement, art: Art): void {
       else if (act.act === 'reroll') {
         if (rerollLock(horde) === null) horde = rerollOffer(horde);
       } else if (banLock(horde, act.index) === null) horde = banCard(horde, act.index);
-    },
-    (id) => {
-      if (horde && endedAt !== null) campPicks.push(id);
     },
     (next) => setSpeed(next),
   );
@@ -557,7 +500,6 @@ export function start(root: HTMLElement, art: Art): void {
     picked = localHorde(game);
     endedAt = null;
     pendingResult = null;
-    campPicks = [];
     toBuild();
   });
   hud.onHordePick((n) => {
@@ -596,7 +538,7 @@ export function start(root: HTMLElement, art: Art): void {
     if (card) hud.showJoined(card);
   });
   /**
-   * The horde-only result or start screen's button (ID-066): the horde itself was taken in
+   * The result or start screen's button (ID-066): the horde itself was taken in
    * when it ended, so the next horde starts at once, or the same one again after a loss.
    */
   function squadNext(): void {
@@ -825,7 +767,7 @@ export function start(root: HTMLElement, art: Art): void {
    * with no won result screen.
    */
   function refreshResultScrap(): void {
-    if (!HORDE_ONLY || !horde || horde.outcome !== 'won') return;
+    if (!horde || horde.outcome !== 'won') return;
     const stash = [game.armoury.length, stashCap(game)] as const;
     if (pendingResult) {
       pendingResult.screen = withStashNow(
@@ -996,7 +938,7 @@ export function start(root: HTMLElement, art: Art): void {
     redrawSquad();
     return { ok: true, text: combineText(k.name, f.name, now.xp) };
   }
-  /** Into fight `next`: from the build panel, or the horde-only start or result screen. */
+  /** Into fight `next`, from the start or result screen. */
   function startFight(created: HordeState): void {
     // Debug (ID-372): the fight's own count is noted, the spawn amount applied and the tally started.
     let next = created;
@@ -1018,25 +960,16 @@ export function start(root: HTMLElement, art: Art): void {
     preview = null;
     endedAt = null;
     pendingResult = null;
-    campPicks = [];
-    selected = null;
     selectedDefender = null;
     canvas.style.cursor = '';
     hold(false);
-    // Into the fight frame: eased from the build frame, a hard cut with Reduce motion on
-    // or with no build frame (the horde-only build).
-    ease = animator.reduced || HORDE_ONLY ? null : { from: buildCam, at: null };
-    cam = fightCam;
-    panel?.hide();
-    if (HORDE_ONLY) {
-      hud.fightPower(
-        powerLine(
-          squadPower(game),
-          recommendedPower(next.hordeNumber, next.mode ?? 'normal', squadSize(game)),
-          squadSize(game),
-        ),
-      );
-    }
+    hud.fightPower(
+      powerLine(
+        squadPower(game),
+        recommendedPower(next.hordeNumber, next.mode ?? 'normal', squadSize(game)),
+        squadSize(game),
+      ),
+    );
     hud.show(true);
     refreshDialogs();
   }
@@ -1050,51 +983,20 @@ export function start(root: HTMLElement, art: Art): void {
     hud.speed(speed, held);
   }
   hud.speed(speed, held);
-  // The horde-only build has no build panel at all (ID-066), so nothing it opens (the
-  // world map, patrols, research, the workbench, the camp, perks) can be reached.
-  const panel = HORDE_ONLY
-    ? null
-    : createBuildPanel(
-        root,
-        (base, stock) => {
-          // A build is the player moving on: an old line at the foot of the panel goes.
-          panel?.notice('');
-          commit({ ...game, base, stock });
-          panel?.show(game, selected);
-        },
-        (defenderId, postId) => {
-          // The seed is the only randomness from outside the core.
-          const now = Date.now();
-          startFight(startHorde(game, now, defenderId, postId, now));
-        },
-        (next) => {
-          commit(next);
-          panel?.show(game, selected);
-        },
-      );
   /** Another camp from the menu (a loaded code, a new camp): saved and shown. */
   function replaceCamp(next: GameState): void {
     // A loaded camp's trips keep the time they had left if the clock ran back meanwhile (ID-219).
-    commit(HORDE_ONLY ? syncClock(next, Date.now()) : next);
+    commit(syncClock(next, Date.now()));
     picked = localHorde(game);
-    selected = null;
     // The menu only loads a camp between hordes: over a result screen, the fight it shows
     // belongs to the old camp and goes with it (ID-156).
-    const overResult = horde !== null;
     endedAt = null;
     pendingResult = null;
-    campPicks = [];
-    if (!panel || overResult) {
-      // Back to the start screen (or the build) for the new camp.
-      toBuild();
-      return;
-    }
-    panel.forget();
-    panel.notice('');
-    panel.show(game, selected);
+    // Back to the start screen for the new camp.
+    toBuild();
   }
   // The Inventory (ID-079) sits left of the Menu; either one open holds a fight.
-  // Its Combine (ID-091, horde-only) works between hordes, like the gun pickers.
+  // Its Combine (ID-091) works between hordes, like the gun pickers.
   // Both are tabs of one camp window (ID-183): moving between them never closes it.
   const campWindow = createCampWindow(root);
   campWindow.onChange(() => syncRails());
@@ -1107,49 +1009,45 @@ export function start(root: HTMLElement, art: Art): void {
         canCombine: !horde || resultUp(),
         canBuy: !horde || resultUp(),
         // Squad Power against the horde under way, or the one picked (ID-098).
-        ...(HORDE_ONLY ? { horde: horde && endedAt === null ? localOf(horde) : picked } : {}),
+        horde: horde && endedAt === null ? localOf(horde) : picked,
       }),
-      onCombine: HORDE_ONLY
-        ? (uids) => {
-            if (horde && !resultUp()) return { ok: false, reason: COMBINE_WAIT };
-            const r = combineGuns(game, uids);
-            if (!r.ok) return r;
-            commit(r.game);
-            // The gun pickers list the stash: the new gun is there, the used ones gone.
-            refreshPanel();
-            return { ok: true, weapon: r.weapon };
-          }
-        : undefined,
-      // Drag and drop (ID-095), horde-only and between hordes, as the gun pickers.
-      onEquip: HORDE_ONLY ? changeGun : undefined,
-      onUpgrade: HORDE_ONLY ? upgradeGunNow : undefined,
-      onSalvage: HORDE_ONLY ? salvageGunNow : undefined,
-      onSalvageMany: HORDE_ONLY ? salvageGunsNow : undefined,
-      onCombineAll: HORDE_ONLY ? combineAllNow : undefined,
-      onUpgradeSquad: HORDE_ONLY ? upgradeSquadNow : undefined,
-      onAutoSalvage: HORDE_ONLY ? setAutoSalvageNow : undefined,
-      onBuyStash: HORDE_ONLY ? () => buySlots('stash') : undefined,
-      onBestGuns: HORDE_ONLY ? handOutBestGuns : undefined,
+      onCombine: (uids) => {
+        if (horde && !resultUp()) return { ok: false, reason: COMBINE_WAIT };
+        const r = combineGuns(game, uids);
+        if (!r.ok) return r;
+        commit(r.game);
+        // The gun pickers list the stash: the new gun is there, the used ones gone.
+        refreshPanel();
+        return { ok: true, weapon: r.weapon };
+      },
+      // Drag and drop (ID-095), between hordes, as the gun pickers.
+      onEquip: changeGun,
+      onUpgrade: upgradeGunNow,
+      onSalvage: salvageGunNow,
+      onSalvageMany: salvageGunsNow,
+      onCombineAll: combineAllNow,
+      onUpgradeSquad: upgradeSquadNow,
+      onAutoSalvage: setAutoSalvageNow,
+      onBuyStash: () => buySlots('stash'),
+      onBestGuns: handOutBestGuns,
     },
     campWindow,
   );
   // The Craft tab (ID-209), third in the camp window: blueprints and Scrap make a gun.
-  const craftTab: CraftTab | null = HORDE_ONLY
-    ? createCraft(
-        {
-          state: () => ({
-            game,
-            resumes: horde?.outcome === 'fighting' && !held,
-            canCraft: !horde || resultUp(),
-          }),
-          onCraft: craftNow,
-          onSalvage: salvageNow,
-          onView: (uid) => inventory.open(uid),
-        },
-        campWindow,
-        inventory.button,
-      )
-    : null;
+  const craftTab = createCraft(
+    {
+      state: () => ({
+        game,
+        resumes: horde?.outcome === 'fighting' && !held,
+        canCraft: !horde || resultUp(),
+      }),
+      onCraft: craftNow,
+      onSalvage: salvageNow,
+      onView: (uid) => inventory.open(uid),
+    },
+    campWindow,
+    inventory.button,
+  );
   // The latest time seen (ID-219): the save's own time to start with, so a clock set back while
   // the game was closed is caught too.
   let seen = Math.max(loaded.save?.savedAt ?? 0, Date.now());
@@ -1165,56 +1063,52 @@ export function start(root: HTMLElement, art: Art): void {
   }
   // The World map (ID-219), fourth in the camp window: patrols from the bench, between hordes.
   // Its globe button sits in the top bar, left of Roster.
-  const mapOpen = HORDE_ONLY ? createMapButton(root) : null;
-  const mapTab: MapTab | null = HORDE_ONLY
-    ? createMapView(
-        {
-          state: () => ({
-            game,
-            now: Date.now(),
-            resumes: horde?.outcome === 'fighting' && !held,
-            canSend: !horde || resultUp(),
-          }),
-          onSend: (area, ids) => {
-            if (horde && !resultUp()) return { ok: false, reason: MAP_WAIT };
-            const now = Date.now();
-            const synced = syncClock(game, now);
-            // The seed is the only randomness from outside the core.
-            const r = sendMapPatrol(synced, area, ids, now >>> 0, now);
-            if (!r.ok) return r;
-            commit(r.game);
-            redrawSquad();
-            return { ok: true };
-          },
-          onTake: (area) => {
-            if (horde && !resultUp()) return { ok: false, reason: MAP_WAIT };
-            const r = takeReport(game, area, Date.now());
-            if (!r.ok) return r;
-            commit(r.game);
-            redrawSquad();
-            return { ok: true };
-          },
-          onReroll: () => {
-            if (horde && !resultUp()) return { ok: false, reason: MAP_WAIT };
-            const r = rerollMap(game);
-            if (!r.ok) return r;
-            commit(r.game);
-            redrawSquad();
-            return { ok: true };
-          },
-          report: (area) => {
-            const p = patrolAt(game, area);
-            return p ? patrolReport(game, p) : null;
-          },
-        },
-        campWindow,
-        mapOpen ?? inventory.button,
-      )
-    : null;
-  if (mapOpen) {
-    setMapButton(mapOpen, mapButton(game, Date.now()));
-    mapOpen.addEventListener('click', () => mapTab?.open(mapOpen));
-  }
+  const mapOpen = createMapButton(root);
+  const mapTab = createMapView(
+    {
+      state: () => ({
+        game,
+        now: Date.now(),
+        resumes: horde?.outcome === 'fighting' && !held,
+        canSend: !horde || resultUp(),
+      }),
+      onSend: (area, ids) => {
+        if (horde && !resultUp()) return { ok: false, reason: MAP_WAIT };
+        const now = Date.now();
+        const synced = syncClock(game, now);
+        // The seed is the only randomness from outside the core.
+        const r = sendMapPatrol(synced, area, ids, now >>> 0, now);
+        if (!r.ok) return r;
+        commit(r.game);
+        redrawSquad();
+        return { ok: true };
+      },
+      onTake: (area) => {
+        if (horde && !resultUp()) return { ok: false, reason: MAP_WAIT };
+        const r = takeReport(game, area, Date.now());
+        if (!r.ok) return r;
+        commit(r.game);
+        redrawSquad();
+        return { ok: true };
+      },
+      onReroll: () => {
+        if (horde && !resultUp()) return { ok: false, reason: MAP_WAIT };
+        const r = rerollMap(game);
+        if (!r.ok) return r;
+        commit(r.game);
+        redrawSquad();
+        return { ok: true };
+      },
+      report: (area) => {
+        const p = patrolAt(game, area);
+        return p ? patrolReport(game, p) : null;
+      },
+    },
+    campWindow,
+    mapOpen,
+  );
+  setMapButton(mapOpen, mapButton(game, Date.now()));
+  mapOpen.addEventListener('click', () => mapTab.open(mapOpen));
   const menu = createMenu(root, {
     // Load and New camp lock only while a fight runs: the result screen is between hordes (ID-156).
     state: () => ({ game, fighting: horde !== null && !resultUp(), held }),
@@ -1259,64 +1153,60 @@ export function start(root: HTMLElement, art: Art): void {
     sound.setMuted(on);
     writeMute(storage, on);
   }
-  // The Roster (ID-086, ID-108), left of the Inventory, in the horde-only build: every
+  // The Roster (ID-086, ID-108), left of the Inventory: every
   // survivor's level bonus and gun (ID-146). Guns change as on the gun pickers, between
   // hordes only.
-  const roster: Roster | null = HORDE_ONLY
-    ? createRoster(
-        root,
-        {
-          state: () => ({
-            game,
-            fight: horde?.outcome === 'fighting' ? horde : null,
-            canGear: !horde || resultUp(),
-            resumes: horde?.outcome === 'fighting' && !held,
-          }),
-          storage,
-          onEquip: changeGun,
-          onToggleSquad: changeSquad,
-          onTreat: treatInjured,
-          onLetGo: letSurvivorGo,
-          onBuySquad: () => buySlots('squad'),
-          onCombine: combineSurvivor,
-          onBestGuns: handOutBestGuns,
-          onAutoBestGun: setAutoBestGunNow,
-          // "Best squad" and "Auto" (ID-154): between hordes, saved at once, the start
-          // screen and its squad on the wall redrawn.
-          onBestSquad: () => {
-            if (horde && !resultUp()) return { ok: false, reason: SQUAD_WAIT };
-            const r = bestSquad(game, pickedHorde());
-            if (r.game !== game) {
-              commit(r.game);
-              redrawSquad();
-            }
-            return { ok: true, moves: r.moves };
-          },
-          onAutoSquad: (on) => {
-            if (horde && !resultUp()) return { ok: false, reason: SQUAD_WAIT };
-            const r = setAutoSquad(game, on, pickedHorde());
-            commit(r.game);
-            redrawSquad();
-            return { ok: true, moves: r.moves };
-          },
-        },
-        campWindow,
-      )
-    : null;
+  const roster = createRoster(
+    root,
+    {
+      state: () => ({
+        game,
+        fight: horde?.outcome === 'fighting' ? horde : null,
+        canGear: !horde || resultUp(),
+        resumes: horde?.outcome === 'fighting' && !held,
+      }),
+      storage,
+      onEquip: changeGun,
+      onToggleSquad: changeSquad,
+      onTreat: treatInjured,
+      onLetGo: letSurvivorGo,
+      onBuySquad: () => buySlots('squad'),
+      onCombine: combineSurvivor,
+      onBestGuns: handOutBestGuns,
+      onAutoBestGun: setAutoBestGunNow,
+      // "Best squad" and "Auto" (ID-154): between hordes, saved at once, the start
+      // screen and its squad on the wall redrawn.
+      onBestSquad: () => {
+        if (horde && !resultUp()) return { ok: false, reason: SQUAD_WAIT };
+        const r = bestSquad(game, pickedHorde());
+        if (r.game !== game) {
+          commit(r.game);
+          redrawSquad();
+        }
+        return { ok: true, moves: r.moves };
+      },
+      onAutoSquad: (on) => {
+        if (horde && !resultUp()) return { ok: false, reason: SQUAD_WAIT };
+        const r = setAutoSquad(game, on, pickedHorde());
+        commit(r.game);
+        redrawSquad();
+        return { ok: true, moves: r.moves };
+      },
+    },
+    campWindow,
+  );
   // The Research Center (ID-263), left of Roster: Scrap upgrades, bought between hordes.
-  const researchCenter = HORDE_ONLY
-    ? createResearchCenter(root, {
-        state: () => ({
-          game,
-          canBuy: !horde || resultUp(),
-          resumes: horde?.outcome === 'fighting' && !held,
-        }),
-        onResearch: researchNode,
-        onBlock: blockCardNow,
-        storage,
-        onChange: () => syncRails(),
-      })
-    : null;
+  const researchCenter = createResearchCenter(root, {
+    state: () => ({
+      game,
+      canBuy: !horde || resultUp(),
+      resumes: horde?.outcome === 'fighting' && !held,
+    }),
+    onResearch: researchNode,
+    onBlock: blockCardNow,
+    storage,
+    onChange: () => syncRails(),
+  });
   // The top bar's buttons in the order they show, left to right, so Tab walks them that way.
   for (const cls of [
     'map-button',
@@ -1332,7 +1222,7 @@ export function start(root: HTMLElement, art: Art): void {
   // shows as a toast.
   root.addEventListener('click', (e) => {
     const t = e.target instanceof Element ? e.target.closest('[data-best-guns]') : null;
-    if (!HORDE_ONLY || !t) return;
+    if (!t) return;
     const r = handOutBestGuns();
     hud.toast(r.ok ? bestGunsLine(r.moves) : refusedText(r), 4000);
     // The start screen is drawn afresh on a change: the keyboard stays on the new button.
@@ -1342,7 +1232,7 @@ export function start(root: HTMLElement, art: Art): void {
   // puts the box back and says why.
   root.addEventListener('change', (e) => {
     const t = e.target;
-    if (!HORDE_ONLY || !(t instanceof HTMLInputElement) || !t.closest('.debrief-auto-guns')) return;
+    if (!(t instanceof HTMLInputElement) || !t.closest('.debrief-auto-guns')) return;
     const r = setAutoBestGunNow(t.checked);
     if (r.ok) return;
     t.checked = !t.checked;
@@ -1355,7 +1245,7 @@ export function start(root: HTMLElement, art: Art): void {
       e.target instanceof Element
         ? e.target.closest<HTMLElement>('[data-open-survivor], [data-open-roster]')
         : null;
-    if (!roster || !t) return;
+    if (!t) return;
     // On the phone shell a survivor's card opens on its gun picker (ID-274).
     const guns = t.dataset.openSurvivor !== undefined && isShortTouch(window);
     roster.open(t.dataset.openSurvivor, t, guns ? { guns } : undefined);
@@ -1364,10 +1254,10 @@ export function start(root: HTMLElement, art: Art): void {
     intro.isOpen() ||
     menu.isOpen() ||
     inventory.isOpen() ||
-    !!craftTab?.isOpen() ||
-    !!mapTab?.isOpen() ||
-    !!researchCenter?.isOpen() ||
-    !!roster?.isOpen();
+    craftTab.isOpen() ||
+    mapTab.isOpen() ||
+    researchCenter.isOpen() ||
+    roster.isOpen();
   // The phone shell's rail is the sheets' tabs (ID-276): a sheet is open between the rails, its
   // button lit (aria-expanded); tapping the lit button closes it, another switches to its sheet.
   // The rail buttons stay live behind a sheet (shield.ts), so this takes their taps first.
@@ -1387,7 +1277,7 @@ export function start(root: HTMLElement, art: Art): void {
       window: campWindow,
       controls: campWindow.dialog.id,
       lit: () => camp('roster'),
-      open: (b) => roster?.open(undefined, b),
+      open: (b) => roster.open(undefined, b),
       close: () => campWindow.close(),
     },
     {
@@ -1404,15 +1294,15 @@ export function start(root: HTMLElement, art: Art): void {
       window: campWindow,
       controls: campWindow.dialog.id,
       lit: () => camp('map'),
-      open: (b) => mapTab?.open(b),
+      open: (b) => mapTab.open(b),
       close: () => campWindow.close(),
     },
     {
       cls: 'research-button',
-      controls: researchCenter?.dialog.id ?? '',
-      lit: () => !!researchCenter?.isOpen(),
-      open: (b) => researchCenter?.open(b),
-      close: () => researchCenter?.close(),
+      controls: researchCenter.dialog.id,
+      lit: () => researchCenter.isOpen(),
+      open: (b) => researchCenter.open(b),
+      close: () => researchCenter.close(),
     },
     {
       cls: 'menu-button',
@@ -1460,30 +1350,25 @@ export function start(root: HTMLElement, art: Art): void {
     true,
   );
   function refreshDialogs(): void {
-    scrapChip?.set(game.stock.scrap, game.medicine ?? 0);
+    scrapChip.set(game.stock.scrap, game.medicine ?? 0);
     menu.refresh();
     inventory.refresh();
-    craftTab?.refresh();
-    mapTab?.refresh();
-    researchCenter?.refresh();
-    roster?.refresh();
+    craftTab.refresh();
+    mapTab.refresh();
+    researchCenter.refresh();
+    roster.refresh();
   }
   /** Takes `next` as the game and saves it; the menu's Save tab says how that went. */
   function commit(next: GameState): void {
     // A new camp (the menu's New camp or Load of an older save) draws its map (ID-219).
-    game = HORDE_ONLY ? withMap(next, Date.now() >>> 0) : next;
+    game = withMap(next, Date.now() >>> 0);
     if (storage) menu.status(writeSave(storage, game, Date.now()) ? 'ok' : 'failed');
     refreshDialogs();
   }
-  // Two fixed frames (ID-064, ID-065), fitted to the window: nothing pans or zooms. The
-  // build scene fits left of the build panel; a fight shows the fight frame.
+  // One fixed frame (ID-064), fitted to the window: nothing pans or zooms. Clicks land
+  // through the same camera.
   let view: View = { w: 0, h: 0 };
   let fightCam: Camera = { x: 0, y: 0, zoom: 1 };
-  let buildCam: Camera = fightCam;
-  // The camera drawn last, which clicks land through.
-  let cam: Camera = fightCam;
-  // Start Horde's ease from the build frame; `at` is the first fight frame's time.
-  let ease: { from: Camera; at: number | null } | null = null;
   function resize(): void {
     const dpr = window.devicePixelRatio || 1;
     view = { w: window.innerWidth, h: window.innerHeight };
@@ -1499,45 +1384,30 @@ export function start(root: HTMLElement, art: Art): void {
       : frameCamera(view, { bottom: hud.bottomSpace(), top: hud.topSpace() });
     // The browser layout tests (e2e/) read the fight camera here to find the field on screen (ID-283).
     canvas.dataset.fightCamera = JSON.stringify(fightCam);
-    // The horde-only build shows the fight frame between hordes too.
-    buildCam = panel ? buildCamera(view, panel.room(view)) : fightCam;
-    cam = horde ? fightCam : buildCam;
   }
   resize();
   window.addEventListener('resize', resize);
   // The phone shell turns on and off with the window (a phone leaving full screen, a rotation).
   window.matchMedia?.(SHORT_TOUCH)?.addEventListener?.('change', resize);
 
-  // "Back to build" swaps the scene while the result screen closes: a hard cut to the build frame.
+  // The result screen's button: the next horde's start screen over the squad on the wall (ID-066).
   function toBuild(): void {
     horde = null;
     hud.fighting(false);
-    selected = null;
     selectedDefender = null;
     armed = null;
-    ease = null;
     hold(false);
-    if (!panel) {
-      // The horde-only build (ID-066): the next horde's start screen over the squad on the wall.
-      preview = startSquadHorde(game, 0, Date.now());
-      hud.show(true);
-      hud.update(preview);
-      picked = picked >= 1 && picked <= localHorde(game) ? picked : localHorde(game);
-      hud.showResult(squadStart(game, picked));
-      refreshPanel();
-      cam = buildCam = fightCam;
-      refreshDialogs();
-      return;
-    }
-    hud.show(false);
-    panel.show(game, selected);
-    buildCam = buildCamera(view, panel.room(view));
-    cam = buildCam;
+    preview = startSquadHorde(game, 0, Date.now());
+    hud.show(true);
+    hud.update(preview);
+    picked = picked >= 1 && picked <= localHorde(game) ? picked : localHorde(game);
+    hud.showResult(squadStart(game, picked));
+    refreshPanel();
     refreshDialogs();
   }
   toBuild();
   // An older save's fresh map is kept at once, so a reload shows the same areas (ID-219).
-  if (HORDE_ONLY && storage && loaded.save && !loaded.save.game.map) {
+  if (storage && loaded.save && !loaded.save.game.map) {
     writeSave(storage, game, Date.now());
   }
   // Once a second (ID-219): the map's countdowns and the World map button; a clock run back is
@@ -1545,13 +1415,12 @@ export function start(root: HTMLElement, art: Art): void {
   // nothing else open (off the phone shell).
   const reported = new Set<number>();
   window.setInterval(() => {
-    if (!mapTab) return;
     const now = Date.now();
     const checked = syncClock(game, now);
     if (checked !== game) commit(checked);
     mapTab.tick(now);
-    roster?.tick(now);
-    if (mapOpen) setMapButton(mapOpen, mapButton(game, now));
+    roster.tick(now);
+    setMapButton(mapOpen, mapButton(game, now));
     const back = backPatrols(game, now).filter((p) => !reported.has(p.no));
     if (back.length > 0 && !horde && !dialogOpen()) {
       for (const p of back) reported.add(p.no);
@@ -1585,7 +1454,7 @@ export function start(root: HTMLElement, art: Art): void {
         return;
       }
       startedFresh = true;
-      replaceCamp(newGame(HORDE_ONLY ? 'horde' : 'full', Date.now()));
+      replaceCamp(newGame('horde', Date.now()));
     },
     onCardSeen: () => writeHowToSeen(storage),
     backdrop: art[TITLE_PICTURE],
@@ -1596,27 +1465,15 @@ export function start(root: HTMLElement, art: Art): void {
     },
   });
   function loadNotes(): void {
-    if (loaded.rejected) {
-      // Said in the build panel too, so it is seen without opening the menu.
-      panel?.notice(SAVE_STATUS.rejected.text);
-      if (!panel) hud.toast(SAVE_STATUS.rejected.text);
-    } else if (loaded.save) {
-      // Said once: the next save is the new version, the field grown and the stat points dropped.
-      const notes = [
-        ...(loaded.save.grew ? [FIELD_GREW] : []),
-        ...(loaded.save.reworked ? [LEVELS_REWORKED] : []),
-      ].join(' ');
-      if (panel && notes) panel.notice(notes);
-      // A one-time note: up long enough to read (ID-146).
-      else if (!panel && loaded.save.reworked) hud.toast(LEVELS_REWORKED, REWORK_TOAST_MS);
-    }
+    if (loaded.rejected) hud.toast(SAVE_STATUS.rejected.text);
+    // A one-time note, said once (the next save is the new version): up long enough to read (ID-146).
+    else if (loaded.save?.reworked) hud.toast(LEVELS_REWORKED, REWORK_TOAST_MS);
   }
 
-  // A fight isn't saved, and neither is its payout until "Back to build": while one
-  // is on (or its result is up), leaving the page asks first.
-  // The horde-only build saves a horde as soon as it ends: only a fight still on asks.
+  // A fight isn't saved, and a horde is saved as soon as it ends: only a fight still on
+  // makes leaving the page ask first.
   window.addEventListener('beforeunload', (e) => {
-    if (horde && !(HORDE_ONLY && endedAt !== null)) e.preventDefault();
+    if (horde && endedAt === null) e.preventDefault();
   });
 
   // Keys pressed inside the open menu stay in it (menu.ts); Esc opens it when it has
@@ -1626,14 +1483,10 @@ export function start(root: HTMLElement, art: Art): void {
     const act = escapeAction({
       fighting: horde !== null,
       armed: armed !== null,
-      slot: selected !== null,
       defender: selectedDefender !== null,
     });
     if (act === 'disarm') armed = null;
-    else if (act === 'slot') {
-      selected = null;
-      panel?.show(game, selected);
-    } else if (act === 'defender') selectedDefender = null;
+    else if (act === 'defender') selectedDefender = null;
     else if (!e.repeat) menu.open();
   });
   // Esc with the keyboard on a rail button closes the open sheet (a key in the sheet is its
@@ -1659,14 +1512,14 @@ export function start(root: HTMLElement, art: Art): void {
   // phone rail does; a click there would close a lit sheet), and L and H, whose buttons
   // the window covers, do nothing.
   const campKeyTabs: Record<string, (from: HTMLElement) => void> = {
-    [CAMP_KEYS.roster]: (b) => roster?.open(undefined, b),
+    [CAMP_KEYS.roster]: (b) => roster.open(undefined, b),
     [CAMP_KEYS.weapons]: (b) => inventory.open(undefined, b),
-    [CAMP_KEYS.map]: (b) => mapTab?.open(b),
+    [CAMP_KEYS.map]: (b) => mapTab.open(b),
   };
   const campKeyButtons: Record<string, () => HTMLElement | null> = {
     [CAMP_KEYS.roster]: () => root.querySelector(':scope > .roster-button'),
     [CAMP_KEYS.weapons]: () => inventory.button,
-    [CAMP_KEYS.research]: () => researchCenter?.button ?? null,
+    [CAMP_KEYS.research]: () => researchCenter.button,
     [CAMP_KEYS.map]: () => mapOpen,
     [CAMP_KEYS.start]: () => root.querySelector('.hud-start-row > .hud-button'),
   };
@@ -1676,12 +1529,11 @@ export function start(root: HTMLElement, art: Art): void {
     'keydown',
     (e) => {
       // A game no longer on the page (a test's earlier boot) keeps its listener: it stays out.
-      if (!HORDE_ONLY || !root.isConnected || e.repeat || e.ctrlKey || e.metaKey || e.altKey)
-        return;
+      if (!root.isConnected || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const name = fightKeyName(e);
       if (name !== BEST_GUN_KEY && !Object.hasOwn(campKeyButtons, name)) return;
       if (horde && !resultUp()) return;
-      if (intro.isOpen() || menu.isOpen() || researchCenter?.isOpen()) return;
+      if (intro.isOpen() || menu.isOpen() || researchCenter.isOpen()) return;
       if (document.querySelector('.confirm-scrim')) return;
       const t = e.target;
       if (
@@ -1771,7 +1623,7 @@ export function start(root: HTMLElement, art: Art): void {
         ? undefined
         : SPEEDS.find((sp) => SPEED_KEYS[sp] === name);
     if (next && !e.repeat) setSpeed(next);
-    // Horde-only (ID-100): Q and W use the picked skills, left to right as their buttons stand.
+    // Q and W (ID-100) use the picked skills, left to right as their buttons stand.
     const slot = SKILL_KEYS.indexOf(name);
     const skill = horde?.freeSkills ? skillSlots(horde)[slot] : undefined;
     // They aim (Gunship Run: call) on release (ID-232); held for HOLD_MS they toggle that skill's Auto instead.
@@ -1811,9 +1663,7 @@ export function start(root: HTMLElement, art: Art): void {
   // on one of your defenders selects it; with one selected, a click on a post sends it
   // there (a refusal shows as a toast, unless a shambler is under the click). Otherwise
   // a click focuses the shambler under it for every defender, or clears focus and
-  // selection on empty ground. In build mode it opens the slot under it (or closes the
-  // menu), or the part of the panel for the plot under it. Only finite canvas coordinates
-  // reach the hit tests, and only in-range grid slots from `slotAt` reach the core. In a
+  // selection on empty ground. Only finite canvas coordinates reach the hit tests. In a
   // fight nothing is drawn left of the frame, so a click there lands on nothing: an armed
   // skill stays armed. With a skill armed, a press dragged across the field aims it where
   // it lifts (ID-107): a finger sees the area first, slides it onto the crowd, and lets
@@ -1824,7 +1674,7 @@ export function start(root: HTMLElement, art: Art): void {
     endPress(e);
     const aiming = pressed && horde !== null && armed !== null;
     if (!(click || aiming) || !Number.isFinite(e.offsetX) || !Number.isFinite(e.offsetY)) return;
-    const ground = unproject({ sx: e.offsetX, sy: e.offsetY }, cam);
+    const ground = unproject({ sx: e.offsetX, sy: e.offsetY }, fightCam);
     if (horde && ground.x < FIGHT_FRAME.left) return;
     if (horde && armed) {
       // A drag let go off the field keeps the skill armed (ID-107): aim again.
@@ -1864,15 +1714,6 @@ export function start(root: HTMLElement, art: Art): void {
       }
       if (enemyId === null) selectedDefender = null;
       horde = setFocus(horde, enemyId);
-    } else if (panel) {
-      const hit = targetAt(ground.x, ground.y, game.base, plotsOf(game));
-      if (hit && 'plot' in hit) {
-        selected = null;
-        panel.reveal(game, hit.plot.opens);
-      } else {
-        selected = hit?.slot ?? null;
-        panel.show(game, selected);
-      }
     }
   });
   canvas.addEventListener('pointercancel', endPress);
@@ -1943,16 +1784,8 @@ export function start(root: HTMLElement, art: Art): void {
       // The end of the fight or a cooldown puts an armed skill away. A card offer only
       // locks skills for the moment: the pick keeps what was armed armed (ID-159).
       if (armed && !offerHolds(horde) && skillLock(horde, armed) !== null) armed = null;
-      // Start Horde's ease: the camp shows until the clip has slid to the frame's edge.
-      let t = 1;
-      if (ease) {
-        ease.at ??= now;
-        t = (now - ease.at) / EASE_MS;
-        if (t >= 1) ease = null;
-      }
-      cam = ease ? easeCamera(ease.from, fightCam, t) : fightCam;
-      const aim: Aim | null = armed && hover ? { skill: armed, ...unproject(hover, cam) } : null;
-      const edge = project({ x: FIGHT_FRAME.left, y: 0 }, fightCam).sx;
+      const aim: Aim | null =
+        armed && hover ? { skill: armed, ...unproject(hover, fightCam) } : null;
       drawScene(
         ctx,
         art,
@@ -1967,14 +1800,11 @@ export function start(root: HTMLElement, art: Art): void {
             ? {}
             : { ended: endedAt === null ? 0 : (Date.now() - endedAt) / 1000 }),
         },
-        cam,
+        fightCam,
         view,
-        null,
         selectedDefender,
         aim,
         animator,
-        ease ? campView(game) : null,
-        ease ? Math.max(0, t) * edge : null,
         backdropCtx,
       );
       hud.update(horde, armed);
@@ -1984,7 +1814,7 @@ export function start(root: HTMLElement, art: Art): void {
       if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
       if (horde.outcome !== 'fighting' && endedAt === null) {
         endedAt = Date.now();
-        const screen = HORDE_ONLY ? squadScreen(game, horde) : resultScreen(game, horde, endedAt);
+        const screen = squadScreen(game, horde);
         // After a first clear the next new horde is picked; else the same horde again.
         if (screen.picker) picked = screen.picker.value;
         // A win's last kill ends the fight mid-death: its result waits until they have died.
@@ -1993,66 +1823,20 @@ export function start(root: HTMLElement, art: Art): void {
             ? dyingLeft(horde.seed, horde.time, animator.corpses, animator.reduced)
             : 0;
         pendingResult = { screen, at: endedAt + left * 1000 };
-        // Horde-only (ID-066): XP and the new survivor are saved at once, so a reload on
-        // the result screen never loses a win.
-        if (HORDE_ONLY) commit(finishSquadHorde(game, horde));
+        // XP and the new survivor are saved at once, so a reload on the result screen never
+        // loses a win (ID-066).
+        commit(finishSquadHorde(game, horde));
       }
       if (pendingResult && Date.now() >= pendingResult.at) {
         hud.showResult(pendingResult.screen);
         pendingResult = null;
-        if (HORDE_ONLY) refreshPanel();
+        refreshPanel();
         // A Menu, Inventory or Roster open over the last kills unlocks now (ID-156).
         refreshDialogs();
       }
-    } else if (!panel) {
-      // The horde-only build between hordes: the squad on a full wall, waiting to start.
-      if (preview) {
-        drawScene(
-          ctx,
-          art,
-          preview,
-          fightCam,
-          view,
-          null,
-          null,
-          null,
-          animator,
-          null,
-          null,
-          backdropCtx,
-        );
-      }
-    } else {
-      // Someone back from rest or patrol, a free recruit, or the generator burnt a Gas:
-      // save and redraw.
-      const now = Date.now();
-      const settled = recruitArrivals(
-        // Research done may raise the bank's cap: batteries waiting load into the room.
-        settlePatrols(
-          loadBatteries(runGenerator(advanceResearch(recover(game, now), now), now)),
-          now,
-        ),
-        now,
-      );
-      if (settled !== game) {
-        const arrived = settled.roster.filter(
-          (d) => d.id.startsWith('recruit-') && !game.roster.some((r) => r.id === d.id),
-        );
-        if (arrived.length > 0) {
-          panel.notice(recruitNotice(arrived.map((d) => d.name)));
-        }
-        commit(settled);
-        panel.show(game, selected);
-      }
-      // Worked out each frame, so a build, a resize or a still pointer never leaves it stale.
-      const plots = plotsOf(game);
-      const under = hover ? unproject(hover, cam) : null;
-      const target = under ? targetAt(under.x, under.y, game.base, plots) : null;
-      canvas.style.cursor = target ? 'pointer' : '';
-      const overlay = { selected, hover: target, ghosts: ghostsOf(game.base) };
-      const scene = buildScene(game, panel.choice(game));
-      const camp = { fence: fenceTier(game.base), plots };
-      drawScene(ctx, art, scene, cam, view, overlay, null, null, null, camp, null, backdropCtx);
+    } else if (preview) {
+      // Between hordes: the squad on a full wall, waiting to start.
+      drawScene(ctx, art, preview, fightCam, view, null, null, animator, backdropCtx);
     }
     if (debugPanel?.isOpen()) debugPanel.show(debugView());
     requestAnimationFrame(frame);
@@ -2168,45 +1952,8 @@ export function start(root: HTMLElement, art: Art): void {
       },
       reset: () => {
         debugSpeed = null;
-        replaceCamp(newGame(HORDE_ONLY ? 'horde' : 'full', Date.now()));
+        replaceCamp(newGame('horde', Date.now()));
       },
     };
   }
-}
-
-/** The camp around the field, read from the game: its fence's tier and its plots (ID-065). */
-function campView(game: GameState): CampView {
-  return { fence: fenceTier(game.base), plots: plotsOf(game) };
-}
-
-/** The base as build mode shows it: no horde, the start defender on the picked post. */
-function buildScene(game: GameState, choice: { defenderId: string; postId: number } | null): Scene {
-  const { layers, posts, turrets, traps } = layoutOf(game.base);
-  const post = choice ? posts[choice.postId] : undefined;
-  const spec = game.roster.find((d) => d.id === choice?.defenderId);
-  const defenders = post && spec ? [standing(spec, post, 0)] : [];
-  if (post && spec) post.defenderId = spec.id;
-  // The bank as it stands, so build mode shows each turret lit or dark as the next fight starts.
-  return {
-    layers,
-    posts,
-    turrets,
-    traps,
-    energy: game.power.bank,
-    defenders,
-    enemies: [],
-    strikes: [],
-    bullets: [],
-    shots: [],
-    impacts: [],
-    spits: [],
-    bursts: [],
-    grenades: [],
-    focusId: null,
-    time: 0,
-    outcome: 'fighting',
-    fires: [],
-    blasts: [],
-    incoming: [],
-  };
 }

@@ -110,7 +110,7 @@ describe('the goal line on the panel (ID-217)', () => {
   it('reaches the page as one plain-text line', () => {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     h.showResult(squadStart(squadGame(2, 1)));
     const lines = root.querySelectorAll('.debrief-goal');
     expect(lines).toHaveLength(1);
@@ -134,7 +134,7 @@ describe('the goal in the phone shell header (ID-288)', () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === SHORT_TOUCH }));
     const root = document.createElement('div');
     document.body.replaceChildren(root);
-    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+    const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
     h.showResult(squadStart(squadGame(2, 1)));
     const head = root.querySelector<HTMLElement>('.hud-result-head .debrief-goal-head')!;
     expect(head.hidden).toBe(false);

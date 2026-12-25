@@ -1,20 +1,15 @@
 // Angled overhead view of the open field: depth (y) recedes up the screen, height
 // lifts a sprite. Screen units are CSS pixels.
-import type { Base } from '../core/base.ts';
 import { radiusOf } from '../core/hordefield.ts';
 import type { HordeState, Layer, Post } from '../core/hordetypes.ts';
 import {
   COLUMNS,
   ENEMY_RADIUS,
   FIELD,
-  HORDE_ONLY,
-  POST_OFFSET,
   SEGMENT_HEIGHT,
-  SEGMENTS,
   MID_SWAP,
   SQUAD_LINE,
   SQUAD_SPAWN_X,
-  TRAP_STRIP,
   WALK_SPOTS,
   WALL,
 } from '../core/data.ts';
@@ -56,7 +51,7 @@ export interface FrameOptions {
   bottom?: number;
   /** The top HUD's measured height, when it reaches past the bar (the held cards' strip, ID-113). */
   top?: number;
-  /** This build's fight frame unless named. */
+  /** The fight frame unless named. */
   frame?: Frame;
   /** The screen px kept clear on each side; HUD_SPACE unless named. */
   space?: HudSpace;
@@ -92,7 +87,7 @@ export function depthSort<T extends { y: number; x: number }>(items: readonly T[
   return [...items].sort((a, b) => a.y - b.y || b.x - a.x);
 }
 
-/** Drawn sizes of the base pieces in world units, shared by the renderer and `slotAt`. */
+/** Drawn sizes of the base pieces in world units, shared by the renderer and the hit tests. */
 export const PIECE = {
   wall: { height: 40 },
   tower: { halfWidth: 16, halfDepth: 24, height: 50 },
@@ -109,20 +104,6 @@ export const PIECE = {
 /** A shambler's clickable body height (ID-160): about 90% of its sprite, so a head click counts. */
 export const ENEMY_BODY = { height: 38 } as const;
 
-/** Ground shown behind column 0's ground posts at the frame's left edge. */
-const FRAME_GAP = 24;
-
-/**
- * The one fixed world frame every fight shows (ID-064): from just behind column 0's
- * ground posts to the spawn edge, every row and the strip above. The camp's yard and
- * huts are left of it.
- */
-export const FRAME = {
-  left: COLUMNS[0]! + POST_OFFSET.ground - PIECE.ground.halfWidth - FRAME_GAP,
-  right: FIELD.right,
-  top: -MARGIN_Y,
-  bottom: FIELD.height,
-} as const;
 export type Frame = { left: number; right: number; top: number; bottom: number };
 
 /**
@@ -144,8 +125,8 @@ export const SQUAD_FRAME: Frame = {
   bottom: FIELD.height,
 };
 
-/** The frame this build's fights show: the squad's in the horde-only build. */
-export const FIGHT_FRAME: Frame = HORDE_ONLY ? SQUAD_FRAME : FRAME;
+/** The frame fights show. */
+export const FIGHT_FRAME: Frame = SQUAD_FRAME;
 
 /**
  * The camera on the frame for a `view`: zoomed to fit it (the smaller of width fit and
@@ -269,69 +250,8 @@ export function postFloor(layers: readonly Layer[], post: Post): number {
   return (seg ? wallHeight(seg.hp, seg.maxHp) : 0) + PIECE.walk.height;
 }
 
-/** A trap cell sits on the outer layer's strip; its hit names the outermost column. */
-export type SlotWhat = 'segment' | 'tower' | 'ground' | 'trap';
-export interface SlotHit {
-  column: number;
-  row: number;
-  what: SlotWhat;
-}
-
 /** How far behind its footprint (in field `y`) the top of a piece `z` high shows. */
 const lift = (z: number): number => (z * HEIGHT_SCALE) / TILT;
-
-/**
- * The grid slot drawn under ground point `(x, y)`, or null. A built piece also covers
- * its top face, a turret's head included; where pieces overlap, the front one (higher
- * row) wins, as drawn. The wall band is always `'segment'`: a wall-walk post or turret
- * is built from its segment's menu. A trap cell is flat on the ground (design §7).
- */
-export function slotAt(x: number, y: number, base: Base): SlotHit | null {
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-  const postAt = (kind: string, column: number, row: number): boolean =>
-    base.posts.some((p) => p.kind === kind && p.column === column && p.row === row);
-  const turretAt = (kind: string, column: number, row: number): boolean =>
-    base.turrets.some((t) => t.mount === kind && t.column === column && t.row === row);
-  /** How high a slot's tallest mount stands over its floor: a turret's head, else a post. */
-  const mounted = (kind: 'tower' | 'ground' | 'wall-walk', column: number, row: number): number => {
-    const piece = (kind === 'wall-walk' ? PIECE.walk : PIECE[kind]).height;
-    if (turretAt(kind, column, row)) return piece + PIECE.turret.height;
-    return postAt(kind, column, row) ? piece : 0;
-  };
-  let hit: SlotHit | null = null;
-  for (let row = 0; row < SEGMENTS; row++) {
-    const y0 = row * SEGMENT_HEIGHT;
-    const cy = y0 + SEGMENT_HEIGHT / 2;
-    COLUMNS.forEach((wx, column) => {
-      const seg = base.layers.find((l) => l.column === column)?.slots[row];
-      const z = seg ? wallHeight(seg.hp, seg.maxHp) + mounted('wall-walk', column, row) : 0;
-      if (x >= wx && x <= wx + WALL.depth && y >= y0 - lift(z) && y < y0 + SEGMENT_HEIGHT) {
-        hit = { column, row, what: 'segment' };
-      }
-      for (const what of ['tower', 'ground'] as const) {
-        const p = PIECE[what];
-        const top = mounted(what, column, row);
-        if (
-          Math.abs(x - (wx + POST_OFFSET[what])) <= p.halfWidth &&
-          y >= cy - p.halfDepth - lift(top) &&
-          y <= cy + p.halfDepth
-        ) {
-          hit = { column, row, what };
-        }
-      }
-    });
-  }
-  if (
-    !hit &&
-    x >= TRAP_STRIP.x &&
-    x <= TRAP_STRIP.x + TRAP_STRIP.width &&
-    y >= 0 &&
-    y < FIELD.height
-  ) {
-    hit = { column: COLUMNS.length - 1, row: Math.floor(y / SEGMENT_HEIGHT), what: 'trap' };
-  }
-  return hit;
-}
 
 /** Whether a box `z0…z1` high on footprint `(cx ± hw, cy ± hd)` is drawn over ground point `(x, y)`. */
 function covers(

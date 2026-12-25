@@ -45,7 +45,7 @@ Before pushing any branch, audit `main..HEAD` plus the PR description against th
 
 # Identity
 
-- Commit as `Daniel Quach <danielq.engineer@gmail.com>` (repo-local git config, already set). Never commit with a machine-generated identity.
+- Commit as `Daniel Quach <3012542+danhquach@users.noreply.github.com>` (repo-local git config, already set). Never commit with a machine-generated identity.
 
 # Project docs
 

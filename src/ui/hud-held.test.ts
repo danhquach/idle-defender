@@ -17,10 +17,10 @@ import { ART_URLS, CARD_ICON } from './sprites.ts';
 
 const noop = (): void => {};
 
-function mount(squad = true) {
+function mount() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, squad);
+  const hud = createHud(root, noop, noop, noop, noop, noop, noop, noop);
   const strip = root.querySelector<HTMLElement>('.hud-held')!;
   const chips = () => [...strip.querySelectorAll<HTMLButtonElement>('.hud-held-card')];
   const tip = strip.querySelector<HTMLElement>('.hud-held-tip')!;
@@ -318,14 +318,6 @@ describe('the held cards strip (ID-113)', () => {
     root.querySelector<HTMLElement>('.hud-result')!.hidden = false;
     hud.update(s);
     expect(strip.hidden).toBe(true);
-  });
-
-  it('never shows in the full game, whose top bar is laid out for other things', () => {
-    const { hud, strip, chips } = mount(false);
-    hud.update(holding({ ricochet: 1 }));
-    expect(strip.hidden).toBe(true);
-    expect(chips()).toEqual([]);
-    expect(hud.topSpace()).toBe(0);
   });
 
   it('puts its own chips back after measuring the space it needs', () => {

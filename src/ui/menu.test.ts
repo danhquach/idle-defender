@@ -12,7 +12,6 @@ import { NOW, oldStock, prePatrol, preStats } from '../storage/testing.ts';
 import { escapeAction, frameStep } from './app.ts';
 import { TRAIT_ROWS } from './statlines.ts';
 import { versionText } from './version.ts';
-import { FIELD_GREW, LEVELS_REWORKED } from './build.ts';
 import {
   CONTROLS,
   createMenu,
@@ -28,6 +27,8 @@ import {
   readCode,
   SAVE_STATUS,
   type MenuOptions,
+  FIELD_GREW,
+  LEVELS_REWORKED,
 } from './menu.ts';
 
 function setup(over: Partial<MenuOptions> & { fighting?: boolean; game?: GameState } = {}) {
@@ -152,15 +153,13 @@ describe('readCode', () => {
 });
 
 describe('Esc and the frame step (app.ts)', () => {
-  const s = { fighting: false, armed: false, slot: false, defender: false };
+  const s = { fighting: false, armed: false, defender: false };
   it('Esc cancels first, in order, and opens the menu only with nothing to cancel', () => {
     expect(escapeAction({ ...s, fighting: true, armed: true, defender: true })).toBe('disarm');
     expect(escapeAction({ ...s, fighting: true, defender: true })).toBe('defender');
-    expect(escapeAction({ ...s, slot: true })).toBe('slot');
     expect(escapeAction(s)).toBe('menu');
     expect(escapeAction({ ...s, fighting: true })).toBe('menu');
-    // A stale slot in a fight, or a skill in build mode, doesn't stop the menu.
-    expect(escapeAction({ ...s, fighting: true, slot: true })).toBe('menu');
+    // A skill armed between hordes doesn't stop the menu.
     expect(escapeAction({ ...s, armed: true, defender: true })).toBe('menu');
   });
 
@@ -395,7 +394,7 @@ describe('the Menu', () => {
     expect(fresh).toEqual([]);
   });
 
-  it('build mode: no Paused chip, Close, and the actions are on', () => {
+  it('between hordes: no Paused chip, Close, and the actions are on', () => {
     const { menuButton, dialog, button, tab } = setup();
     menuButton.click();
     expect(dialog.querySelector<HTMLElement>('.menu-chip')!.hidden).toBe(true);

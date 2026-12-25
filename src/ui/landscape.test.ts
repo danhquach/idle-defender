@@ -306,8 +306,6 @@ describe('page.css and the page keep step with the module', () => {
     expect(app).toMatch(/const paused = [^;]*turnPrompt\.showing\(\)/);
     expect(app).toMatch(/onDone: \(\) => \{\s*(?:\/\/[^\n]*\n\s*)*goLandscape\(window\);/);
     // The Start tap does it too (ID-279): a player who left full screen is put back.
-    expect(app).toMatch(
-      /\(\) => \{\s*(?:\/\/[^\n]*\n\s*)*goLandscape\(window\);\s*if \(HORDE_ONLY\) \{\s*squadNext\(\);/,
-    );
+    expect(app).toMatch(/\(\) => \{\s*(?:\/\/[^\n]*\n\s*)*goLandscape\(window\);\s*squadNext\(\);/);
   });
 });

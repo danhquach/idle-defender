@@ -188,7 +188,7 @@ describe('Howl (ID-340)', () => {
       const anim = new Animator();
       anim.reduced = reduced;
       const m = paint();
-      drawScene(m.r.ctx, m.r.art, scene('howl'), CAM, VIEW, null, null, null, anim);
+      drawScene(m.r.ctx, m.r.art, scene('howl'), CAM, VIEW, null, null, anim);
       return m
         .coloured(WIND_COLOUR.howl)
         .slice(1)
@@ -455,12 +455,12 @@ describe('Wind-up poses (ID-340)', () => {
     const sc = { ...(s as unknown as Scene), time: 4.5 };
     const m = paint();
     anim.observe({ ...sc, shots: [], defenders: [] });
-    drawScene(m.r.ctx, m.r.art, sc, CAM, VIEW, null, null, null, anim);
+    drawScene(m.r.ctx, m.r.art, sc, CAM, VIEW, null, null, anim);
     expect([...anim.held.keys()]).toEqual([prey.id]);
     // The grab is cancelled: its spot is dropped on the next frame.
     delete boss.horror!.grab;
     const later = { ...sc, time: 4.6 };
-    drawScene(m.r.ctx, m.r.art, later, CAM, VIEW, null, null, null, anim);
+    drawScene(m.r.ctx, m.r.art, later, CAM, VIEW, null, null, anim);
     expect(anim.held.size).toBe(0);
     // A new fight (the clock runs back) starts empty.
     anim.held.set(99, { x: 1, y: 1, dx: 0, dy: 0 });

@@ -1,10 +1,9 @@
 // HUD over the canvas: status bar, the "camp is falling" warning, the 1-of-3 card
-// panel, the replacement panel, the result panel, the horde
-// cash shop row with the active skills, the commander's perks and Second Look's
+// panel, the replacement panel, the result panel, the row of
+// active skills, the commander's perks and Second Look's
 // reroll, and a short toast (refused moves).
 // Text reaches the page only through textContent. The panels' content builders live in the
 // hud*.ts modules (docs/architecture.md, In-fight HUD); createHud wires them to the page.
-import { campAfterPick, roomLock, type CampChoice } from '../core/camp.ts';
 import {
   AMMO_CARDS,
   bansLeft,
@@ -13,33 +12,15 @@ import {
   UPGRADE_IDS,
   UPGRADES,
 } from '../core/cards.ts';
-import {
-  BOSSES,
-  HORDE_ONLY,
-  SHOP,
-  SHOP_ITEMS,
-  SKILL_IDS,
-  SQUAD_SKILLS,
-  SKILLS,
-  type ShopItem,
-  type SkillId,
-} from '../core/data.ts';
+import { BOSSES, SKILL_IDS, SQUAD_SKILLS, type SkillId } from '../core/data.ts';
 import { bossHorde } from '../core/hordeboss.ts';
 import { repairsLeft } from '../core/hordelookup.ts';
 import type { Card, HordeState, UpgradeId } from '../core/hordetypes.ts';
 import { type KitSlot } from '../core/hordeonly.ts';
 import { localOf, MODES, modeOf, type Mode } from '../core/modes.ts';
 import { replacePosts } from '../core/replace.ts';
-import {
-  lockText,
-  hordeName,
-  SHOP_NAME,
-  ACTIVE_SKILL_NAME,
-  MODE_NAME,
-  KIT_NONE,
-} from './text/index.ts';
+import { hordeName, ACTIVE_SKILL_NAME, MODE_NAME, KIT_NONE } from './text/index.ts';
 import { type InjuryBand, type PowerBand } from '../core/squadpower.ts';
-import { horrorAbility } from '../core/waves.ts';
 import { SPEEDS, type Speed } from '../storage/settings.ts';
 import { setVariant } from './kit.ts';
 import { createAutoPill, type AutoPill } from './hudauto.ts';
@@ -56,7 +37,6 @@ import {
   CARD_ICON,
   ENEMY_ART,
   REPAIRS_ICON,
-  SHOP_ICON,
   SKILL_ICON,
   type ArtId,
 } from './sprites.ts';
@@ -89,7 +69,6 @@ import {
   type HordeChoice,
   type Debrief,
   BEST_GUN_KEY,
-  type CampScreen,
   SKIP_TITLE,
   TOAST_MS,
   AIM_HELD_PROMPT,
@@ -108,9 +87,7 @@ import {
   swapNote,
   SWAP_NOTE,
   xpBar,
-  statusText,
   fallingText,
-  shopButtons,
   skillButtons,
   repairsButton,
   offerHolds,
@@ -140,14 +117,6 @@ import {
   heldCards,
   momentumLeft,
 } from './hudcards.ts';
-import { campPickText, survivorText } from './hudresult.ts';
-
-/**
- * The base view's start button: "Start Horde 10 · Boss horde" for a boss horde. The Horde
- * panel's picker names no boss on its button.
- */
-export const startLabel = (hordeNumber: number): string =>
-  `Start Horde ${hordeNumber}${horrorAbility(hordeNumber) ? ' · Boss horde' : ''}`;
 
 /**
  * The injury band in words (ID-155), beside its colour so colour is never the only cue. Since
@@ -218,13 +187,9 @@ export function createHud(
   onDone: () => void,
   onReplace: (defenderId: string, postId: number) => void,
   onSkip: () => void,
-  onBuy: (item: ShopItem) => void,
   onArm: (skill: SkillId) => void,
   onOffer: (act: OfferAct) => void,
-  onCampPick: (choice: CampChoice) => void,
   onSpeed: (speed: Speed) => void,
-  /** The horde-only build's HUD (ID-066): the minimal top bar with the XP bar, no shop row. */
-  squad: boolean = HORDE_ONLY,
 ): {
   update(state: HordeState, armed?: SkillId | null): void;
   speed(speed: Speed, paused: boolean): void;
@@ -328,8 +293,8 @@ export function createHud(
   topSpace(): number;
 } {
   const hud = el('div', 'hud');
-  const bar = el('div', squad ? 'hud-bar hud-fight-bar hud-corner-bar' : 'hud-bar hud-fight-bar');
-  // The horde-only fight corner (ID-098, layout B): a square horde badge, and beside it one
+  const bar = el('div', 'hud-bar hud-fight-bar hud-corner-bar');
+  // The fight corner (ID-098, layout B): a square horde badge, and beside it one
   // panel with the wave, the fight's level and XP bar, and Squad Power against Recommended.
   const corner = el('div', 'hud-corner');
   const badge = el('div', 'hud-badge');
@@ -378,8 +343,7 @@ export function createHud(
   powerRow.hidden = true;
   cornerPanel.append(waveRow, xpRow, powerRow);
   corner.append(badge, cornerPanel);
-  corner.hidden = !squad;
-  bar.append(...(squad ? [corner] : []));
+  bar.append(corner);
   // Squad Power and Recommended Power for the fight under way, set by the app at its start.
   let fightLine: PowerLine | null = null;
   const showFightPower = (): void => {
@@ -491,7 +455,7 @@ export function createHud(
   replace.hidden = true;
   const result = el('div', 'hud-panel hud-result');
   const resultTitle = el('h2', 'hud-result-title');
-  // The horde-only panel's header (ID-196, ID-200): the title, the numbers on one line
+  // The panel's header (ID-196, ID-200): the title, the numbers on one line
   // (waves, Scrap, XP), then a row of small tags for what happened, with "Details".
   const headStats = el('p', 'debrief-stats');
   // A list, so a screen reader parts the numbers instead of running them together.
@@ -503,12 +467,10 @@ export function createHud(
   headGoal.hidden = true;
   const resultHead = el('div', 'hud-result-head');
   resultHead.append(resultTitle, headStats, headGoal, headChips);
-  const resultList = el('ul', 'hud-result-list');
   const picker = el('div', 'hud-picker');
-  const campPicker = el('div', 'hud-picker');
-  // The body between the header and the footer: on the horde-only panel, the part that scrolls.
+  // The body between the header and the footer: the part that scrolls.
   const resultBody = el('div', 'hud-result-scroll');
-  resultBody.append(resultList, picker, campPicker);
+  resultBody.append(picker);
   // The body fades out at its foot while more is below it (ID-200): a card cut off at the
   // edge reads as "scroll for more", not as something lying under the footer.
   const drawMore = (): void => {
@@ -574,16 +536,16 @@ export function createHud(
   }
   const back = el('button', 'hud-button');
   back.type = 'button';
-  // Start Horde's key (ID-322), horde-only: the cap rides after the label, kept by each redraw.
-  const startCap = squad ? campKeyCap(document, CAMP_KEYS.start) : null;
-  if (startCap) back.setAttribute('aria-keyshortcuts', CAMP_KEYS.start);
+  // Start Horde's key (ID-322): the cap rides after the label, kept by each redraw.
+  const startCap = campKeyCap(document, CAMP_KEYS.start);
+  back.setAttribute('aria-keyshortcuts', CAMP_KEYS.start);
   const backText = (text: string): void => {
-    back.replaceChildren(text, ...(startCap ? [startCap] : []));
-    if (startCap) back.title = `${text} (${CAMP_KEYS.start})`;
+    back.replaceChildren(text, startCap);
+    back.title = `${text} (${CAMP_KEYS.start})`;
   };
   back.addEventListener('click', () => {
     // Hide at once so a double click can't finish the same horde twice.
-    if (result.hidden || back.disabled) return;
+    if (result.hidden) return;
     if (leaving) return;
     // Asked first (ID-150: someone still asking to join); a no keeps the panel up.
     const ok = canLeave();
@@ -597,7 +559,7 @@ export function createHud(
       (yes) => {
         leaving = false;
         // The panel may have gone, or the button been locked, while the question was up.
-        if (yes && !result.hidden && !back.disabled) finishLeave();
+        if (yes && !result.hidden) finishLeave();
       },
       () => {
         leaving = false;
@@ -610,7 +572,7 @@ export function createHud(
   }
   let leaving = false;
   let canLeave: () => boolean | Promise<boolean> = () => true;
-  // The button sits in a footer: a horde-only panel pins it (ID-067). Two columns (ID-200):
+  // The button sits in a footer: the panel pins it (ID-067). Two columns (ID-200):
   // the next horde's card (the picker, its power meter and readiness), then the difficulty
   // and the skills over the button (ID-299).
   const foot = el('div', 'hud-result-foot');
@@ -682,9 +644,6 @@ export function createHud(
     item.button.disabled = b.disabled;
     item.button.title = b.reason;
   };
-  const shopItems = SHOP_ITEMS.map((item) =>
-    iconButton('hud-button hud-shop-item', SHOP_ICON[item], () => onBuy(item)),
-  );
   const autoPills: Partial<Record<SkillId, AutoPill>> = {};
   const skillItems = SKILL_IDS.map((skill) => {
     const item = iconButton('hud-button hud-shop-item hud-skill', SKILL_ICON[skill], (e) => {
@@ -697,7 +656,7 @@ export function createHud(
       }
       onArm(skill);
     });
-    // The horde-only build's key for it (ID-100); empty, and so hidden, in the full game.
+    // Its key (ID-100); hidden on a fight that has none for it.
     const key = el('kbd', 'menu-key hud-skill-key');
     key.hidden = true;
     item.button.append(key);
@@ -751,31 +710,15 @@ export function createHud(
   // Its tallest look, so the bar's measured height (`bottomSpace`) covers it.
   repairsItem.label.textContent = 'Field Repairs · used';
   setVariant(repairsItem.button, 'secondary', '');
-  // In the horde-only build only the picked skills show, and no cash shop (ID-066, ID-100).
-  if (squad) for (const item of shopItems) item.button.hidden = true;
-  // Each button starts in its tallest look (name · cost, locked with its note), so the
-  // bar's measured height (`bottomSpace`) covers any fight's before the first update,
-  // which redraws every button. The HUD stays hidden until then.
-  const rest = [
-    ...SHOP_ITEMS.map((i) => ({ name: SHOP_NAME[i], cost: SHOP[i].cost })),
-    ...SKILL_IDS.map((k) => ({ name: ACTIVE_SKILL_NAME[k], cost: SKILLS[k].cost })),
-  ];
-  [...shopItems, ...skillItems].forEach((item, i) => {
-    item.label.textContent = `${rest[i]!.name} · `;
-    item.cost.textContent = String(rest[i]!.cost);
-    setVariant(item.button, 'locked', LOCKED_NOTE);
+  // Each skill button starts in its tallest look (name and key, ID-100), so the bar's
+  // measured height (`bottomSpace`) covers any fight's before the first update, which
+  // redraws every button. The HUD stays hidden until then.
+  skillItems.forEach((item, i) => {
+    item.label.textContent = ACTIVE_SKILL_NAME[SKILL_IDS[i]!];
+    item.key.textContent = SKILL_KEYS[0]!;
+    item.key.hidden = false;
+    setVariant(item.button, 'secondary', '');
   });
-  // The horde-only build's skills are never locked or paid for: their tallest look is
-  // the name and a key (ID-100).
-  if (squad) {
-    for (const item of skillItems) {
-      item.label.textContent = item.label.textContent!.replace(' · ', '');
-      item.cost.textContent = '';
-      item.key.textContent = SKILL_KEYS[0]!;
-      item.key.hidden = false;
-      setVariant(item.button, 'secondary', '');
-    }
-  }
   // The upgrade cards held this horde (ID-113), under the corner: one chip each, its
   // level on it; hovering, focusing or tapping one shows its name and effect below.
   const held = el('div', 'hud-held');
@@ -1749,66 +1692,6 @@ export function createHud(
     }
   }
 
-  /**
-   * The camp's level-up offers, oldest first, one at a time; each pick goes out through
-   * `onCampPick`. "Back to build" waits until none is left.
-   */
-  function campBlock(camp: CampScreen): void {
-    const offer = camp.offers[0];
-    back.disabled = offer !== undefined;
-    if (!offer) {
-      campPicker.replaceChildren();
-      return;
-    }
-    const more = camp.offers.length > 1 ? ` (${camp.offers.length} to pick)` : '';
-    const row = el('div', 'hud-card-row');
-    const choose = (choice: CampChoice, button: HTMLButtonElement): void => {
-      button.addEventListener('click', () => {
-        if (result.hidden || button.disabled) return;
-        const r = campAfterPick(camp, choice);
-        if (!r.ok) return;
-        onCampPick(choice);
-        const room =
-          choice === 'join'
-            ? { people: camp.room.people - 1, weapons: camp.room.weapons - 1 }
-            : camp.room;
-        campBlock({ ...r.camp, room });
-        (campPicker.querySelector<HTMLButtonElement>('button:enabled') ?? back).focus({
-          preventScroll: true,
-        });
-      });
-      row.append(button);
-    };
-    for (const id of offer.picks) {
-      const button = el('button', 'hud-card hud-card-camp');
-      button.type = 'button';
-      button.append(el('span', 'hud-card-title', campPickText(camp, id)));
-      choose(id, button);
-    }
-    if (offer.survivor) {
-      // A survivor wants to join (design §11): taking a pick instead turns them away.
-      const button = el('button', 'hud-card hud-card-camp');
-      button.type = 'button';
-      button.append(
-        el('span', 'hud-card-title', `Survivor wants to join: ${survivorText(offer.survivor)}`),
-      );
-      const lock = lockText(roomLock(camp.room));
-      if (lock !== null) {
-        button.disabled = true;
-        button.append(el('span', 'hud-card-body', lock));
-      }
-      choose('join', button);
-      // With no pick left to take instead, turning them away answers the offer.
-      if (offer.picks.length === 0) {
-        const away = el('button', 'hud-card hud-card-camp');
-        away.type = 'button';
-        away.append(el('span', 'hud-card-title', `Turn ${offer.survivor.name} away`));
-        choose('away', away);
-      }
-    }
-    campPicker.replaceChildren(el('h3', 'hud-pick-heading', `Camp level up: pick one${more}`), row);
-  }
-
   function showOffer(offer: Card[], state: HordeState, refocus?: 'ban'): void {
     // A redraw under the keyboard keeps it on the button it used (ID-210).
     const focused = refocus ?? (cards.contains(document.activeElement) ? focusName() : undefined);
@@ -1918,10 +1801,9 @@ export function createHud(
     bottomSpace() {
       const was = hud.hidden;
       hud.hidden = false;
-      // Horde-only (ID-100): measured with the most skills a pick holds showing, so the
+      // Measured with the most skills a pick holds showing, so the
       // fight frame is the same whatever is picked and whether or not a screen is up. The
-      // cash shop's buttons stay hidden (never shown in this build), and the aim caption
-      // shows only while a skill is armed; everything is put back as it was.
+      // aim caption shows only while a skill is armed; everything is put back as it was.
       const shopWas = shop.hidden;
       const skillsWere = skillItems.map((s) => s.button.hidden);
       // The Airstrike's wrapper (ID-232) shows with its button; the Auto pill sits on the
@@ -1931,12 +1813,10 @@ export function createHud(
       // So does Field Repairs (ID-231), which shows once a Repair Crew pick leaves a charge.
       const repairsWas = repairsItem.button.hidden;
       repairsItem.button.hidden = false;
-      if (squad) {
-        shop.hidden = false;
-        skillItems.forEach((s, i) => (s.button.hidden = i >= SQUAD_SKILLS.max));
-        strikeWrap.hidden = SKILL_IDS.indexOf('airstrike') >= SQUAD_SKILLS.max;
-        gunshipWrap.hidden = SKILL_IDS.indexOf('gunship') >= SQUAD_SKILLS.max;
-      }
+      shop.hidden = false;
+      skillItems.forEach((s, i) => (s.button.hidden = i >= SQUAD_SKILLS.max));
+      strikeWrap.hidden = SKILL_IDS.indexOf('airstrike') >= SQUAD_SKILLS.max;
+      gunshipWrap.hidden = SKILL_IDS.indexOf('gunship') >= SQUAD_SKILLS.max;
       const box = shop.getBoundingClientRect();
       shop.hidden = shopWas;
       skillItems.forEach((s, i) => (s.button.hidden = skillsWere[i]!));
@@ -1948,7 +1828,6 @@ export function createHud(
       return box.height > 0 ? window.innerHeight - box.top : 0;
     },
     topSpace() {
-      if (!squad) return 0;
       // A chip for each card one horde can hold (one ammo card), laid out but never
       // painted, then the strip is put back as it was.
       const was = hud.hidden;
@@ -2005,70 +1884,65 @@ export function createHud(
       }, ms);
     },
     update(state, armed = null) {
-      if (squad) {
-        const status = squadStatus(state);
-        if (corner.title !== status) corner.title = status;
-        const num = String(localOf(state));
-        if (badgeNum.textContent !== num) badgeNum.textContent = num;
-        // The mode names the horde (ID-267): "Nightmare" over the number.
-        const modeName = MODE_NAME[modeOf(state)];
-        if (badgeLabel.textContent !== modeName) badgeLabel.textContent = modeName;
-        badge.classList.toggle('hud-badge-boss-on', bossHorde(state));
-        badge.setAttribute(
-          'aria-label',
-          `${hordeName(modeOf(state), localOf(state))}${bossHorde(state) ? ', boss horde' : ''}`,
-        );
-        // A swarm wave reads "Swarm" in red, in words too so it's never colour alone (ID-121).
-        const swarmOn = swarmMarker(state);
-        // The clock (ID-339): the corner is only ever the squad's fight.
-        const clock = state.timed !== undefined;
-        const wave = clockLine(state, swarmOn, isShortTouch(window));
-        if (waveLine.textContent !== wave) waveLine.textContent = wave;
-        const overtime = clock && clockOut(state);
-        waveLine.classList.toggle('hud-corner-wave-swarm', swarmOn && !overtime);
-        waveLine.classList.toggle('hud-corner-wave-overtime', overtime);
-        clockBar.hidden = !clock;
-        if (clock) {
-          const f = clockFill(state);
-          const width = `${((100 * f.value) / f.max).toFixed(1)}%`;
-          if (clockFillEl.style.width !== width) clockFillEl.style.width = width;
-          clockBar.classList.toggle('hud-corner-clock-out', overtime);
-          const set = (name: string, value: string): void => {
-            if (clockBar.getAttribute(name) !== value) clockBar.setAttribute(name, value);
-          };
-          set('aria-valuemax', String(f.max));
-          set('aria-valuenow', String(Math.floor(f.value)));
-          set('aria-label', clockLabel(state));
-        }
-        const swaps = swapsLeftCount(state);
-        swapsChip.hidden = swaps === null;
-        if (swaps !== null) {
-          const n = String(swaps);
-          if (swapsNum.data !== n) swapsNum.data = n;
-        }
-        // Fight time holds it while paused; real time keeps it readable at 3× and 5×.
-        const fresh = swapNote(state);
-        const at = performance.now();
-        if (fresh !== null) {
-          if (fresh !== noteShown) noteAt = at;
-          noteShown = fresh;
-        } else if (state.outcome !== 'fighting' || at - noteAt >= SWAP_NOTE.realMs) {
-          noteShown = null;
-        }
-        swapNoteEl.hidden = noteShown === null;
-        if (noteShown !== null && swapNoteEl.textContent !== noteShown) {
-          swapNoteEl.textContent = noteShown;
-        }
-        const x = xpBar(state);
-        xpMeter.hidden = x.done === true;
-        if (xpLabel.textContent !== x.text) xpLabel.textContent = x.text;
-        xpMeter.max = x.max;
-        xpMeter.value = x.value;
-        xpMeter.setAttribute('aria-label', x.label);
-      } else {
-        const status = statusText(state);
-        if (bar.textContent !== status) bar.textContent = status;
+      const status = squadStatus(state);
+      if (corner.title !== status) corner.title = status;
+      const num = String(localOf(state));
+      if (badgeNum.textContent !== num) badgeNum.textContent = num;
+      // The mode names the horde (ID-267): "Nightmare" over the number.
+      const modeName = MODE_NAME[modeOf(state)];
+      if (badgeLabel.textContent !== modeName) badgeLabel.textContent = modeName;
+      badge.classList.toggle('hud-badge-boss-on', bossHorde(state));
+      badge.setAttribute(
+        'aria-label',
+        `${hordeName(modeOf(state), localOf(state))}${bossHorde(state) ? ', boss horde' : ''}`,
+      );
+      // A swarm wave reads "Swarm" in red, in words too so it's never colour alone (ID-121).
+      const swarmOn = swarmMarker(state);
+      // The clock (ID-339): the corner is only ever the squad's fight.
+      const clock = state.timed !== undefined;
+      const wave = clockLine(state, swarmOn, isShortTouch(window));
+      if (waveLine.textContent !== wave) waveLine.textContent = wave;
+      const overtime = clock && clockOut(state);
+      waveLine.classList.toggle('hud-corner-wave-swarm', swarmOn && !overtime);
+      waveLine.classList.toggle('hud-corner-wave-overtime', overtime);
+      clockBar.hidden = !clock;
+      if (clock) {
+        const f = clockFill(state);
+        const width = `${((100 * f.value) / f.max).toFixed(1)}%`;
+        if (clockFillEl.style.width !== width) clockFillEl.style.width = width;
+        clockBar.classList.toggle('hud-corner-clock-out', overtime);
+        const set = (name: string, value: string): void => {
+          if (clockBar.getAttribute(name) !== value) clockBar.setAttribute(name, value);
+        };
+        set('aria-valuemax', String(f.max));
+        set('aria-valuenow', String(Math.floor(f.value)));
+        set('aria-label', clockLabel(state));
       }
+      const swaps = swapsLeftCount(state);
+      swapsChip.hidden = swaps === null;
+      if (swaps !== null) {
+        const n = String(swaps);
+        if (swapsNum.data !== n) swapsNum.data = n;
+      }
+      // Fight time holds it while paused; real time keeps it readable at 3× and 5×.
+      const fresh = swapNote(state);
+      const at = performance.now();
+      if (fresh !== null) {
+        if (fresh !== noteShown) noteAt = at;
+        noteShown = fresh;
+      } else if (state.outcome !== 'fighting' || at - noteAt >= SWAP_NOTE.realMs) {
+        noteShown = null;
+      }
+      swapNoteEl.hidden = noteShown === null;
+      if (noteShown !== null && swapNoteEl.textContent !== noteShown) {
+        swapNoteEl.textContent = noteShown;
+      }
+      const x = xpBar(state);
+      xpMeter.hidden = x.done === true;
+      if (xpLabel.textContent !== x.text) xpLabel.textContent = x.text;
+      xpMeter.max = x.max;
+      xpMeter.value = x.value;
+      xpMeter.setAttribute('aria-label', x.label);
       const bars = bossBars(state);
       boss.hidden = bars.length === 0;
       bossRows.forEach((r, i) => {
@@ -2102,7 +1976,6 @@ export function createHud(
       const falling = fallingText(state);
       if (warning.textContent !== falling) warning.textContent = falling;
       warning.hidden = falling === '';
-      shopButtons(state).forEach((b, i) => showButton(shopItems[i]!, b));
       const skills = skillButtons(state, armed);
       skills.forEach((b, i) => {
         const item = skillItems[i]!;
@@ -2159,22 +2032,19 @@ export function createHud(
       const prompt = !aiming ? '' : offerHolds(state) ? AIM_HELD_PROMPT : AIM_PROMPT[aiming.skill];
       if (aimCaption.textContent !== prompt) aimCaption.textContent = prompt;
       aimCaption.hidden = !aiming;
-      // Horde-only (ID-100): the skill row waits under the start or result screen.
-      if (squad) shop.hidden = !result.hidden;
-      // The cards held (ID-113): redrawn the moment a pick or an ammo swap changes them;
-      // never built in the full game, which doesn't show them.
+      // The skill row waits under the start or result screen (ID-100).
+      shop.hidden = !result.hidden;
+      // The cards held (ID-113): redrawn the moment a pick or an ammo swap changes them.
       // A running Field Repairs cost (ID-137) redraws it each second of its countdown.
-      const heldKey = squad
-        ? JSON.stringify([
-            state.taken.map((id) => [id, state.cardLevels[id]]),
-            // An add-on (ID-350) shows on its held card's chip.
-            state.addOn ?? null,
-            Math.ceil(repairsLeft(state)),
-            // Adrenaline's boost (ID-245): its size and each second of its countdown.
-            rushLive(state),
-          ])
-        : '';
-      const heldHidden = !squad || state.taken.length === 0 || !result.hidden;
+      const heldKey = JSON.stringify([
+        state.taken.map((id) => [id, state.cardLevels[id]]),
+        // An add-on (ID-350) shows on its held card's chip.
+        state.addOn ?? null,
+        Math.ceil(repairsLeft(state)),
+        // Adrenaline's boost (ID-245): its size and each second of its countdown.
+        rushLive(state),
+      ]);
+      const heldHidden = state.taken.length === 0 || !result.hidden;
       const heldRedraw = heldKey !== heldShown;
       if (heldRedraw) {
         heldShown = heldKey;
@@ -2186,7 +2056,7 @@ export function createHud(
       }
       // Momentum's kills left (ID-245) change with every kill: set in place, never a row
       // rebuild; its chip flashes for a moment after a reload.
-      if (squad && !heldHidden && state.taken.includes('momentum')) {
+      if (!heldHidden && state.taken.includes('momentum')) {
         const chip = chipOf('momentum');
         const badge = chip?.querySelector('.hud-held-badge');
         const left = String(momentumLeft(state));
@@ -2267,25 +2137,21 @@ export function createHud(
     showResult(screen) {
       const d = screen.debrief;
       resultTitle.textContent = screen.title;
-      result.classList.toggle('hud-debrief', d !== undefined);
-      if (d) result.dataset.kind = d.kind;
-      else delete result.dataset.kind;
-      // A debrief lays its lines out itself; anything else is the plain list.
-      resultList.hidden = d !== undefined;
-      resultList.replaceChildren(...(d ? [] : screen.lines.map((line) => el('li', '', line))));
+      result.classList.add('hud-debrief');
+      result.dataset.kind = d.kind;
       joinAnswers = [];
       joinBox.removeAttribute('data-asking');
-      back.classList.toggle('btn-primary', d !== undefined);
-      drawHead(d?.chips ?? [], (d?.notes ?? []).length > 0);
-      const goalUp = d?.goal !== undefined && isShortTouch(window);
+      back.classList.add('btn-primary');
+      drawHead(d.chips, (d.notes ?? []).length > 0);
+      const goalUp = d.goal !== undefined && isShortTouch(window);
       headGoal.hidden = !goalUp;
       headGoal.textContent = goalUp ? d.goal! : '';
       shownDrop = null;
-      shownAutoGuns = d?.autoGuns ?? null;
-      picker.replaceChildren(...(d ? debriefBlock(d) : []));
+      shownAutoGuns = d.autoGuns ?? null;
+      picker.replaceChildren(...debriefBlock(d));
       // The offer line (ID-150) is the body's first card (ID-200): on screen without
       // scrolling, and nothing scrolls under it. Kept across redraws; `showJoin` fills it.
-      if (d?.join) resultBody.prepend(joinBox);
+      if (d.join) resultBody.prepend(joinBox);
       else joinBox.remove();
       // A new screen starts scannable: its details closed (ID-186).
       setDetails(false);
@@ -2293,9 +2159,8 @@ export function createHud(
       drawPicker(screen.picker);
       drawSkills(screen.skills);
       drawKit(screen.kit);
-      campBlock(screen.camp);
       result.hidden = false;
-      if (squad) shop.hidden = true;
+      shop.hidden = true;
       // The next fight starts with every skill ready: no pulse carried over from this one.
       for (const item of skillItems) item.cooling = false;
       // A new screen starts at its top, not where the last one was scrolled to.
@@ -2303,9 +2168,7 @@ export function createHud(
       resultBody.scrollTop = 0;
       drawMore();
       // Without scrolling: the footer's button would pull the panel past the drop tile.
-      (campPicker.querySelector<HTMLButtonElement>('button:enabled') ?? back).focus({
-        preventScroll: true,
-      });
+      back.focus({ preventScroll: true });
     },
     onHordePick(handler) {
       onPickHorde = handler;

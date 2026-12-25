@@ -20,9 +20,6 @@
   --color-surface: #24262a;
   --color-surface-hover: #2d3035;
   --color-surface-active: #363a40;
-  --color-map: #2a2925;
-  --color-map-icon: #4a473f;
-  --color-map-camp: #4d4a40;
   --color-bar-bg: rgb(21 23 26 / 75%);
   --color-label-bg: rgb(21 23 26 / 85%);
   --color-toast-bg: rgb(21 23 26 / 88%);
@@ -48,7 +45,6 @@
   /* The accent as a wash: the selected Roster card's fill (ID-180). */
   --color-accent-soft: rgb(201 185 143 / 18%);
   --color-focus: #e0d9c8;
-  --color-route-picked: #fff8e6;
 
   /* Text */
   --color-text: #d8d4cc;
@@ -170,8 +166,8 @@
   --color-gun-rim: rgb(240 236 224 / 85%);
   --slot-size: 64px;
 
-  /* Type scale: display sizes for titles and big numbers (first used by the top bar and
-     build panel, ID-058 on), body sizes for the rest. */
+  /* Type scale: display sizes for titles and big numbers (first used by the top bar,
+     ID-058 on), body sizes for the rest. */
   --font-body: system-ui, sans-serif;
   --font-display: system-ui, sans-serif;
   --font-title: 'Long Hold Title', var(--font-display);
@@ -1031,104 +1027,10 @@ button[data-card='tar-moat'] .hud-held-icon,
 
 .hud[hidden],
 .hud-bar[hidden],
-.hud-shop[hidden],
-.build-panel[hidden] {
+.hud-shop[hidden] {
   display: none;
 }
 
-.build-panel {
-  position: absolute;
-  top: 48px;
-  right: 12px;
-  display: flex;
-  flex-direction: column;
-  width: 280px;
-  /* One height for every tab and view, so Start Horde in the footer never moves. */
-  height: calc(100% - 80px);
-  /* Only a window too short for the body's minimum scrolls the whole panel. */
-  overflow-y: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-panel-bg);
-  box-sizing: border-box;
-}
-
-/* The tabs and the footer keep their height; only the body between them scrolls (ID-059). */
-.build-tabs {
-  flex: none;
-}
-
-.build-body {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  gap: var(--space-14);
-  min-height: 120px;
-  padding: var(--space-16);
-  overflow-y: auto;
-}
-
-/* The locked research row is a disclosure, not a purchase: no box, an arrow that turns. */
-.build-option.build-more {
-  /* The arrow stays beside the label; a long label wraps on its own. */
-  flex-wrap: nowrap;
-  border-style: dashed;
-  background: none;
-  color: var(--color-text-muted);
-}
-
-.build-more::before {
-  content: '▸';
-}
-
-.build-more[aria-expanded='true']::before {
-  content: '▾';
-}
-
-.build-foot {
-  display: flex;
-  flex-direction: column;
-  flex: none;
-  gap: var(--space-8);
-  padding: var(--space-12) var(--space-16) var(--space-16);
-  border-top: 1px solid var(--color-divider);
-}
-
-.build-start {
-  width: 100%;
-}
-
-.build-panel h2,
-.build-panel h3,
-.build-panel p {
-  margin: 0;
-}
-
-.build-title {
-  font-size: var(--text-title);
-}
-
-.build-slot,
-.build-lab,
-.build-perks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
-.build-slot-title {
-  font-size: var(--text-heading);
-}
-
-.roster-entry {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--color-divider);
-}
-
-.build-slot-hp,
 .build-slot-note {
   font-size: var(--text-body);
   color: var(--color-text-muted);
@@ -1162,11 +1064,6 @@ button[data-card='tar-moat'] .hud-held-icon,
   cursor: not-allowed;
 }
 
-.build-option-cost {
-  font-size: var(--text-body);
-  color: var(--color-text-muted);
-}
-
 .build-option-reason {
   flex-basis: 100%;
   font-size: var(--text-body-sm);
@@ -1179,11 +1076,6 @@ button[data-card='tar-moat'] .hud-held-icon,
   gap: var(--space-4);
   font-size: var(--text-body);
   color: var(--color-text-muted);
-}
-
-.build-meter {
-  width: 100%;
-  height: 10px;
 }
 
 .build-select,
@@ -1245,26 +1137,8 @@ button[data-card='tar-moat'] .hud-held-icon,
   margin-top: var(--space-16);
 }
 
-.hud-result-list {
-  margin: 0 0 var(--space-16);
-  padding: 0;
-  list-style: none;
-  color: var(--color-text);
-}
-
 .hud-picker {
   margin: 0 0 var(--space-16);
-}
-
-.hud-pick-heading {
-  margin: 0 0 var(--space-6);
-  color: var(--color-text);
-}
-
-.hud-pick-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
 }
 
 /* A win's result can stack XP lines, level cards and six gun pickers (ID-067): it
@@ -2718,8 +2592,9 @@ button[data-card='tar-moat'] .hud-held-icon,
     transform: translateY(-50%);
   }
 
-  /* When the bar wraps (the full game on a phone), the pill and its touch area reach 29 px
-     above the Airstrike: rows that far apart keep them off the buttons of the row above. */
+  /* When the bar wraps (a narrow screen, or the armed skill's caption on its own line), the
+     pill and its touch area reach 29 px above the Airstrike: rows that far apart keep them off
+     the row above. */
   .hud-shop:has(> .hud-strike:not([hidden])) {
     row-gap: 30px;
   }
@@ -3542,200 +3417,6 @@ button[data-card='tar-moat'] .hud-held-icon,
   .hud-boss:not([hidden]):has(.hud-boss-row:nth-child(4):not([hidden])) ~ .hud-warning {
     top: calc(220px + var(--hud-held-push));
   }
-}
-
-/* The world map (ID-028): fills the screen left of the build panel. Places sit at
-   shares of its size; each one's ring takes its risk colour from the script. */
-/* Covers the field, so only the map and the panel show and no click reaches the field. */
-.worldmap-backdrop {
-  position: absolute;
-  inset: 0;
-  background: var(--color-bg);
-}
-
-.worldmap-backdrop[hidden] {
-  display: none;
-}
-
-.worldmap {
-  position: absolute;
-  top: 48px;
-  left: 12px;
-  right: 304px;
-  bottom: 12px;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-map);
-}
-
-/* The region's art fills the map, cropped to its shape. */
-.worldmap-region {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.worldmap-routes {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.worldmap-route {
-  stroke: var(--color-focus);
-  stroke-width: 2;
-  filter: drop-shadow(0 0 1px var(--color-bg));
-  stroke-dasharray: 6 5;
-  vector-effect: non-scaling-stroke;
-}
-
-.worldmap-route.is-picked {
-  stroke: var(--color-route-picked);
-  stroke-width: 3;
-}
-
-.worldmap-camp,
-.worldmap-spot,
-.worldmap-patrol {
-  position: absolute;
-  transform: translate(-50%, -50%);
-}
-
-.worldmap-camp {
-  padding: var(--space-4) var(--space-8);
-  border-radius: var(--radius-sm);
-  background: var(--color-map-camp);
-  font-weight: 600;
-}
-
-.worldmap-spot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.worldmap-spot:focus-visible,
-.worldmap-spot.is-picked {
-  outline: 2px solid var(--color-focus);
-}
-
-.worldmap-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border: 4px solid var(--risk);
-  border-radius: var(--radius-round);
-  background: var(--color-map-icon);
-  box-shadow: 0 0 0 1px var(--color-bg);
-  box-sizing: border-box;
-}
-
-.worldmap-icon-art {
-  width: 36px;
-  height: 36px;
-  object-fit: contain;
-}
-
-/* A plaza: its buildings' icons together in one ring. */
-.worldmap-icon.is-cluster {
-  flex-wrap: wrap;
-  align-content: center;
-  width: 60px;
-  height: 60px;
-  padding: var(--space-2);
-}
-
-.worldmap-icon.is-cluster .worldmap-icon-art {
-  width: 20px;
-  height: 20px;
-}
-
-.worldmap-name {
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-xs);
-  background: var(--color-bar-bg);
-  white-space: nowrap;
-}
-
-.worldmap-risk {
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-xs);
-  background: var(--color-label-bg);
-  color: var(--risk);
-  font-weight: 600;
-}
-
-.worldmap-patrol {
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--color-bg);
-  border-radius: var(--radius-round);
-  background: var(--color-focus);
-  pointer-events: none;
-}
-
-/* What the dot is: where, who and the time left, beside it. */
-.worldmap-patrol-label {
-  position: absolute;
-  left: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-xs);
-  background: var(--color-label-bg);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-
-.worldmap-party,
-.worldmap-buildings,
-.worldmap-orders {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin: 0;
-  padding: var(--space-8);
-  border: 1px solid var(--color-divider);
-  border-radius: var(--radius-sm);
-}
-
-.worldmap-member {
-  font-size: var(--text-body);
-}
-
-.worldmap-member input {
-  margin-right: var(--space-6);
-}
-
-.worldmap-member select {
-  max-width: 100%;
-}
-
-.worldmap-report {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--color-divider);
-}
-
-.worldmap-report h4 {
-  margin: 0;
 }
 
 /* The Menu (ID-039): the button sits top-right in both modes, over the top bar. */
@@ -4708,8 +4389,7 @@ body:has(.intro-scrim:not([hidden])) .scrap-chip {
 
 .menu-note[hidden],
 .menu-action[hidden],
-.build-option-reason[hidden],
-.build-notice[hidden] {
+.build-option-reason[hidden] {
   display: none;
 }
 

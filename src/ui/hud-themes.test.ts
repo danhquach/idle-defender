@@ -5,15 +5,13 @@
 import { describe, expect, it } from 'vitest';
 import { recruit } from '../core/camp.ts';
 import { FARM, THEMES, type ThemeId } from '../core/data.ts';
-import { newGame, startHorde, type GameState } from '../core/game.ts';
+import { newGame, type GameState } from '../core/game.ts';
 import { startSquadHorde } from '../core/hordeonly.ts';
 import { themeAt } from '../core/themes.ts';
 import { withTheme } from '../core/balance/shared.ts';
-import { stockBarText } from './build.ts';
 import { createHud } from './hud.ts';
 import { hordePicker, themeBeatenText, themeWarning } from './hudpickers.ts';
 import { squadScreen, squadStart } from './hudsquad.ts';
-import { resultScreen } from './hudresult.ts';
 import { THEME } from '../core/data.ts';
 import { THEME_NAME, THEME_TIP } from './text/index.ts';
 
@@ -35,7 +33,7 @@ function camp(next: number, theme: ThemeId, extra: Partial<GameState> = {}): Gam
 function hud() {
   const root = document.createElement('div');
   document.body.replaceChildren(root);
-  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop, noop, noop, true);
+  const h = createHud(root, noop, noop, noop, noop, noop, noop, noop);
   return { root, h };
 }
 
@@ -214,16 +212,6 @@ describe('the theme’s gun in the loot (ID-238)', () => {
   });
 });
 
-describe('the stock bar (ID-238)', () => {
-  it('names the theme of the next horde in the full game', () => {
-    const g = { ...newGame('full', 1), hordeNumber: 15 };
-    const t = withTheme(g, 'normal', 15, 'bloat');
-    expect(stockBarText(t).startsWith('Horde 15 next · Bloat Tide')).toBe(true);
-    expect(stockBarText({ ...t, hordeNumber: 14 }).startsWith('Horde 14 next ·')).toBe(true);
-    expect(stockBarText({ ...t, hordeNumber: 14 })).not.toContain('Bloat');
-  });
-});
-
 describe('the first-clear announcement and the other designer fixes (ID-238)', () => {
   it('a first clear puts "Iron Wall beaten · reward gun" with the theme icon in the header tags', () => {
     const g = camp(15, 'ironwall');
@@ -311,17 +299,6 @@ describe('the first-clear announcement and the other designer fixes (ID-238)', (
     const plain = startSquadHorde(camp(14, 'stampede'), 1, 0);
     h.update(plain);
     expect(root.querySelector('.hud-corner-wave')!.textContent).toMatch(/^2:30 · /);
-  });
-
-  it('the full game’s win names the Genes once per theme', () => {
-    const full = withTheme({ ...newGame('full', 1), hordeNumber: 15 }, 'normal', 15, 'bloat');
-    const fought = startHorde(full, 1, full.roster[0]!.id, 0, 0);
-    fought.outcome = 'won';
-    expect(resultScreen(full, fought, 0).lines).toContain(
-      `Bloat Tide beaten: ${THEME.genes} Genes`,
-    );
-    const done = { ...full, themes: { ...full.themes, cleared: ['bloat' as const] } };
-    expect(resultScreen(done, fought, 0).lines.some((l) => l.includes('beaten:'))).toBe(false);
   });
 
   it('the Crawl tip names light guns too', () => {

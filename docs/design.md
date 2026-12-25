@@ -97,7 +97,7 @@ loot, and the further you push into danger, the more you can win — or lose.
   `data.ts` cuts the game to one loop: fight a horde → result screen → next
   horde. There is no build panel, so the world map, patrols, building,
   research, the workbench, the camp level and the perk screen can't be
-  reached; their code and saved state stay, to come back later.
+  reached. The full game is being removed (screens gone in ID-375).
   - Each horde-only fight is on its own fresh base: the one layer (Concrete,
     gate at row 6) at full HP and a tower for each squad slot. No repair
     step, and no damage carries over.
@@ -168,8 +168,7 @@ run top to bottom across the map, so they are easy to lay out and read.
   wall to the spawn edge, with no pan or zoom (§15). A save from before (5
   rows, save v1) loads with its rows moved to rows 3–7, which puts the old
   start exactly where the new one stands; the new rows are empty ground (open
-  gaps until built) and the build panel says so when it loads, from storage
-  or a backup code.
+  gaps until built) and loading such a backup code says so.
 
 ### Posts and positioning
 
@@ -6626,8 +6625,8 @@ offline progress works across sessions.
 - Defender death in hordes (only patrols can kill).
 
 
-Cut for now (ID-066, the horde-only build; code and state kept, behind
-`HORDE_ONLY`):
+Cut (ID-066, the horde-only build; the full game is being removed, screens gone in
+ID-375; core rules and state still behind `HORDE_ONLY`):
 
 - The build panel and the build scene: walls, tiers, posts, turrets, traps,
   repairs, batteries and the generator.
